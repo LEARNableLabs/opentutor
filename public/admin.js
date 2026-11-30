@@ -76,11 +76,14 @@ async function refresh() {
   if (!res.ok) {
     $('#students').innerHTML = '<p class="admin-empty">Could not load students.</p>';
     $('#cost-report').textContent = 'Could not load model call costs.';
+    const learning = $('#learning-report');
+    if (learning) learning.textContent = 'Could not load learning activity.';
     return;
   }
 
   const { students } = await res.json();
   refreshCosts();
+  refreshLearning();
   if (!students.length) {
     $('#students').innerHTML = '<p class="admin-empty">No students yet. Add one above.</p>';
     return;
@@ -134,6 +137,29 @@ async function refreshCosts() {
         : '<p>No model calls recorded yet.</p>'}`;
   } catch {
     panel.textContent = 'Could not load model call costs.';
+  }
+}
+
+async function refreshLearning() {
+  const panel = $('#learning-report');
+  if (!panel) return;
+  try {
+    const res = await nativeFetch('/api/admin/students?view=learning', withSecret({}, secret.get()));
+    if (!res.ok) throw new Error('Learning report unavailable');
+    const { funnel, answers, topics, retention } = await res.json();
+    const stepLabels = { retrieval: 'Retrieval', diagnostic: 'Diagnostic', followUp: 'Follow-up', application: 'Application' };
+    panel.innerHTML = `<dl>
+      <div><dt>Lessons</dt><dd>${count(funnel.started)} started, ${count(funnel.completed)} completed,
+        ${count(funnel.skipped)} skipped, ${count(funnel.abandoned)} abandoned</dd></div>
+      <div><dt>Answers by step</dt><dd>${Object.entries(stepLabels)
+        .map(([step, label]) => `${label} ${count(funnel.steps[step] || 0)}`).join(', ')}</dd></div>
+      <div><dt>Answer method</dt><dd>${count(answers.button)} suggested choices, ${count(answers.typed)} typed</dd></div>
+      ${retention.map(({ days, eligible, returned }) => `<div><dt>Day ${count(days)} return rate</dt>
+        <dd>${eligible ? `${(100 * returned / eligible).toFixed(1)}% (${count(returned)} of ${count(eligible)})` : 'No complete cohort yet'}</dd></div>`).join('')}
+    </dl>${topics.length ? `<h3>Abandonment by topic</h3><ul>${topics.map(({ topic, started, abandoned }) =>
+      `<li>${escape(topic)} · ${count(abandoned)} / ${count(started)}</li>`).join('')}</ul>` : ''}`;
+  } catch {
+    panel.textContent = 'Could not load learning activity.';
   }
 }
 

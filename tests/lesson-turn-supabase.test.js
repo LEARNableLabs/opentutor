@@ -39,3 +39,47 @@ it('claims a legacy lesson once across Supabase stores and fences later writes',
   expect(rows.get('alice')).toEqual(record('advanced', 1));
   expect(rows.get('bob')).toBe(legacy);
 });
+
+it('appends and erases #299 events through scoped Supabase requests', async () => {
+  const events = [];
+  const client = createClient('https://test.supabase.co', 'test-key', {
+    auth: { persistSession: false },
+    global: { fetch: async (url, options) => {
+      const { pathname, searchParams } = new URL(url);
+      if (pathname === '/rest/v1/rpc/erase_learning_events') {
+        expect(JSON.parse(options.body)).toEqual({ student_id: 'alice' });
+        events.splice(events.findIndex((row) => row.user_id === 'alice'), 1);
+        return new Response(null, { status: 204 });
+      }
+      if (options.method === 'DELETE') {
+        expect(searchParams.get('user_id')).toBe('eq.alice');
+        return new Response(null, { status: 204 });
+      }
+      expect(pathname).toBe('/rest/v1/learning_events');
+      if (options.method === 'POST') {
+        expect(searchParams.get('on_conflict')).toBe('user_id,id');
+        expect(options.headers.get('prefer')).toContain('resolution=ignore-duplicates');
+        const [row] = JSON.parse(options.body);
+        if (events.some((event) => event.user_id === row.user_id && event.id === row.id)) return Response.json([]);
+        events.push(row);
+        return Response.json([{ id: row.id }]);
+      }
+      expect(searchParams.get('select')).toBe('occurred_at,event,data');
+      expect(searchParams.get('user_id')).toMatch(/^eq\.(alice|bob)$/);
+      if (searchParams.get('offset') !== '0') return Response.json([]);
+      return Response.json(events.filter((row) => `eq.${row.user_id}` === searchParams.get('user_id'))
+        .map(({ occurred_at, event, data }) => ({ occurred_at, event, data })));
+    } },
+  });
+  const root = new SupabaseStore(process.cwd(), { client });
+  const alice = root.forStudent('alice');
+  const bob = root.forStudent('bob');
+  const event = { id: 'start', occurred_at: '2026-11-30T00:00:00Z', event: 'lesson_started', data: { topic: 'demo' } };
+  expect(await alice.recordLearningEvents([event])).toBe(true);
+  expect(await alice.recordLearningEvents([event])).toBe(false);
+  expect(await bob.recordLearningEvents([event])).toBe(true);
+  expect(await alice.readLearningEvents()).toEqual([{ occurred_at: event.occurred_at, event: event.event, data: event.data }]);
+  await alice.deleteAllStudentState();
+  expect(await alice.readLearningEvents()).toEqual([]);
+  expect(await bob.readLearningEvents()).toHaveLength(1);
+});

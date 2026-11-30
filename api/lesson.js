@@ -22,6 +22,7 @@ import { parseDirectives, parseRetested, reviewLesson, namesConcept } from '../l
 import { parseAssessment, assessmentFilter, stripGrades } from '../lib/core/assessment.js';
 import { parseFirstJson } from '../lib/core/json.js';
 import { lessonVideoResources, selectLessonVideo, videoIsAvailable } from '../lib/core/lesson-video.js';
+import { learningEvent, recordLearningEvents } from '../lib/core/learning-events.js';
 
 const STEPS = ['retrieval', 'diagnostic', 'followUp', 'application'];
 // Review lessons in a row before the next lesson goes ahead (#149), whichever concepts they
@@ -200,6 +201,8 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       active.sourcesVerified = true;
       active.step++;
 
+      const answeredQuestionAt = active.questionAt;
+      active.eventId ??= active.id || randomUUID();
       const done = active.step >= steps.length;
       let saved;
 
@@ -226,10 +229,43 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
         else await state.deleteKV(kvKey);
       } else {
         // An expired worker can no longer publish over a retry that took ownership (#322).
-        const advanced = { ...active, turnVersion: randomUUID(), turnExpires: null };
+        const advanced = { ...active, questionAt: Date.now(), turnVersion: randomUUID(), turnExpires: null };
         if (!await state.compareAndSetLesson(kvKey, claim, advanced)) return { status: 409, body: STALE };
       }
       claim = null;
+
+      // #299: Publish metadata only after the owning turn has advanced or closed the lesson.
+      const eventId = active.eventId;
+      const base = lessonFields(active);
+      // #299: A tap submits the same text as typing, so an exact match is the proxy for a tap.
+      const answeredByButton = typeof answer === 'string'
+        && suggestedAnswers(active.plan, stepName)?.includes(answer.trim());
+      const misconception = misconceptionLabel(active.plan, assessment);
+      const rows = [learningEvent('step_answered', `${eventId}:step:${active.step - 1}`, {
+        ...base, step: stepName, grade: assessment?.score ?? null,
+        ...(misconception && { misconception }),
+        answered_by: answeredByButton ? 'button' : 'typed',
+        seconds_since_question: elapsed(answeredQuestionAt, now),
+      }, now)];
+      if (done) {
+        rows.push(learningEvent('lesson_completed', `${eventId}:end`, {
+          ...base, steps_done: active.step, total_seconds: elapsed(active.startedAt, now),
+        }, now));
+        if (saved?.retest) {
+          rows.push(learningEvent('review_done', `${eventId}:review`, {
+            ...base, concept: saved.retest.concept, result: saved.retest.passed ? 'passed' : 'needs_review',
+          }));
+        }
+        if (saved !== FAILED && !active.isReview && state.recordLearningEvents) {
+          const finished = await safely(async () => {
+            const curriculum = await state.readCurriculum(topicSlug);
+            return !curriculum?.preliminary && curriculum?.lessons?.length
+              && curriculum.lessons.every((item) => item.status === 'completed');
+          });
+          if (finished) rows.push(learningEvent('topic_finished', `topic_finished:${topicSlug}`, { topic: topicSlug }));
+        }
+      }
+      await recordLearningEvents(state, ...rows);
 
       return {
         status: 200,
@@ -266,6 +302,18 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     // without a network request or a write that could race with a progressing lesson.
     const reply = keepTrustedLinks(active.sourcesVerified === true ? shown : withoutSources(shown), active.resources);
     return { status: 200, body: { reply, step: active.step, totalSteps: steps.length, done: false, lesson: active.lesson, lessonId: active.id, resumed: true, ...(active.step === 0 && active.visual && { visual: active.visual }), ...suggested(active.plan, steps[active.step]) } };
+  }
+
+  async function publishStart(started) {
+    // #299: Record starts only after the lesson has been saved.
+    const opened = Date.now();
+    started.startedAt = started.questionAt = opened;
+    await state.writeKV(kvKey, started);
+    await recordLearningEvents(state, learningEvent('lesson_started', `${started.id}:start`, {
+      ...lessonFields(started), review: !!started.isReview,
+      ...(typeof lesson.type === 'string' && { type: lesson.type }),
+      ...(typeof lesson.mode === 'string' && { mode: lesson.mode }),
+    }, opened));
   }
 
   // ── Start new lesson ──────────────────────────────────────
@@ -337,7 +385,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
         course,
         reviews: { concept: block.target, day: lessonDay, count: reviews + 1 },
       };
-      await state.writeKV(kvKey, review);
+      await publishStart(review);
       return {
         status: 200,
         body: { reply: review.reply, step: 0, totalSteps: steps.length, done: false, lesson: review.lesson, lessonId: review.id, note: `Let's revisit ${block.target} before moving on.` },
@@ -430,9 +478,23 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     ...(retest ? { retestConcept: retest.target } : {}),
   };
 
-  await state.writeKV(kvKey, started);
+  await publishStart(started);
 
   return { status: 200, body: { reply: started.reply, step: 0, totalSteps: lessonSteps.length, done: false, lesson: started.lesson, lessonId: started.id, ...(visual && { visual }), ...(note ? { note } : {}), ...suggested(plan, lessonSteps[0]) } };
+}
+
+const elapsed = (from, to) => from == null ? null : Math.max(0, Math.round((to - from) / 1000));
+
+function lessonFields(active) {
+  return { topic: active.topicSlug, lesson_id: active.lessonDay, attempt_id: active.eventId || active.id };
+}
+
+function misconceptionLabel(plan, assessment) {
+  // #299: Keep a named label from the plan, never a quotation or model-generated explanation.
+  const labels = Array.isArray(plan.commonMisconceptions) ? plan.commonMisconceptions : [];
+  const label = assessment?.misconception;
+  return typeof label === 'string' && label.length <= 160
+    && labels.some((item) => item?.theyProbablyThink === label) ? label : undefined;
 }
 
 // ── Helpers ────────────────────────────────────────────────

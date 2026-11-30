@@ -22,6 +22,7 @@ import { addTopic } from '../../lib/core/topic-service.js';
 import { readTopicBuild, buildSummary, listTopicBuilds } from '../../lib/core/topic-builds.js';
 import { startLocalBuildWorker } from '../../lib/core/local-build-worker.js';
 import { readCostReport } from '../../lib/core/cost-report.js';
+import { readLearningReport } from '../../lib/core/learning-report.js';
 import { progressView } from '../../lib/core/progress-stats.js';
 import { lessonTurn } from '../../api/lesson.js';
 import { chatTurn } from '../../api/chat.js';
@@ -144,11 +145,18 @@ async function handleAdmin(req, res, url) {
     return res.end(JSON.stringify({ error: 'Unknown admin endpoint' }));
   }
 
-  if (url.searchParams.get('view') === 'cost') {
+  const report = url.searchParams.get('view');
+  if (['cost', 'learning'].includes(report)) {
+    res.setHeader('Cache-Control', 'private, no-store');
     if (req.method !== 'GET') return fail(res, 405, 'Method not allowed');
     try {
-      return json(res, await readCostReport(state));
+      const readReport = report === 'learning' ? readLearningReport : readCostReport;
+      return json(res, await readReport(state));
     } catch {
+      if (report === 'learning') {
+        console.error('[learning-events] Could not read learning report.');
+        return fail(res, 500, 'Could not load learning activity.');
+      }
       console.error('[model-calls] Could not read cost report.');
       return fail(res, 500, 'Could not load model call costs.');
     }

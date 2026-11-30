@@ -1,0 +1,204 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { TutorStore } from '../lib/core/store.js';
+import { lessonTurn } from '../api/lesson.js';
+import { accountHandler } from '../api/account.js';
+import { addTopic } from '../lib/core/topic-service.js';
+import { decommissionStudent, provisionStudent } from '../lib/core/students.js';
+import { readLearningReport } from '../lib/core/learning-report.js';
+import { LEARNING_IDLE_MS, learningEvent } from '../lib/core/learning-events.js';
+
+let root, store, state, ctx;
+const topicSlug = 'demo';
+const plan = {
+  goal: 'Explain alpha',
+  diagnostic: 'How does alpha work?',
+  diagnosticOptions: ['Alpha first', 'Beta first'],
+  followUp: 'Can you give an example?',
+  application: 'Apply the idea.',
+  commonMisconceptions: [{ theyProbablyThink: 'Confuses alpha with beta' }],
+};
+
+beforeEach(() => {
+  root = fs.mkdtempSync(path.join(os.tmpdir(), 'ot-learning-events-'));
+  vi.stubEnv('OPENTUTOR_DATA_DIR', root);
+  vi.stubEnv('OPENTUTOR_PASSWORD', 'test-password');
+  store = new TutorStore(root);
+  state = store.forStudent('alice');
+  state.writeCurriculum(topicSlug, { topic: 'Demo', lessons: [{ day: 1, title: 'Alpha', concepts: ['alpha'], type: 'practice' }] });
+  ctx = { state, skills: new Map(), getAdapter: async () => ({
+    generate: async (system) => ({ text: system.includes('## Current Step:')
+      ? '<assessment>{"score":0.8,"misconception":"Confuses alpha with beta"}</assessment>Private tutor reply'
+      : JSON.stringify(plan) }),
+  }) };
+});
+
+afterEach(() => {
+  store.close();
+  fs.rmSync(root, { recursive: true, force: true });
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
+});
+
+const turn = (body = {}) => lessonTurn(ctx, { topicSlug, ...body });
+const events = () => store.db.prepare('SELECT user_id, event, data FROM learning_events ORDER BY rowid')
+  .all().map((r) => ({ ...r, data: JSON.parse(r.data) }));
+
+it('records topic activation and lesson turns once, with no transcript text', async () => {
+  await addTopic(ctx, { topic: 'demo', bySlug: true });
+  await addTopic(ctx, { topic: 'demo', bySlug: true });
+  const opened = Date.now();
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(opened);
+  const start = (await turn()).body;
+  expect((await turn()).body.resumed).toBe(true);
+  clock.mockReturnValue(opened + 6000);
+  const choice = { lessonId: start.lessonId, step: 0, answer: 'Alpha first', grade: 0, userId: 'bob' };
+  const answers = await Promise.all([turn(choice), turn(choice)]);
+  expect(answers.map(({ status }) => status).sort()).toEqual([200, 409]);
+  await turn({ answer: 'Alpha first', step: 1, lessonId: start.lessonId });
+  const last = { answer: 'another private answer', step: 2, lessonId: start.lessonId };
+  expect((await turn(last)).body.done).toBe(true);
+  expect((await turn(last)).status).toBe(400);
+  const rows = events();
+  expect(rows.map(({ event }) => event)).toEqual([
+    'topic_added', 'lesson_started', 'step_answered', 'step_answered', 'step_answered',
+    'lesson_completed', 'topic_finished',
+  ]);
+  expect(rows.every(({ user_id }) => user_id === 'alice')).toBe(true);
+  expect(rows[1].data).toMatchObject({ topic: topicSlug, lesson_id: 1, type: 'practice', review: false });
+  expect(rows[1].data).not.toHaveProperty('mode');
+  expect(rows[2].data).toMatchObject({
+    step: 'diagnostic', grade: 0.8, misconception: 'Confuses alpha with beta',
+    answered_by: 'button', seconds_since_question: 6,
+  });
+  expect(rows[3].data.answered_by).toBe('typed');
+  expect(rows[5].data).toMatchObject({ steps_done: 3, total_seconds: expect.any(Number) });
+  expect(JSON.stringify(rows)).not.toMatch(/private student answer|Private tutor reply|another private answer/i);
+});
+
+it.each(['skip', 'move on'])('grades "%s" as a normal web answer (#299)', async (answer) => {
+  const start = (await turn()).body;
+  const { status, body } = await turn({ answer, lessonId: start.lessonId, step: 0 });
+  expect(status).toBe(200);
+  expect(body).toMatchObject({ reply: 'Private tutor reply', step: 1, done: false, lessonId: start.lessonId });
+  expect(events().map(({ event }) => event)).toEqual(['lesson_started', 'step_answered']);
+  expect(state.getNextLesson(topicSlug).day).toBe(1);
+});
+
+it('continues an idle lesson and infers abandonment only in the report (#299)', async () => {
+  const opened = Date.now();
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(opened);
+  const start = (await turn()).body;
+  clock.mockReturnValue(opened + LEARNING_IDLE_MS);
+  const report = await readLearningReport(store);
+  expect(report.funnel).toMatchObject({ started: 1, abandoned: 1 });
+  const { status, body } = await turn({ answer: 'Alpha first', lessonId: start.lessonId, step: 0 });
+  expect(status).toBe(200);
+  expect(body).toMatchObject({ step: 1, done: false, lessonId: start.lessonId });
+  expect((await turn()).body).toMatchObject({ step: 1, lessonId: start.lessonId, resumed: true });
+  expect((await readLearningReport(store)).funnel).toMatchObject({ started: 1, abandoned: 0 });
+  expect(events().map(({ event }) => event)).toEqual(['lesson_started', 'step_answered']);
+});
+
+it('resumes an unanswered lesson after the inactivity cutoff (#299)', async () => {
+  const opened = Date.now();
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(opened);
+  const start = (await turn()).body;
+  clock.mockReturnValue(opened + LEARNING_IDLE_MS);
+  expect((await turn()).body).toMatchObject({ lessonId: start.lessonId, step: 0, resumed: true });
+  expect(events().map(({ event }) => event)).toEqual(['lesson_started']);
+});
+
+it('records a review result for the concept that was tested', async () => {
+  state.writeDomainFile(topicSlug, 'practice-feedback.md', '## Directives\n- **BLOCK** [critical]: Alpha\n');
+  const start = (await turn()).body;
+  expect(start.lesson.review).toBe(true);
+  let body = start;
+  while (!body.done) ({ body } = await turn({ answer: 'Alpha', lessonId: start.lessonId, step: body.step }));
+  expect(events().find(({ event }) => event === 'review_done')?.data).toMatchObject({ concept: 'Alpha', result: 'passed' });
+});
+
+it('omits unnamed misconceptions and reads delivery metadata when available', async () => {
+  state.writeCurriculum(topicSlug, { topic: 'Demo', lessons: [{ day: 1, title: 'Alpha', mode: 'deep' }] });
+  const start = (await turn()).body;
+  ctx.getAdapter = async () => ({
+    generate: async () => ({ text: '<assessment>{"score":0.25,"misconception":"private student answer"}</assessment>Noted' }),
+  });
+  await turn({ answer: 'private student answer', lessonId: start.lessonId, step: 0 });
+  expect(events()[0].data).toMatchObject({ mode: 'deep' });
+  expect(events()[0].data).not.toHaveProperty('type');
+  expect(events()[1].data).not.toHaveProperty('misconception');
+  expect(JSON.stringify(events())).not.toContain('private student answer');
+});
+
+it('records successful web sign-ins, and only one first session of the day', async () => {
+  const account = accountHandler({ getStore: async () => store });
+  const login = async (credential) => {
+    const res = {
+      headers: {}, setHeader(key, value) { this.headers[key] = value; },
+      getHeader(key) { return this.headers[key]; },
+      status(code) { this.code = code; return this; }, json() { return this.code; },
+    };
+    return account({ method: 'POST', headers: { host: 'localhost', origin: 'http://localhost' },
+      body: { action: 'legacy', credential } }, res);
+  };
+  expect(await login('incorrect')).toBe(401);
+  expect(await Promise.all([login('test-password'), login('test-password')])).toEqual([200, 200]);
+  expect(events().filter(({ event }) => event === 'session_started').map(({ data }) => data.first_of_day).sort()).toEqual([false, true]);
+  expect(events().every(({ data }) => data.surface === 'web')).toBe(true);
+});
+
+it('scopes event reads, and decommissioning erases only the deleted student’s events', async () => {
+  await provisionStudent(store, 'alice');
+  await turn();
+  const bob = store.forStudent('bob');
+  bob.writeCurriculum(topicSlug, { topic: 'Demo', lessons: [{ day: 1, title: 'Alpha' }] });
+  await lessonTurn({ ...ctx, state: bob }, { topicSlug });
+  expect(state.readLearningEvents()).toHaveLength(1);
+  expect(bob.readLearningEvents()).toHaveLength(1);
+  await decommissionStudent(store, 'alice');
+  // A request that had already selected Alice's store cannot append after her erasure.
+  expect(state.recordLearningEvents([learningEvent('lesson_started', 'late', {})])).toBe(false);
+  expect(state.readLearningEvents()).toEqual([]);
+  expect(events().map(({ user_id }) => user_id)).toEqual(['bob']);
+  await provisionStudent(store, 'alice');
+  expect(state.recordLearningEvents([learningEvent('lesson_started', 'new-account', {})])).toBe(true);
+});
+
+it('keeps lessons working when the learning event table is unavailable', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  store.db.exec('DROP TABLE IF EXISTS learning_events');
+  const start = (await turn()).body;
+  expect(start.step).toBe(0);
+  expect((await turn({ answer: 'Alpha', lessonId: start.lessonId, step: 0 })).body.step).toBe(1);
+  expect((await turn()).body.resumed).toBe(true);
+  expect(log.mock.calls).toEqual([
+    ['[learning-events] Could not record learning events.'],
+    ['[learning-events] Could not record learning events.'],
+  ]);
+});
+
+it('reports only aggregate learning activity, including idle attempts and complete return cohorts', async () => {
+  const on = (day) => Date.parse(`2026-11-${String(day).padStart(2, '0')}T00:00:00Z`);
+  const session = (day) => learningEvent('session_started', `session:${day}`, { first_of_day: true, surface: 'web' }, on(day));
+  const lesson = (event, attempt, suffix, data = {}) =>
+    learningEvent(event, `${attempt}:${suffix}`, { topic: topicSlug, attempt_id: attempt, ...data }, on(1));
+  state.recordLearningEvents([
+    session(1), session(2), session(8),
+    lesson('lesson_started', 'attempt-a', 'start'),
+    lesson('step_answered', 'attempt-a', 'step', { step: 'diagnostic', grade: 0.8, answered_by: 'button' }),
+    lesson('lesson_completed', 'attempt-a', 'end'),
+  ]);
+  store.forStudent('bob').recordLearningEvents([
+    session(1), lesson('lesson_started', 'attempt-b', 'start'),
+  ]);
+  await expect(readLearningReport(store, on(10))).resolves.toEqual({
+    funnel: { started: 2, steps: { diagnostic: 1 }, completed: 1, skipped: 0, abandoned: 1 },
+    answers: { button: 1, typed: 0 },
+    topics: [{ topic: topicSlug, started: 2, abandoned: 1 }],
+    retention: [{ days: 1, eligible: 2, returned: 1 }, { days: 7, eligible: 2, returned: 1 }],
+  });
+  await expect(readLearningReport(state, on(10))).rejects.toThrow('root store');
+});
