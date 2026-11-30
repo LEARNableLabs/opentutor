@@ -863,3 +863,21 @@ footer .brand {
     transition: none;
   }
 }
+
+/* ── Touch (#193): sign-in and choosing a first topic ── */
+@media (pointer: coarse) {
+  .brand,
+  .button {
+    min-height: 44px;
+  }
+  .auth-page .site-header .text-link,
+  .auth-links a,
+  .auth-card a[href='/privacy.html'],
+  .catalog-card .text-link {
+    display: inline-block;
+    padding-block: 13px; /* the shortest of these is an 18px line */
+  }
+  .auth-links p {
+    margin: 2px 0;
+  }
+}

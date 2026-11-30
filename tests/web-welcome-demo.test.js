@@ -98,7 +98,7 @@ it('shows the exact guest exchange after signup once, with no additional model c
   });
   await settle();
   await signup.$('#account-form').dispatch('submit', { preventDefault() {} });
-  const [next] = signup.context.location.assign.mock.calls[0];
+  const [next] = signup.context.location.replace.mock.calls[0]; // #193
   const search = new URL(next, 'http://localhost').search;
   const signupPost = signup.calls.find(({ init }) => init.method === 'POST');
   expect(JSON.parse(signupPost.init.body)).toEqual({ action: 'signup', credential: '', email: '', name: '', password: '' });

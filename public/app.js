@@ -371,27 +371,34 @@ let allTopics = [];
 
 $$('.nav-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
-    $$('.nav-btn').forEach((b) => b.classList.remove('active'));
-    $$('.view').forEach((v) => { v.classList.remove('active'); v.style.display = 'none'; });
-    btn.classList.add('active');
-    const view = $(`#view-${btn.dataset.view}`);
-    view.classList.add('active');
-    view.style.display = btn.dataset.view === 'chat' ? 'flex' : 'block'; // the chat is a column: messages, then input
-
-    if (btn.dataset.view === 'topics') loadTopics();
-    if (btn.dataset.view === 'topics' && $('#learner').open) learnerCall(); // lessons since it was opened
-    if (btn.dataset.view === 'learn') loadActiveTopics().catch(() => {}); // the picker keeps what it had
-    openView = btn.dataset.view;
-    // The chat greets when it opens, unless a reply is on its way or the student left a draft there.
-    if (openView === 'chat' && !companionFor.chat && !$('#chat-input').value.trim()) companionFor.chat = 'chat-idle';
-    showCompanion();
-    if (btn.dataset.view === 'chat') offerKeyForChat();
-    else if (chatOffer) {
-      chatOffer = false;
-      $('#connect-banner').classList.add('hidden');
-    }
+    // #193: each tab is a step a phone's Back button can undo, instead of leaving the workspace.
+    if (btn.dataset.view !== openView) window.history?.pushState?.({ view: btn.dataset.view }, '');
+    showView(btn.dataset.view);
   });
 });
+window.addEventListener?.('popstate', (event) => showView(event.state?.view || 'learn'));
+
+function showView(name) {
+  $$('.nav-btn').forEach((b) => b.classList.remove('active'));
+  $$('.view').forEach((v) => { v.classList.remove('active'); v.style.display = 'none'; });
+  $(`.nav-btn[data-view="${name}"]`).classList.add('active');
+  const view = $(`#view-${name}`);
+  view.classList.add('active');
+  view.style.display = name === 'chat' ? 'flex' : 'block'; // the chat is a column: messages, then input
+
+  if (name === 'topics') loadTopics();
+  if (name === 'topics' && $('#learner').open) learnerCall(); // lessons since it was opened
+  if (name === 'learn') loadActiveTopics().catch(() => {}); // the picker keeps what it had
+  openView = name;
+  // The chat greets when it opens, unless a reply is on its way or the student left a draft there.
+  if (openView === 'chat' && !companionFor.chat && !$('#chat-input').value.trim()) companionFor.chat = 'chat-idle';
+  showCompanion();
+  if (name === 'chat') offerKeyForChat();
+  else if (chatOffer) {
+    chatOffer = false;
+    $('#connect-banner').classList.add('hidden');
+  }
+}
 
 // ── Learn view (Socratic multi-turn) ────────────────────────
 
@@ -622,9 +629,14 @@ function newChoice() {
   return ++latestChoice;
 }
 
+// #193: courses with a question waiting, as the server's welcome or an opened lesson showed them.
+const unfinished = new Set();
+
 // #364: keep the picker available for switching topics while the lesson has its own actions.
 function showLessonAction() {
-  $('#btn-next').classList.toggle('hidden', lessonActive && $('#active-topic').value === activeTopicSlug);
+  const picked = $('#active-topic').value;
+  $('#btn-next').textContent = unfinished.has(picked) ? 'Continue lesson' : 'Next lesson';
+  $('#btn-next').classList.toggle('hidden', lessonActive && picked === activeTopicSlug);
 }
 
 /** Opens the picker's topic: 'opened' with its lesson on screen, 'complete' when it has none left, else null. */
@@ -694,6 +706,7 @@ async function startLesson() {
     if (!current()) return null;
 
     if (data.done) {
+      unfinished.delete(slug);
       $('#lesson-meta').textContent = 'Complete';
       showLessonPrompt(data.message);
       showCourseSuggestions(data.nextTopics);
@@ -727,6 +740,7 @@ async function startLesson() {
 
 function showLessonStep(data, confidence) {
   lessonActive = true;
+  unfinished.add(activeTopicSlug);
   // #291: Go deeper can replace the question at the same displayed step.
   lessonAt = { lessonId: data.lessonId, step: data.step, ...(data.revision && { revision: data.revision }) };
   $('#btn-lesson-deeper').classList.toggle('hidden', data.canGoDeeper === false || Boolean(data.lesson?.review || data.lesson?.scene));
@@ -908,7 +922,27 @@ async function checkInterruptedAnswer() {
   }
 }
 
+// #193: where the student is looking as a reply replaces the question: reading it while it streams,
+// at the question and answer box, or (null) somewhere the new reply should not move them from.
+function readingPlace() {
+  const stage = $('#lesson-stage').getBoundingClientRect?.();
+  if (openView !== 'learn' || !stage || stage.bottom <= 0) return null;
+  const preview = $('#lesson-preview').getBoundingClientRect();
+  return { preview: preview.height && preview.top < window.innerHeight / 2 ? preview.top : null };
+}
+
+// A streamed reply stays under the student's eyes. Otherwise a long one is shown from its first
+// line, not wherever the old scroll position happens to fall in it.
+function keepReadingPlace(place) {
+  if (!place) return;
+  const prompt = $('#lesson-prompt');
+  const { top } = prompt.getBoundingClientRect();
+  if (place.preview !== null) window.scrollBy({ top: top - place.preview, behavior: 'instant' });
+  else if (top < 0) prompt.scrollIntoView({ block: 'start', behavior: 'instant' });
+}
+
 function applyLessonAnswer(topic, answer, data, draft) {
+  const place = readingPlace();
   const history = $('#lesson-conversation');
   const previous = $('#lesson-prompt').children[0];
   if (previous && lessonAt.lessonId === draft.lessonId && lessonAt.step === draft.step) history.appendChild(previous);
@@ -925,6 +959,7 @@ function applyLessonAnswer(topic, answer, data, draft) {
   companion(data.done ? null : data.mood);
   if (data.done) {
     lessonActive = false;
+    unfinished.delete(topic);
     showLessonActivity(null);
     showLessonAction();
     $('#lesson-progress').textContent = '';
@@ -941,6 +976,7 @@ function applyLessonAnswer(topic, answer, data, draft) {
     showLessonStep(data);
   }
   setLessonRequestPending(false);
+  keepReadingPlace(place);
 }
 
 async function sendLessonAnswer(command) {
@@ -1464,8 +1500,8 @@ async function sendChat() {
   // One message at a time: Enter waits for the reply, as the disabled Send button does (#269).
   if (!message || $('#btn-send').disabled) return;
 
+  companion('chat-thinking', 'chat'); // first: it takes room from the messages, which then scroll past it
   appendChat('user', message);
-  companion('chat-thinking', 'chat');
   input.value = '';
   $('#btn-send').disabled = true;
 
@@ -1503,9 +1539,21 @@ function chatOfferButton(label) {
   start.className = 'secondary course-start';
   start.textContent = label;
   offer.appendChild(start);
-  $('#chat-messages').appendChild(offer);
-  $('#chat-messages').scrollTop = $('#chat-messages').scrollHeight;
+  addToChat(offer);
   return start;
+}
+
+// #193: the chat follows new messages only while the student is at its end, and a reply taller than
+// the box opens at its first line. Their own message always comes into view.
+function addToChat(el, own = false) {
+  const box = $('#chat-messages');
+  const away = box.scrollHeight - box.scrollTop - box.clientHeight >= 40;
+  box.appendChild(el);
+  fitBubbles([el]);
+  if (away && !own) return;
+  const start = el.getBoundingClientRect
+    ? box.scrollTop + el.getBoundingClientRect().top - box.getBoundingClientRect().top : Infinity;
+  box.scrollTop = own ? box.scrollHeight : Math.min(box.scrollHeight, start);
 }
 
 // #273: a course the chat offered starts with one tap, through the same add-topic flow as the Topics
@@ -1566,9 +1614,7 @@ function appendChat(classes, text) {
     div.classList.add('is-new');
     div.addEventListener('animationend', () => div.classList.remove('is-new'), { once: true });
   }
-  $('#chat-messages').appendChild(div);
-  fitBubbles([div]);
-  $('#chat-messages').scrollTop = $('#chat-messages').scrollHeight;
+  addToChat(div, classes === 'user');
   return div;
 }
 
@@ -1651,6 +1697,11 @@ async function checkOnboarding() {
 // Only over the empty state: a lesson already open (a link, a quick click) keeps the page.
 function showWelcome({ name, courses }) {
   studentName = name;
+  for (const { slug, inFlight } of courses) if (inFlight) unfinished.add(slug);
+  // #193: unless the student chose one, the picker names the course the first card leads with, so
+  // the button beside it continues the same lesson.
+  if (!latestChoice && courses[0]) $('#active-topic').value = courses[0].slug;
+  showLessonAction();
   const title = $('#empty-title');
   if (lessonActive || !title || $('#empty-state').classList.contains('hidden')) return;
   title.textContent = name ? `Welcome back, ${name}.` : 'Welcome back.';
@@ -1998,6 +2049,9 @@ async function initializeLearning() {
     window.history.replaceState(null, '', window.location.pathname + (rest ? `?${rest}` : '') + window.location.hash);
   }
   storage.remove('opentutor-pending-topic');
+  // #193: a reload (phones discard background tabs) stays on the tab its history entry names.
+  const view = window.history?.state?.view;
+  if (view && openView === 'learn') showView(view);
   if (!demoRecap) checkOnboarding();
   loadKeyStatus().catch(() => {});
 }
