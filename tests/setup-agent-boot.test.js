@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { spawnSync } from 'child_process';
 import { setupAgentSkills } from '../scripts/setup.js';
 
 // #99/#60 — setup.js wrote the tutor boot instructions into CLAUDE.md for every
@@ -25,6 +26,43 @@ const bootFileFor = (platform) => {
   setupAgentSkills(platform, false, { name: 'Ada', timezone: 'Europe/Rome', level: '' });
   return ['CLAUDE.md', 'AGENTS.md'].filter((f) => fs.existsSync(path.join(root, f)));
 };
+
+describe('setup CLI', () => {
+  // #325: npm exposes the bin as a symlink, while Node loads its real path.
+  it('shows the menu when opentutor is invoked through a symlink', () => {
+    const bin = path.join(root, 'opentutor');
+    fs.symlinkSync(path.join(cwd, 'scripts/setup.js'), bin);
+
+    const result = spawnSync(process.execPath, [bin], { cwd: root, input: '\n', encoding: 'utf8' });
+
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('OpenTutor Setup');
+  });
+
+  // #325: use a disposable checkout so setup can write the maintainer files safely.
+  it('warns before a project install writes the checkout boot file', () => {
+    for (const file of ['scripts/setup.js', 'workspace/IDENTITY.md', 'workspace/SOUL.md',
+      'workspace/templates/progress.json', 'skills/tutor/SKILL.md', 'skills/tutor-onboarding/SKILL.md']) {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.copyFileSync(path.join(cwd, file), file);
+    }
+    fs.writeFileSync('package.json', '{"type":"module"}');
+    fs.writeFileSync('AGENTS.md', '# Maintainer instructions\n');
+
+    const result = spawnSync(process.execPath, ['--input-type=module', '-e',
+      "import { setupAgentSkills } from './scripts/setup.js'; setupAgentSkills('codex', false, {});",
+    ], { cwd: root, encoding: 'utf8' });
+
+    expect(result.status, result.stderr).toBe(0);
+    expect(fs.readFileSync('AGENTS.md', 'utf8')).toMatch(/^# Maintainer instructions\n[\s\S]+^## Tutor$/m);
+    expect(result.stdout).toMatch(/OpenTutor checkout.*tracked AGENTS\.md[\s\S]+boot instructions/);
+  });
+
+  it.each(['.codex/skills/tutor/SKILL.md', '.tutor/USER.md'])('ignores the generated project file %s', (file) => {
+    const result = spawnSync('git', ['check-ignore', file], { cwd, encoding: 'utf8' });
+    expect(result.stdout.trim()).toBe(file);
+  });
+});
 
 describe('installing for an agent', () => {
   it('boots Codex from AGENTS.md, the file Codex actually reads', () => {
@@ -81,6 +119,24 @@ describe('installing for an agent', () => {
     setupAgentSkills('codex', false, opts);
     const boot = fs.readFileSync(path.join(root, 'AGENTS.md'), 'utf-8');
     expect(boot.match(/## Tutor/g)).toHaveLength(1);
+  });
+
+  // #325: a similarly named heading can belong to the user's own instructions.
+  it('appends a Tutor section after a Tutorials heading', () => {
+    fs.writeFileSync('AGENTS.md', '## Tutorials\r\nExisting instructions\r\n');
+
+    bootFileFor('codex');
+
+    expect(fs.readFileSync('AGENTS.md', 'utf8')).toMatch(/^## Tutorials\r\nExisting instructions\r\n[\s\S]+^## Tutor$/m);
+  });
+
+  it('recognizes an existing Tutor heading in a CRLF file', () => {
+    const boot = '## Tutor  \r\nExisting instructions\r\n';
+    fs.writeFileSync('AGENTS.md', boot);
+
+    bootFileFor('codex');
+
+    expect(fs.readFileSync('AGENTS.md', 'utf8')).toBe(boot);
   });
 
   it('seeds the profile from the template rather than leaving nothing', () => {

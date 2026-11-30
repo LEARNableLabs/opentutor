@@ -56,6 +56,8 @@ Open http://localhost:3000/learn.html. Your progress is saved on your computer, 
   file, run `node --env-file=.env scripts/web/server.js` instead.
 - **Other providers:** use `claude-sdk` with `ANTHROPIC_API_KEY`, `openai` with
   `OPENAI_API_KEY`, `ollama` for local models, or `cli` for Claude Code with no key.
+- **Ollama's default context window** may be too small for long tutor prompts.
+  Set `OLLAMA_NUM_CTX` to a larger token count if your machine has enough memory.
 
 **On Telegram:** put `TELEGRAM_BOT_TOKEN` and the same provider settings in `.env`
 (the bot reads it), then run `npm run bot`. See
