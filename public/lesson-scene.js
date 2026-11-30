@@ -5,6 +5,9 @@ const WIDTH = 560;
 const HEIGHT = 320;
 const STEP_MS = 2400;
 const TRANSITION_MS = 700;
+// #287: Halvings of one sample interval, and extra samples for a whole curve.
+const MAX_REFINE_DEPTH = 24;
+const MAX_REFINE_SAMPLES = 2000;
 const mix = (from, to, p) => from + (to - from) * p;
 const mixPair = (from, to, p) => [mix(from[0], to[0], p), mix(from[1], to[1], p)];
 
@@ -85,22 +88,44 @@ function curvePath(from, to, p, t, [dx, dy], plot, area) {
     previous = undefined;
   }
 
-  for (let i = 0; i <= 160; i++) {
-    const x = mix(left, right, i / 160);
+  function sample(x) {
     const y = p === 1 ? to.evaluate(x, t)
       : from === to || p === 0 ? from.evaluate(x, t)
         : mix(from.evaluate(x, t), to.evaluate(x, t), p);
-    const point = [plot.px(x + dx), plot.py(y + dy)];
+    return { x, point: [plot.px(x + dx), plot.py(y + dy)] };
+  }
+
+  function add({ point }) {
     // #287: Split at undefined samples and jumps across the viewport so poles
     // do not acquire a spurious connecting line or shaded strip.
-    if (!Number.isFinite(point[1]) || Math.abs(point[1]) > plot.height * 8) {
-      close();
-      continue;
-    }
+    if (!Number.isFinite(point[1]) || Math.abs(point[1]) > plot.height * 8) return close();
     if (previous && Math.abs(previous[1] - point[1]) > plot.height) close();
     if (!previous) first = point[0];
     path += `${previous ? 'L' : 'M'}${point.map((value) => value.toFixed(2)).join(',')}`;
     previous = point;
+  }
+
+  // #287: A steep curve can also jump that far between samples. Halve such an
+  // interval where it can cross the viewport; a real break survives the limit.
+  let spare = MAX_REFINE_SAMPLES;
+  function extend(start, end, depth) {
+    const a = start.point[1];
+    const b = end.point[1];
+    const outside = (a < 0 && b < 0) || (a > plot.height && b > plot.height);
+    if (depth && spare && !outside && Number.isFinite(a - b) && Math.abs(a - b) > plot.height) {
+      spare--;
+      const middle = sample((start.x + end.x) / 2);
+      extend(start, middle, depth - 1);
+      extend(middle, end, depth - 1);
+    } else add(end);
+  }
+
+  let last = sample(left);
+  add(last);
+  for (let i = 1; i <= 160; i++) {
+    const next = sample(mix(left, right, i / 160));
+    extend(last, next, MAX_REFINE_DEPTH);
+    last = next;
   }
   close();
   return path;
@@ -231,7 +256,8 @@ export function createLessonScene(scene) {
   });
   step.addEventListener('click', () => {
     pause();
-    if (elapsed >= TRANSITION_MS && index < frames.length - 1) index++;
+    // #287: Reduced motion shows each frame complete as soon as it starts.
+    if ((reducedMotion.matches || elapsed >= TRANSITION_MS) && index < frames.length - 1) index++;
     elapsed = STEP_MS;
     preview = false;
     render();

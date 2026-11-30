@@ -239,3 +239,60 @@ it('interpolates while playing and cancels the animation when paused (#287)', as
   advanceFrame(frames, 3000);
   expect(frames.size).toBe(0);
 });
+
+async function drawCurve(expression, type = 'curve') {
+  const { createLessonScene } = await import('../public/lesson-scene.js');
+  playerEnvironment(true);
+  const object = { id: 'c', type, expression, ...(type === 'area' && { range: [-1, 1], baseline: 0 }) };
+  const root = createLessonScene({
+    axes: { x: [-1, 1], y: [-1, 1], grid: false },
+    objects: [object],
+    timeline: [{ type: 'highlight', target: 'c', caption: 'The curve.' }],
+  });
+  const { d } = root.all('path')[0].attrs;
+  // Each connected piece as [x, y] pixels. The plot is 320 pixels high.
+  return d.split('M').slice(1).map((piece) => piece.split('V')[0].split('L').map((point) => point.split(',').map(Number)));
+}
+
+const crossesPlot = (piece) => piece.some(([, y]) => y < 0) && piece.some(([, y]) => y > 320)
+  && piece.every(([, y], i) => i === 0 || Math.abs(y - piece[i - 1][1]) <= 320);
+
+it.each([
+  ['through a sample', '1000*x'],
+  ['between samples', '10000*(x-0.003)'],
+  ['almost vertical', '-1000*1000*(x-0.003)'],
+])('keeps a steep continuous curve connected %s (#287)', async (_case, expression) => {
+  for (const type of ['curve', 'area']) {
+    expect((await drawCurve(expression, type)).filter(crossesPlot)).toHaveLength(1);
+  }
+});
+
+it.each([
+  ['a pole', '1/(x-0.003)'],
+  ['an undefined sample', '1/x'],
+  ['a jump', '3*abs(x-0.003)/(x-0.003)'],
+])('does not connect a curve across %s (#287)', async (_case, expression) => {
+  // The plot is 320 pixels wide for x in [-1, 1].
+  const gap = (expression === '1/x' ? 1 : 1.003) * 160;
+  const pieces = await drawCurve(expression);
+  expect(pieces.filter((piece) => piece[0][0] < gap && piece.at(-1)[0] > gap)).toEqual([]);
+});
+
+it('bounds the work spent refining a rapidly oscillating curve (#287)', async () => {
+  const pieces = await drawCurve('1000*sin(1000*1000*x)');
+  expect(pieces.flat().length).toBeLessThanOrEqual(161 + 2000);
+});
+
+it('steps past a completed reduced-motion frame right after Play (#287)', async () => {
+  const { createLessonScene } = await import('../public/lesson-scene.js');
+  const frames = playerEnvironment(true);
+  const root = createLessonScene(scene);
+  const [play, step] = root.all('button');
+  const [caption] = root.all('figcaption');
+  play.handlers.click();
+  advanceFrame(frames, 0);
+  advanceFrame(frames, 100);
+  step.handlers.click();
+  expect(caption.textContent).toBe(scene.timeline[1].caption);
+  expect(frames.size).toBe(0);
+});
