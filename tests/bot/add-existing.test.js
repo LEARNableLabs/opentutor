@@ -90,7 +90,7 @@ describe('/add of an existing course (#316)', () => {
       quickCurriculum: Array.from({ length: 5 }, (_, i) => ({ title: `Starter ${i + 1}` })),
     }) }).mockResolvedValueOnce({ text: '{"plan":"Plan"}' })
       .mockResolvedValueOnce({ text: JSON.stringify({ curriculum: { topic: title, lessons: [{ title: 'Learn Python' }] } }) })
-      .mockResolvedValueOnce({ text: '{"teacher":"Teacher"}' })
+      .mockResolvedValueOnce({ text: '{"resources":"Resources","teacher":"Teacher"}' }) // #331: a build needs both
       .mockResolvedValueOnce({ text: '{"status":"APPROVED"}' });
 
     const { slug } = await generateAndRegisterTopic('Python', new Map(), 1, channel, 'beginner');
