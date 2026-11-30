@@ -26,6 +26,8 @@ const STEPS = ['retrieval', 'diagnostic', 'followUp', 'application'];
 // Review lessons in a row before the next lesson goes ahead (#149), whichever concepts they
 // review: counted per concept, two blocked concepts in turn gave four (#227).
 const MAX_REVIEWS = 2;
+// A killed request cannot release its claim. Give a slow tutor time, then let a retry take over (#322).
+const TURN_LEASE_MS = 3 * 60 * 1000;
 const STALE = { error: 'This lesson has moved on, in another tab or an earlier try. Reload the page to continue where it is.', stale: true };
 
 export default readsJson(handler);
@@ -99,7 +101,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   const kvKey = `web_lesson:${topicSlug}`;
   const raw = await state.readKV(kvKey);
   const record = typeof raw === 'string' ? JSON.parse(raw) : raw;
-  const active = record?.plan ? record : null; // a record without a plan only counts reviews
+  const active = record?.plan ? { ...record } : null; // a record without a plan only counts reviews
   // Checked again, not trusted as saved: a lesson started before #293 may hold an invented resource.
   // A saved sources line that cited a removed one was verified against it, so it counts as unverified.
   if (active?.resources) {
@@ -137,7 +139,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       const now = await state.readKV(kvKey);
       const current = typeof now === 'string' ? JSON.parse(now) : now;
       if (current?.id === active.id && current?.plan) {
-        if (active.isReview) await state.writeKV(kvKey, JSON.stringify({ reviews: active.reviews }));
+        if (active.isReview) await state.writeKV(kvKey, { reviews: active.reviews, turnVersion: randomUUID() });
         else await state.deleteKV(kvKey);
       }
       return { status: 200, body: { done: true, message: 'Lesson already complete.' } };
@@ -147,88 +149,110 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     // one: other markup, an XML lesson's own <assessment> element included, is the student's answer.
     const said = stripGrades(answer).trim();
     if (!said) return { status: 400, body: { error: 'An answer must be text of 1 to 4,000 characters.' } };
-    active.history.push({ role: 'user', content: said });
 
-    const user = await safely(() => state.readUser(), '');
-    const course = active.course || String(active.topicSlug || '').replace(/-/g, ' '); // saved before #225: the slug
-    // Use the same next step for the tutor's one prompt and its suggested answers (#352, #255).
-    const nextStep = steps[active.step + 1];
-    const askAsPlanned = !!suggestedAnswers(active.plan, nextStep);
-    const responsePrompt = buildSocraticResponsePrompt(active.plan, said, stepName, user, {
-      final: !nextStep, markdown: true, course, nextStep, askAsPlanned, resources: active.resources || [],
-    });
-    const adapter = await getAdapter();
-    let response;
+    const now = Date.now();
+    if (active.turnExpires > now) return { status: 409, body: STALE };
+    let claim = randomUUID();
+    // Claim before resolving the adapter, where a trial turn is charged (#322).
+    const claimed = { ...active, turnVersion: claim, turnExpires: now + TURN_LEASE_MS };
+    if (!await state.compareAndSetLesson(kvKey, active.turnVersion ?? null, claimed)) return { status: 409, body: STALE };
+
     try {
-      response = await adapter.generate(
-        responsePrompt.system + '\n\nReturn only polished text.',
-        active.history,
-        { model: responsePrompt.model, ...stream },
-      );
-    } finally { sources?.flush(); } // ordinary source-like prefixes survive completion and errors
+      const final = active.step === steps.length - 1;
+      active.history = [...active.history, { role: 'user', content: said }];
 
-    const { assessment, visible } = parseAssessment(response.text);
-    // A reply that was nothing but a broken grade still says something, never an empty bubble.
-    // Only links a student can trust stay links: the lesson's resources, Wikipedia, a YouTube search (#271).
-    const reply = keepTrustedLinks(await keepVerifiedSources(visible, active.resources), active.resources) || (active.step === steps.length - 1 ? "Thanks, noted. That's the end of this lesson." : "Thanks, noted. Let's keep going.");
-    if (assessment) (active.assessments ||= []).push({ step: stepName, ...assessment });
-    // The companion's moment (#263): a clearly right answer, or a second miss in a row. The grade itself
-    // stays hidden; a reply without one says nothing and leaves the run of misses as it was.
-    let mood;
-    if (assessment) {
-      active.misses = assessment.score < 0.5 ? (active.misses || 0) + 1 : 0;
-      if (assessment.score >= 0.7) mood = 'right';
-      else if (active.misses === 2) mood = 'stuck'; // once, at the second miss in a row
+      const user = await safely(() => state.readUser(), '');
+      const course = active.course || String(active.topicSlug || '').replace(/-/g, ' '); // saved before #225: the slug
+      // Use the same next step for the tutor's one prompt and its suggested answers (#352, #255).
+      const nextStep = steps[active.step + 1];
+      const askAsPlanned = !!suggestedAnswers(active.plan, nextStep);
+      const responsePrompt = buildSocraticResponsePrompt(active.plan, said, stepName, user, {
+        final, markdown: true, course, nextStep, askAsPlanned, resources: active.resources || [],
+      });
+      const adapter = await getAdapter();
+      let response;
+      try {
+        response = await adapter.generate(
+          responsePrompt.system + '\n\nReturn only polished text.',
+          active.history,
+          { model: responsePrompt.model, ...stream },
+        );
+      } finally { sources?.flush(); } // ordinary source-like prefixes survive completion and errors
+
+      const { assessment, visible } = parseAssessment(response.text);
+      // A reply that was nothing but a broken grade still says something, never an empty bubble.
+      // Only links a student can trust stay links: the lesson's resources, Wikipedia, a YouTube search (#271).
+      const reply = keepTrustedLinks(await keepVerifiedSources(visible, active.resources), active.resources) || (final ? "Thanks, noted. That's the end of this lesson." : "Thanks, noted. Let's keep going.");
+      if (assessment) active.assessments = [...(active.assessments || []), { step: stepName, ...assessment }];
+      // The companion's moment (#263): a clearly right answer, or a second miss in a row. The grade itself
+      // stays hidden; a reply without one says nothing and leaves the run of misses as it was.
+      let mood;
+      if (assessment) {
+        active.misses = assessment.score < 0.5 ? (active.misses || 0) + 1 : 0;
+        if (assessment.score >= 0.7) mood = 'right';
+        else if (active.misses === 2) mood = 'stuck'; // once, at the second miss in a row
+      }
+      // The tutor's turns keep their grade in the history it is sent: turns shown to it without one
+      // taught it to stop grading, about 1 step in 6 (#224). The student only ever sees `reply`.
+      active.history.push({ role: 'assistant', content: response.text });
+      active.reply = reply;
+      active.sourcesVerified = true;
+      active.step++;
+
+      const done = active.step >= steps.length;
+      let saved;
+
+      if (done) {
+        // Confirm ownership and renew the lease before saving across multiple records (#322).
+        const finishing = { ...claimed, turnVersion: randomUUID(), turnExpires: Date.now() + TURN_LEASE_MS };
+        if (!await state.compareAndSetLesson(kvKey, claim, finishing)) return { status: 409, body: STALE };
+        claim = finishing.turnVersion;
+        // The completion claim is permanent, as a completion is (#228).
+        const token = randomUUID();
+        await state.insertKV(completion, token);
+        if (String(await state.readKV(completion)) !== token) return { status: 409, body: STALE };
+        const day = active.lessonDay;
+        // Grade the session, write the learning log, run the practitioner — the
+        // adaptive half the web path used to skip entirely (#106).
+        saved = await safely(() => completeLesson({
+          state,
+          topicSlug: active.topicSlug,
+          lesson: { ...active.lesson, lesson: day },
+          session: active,
+        }), FAILED, 'completeLesson');
+        // A finished review leaves its count behind for the next start; a lesson leaves nothing.
+        if (active.isReview) await state.writeKV(kvKey, { reviews: active.reviews, turnVersion: randomUUID() });
+        else await state.deleteKV(kvKey);
+      } else {
+        // An expired worker can no longer publish over a retry that took ownership (#322).
+        const advanced = { ...active, turnVersion: randomUUID(), turnExpires: null };
+        if (!await state.compareAndSetLesson(kvKey, claim, advanced)) return { status: 409, body: STALE };
+      }
+      claim = null;
+
+      return {
+        status: 200,
+        body: {
+          reply,
+          step: active.step,
+          totalSteps: steps.length,
+          done,
+          lesson: active.lesson,
+          lessonId: active.id,
+          ...(!done && suggested(active.plan, steps[active.step])),
+          ...(mood && { mood }),
+          // Telling a student "done" for work that was not recorded is worse than
+          // telling them it did not save. They can at least decide what to do.
+          ...(saved === FAILED ? { warning: 'This lesson could not be saved — your progress may not be recorded.' } : {}),
+        },
+      };
+    } finally {
+      if (claim) {
+        await safely(() => state.compareAndSetLesson(kvKey, claim, {
+          ...record, turnVersion: randomUUID(), turnExpires: null,
+        }), null, 'release lesson turn');
+      }
     }
-    // The tutor's turns keep their grade in the history it is sent: turns shown to it without one
-    // taught it to stop grading, about 1 step in 6 (#224). The student only ever sees `reply`.
-    active.history.push({ role: 'assistant', content: response.text });
-    active.reply = reply;
-    active.sourcesVerified = true;
-    active.step++;
-
-    const done = active.step >= steps.length;
-    let saved;
-
-    if (done) {
-      // A lesson completes once (#228). Of two answers to its last step at the same moment, from two
-      // tabs or a retry, only the first to claim its completion records it; the other is refused as
-      // stale. The claim is permanent, as a completion is: nothing expires or needs taking over.
-      const token = randomUUID();
-      await state.insertKV(completion, token);
-      if (String(await state.readKV(completion)) !== token) return { status: 409, body: STALE };
-      const day = active.lessonDay;
-      // Grade the session, write the learning log, run the practitioner — the
-      // adaptive half the web path used to skip entirely (#106).
-      saved = await safely(() => completeLesson({
-        state,
-        topicSlug: active.topicSlug,
-        lesson: { ...active.lesson, lesson: day },
-        session: active,
-      }), FAILED, 'completeLesson');
-      // A finished review leaves its count behind for the next start; a lesson leaves nothing.
-      if (active.isReview) await state.writeKV(kvKey, JSON.stringify({ reviews: active.reviews }));
-      else await state.deleteKV(kvKey);
-    } else {
-      await state.writeKV(kvKey, JSON.stringify(active));
-    }
-
-    return {
-      status: 200,
-      body: {
-        reply,
-        step: active.step,
-        totalSteps: steps.length,
-        done,
-        lesson: active.lesson,
-        lessonId: active.id,
-        ...(!done && suggested(active.plan, steps[active.step])),
-        ...(mood && { mood }),
-        // Telling a student "done" for work that was not recorded is worse than
-        // telling them it did not save. They can at least decide what to do.
-        ...(saved === FAILED ? { warning: 'This lesson could not be saved — your progress may not be recorded.' } : {}),
-      },
-    };
   }
 
   // ── Resume the lesson in progress (#159) ──────────────────
@@ -296,6 +320,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       const { plan, steps } = reviewLesson(block.target);
       const review = {
         id: randomUUID(),
+        turnVersion: randomUUID(),
         topicSlug,
         lessonDay,
         lesson: { day: lessonDay, title: `Review: ${block.target}`, module: lesson.module, concepts: [block.target], review: true },
@@ -311,7 +336,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
         course,
         reviews: { concept: block.target, day: lessonDay, count: reviews + 1 },
       };
-      await state.writeKV(kvKey, JSON.stringify(review));
+      await state.writeKV(kvKey, review);
       return {
         status: 200,
         body: { reply: review.reply, step: 0, totalSteps: steps.length, done: false, lesson: review.lesson, lessonId: review.id, note: `Let's revisit ${block.target} before moving on.` },
@@ -343,18 +368,22 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     { model: 'strong' },
   );
 
-  let plan;
-  try {
-    plan = parseFirstJson(planResponse.text);
-    if (!plan) throw new SyntaxError('No lesson plan in the reply');
-  } catch {
-    plan = {
-      diagnostic: `What do you already know about ${(lesson.concepts || []).join(' and ')}?`,
-      goal: lesson.title,
-      followUp: 'Can you give an example?',
-      application: 'How would you apply this?',
-      commonMisconceptions: [],
-    };
+  const fallback = {
+    diagnostic: `What do you already know about ${(lesson.concepts || []).join(' and ') || lesson.title}?`,
+    goal: lesson.title,
+    followUp: 'Can you give an example?',
+    application: 'How would you apply this?',
+    commonMisconceptions: [],
+  };
+  const hasText = (value) => typeof value === 'string' && value.trim().length > 0;
+  const parsed = parseFirstJson(planResponse.text);
+  // A valid JSON object can still lack the question the student has to answer (#322).
+  const plan = hasText(parsed?.diagnostic) ? parsed : fallback;
+  for (const field of ['goal', 'followUp', 'application']) {
+    if (!hasText(plan[field])) {
+      plan[field] = fallback[field];
+      delete plan[`${field}Options`];
+    }
   }
 
   // The planner is asked to open on this retest, but its plan can leave it out,
@@ -376,6 +405,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   const lessonResources = lessonLinks(lesson.resources);
   const started = {
     id: randomUUID(),
+    turnVersion: randomUUID(),
     topicSlug,
     lessonDay,
     lesson: { day: lessonDay, title: lesson.title, module: lesson.module, concepts: lesson.concepts },
@@ -393,7 +423,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     ...(retest ? { retestConcept: retest.target } : {}),
   };
 
-  await state.writeKV(kvKey, JSON.stringify(started));
+  await state.writeKV(kvKey, started);
 
   return { status: 200, body: { reply: started.reply, step: 0, totalSteps: lessonSteps.length, done: false, lesson: started.lesson, lessonId: started.id, ...(note ? { note } : {}), ...suggested(plan, lessonSteps[0]) } };
 }

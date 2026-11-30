@@ -41,7 +41,7 @@ vi.mock('../../scripts/bot/logger.js', () => ({
 }));
 
 const { generate } = await import('../../scripts/bot/claude.js');
-const { getDueReviews } = await import('../../scripts/bot/spaced-repetition.js');
+const { getDueReviews, recordReview } = await import('../../scripts/bot/spaced-repetition.js');
 const { deliverNextLesson, handleLessonAnswer, getActiveLesson } = await import('../../scripts/bot/lesson.js');
 const { evaluatePractice, formatPracticeFeedback } = await import('../../lib/core/deliberate-practice.js');
 
@@ -229,5 +229,71 @@ describe('suggested answers (#255)', () => {
     const [, text, options] = channel.sendMessage.mock.calls.at(-1);
     expect(text).toContain('1. mc one');
     expect(buttonsOf([null, text, options])).toEqual([]); // no suggested-answer buttons on top of the numbered choices
+  });
+});
+
+describe('Telegram retrieval turns (#324)', () => {
+  const chatId = 301;
+
+  beforeEach(async () => {
+    writeCurriculum([lesson(1, ['alpha'], { status: 'completed', engagement: 'correct' }), lesson(2, ['beta'])]);
+    getDueReviews.mockReturnValue([{ concept: 'alpha' }]);
+    await deliverNextLesson(TOPIC, chatId, channel, new Map());
+    vi.clearAllMocks();
+  });
+
+  it.each(['generation', 'delivery'])('can retry a retrieval answer after failed %s', async (failure) => {
+    if (failure === 'generation') {
+      generate.mockResolvedValueOnce({ text: 'easy' }).mockRejectedValueOnce(new Error('generation failed'));
+    } else {
+      channel.sendMessage.mockRejectedValueOnce(new Error('delivery failed'));
+    }
+    const original = structuredClone(getActiveLesson(chatId));
+
+    await expect(answer(chatId, 'alpha is the base')).rejects.toThrow('failed');
+    expect.soft(getActiveLesson(chatId)).toEqual(original);
+    expect.soft(recordReview).not.toHaveBeenCalled();
+
+    await answer(chatId, 'alpha is the base');
+    const active = getActiveLesson(chatId);
+    expect(active.steps[active.step]).toBe('diagnostic');
+    expect(active.history.filter((m) => m.role === 'user').map((m) => m.content)).toEqual(['alpha is the base']);
+    expect(active.assessments.map((a) => a.step)).toEqual(['retrieval']);
+    expect(recordReview).toHaveBeenCalledExactlyOnceWith(TOPIC, 'alpha', 'easy');
+  });
+
+  it('asks the planned diagnostic once, even when it has suggested answers', async () => {
+    getActiveLesson(chatId).plan.diagnosticOptions = ['first', 'second', 'third'];
+    generate.mockImplementation(async (system) => {
+      if (system.includes('assessing whether a student correctly recalled')) return { text: 'easy' };
+      const asksQuestion = /Then ask the diagnostic question|Ask the next question as the lesson plan words it/.test(system);
+      return { text: asksQuestion ? `Good recall. ${PLAN.diagnostic}` : 'Good recall.' };
+    });
+
+    await answer(chatId, 'alpha is the base');
+
+    const [, message, options] = channel.sendMessage.mock.lastCall;
+    expect(message.split(PLAN.diagnostic)).toHaveLength(2);
+    expect(message).toContain(PLAN.goal);
+    expect(options.buttons.flat()).toHaveLength(3);
+  });
+
+  it.each(['go deeper', 'explain more'])('opens scaffolding without grading "%s"', async (control) => {
+    generate.mockImplementationOnce(async (_system, messages) => {
+      // The Messages API requires a conversation even when the opening question left history empty.
+      if (!messages.length) throw new Error('Messages API rejected an empty conversation');
+      return { text: 'Think of alpha as a foundation. What rests on it?' };
+    });
+
+    await answer(chatId, control);
+    const active = getActiveLesson(chatId);
+
+    expect.soft(active.steps[active.step]).toBe('scaffolding');
+    expect.soft(active.history.some((m) => m.role === 'user')).toBe(false);
+    expect.soft(active.assessments).toEqual([]);
+    expect.soft(recordReview).not.toHaveBeenCalled();
+    expect(generate).toHaveBeenCalledOnce();
+    expect(generate.mock.lastCall[1]).toEqual([{ role: 'user', content: control }]);
+    expect(channel.sendMessage).toHaveBeenCalledExactlyOnceWith(chatId, 'Think of alpha as a foundation. What rests on it?');
   });
 });

@@ -106,6 +106,23 @@ describe.each([
     expect(directivesSection((await start()).system)).toBeUndefined();
   });
 
+  it.each([{ goal: 'G', question: 'Q' }, {}, { diagnostic: '  ' }])(
+    'opens and resumes a usable lesson when the planner returns %j', async (plan) => {
+      const { reply } = await start(JSON.stringify(plan));
+      expect(reply).toBe('**Goal:** Lesson 1\n\nWhat do you already know about alpha?');
+      const resumed = await lessonTurn({ state: wrap(store) }, { topicSlug: 'demo' });
+      expect(resumed.body).toMatchObject({ reply, resumed: true });
+    },
+  );
+
+  it('fills in unusable plan fields while keeping the diagnostic', async () => {
+    const { reply } = await start(JSON.stringify({ diagnostic: PLAN.diagnostic, goal: {}, followUp: ' ', application: 5 }));
+    expect(reply).toBe('**Goal:** Lesson 1\n\nWhy alpha?');
+    expect(JSON.parse(store.readKV('web_lesson:demo')).plan).toMatchObject({
+      followUp: 'Can you give an example?', application: 'How would you apply this?',
+    });
+  });
+
   // The planner is asked to open on the retest, but nothing makes it: its plan
   // can leave `retrieval` out, and the fallback plan for unparseable JSON has none.
   it.each([

@@ -39,10 +39,17 @@ export async function deliverFlashcards(chatId, channel, skills, limit = 1) {
     const reviewed = { topic: review.topic, concept: review.concept };
 
     if (card.type === 'poll') {
-      const sent = await channel.sendPoll(chatId, card.question, card.options, {
-        correctOptionId: card.correctIndex,
-        explanation: card.explanation,
-      });
+      let sent;
+      try {
+        sent = await channel.sendPoll(chatId, card.question, card.options, {
+          correctOptionId: card.correctIndex,
+          explanation: card.explanation,
+        });
+      } catch (err) {
+        // One malformed poll can be refused while the rest of the batch is still deliverable (#294).
+        log.warn({ err, topic: review.topic }, 'flashcard poll refused');
+        continue;
+      }
       if (sent?.poll?.id) rememberReviewCard(sent.poll.id, { chatId, ...reviewed, correctIndex: card.correctIndex });
     } else {
       // Button-based card
