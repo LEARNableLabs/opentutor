@@ -7,6 +7,10 @@ const storage = {
   set(key, value) { try { localStorage.setItem(key, value); } catch { /* the choice lasts this page */ } },
   remove(key) { try { localStorage.removeItem(key); } catch { /* the session flow can continue */ } },
 };
+const DEMO_DRAFT = 'opentutor-demo-exchange';
+function clearDemoDraft() {
+  try { sessionStorage.removeItem(DEMO_DRAFT); } catch { /* the session flow can continue */ }
+}
 
 // Sessions live in HttpOnly cookies. A single refresh request prevents rotating
 // the same refresh token concurrently when multiple API calls return 401.
@@ -32,7 +36,11 @@ window.fetch = async (input, init = {}) => {
 };
 $('#btn-signout').addEventListener('click', async () => {
   const res=await nativeFetch('/api/account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'logout'})});
-  if(res.ok){storage.remove('opentutor-password');window.location.assign('/');}
+  if (res.ok) {
+    clearDemoDraft();
+    storage.remove('opentutor-password');
+    window.location.assign('/');
+  }
 });
 // #160: shown only to self-signup accounts; the operator removes everyone else.
 $('#btn-delete-account').addEventListener('click', async () => {
@@ -47,7 +55,10 @@ $('#btn-delete-account').addEventListener('click', async () => {
     if (!renewed.ok) return window.location.assign('/login.html');
     res = await remove();
   }
-  if (res?.ok) return window.location.assign('/?deleted=1');
+  if (res?.ok) {
+    clearDemoDraft();
+    return window.location.assign('/?deleted=1');
+  }
   alert((await res?.json().catch(() => null))?.error || 'Your account could not be deleted. Please try again.');
 });
 
@@ -1302,11 +1313,10 @@ async function finishConnect() {
 function showDemoRecap() {
   let exchange;
   try {
-    // #355: the tab consumes the draft once, so a reload or another account never sees it again.
-    const key = 'opentutor-demo-exchange';
-    const draft = sessionStorage.getItem(key);
+    // #355: consume the draft before displaying it so a reload cannot show it again.
+    const draft = sessionStorage.getItem(DEMO_DRAFT);
     if (!draft) return false;
-    sessionStorage.removeItem(key);
+    sessionStorage.removeItem(DEMO_DRAFT);
     exchange = JSON.parse(draft);
   } catch { return false; }
   if (typeof exchange?.answer !== 'string' || !exchange.answer || typeof exchange.reply !== 'string' || !exchange.reply) return false;

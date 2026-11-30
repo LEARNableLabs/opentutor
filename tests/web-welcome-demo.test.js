@@ -136,6 +136,36 @@ it('shows the exact guest exchange after signup once, with no additional model c
   expect(reload.$('#demo-recap').hidden).toBe(true);
 });
 
+it.each([
+  ['logout', '#btn-signout', '/'],
+  ['delete', '#btn-delete-account', '/?deleted=1'],
+])('keeps an unconsumed guest exchange out of the next account after %s (#355)', async (action, button, destination) => {
+  const draft = new Map();
+  const guestAnswer = 'A guest answer for this tab';
+  const home = landing(() => Response.json({ reply: 'What would make that work?' }), {}, '', { draft });
+  await answer(home, guestAnswer);
+  expect(draft.size).toBe(1);
+
+  const learn = (id, search = '') => browserPage('learn.html', 'app.js', {
+    draft, search,
+    respond: (url, init) => Response.json(url === '/api/account' && !init.method ? { user: { id } } : {}),
+  });
+  const first = learn('acct-first'); // Ordinary signup reaches learn without the demo flag.
+  await settle();
+  expect(first.$('#demo-recap').hidden).toBe(true);
+  first.context.prompt = () => 'DELETE';
+  await first.$(button).click();
+  const request = first.calls.find(({ url, init }) => url === '/api/account' && init.method === 'POST');
+  expect(JSON.parse(request.init.body).action).toBe(action);
+  expect(first.context.location.assign).toHaveBeenCalledWith(destination);
+
+  const next = learn('acct-second', '?topic=game-theory&demo=1');
+  await settle();
+  expect(next.$('#demo-recap-answer').textContent).toBe('');
+  expect(next.$('#demo-recap').hidden).toBe(true);
+  expect(draft.size).toBe(0);
+});
+
 it('swaps the sample for a form, sends the answer, renders the reply as text, then offers signup into the lesson', async () => {
   const reply = '<img src=x onerror=alert(1)>What would make them trust each other?';
   const page = landing(() => Response.json({ reply }));
