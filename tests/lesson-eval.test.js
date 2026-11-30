@@ -19,9 +19,9 @@ afterEach(() => vi.unstubAllEnvs());
 /** A second checkout of the code under test, so a test can change it. */
 function copyTree(lessons) {
   const dir = tmpRoot('ot-eval-tree-');
-  for (const item of ['package.json', 'api', 'lib', 'skills/tutor/references', 'workspace/templates',
+  for (const item of ['package.json', 'api', 'lib', 'skills/tutor/references', 'workspace/templates', 'public/lessons',
     ...lessons.map((e) => `skills/tutor/domains/${e.topic}`)]) {
-    fs.cpSync(path.join(ROOT, item), path.join(dir, item), { recursive: true });
+    if (fs.existsSync(path.join(ROOT, item))) fs.cpSync(path.join(ROOT, item), path.join(dir, item), { recursive: true });
   }
   fs.symlinkSync(fs.realpathSync(path.join(ROOT, 'node_modules')), path.join(dir, 'node_modules'), 'dir');
   return dir;

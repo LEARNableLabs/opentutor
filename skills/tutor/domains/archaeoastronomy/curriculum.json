@@ -37,6 +37,7 @@
       "lesson": 2,
       "module": "Celestial Foundations",
       "title": "How did ancient peoples track the Moon's complex dance?",
+      "scene": "moon-phases",
       "concepts": ["lunar phases", "lunar standstills", "synodic vs sidereal month", "nodes"],
       "difficulty": 2,
       "type": "mini-lesson",
