@@ -4,14 +4,16 @@
  * Usage: npm run bot
  */
 
+import path from 'node:path';
 import { TELEGRAM, PATHS } from './config.js';
 import { TelegramChannel } from './channels/telegram.js';
 import { route } from './router.js';
-import { readProgress, listTopics, readCurriculum } from './state.js';
+import { readProgress, readCurriculum } from './state.js';
 import { startScheduler, stopScheduler } from './scheduler.js';
 import { loadSkillFiles } from './context.js';
 import { pruneOldSessions } from './session.js';
 import { TutorStore } from '../../lib/core/store.js';
+import { enrichExistingTopic } from './curriculum.js';
 import { logger } from './logger.js';
 
 logger.info('OpenTutor Gateway starting');
@@ -37,39 +39,37 @@ pruneOldSessions();
 
 // ── Resume pending pipeline jobs ────────────────────────────
 
+const progress = readProgress();
 if (store) {
-  const pendingJobs = store.getPendingJobs();
-  if (pendingJobs.length) {
-    logger.info({ count: pendingJobs.length }, 'resuming pending pipeline jobs');
-    for (const job of pendingJobs) {
-      if (job.type === 'pipeline') {
-        store.startJob(job.id);
-        import('./curriculum.js').then(({ enrichExistingTopic }) => {
-          enrichExistingTopic(job.payload.slug, skills)
-            .then(() => {
-              store.completeJob(job.id);
-              logger.info({ job_id: job.id, slug: job.payload.slug }, 'pipeline job completed');
-            })
-            .catch((err) => {
-              store.failJob(job.id, err);
-              logger.error({ err, job_id: job.id }, 'pipeline job failed');
-            });
-        });
-      }
+  const resumed = new Set();
+  // The bundled preliminary course looks like a starter but has no bot build to recover (#324).
+  const isShippedStub = (slug) => slug === 'behavioral-economics' && PATHS.domains === path.join(PATHS.skills, 'domains');
+
+  function resume(id, slug, level) {
+    resumed.add(slug);
+    enrichExistingTopic(slug, skills, { id, store, level }).catch((err) => {
+      logger.error({ err, job_id: id, slug }, 'pipeline job failed');
+    });
+  }
+
+  for (const { id, type, payload } of store.getPendingJobs()) {
+    if (type !== 'pipeline') continue;
+    const { slug, level } = payload;
+    // Older versions could leave both an unwanted shipped job and several rows for one build (#324).
+    if (isShippedStub(slug) || resumed.has(slug)) {
+      store.failJob(id, 'Superseded startup pipeline job');
+    } else {
+      resume(id, slug, level);
     }
   }
 
-  // Scan for preliminary curricula without a pending job
-  const allTopics = listTopics();
-  for (const slug of allTopics) {
-    const c = readCurriculum(slug);
-    if (c?.preliminary) {
-      const hasJob = pendingJobs.some((j) => j.payload?.slug === slug);
-      if (!hasJob) {
-        logger.info({ slug }, 'found preliminary curriculum without job, enqueueing');
-        store.enqueueJob('pipeline', { topic: c.topic || slug, slug, level: c.student_level || 'intermediate' });
-      }
-    }
+  for (const slug of new Set(progress.active_topics || [])) {
+    if (isShippedStub(slug) || resumed.has(slug)) continue;
+    const curriculum = readCurriculum(slug);
+    if (!curriculum?.preliminary) continue;
+    const level = curriculum.student_level || 'intermediate';
+    const id = store.enqueueJob('pipeline', { topic: curriculum.topic || slug, slug, level });
+    resume(id, slug, level);
   }
 }
 
@@ -99,7 +99,6 @@ logger.info('commands registered');
 
 // ── Start scheduler ─────────────────────────────────────────
 
-const progress = readProgress();
 if (progress.schedule && !progress.schedule.paused) {
   startScheduler(progress.schedule, telegram, skills);
 }

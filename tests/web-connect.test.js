@@ -54,6 +54,8 @@ function frontend(route, search = '', options = {}) {
     },
   });
   context.window = context;
+  const katexScript = html.match(/<script src="(\/vendor\/katex\/katex\.min\.js)"><\/script>/)?.[1];
+  if (katexScript) vm.runInContext(fs.readFileSync(new URL(`../public${katexScript}`, import.meta.url), 'utf8'), context);
   vm.runInContext(source, context);
   // Timers wait until a test runs them, as a browser runs them after the current task.
   return { $, calls, context, focused: () => focused, runTimers: () => timers.splice(0).forEach((fn) => fn()) };
@@ -307,8 +309,8 @@ it('keeps an over-long answer or message in its box and says why, instead of sen
   expect(calls.filter((c) => c.url === '/api/lesson')).toHaveLength(1); // the start, not the answer
   expect(calls.some((c) => c.url === '/api/onboard')).toBe(false);
   expect([$('#lesson-input').value, $('#onboarding-input').value]).toEqual([long, long]);
-  for (const box of ['#lesson-conversation', '#onboarding-chat'])
-    expect($(box).children.some((n) => String(n.innerHTML + n.textContent).includes('4,000 characters'))).toBe(true);
+  expect($('#lesson-status').textContent).toContain('4,000 characters');
+  expect($('#onboarding-chat').children.some((n) => String(n.innerHTML + n.textContent).includes('4,000 characters'))).toBe(true);
 });
 
 // #159: a reload resumes the lesson in progress; the page says so and shows where it was.
@@ -319,9 +321,8 @@ it('shows a resumed lesson\'s last tutor message, with a note that it picked up 
   $('#active-topic').value = 'demo';
   await $('#btn-next').click();
   await settle();
-  const shown = $('#lesson-conversation').children.map((n) => n.innerHTML);
-  expect(shown.filter((h) => h.includes('Picking up where you left off.'))).toHaveLength(1);
-  expect(shown.filter((h) => h.includes(resumed.reply))).toHaveLength(1);
+  expect($('#lesson-note').textContent).toBe('Picking up where you left off.');
+  expect($('#lesson-prompt').children[0].innerHTML).toContain(resumed.reply);
   expect($('#lesson-input-area').classList.contains('hidden')).toBe(false);
 });
 
@@ -333,9 +334,8 @@ it('shows a review lesson\'s note before its question, and names it in the lesso
   $('#active-topic').value = 'demo';
   await $('#btn-next').click();
   await settle();
-  const shown = $('#lesson-conversation').children.map((n) => n.innerHTML);
-  expect(shown.findIndex((h) => h.includes('revisit alpha before moving on.'))).toBe(0); // md() escapes the apostrophe
-  expect(shown[1]).toContain('Explain <strong>alpha</strong> in your own words.');
+  expect($('#lesson-note').textContent).toBe(review.note);
+  expect($('#lesson-prompt').children[0].innerHTML).toContain('Explain <strong>alpha</strong> in your own words.');
   expect($('#lesson-meta').textContent).toBe('M — Day 7: Review: alpha');
 });
 
@@ -373,12 +373,11 @@ it.each([
   $('#lesson-input').value = 'because the payoffs change';
   await $('#btn-lesson-answer').click();
   await settle();
-  const shown = $('#lesson-conversation').children.map((n) => n.innerHTML).join('\n');
-  expect($('#lesson-conversation').children.some((n) => n.className === 'lesson-celebration')).toBe(celebrates);
-  if (extra.warning) expect(shown).toContain(extra.warning);
+  const closing = $('#lesson-prompt').children.at(-1);
+  expect(closing.className === 'lesson-celebration').toBe(celebrates);
+  if (extra.warning) expect(closing.children[0].innerHTML).toContain(extra.warning);
   expect($('#lesson-input-area').classList.contains('hidden')).toBe(true);
   expect($('#btn-next').disabled).toBe(false);
-  const closing = $('#lesson-conversation').children.at(-1);
   const next = closing.children.find((node) => node.textContent === 'Next lesson');
   expect(next?.type).toBe('button');
   await next.click();
@@ -397,7 +396,7 @@ it('adds the streak the finished lesson kept going to the end-of-lesson message,
   answered = true;
   await $('#btn-lesson-answer').click();
   await settle();
-  const celebration = $('#lesson-conversation').children.find((n) => n.className === 'lesson-celebration');
+  const celebration = $('#lesson-prompt').children.find((n) => n.className === 'lesson-celebration');
   expect(celebration.children[0].innerHTML).toContain('<strong>Lesson complete.</strong> 🔥 4 days in a row.');
   expect($('#stats-line').textContent).toBe('🔥 4 days · 5 lessons this week');
 });
@@ -538,7 +537,7 @@ it('still celebrates a finished lesson when its streak cannot be loaded', async 
   $('#lesson-input').value = 'because the payoffs change';
   await $('#btn-lesson-answer').click();
   await settle();
-  const celebration = $('#lesson-conversation').children.find((n) => n.className === 'lesson-celebration');
+  const celebration = $('#lesson-prompt').children.find((n) => n.className === 'lesson-celebration');
   const status = celebration.children[0].innerHTML;
   expect(status).toContain('Lesson complete.');
   expect(status).not.toContain('🔥');
@@ -948,6 +947,72 @@ it('knows a saved key at once, without waiting for the status to reload', async 
 
 // #263: the companion shows up at four moments only.
 const LESSON_START = { reply: 'Why does alpha matter?', step: 0, totalSteps: 3, done: false, lesson: { module: 'Basics', day: 1, title: 'Alpha' }, lessonId: 'L1' };
+it.each([false, true])('shows the active prompt and progress on open or resume (%s) (#364)', async (resumed) => {
+  const { $ } = frontend((url) => url === '/api/lesson' ? [200, {
+    ...LESSON_START, resumed, step: resumed ? 1 : 0, options: ['Because it changes the outcome'],
+  }] : null);
+  await settle();
+  $('#active-topic').value = 'demo';
+  await $('#btn-next').click();
+  expect($('#lesson-progress')?.textContent).toBe(`Step ${resumed ? 2 : 1} of 3`);
+  expect($('#lesson-prompt').children[0].innerHTML).toContain(LESSON_START.reply);
+  expect($('#lesson-history').classList.contains('hidden')).toBe(true);
+  expect($('#answer-options').children).toHaveLength(1);
+});
+
+it('keeps the prompt in place while a reply streams, then moves the answered turn into history (#364)', async () => {
+  let stream;
+  const reply = new Response(new ReadableStream({ start(controller) { stream = controller; } }), {
+    headers: { 'Content-Type': 'text/event-stream' },
+  });
+  const f = await lessonWith([reply]);
+  f.$('#lesson-input').value = 'my answer';
+  const sent = f.$('#btn-lesson-answer').click();
+  const frame = (event, data) => stream.enqueue(new TextEncoder().encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
+  try {
+    frame('token', 'First, some feedback.');
+    await settle();
+    expect(f.$('#lesson-prompt')?.children[0]?.innerHTML).toContain(LESSON_START.reply);
+    expect(f.$('#lesson-preview').innerHTML).toContain('First, some feedback.');
+    expect(f.$('#lesson-progress').textContent).toBe('Step 1 of 3');
+  } finally {
+    frame('done', { ...LESSON_START, reply: 'What if the payoff changes?', step: 1 });
+    stream.close();
+    await sent;
+  }
+  expect(f.$('#lesson-prompt').children[0].innerHTML).toContain('What if the payoff changes?');
+  expect(f.$('#lesson-progress').textContent).toBe('Step 2 of 3');
+  expect(f.$('#lesson-conversation').children.map((node) => node.innerHTML)).toEqual([
+    expect.stringContaining(LESSON_START.reply),
+    expect.stringContaining('my answer'),
+  ]);
+  expect(f.$('#lesson-history').classList.contains('hidden')).toBe(false);
+});
+
+it('keeps the prompt, choices and draft in place when an answer fails (#364)', async () => {
+  const { $ } = frontend((url, init) => url !== '/api/lesson' ? null : JSON.parse(init.body).answer
+    ? [503, { error: 'Try again.' }]
+    : [200, { ...LESSON_START, options: ['One', 'Two'] }]);
+  await settle();
+  $('#active-topic').value = 'demo';
+  await $('#btn-next').click();
+  $('#lesson-input').value = 'my answer';
+  await $('#btn-lesson-answer').click();
+  expect($('#lesson-input').value).toBe('my answer');
+  expect($('#answer-options').children.map((node) => node.textContent)).toEqual(['One', 'Two']);
+  expect($('#lesson-progress').textContent).toBe('Step 1 of 3');
+  expect($('#lesson-status').textContent).toContain('Try again.');
+});
+
+it('keeps closing feedback and continuation in the current lesson card (#364)', async () => {
+  const f = await lastStep({ done: true });
+  await answer(f);
+  expect(f.$('#lesson-prompt')?.children[0]?.innerHTML).toContain('Well reasoned.');
+  const summary = f.$('#lesson-prompt').children.find((node) => node.className === 'lesson-celebration');
+  expect(summary.children.some((node) => node.textContent === 'Next lesson')).toBe(true);
+  expect(f.$('#lesson-input-area').classList.contains('hidden')).toBe(true);
+});
+
 async function lessonWith(replies) {
   const f = frontend((url, init) => {
     if (url !== '/api/lesson') return null;
@@ -1502,6 +1567,41 @@ it('renders a safe link only where links are allowed, and never an unsafe one', 
 it('renders numbered steps, bullets and a small heading', () => {
   const { context } = frontend(() => null);
   expect(context.md('### How it works\n1. First\n2. Then\n\n- one\n- two')).toBe('<h4 class="md-h">How it works</h4><ol><li>First</li><li>Then</li></ol><br><ul><li>one</li><li>two</li></ul>');
+});
+
+it('renders inline and multiline display math and leaves prices as text (#288)', () => {
+  const { context } = frontend(() => null);
+  const html = context.md(String.raw`**Area** is \(a*b*c\) and costs $5.
+\[
+  \frac{a}{b}
+\]`);
+  expect(html).toContain('<strong>Area</strong> is <span class="katex">');
+  expect(html).toContain('<span class="katex-display">');
+  expect(html).toContain('and costs $5.');
+  expect(html).not.toContain('<em>');
+});
+
+it('keeps links and HTML inside math inert even in finished replies (#288)', () => {
+  const { context } = frontend(() => null);
+  const html = context.md(String.raw`\(\href{https://example.com}{x}+\url{https://example.com}+\htmlClass{test}{x}+\text{<img src=x>}\)`, { links: true });
+  expect(html).toContain('<span class="katex">');
+  expect(html).not.toMatch(/<a\s|href=|<img\s|class="test"/);
+});
+
+it('shows malformed math as escaped text and renders the rest of the reply (#288)', () => {
+  const { context } = frontend(() => null);
+  const html = context.md(String.raw`Try \(\frac{<img src=x>}\) then \(x^2\).`);
+  expect(html).toContain(String.raw`Try \(\frac{&lt;img src=x&gt;}\) then <span class="katex">`);
+  expect(html).not.toContain('<img');
+});
+
+it('renders a streamed equation when its closing delimiter arrives (#288)', () => {
+  const { context } = frontend(() => null);
+  const body = context.document.createElement();
+  context.appendToBubble(body, String.raw`Area is \(a*b*c`);
+  expect(body.innerHTML).toBe(String.raw`Area is \(a*b*c`);
+  context.appendToBubble(body, String.raw`\).`);
+  expect(body.innerHTML).toContain('Area is <span class="katex">');
 });
 
 it('makes links clickable in the tutor\'s chat replies, not in the student\'s messages', async () => {

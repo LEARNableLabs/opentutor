@@ -71,6 +71,7 @@ function quizReply(...questions) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  generate.mockReset();
   for (const file of ['progress.json', 'completions.json']) fs.rmSync(path.join(DATA_DIR, 'workspace', 'tutor', file), { force: true });
   const topicDir = path.join(DATA_DIR, 'domains', TOPIC);
   fs.mkdirSync(topicDir, { recursive: true });
@@ -249,6 +250,22 @@ describe('flashcards', () => {
     await answerPoll('poll-1', [option]);
 
     expect(record(CONCEPT)).toMatchObject(expected);
+  });
+
+  it('delivers and grades later flashcards when Telegram refuses the first poll (#294)', async () => {
+    const nextConcept = 'Dominant strategy';
+    due(TOPIC, CONCEPT);
+    due(TOPIC, nextConcept);
+    generate
+      .mockResolvedValueOnce({ text: JSON.stringify({ question: 'Only one option?', options: ['only'], correct: 0 }) })
+      .mockResolvedValueOnce({ text: JSON.stringify({ question: 'Two options?', options: ['a', 'b'], correct: 1 }) });
+
+    await deliverFlashcards(STUDENT, channel, new Map(), 2);
+    await answerPoll('poll-2', [1]);
+
+    expect(channel.sendPoll).toHaveBeenCalledTimes(2);
+    expect(record(CONCEPT)).toMatchObject({ reps: 0 });
+    expect(record(nextConcept)).toMatchObject({ reps: 1, streak: 1 });
   });
 
   const LONG_TOPIC = 'history-and-philosophy-of-science-from-antiquity-to-the-present';

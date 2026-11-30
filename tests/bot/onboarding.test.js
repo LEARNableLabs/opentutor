@@ -4,6 +4,8 @@ vi.mock('../../scripts/bot/claude.js', () => ({ generate: vi.fn() }));
 vi.mock('../../scripts/bot/context.js', () => ({ buildOnboardingPrompt: vi.fn() }));
 vi.mock('../../scripts/bot/state.js', () => ({
   readProgress: vi.fn(),
+  readUser: vi.fn(),
+  writeUser: vi.fn(),
   updateProgress: vi.fn(),
 }));
 vi.mock('../../scripts/bot/session.js', () => ({
@@ -16,9 +18,13 @@ vi.mock('../../scripts/bot/logger.js', () => ({
   log: { info: vi.fn(), error: vi.fn() },
 }));
 
-import { extractConfirmedTopic, startOnboarding } from '../../scripts/bot/onboarding.js';
-import { updateProgress } from '../../scripts/bot/state.js';
-import { appendMessage, clearSession } from '../../scripts/bot/session.js';
+import { extractConfirmedTopic, handleOnboarding, startOnboarding } from '../../scripts/bot/onboarding.js';
+import { readUser, writeUser, updateProgress } from '../../scripts/bot/state.js';
+import { appendMessage, clearSession, getRecentHistory } from '../../scripts/bot/session.js';
+
+import { generate } from '../../scripts/bot/claude.js';
+import { buildOnboardingPrompt } from '../../scripts/bot/context.js';
+import { generateAndRegisterTopic } from '../../scripts/bot/curriculum.js';
 
 describe('startOnboarding', () => {
   let channel;
@@ -80,5 +86,40 @@ describe('extractConfirmedTopic', () => {
   it('does not infer a topic from ordinary tutor prose', () => {
     expect(extractConfirmedTopic('A couple quick things so I can pitch this right:')).toBeNull();
     expect(extractConfirmedTopic('I am building a curriculum for you.')).toBeNull();
+  });
+});
+
+describe('confirmed onboarding profile (#324)', () => {
+  const channel = { sendMessage: vi.fn(), sendTyping: vi.fn() };
+  const history = [
+    { role: 'user', content: "I'm Jane; I'd like to apply statistics at work." },
+    { role: 'assistant', content: 'Assistant-only text' },
+    { role: 'user', content: 'I prefer a steady pace.' },
+  ];
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    buildOnboardingPrompt.mockReturnValue({});
+    getRecentHistory.mockReturnValue(history);
+    generate.mockResolvedValue({ text: '<b>Topic:</b> Statistics\n<b>Level:</b> beginner' });
+    generateAndRegisterTopic.mockResolvedValue({ slug: 'statistics', intro: '' });
+  });
+
+  it('saves the learner’s words and uses the confirmed familiarity for the course', async () => {
+    readUser.mockReturnValue('# Student Profile\n- **Educational level:** _(high school)_');
+    await handleOnboarding('I prefer a steady pace.', 123, channel, new Map());
+
+    expect.soft(writeUser).toHaveBeenCalledWith(expect.stringContaining(history[0].content));
+    expect.soft(writeUser).toHaveBeenCalledWith(expect.stringContaining(history[2].content));
+    expect.soft(writeUser).not.toHaveBeenCalledWith(expect.stringContaining(history[1].content));
+    expect(generateAndRegisterTopic).toHaveBeenCalledWith('Statistics', expect.any(Map), 123, channel, 'beginner');
+  });
+
+  it('keeps an existing profile on subsequent onboarding', async () => {
+    readUser.mockReturnValue('# Student Profile\n- **Name:** Jane');
+    await handleOnboarding('I prefer a steady pace.', 123, channel, new Map());
+
+    expect(readUser).toHaveBeenCalledOnce();
+    expect(writeUser).not.toHaveBeenCalled();
   });
 });

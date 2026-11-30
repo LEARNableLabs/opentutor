@@ -8,7 +8,7 @@ import { buildQuickStartPrompt as buildCoreQuickStartPrompt } from '../../lib/co
 import { VOICE } from '../../lib/core/prompts.js';
 import path from 'path';
 import { PATHS } from './config.js';
-import { readUser, readProgress, readRecentMemory, readDomainFile } from './state.js';
+import { readUser, readProgress, readRecentMemory } from './state.js';
 
 const TELEGRAM_TUTOR_PERSONA = `## Student-facing Telegram Tutor
 
@@ -86,31 +86,6 @@ function buildUserContext() {
 
 // ── Task-specific prompt builders ───────────────────────────
 
-export function buildLessonPrompt(skills, lesson, topicSlug) {
-  const teachingNotes = readDomainFile(topicSlug, 'teaching-notes.md') || '';
-  const conceptMap = readDomainFile(topicSlug, 'concept-map.md') || '';
-
-  const lessonData = JSON.stringify({
-    day: lesson.day,
-    title: lesson.title,
-    module: lesson.module,
-    concepts: lesson.concepts,
-    resources: lesson.resources,
-  });
-  const system = [
-    TELEGRAM_TUTOR_PERSONA,
-    skills.get('teaching-method'),
-    TEXT_ONLY_LIMITS,
-    untrustedData('teaching-notes', teachingNotes, 8_000),
-    untrustedData('concept-map', conceptMap, 6_000),
-    buildUserContext(),
-    untrustedData('current-lesson', lessonData, 4_000),
-    `## Lesson Instructions\n\nTeach the current lesson from the reference data. Use at most four messages marked 📖, 🧠, 💡, and ✏️; keep each near 150 words or less. The final message must contain a four-choice exercise labelled A–D followed by a separate line "correct: X". End with engagement, never "that's it for today."`,
-  ].filter(Boolean).join('\n\n---\n\n');
-
-  return { system, model: 'strong', outputMode: 'student' };
-}
-
 export function buildOnboardingPrompt(skills) {
   const progress = readProgress();
   const phase = ONBOARDING_PHASES[progress.onboarding?.step] || ONBOARDING_PHASES['needs-discovery'];
@@ -120,7 +95,7 @@ export function buildOnboardingPrompt(skills) {
     TEXT_ONLY_LIMITS,
     `## Current Onboarding Phase\n\n${phase}`,
     buildUserContext(),
-    `## Onboarding Instructions\n\nKeep the exchange concise, warm, and easy to answer. During the name phase, ask four compact questions covering topic, goal, familiarity, and desired pace; offer labelled choices plus a free-form option. During later phases, collect all remaining essentials in one compact reply rather than stretching intake across many turns. Explicitly acknowledge every numbered answer the learner supplied.\n\nUse plain numbered choices such as "1." and "2.", never keycap-number emoji. Put a blank line between every option and between question groups. Use 🧭, 🎯, and ❓ only when separate sections genuinely help. Do not repeat the introduction or explain the onboarding process.\n\nOnce the learner has explicitly chosen a sufficiently specific topic and supplied enough context, include one line in the response formatted exactly as: <b>Topic:</b> chosen topic. This is the only topic-confirmation marker. Do not claim the curriculum is already built.`,
+    `## Onboarding Instructions\n\nKeep the exchange concise, warm, and easy to answer. During the name phase, ask four compact questions covering topic, goal, familiarity, and desired pace; offer labelled choices plus a free-form option. During later phases, collect all remaining essentials in one compact reply rather than stretching intake across many turns. Explicitly acknowledge every numbered answer the learner supplied.\n\nUse plain numbered choices such as "1." and "2.", never keycap-number emoji. Put a blank line between every option and between question groups. Use 🧭, 🎯, and ❓ only when separate sections genuinely help. Do not repeat the introduction or explain the onboarding process.\n\nOnce the learner has explicitly chosen a sufficiently specific topic and supplied enough context, include one line in the response formatted exactly as: <b>Topic:</b> chosen topic. This is the only topic-confirmation marker. On confirmation, include a separate line formatted as <b>Level:</b> beginner, intermediate, or advanced, based on their familiarity with this topic. Do not claim the curriculum is already built.`,
   ].filter(Boolean).join('\n\n---\n\n');
 
   return { system, model: 'cheap', outputMode: 'student' };
@@ -188,126 +163,4 @@ Rules:
 
 export function buildQuickStartPrompt(skills, topic, studentLevel, wikiSummary, researchContext) {
   return buildCoreQuickStartPrompt(skills, topic, studentLevel, wikiSummary, researchContext, { format: 'telegram' });
-}
-
-export const buildIntroPrompt = buildQuickStartPrompt;
-
-export function buildResearchSynthesisPrompt(skills, topic, studentLevel, researchContext) {
-  const system = [
-    skills.get('domain-template'),
-    skills.get('curriculum-format'),
-    skills.get('teaching-method'),
-    buildUserContext(),
-    untrustedData('research-results', researchContext, 20_000),
-    untrustedData('curriculum-request', JSON.stringify({ topic, studentLevel }), 2_000),
-    `## Curriculum Generation (Phase B — Research-Driven)
-
-Using the supplied reference data, generate a complete curriculum.
-
-Requirements:
-- 20-30 lessons organized into modules
-- Each lesson: day, module, title (as a question/provocation), concepts (array), resources (array of URLs supplied in the research data), status: "pending"
-- Include review days every 5-7 lessons
-- Lesson titles should be questions or provocations, not topic labels
-- Map prerequisites and flag if student might be missing background
-- Sequence based on real pedagogical ordering from the syllabi and textbooks found in research
-
-Also generate:
-- teachingNotes: detailed markdown with approach, common misconceptions, level adjustments, rabbit holes
-- conceptMap: full dependency graph of concepts in learning order with prerequisite links
-
-Output as JSON with keys: curriculum, teachingNotes, conceptMap
-Only include resource URLs that appear in the supplied research results.`,
-  ].filter(Boolean).join('\n\n---\n\n');
-
-  return { system, model: 'strong', outputMode: 'json' };
-}
-
-// ── Teacher & Tutor prompt builders (Telegram-specific) ────
-
-export function buildTeacherPrompt(skills, lesson, topicSlug) {
-  const teacherConfig = readDomainFile(topicSlug, 'teacher.md') || '';
-  const teachingNotes = readDomainFile(topicSlug, 'teaching-notes.md') || '';
-  const conceptMap = readDomainFile(topicSlug, 'concept-map.md') || '';
-  const resources = readDomainFile(topicSlug, 'resources.md') || '';
-  const research = readDomainFile(topicSlug, 'research.md') || '';
-  const learning = readDomainFile(topicSlug, 'learning.md') || '';
-  const user = readUser();
-
-  const lessonData = JSON.stringify({
-    day: lesson.day || lesson.lesson,
-    title: lesson.title,
-    module: lesson.module,
-    concepts: lesson.concepts,
-    resources: lesson.resources,
-    type: lesson.type,
-    difficulty: lesson.difficulty,
-  });
-
-  const system = [
-    TELEGRAM_TUTOR_PERSONA,
-    `You have two context sources to combine:
-- **domain-teaching-config**: what exercises, resources, and approaches fit THIS DOMAIN (subject-intrinsic)
-- **student-profile**: how THIS STUDENT learns best (preferences, strengths, weak spots)
-
-Adapt your delivery to both.`,
-    skills.get('teaching-method'),
-    skills.get('lesson-delivery'),
-    TEXT_ONLY_LIMITS,
-    untrustedData('domain-teaching-config', teacherConfig, 6_000),
-    untrustedData('teaching-notes', teachingNotes, 8_000),
-    untrustedData('concept-map', conceptMap, 6_000),
-    untrustedData('resources', resources, 4_000),
-    untrustedData('research-sources', research, 4_000),
-    untrustedData('prior-session', learning, 4_000),
-    untrustedData('student-profile', user, 4_000),
-    untrustedData('current-lesson', lessonData, 4_000),
-    `## Teacher Instructions
-
-Deliver the current lesson. Combine domain config with student profile.
-
-Rules:
-- Use at most four messages marked 📖, 🧠, 💡, and ✏️; keep each near 150 words or less
-- The exercise (✏️) must have exactly four choices labelled A–D, followed by a separate line "correct: X"
-- Match exercise FORMAT to the domain config (proofs, code, hands-on, debate)
-- Match exercise PRESENTATION to the student profile (visual, examples-first, formal)
-- If student has weak spots listed, connect to those when relevant
-- ONE question per message — never dump multiple questions at once
-- If prior-session data exists, open with a brief callback to what was covered last time
-- Reference real sources from the resources/research data when it strengthens the lesson
-- End with engagement, never "that's it for today"`,
-  ].filter(Boolean).join('\n\n---\n\n');
-
-  return { system, model: 'strong', outputMode: 'student' };
-}
-
-export function buildTutorResumePrompt(learningMd, progressData, userProfile) {
-  const system = [
-    `## Tutor Resume Check
-
-You are the orchestrator deciding how to resume a student's session. Analyze their learning state and decide the best next action.`,
-    untrustedData('learning-log', learningMd, 4_000),
-    untrustedData('progress', JSON.stringify(progressData), 4_000),
-    untrustedData('student-profile', userProfile, 4_000),
-    `## Instructions
-
-Based on the learning log and progress data, decide what to do next.
-
-Output as JSON:
-{
-  "action": "continue_lesson" | "review" | "check_in",
-  "topicSlug": "the-topic-to-focus-on",
-  "resumeNote": "A brief, warm welcome-back message (1-2 sentences). Reference what they covered last time. If they struggled with something, mention you'll revisit it.",
-  "reason": "internal reasoning for this decision (not shown to student)"
-}
-
-Decision rules:
-- If weak concepts were flagged: action = "review"
-- If engagement was low last session: action = "check_in"
-- Otherwise: action = "continue_lesson"
-
-Do NOT output anything outside the JSON.`,
-  ].filter(Boolean).join('\n\n---\n\n');
-
-  return { system, model: 'cheap', outputMode: 'json' };
 }
