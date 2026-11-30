@@ -3,9 +3,10 @@
  * State-driven conversation: compact discovery after the name, then one question at a time.
  */
 
+import { onboardingProfile, hasProfileContent } from '../../lib/core/onboarding-profile.js';
 import { generate } from './claude.js';
 import { buildOnboardingPrompt } from './context.js';
-import { readProgress, updateProgress, getTopicProgress } from './state.js';
+import { readProgress, updateProgress, getTopicProgress, readUser, writeUser } from './state.js';
 import { appendMessage, clearSession, getRecentHistory } from './session.js';
 import { generateAndRegisterTopic } from './curriculum.js';
 import { buildNumberChoiceButtons, sendStructuredMessage, existingCourseMessage } from './message.js';
@@ -87,11 +88,21 @@ export async function handleOnboarding(text, chatId, channel, skills) {
     const detectedTopic = extractConfirmedTopic(response.text);
 
     if (detectedTopic) {
-      await sendStructuredMessage(channel, chatId, response.text);
+      const levelLine = /^<b>Level:<\/b>[ \t]*(beginner|intermediate|advanced)[ \t]*$/im;
+      const level = response.text.match(levelLine)?.[1].toLowerCase();
+      await sendStructuredMessage(channel, chatId, response.text.replace(levelLine, ''));
       await channel.sendTyping(chatId);
 
       try {
-        const { slug, intro } = await generateAndRegisterTopic(detectedTopic, skills, chatId, channel);
+        const { slug, intro } = await generateAndRegisterTopic(detectedTopic, skills, chatId, channel, level);
+        try {
+          // USER.md is shared by the installation. A group answer can belong to any member (#324).
+          if (chatId > 0 && !hasProfileContent(readUser())) {
+            writeUser(onboardingProfile(getRecentHistory(chatId, Infinity), level));
+          }
+        } catch (err) {
+          log.error({ err }, 'onboarding profile not saved');
+        }
         updateProgress((p) => {
           p.onboarding = { active: false, completedAt: Date.now() };
         });

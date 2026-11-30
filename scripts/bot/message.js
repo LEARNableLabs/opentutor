@@ -7,6 +7,11 @@ const ANCHORS = ['🧭', '🎯', '🧠', '💡', '❓', '✏️', '📌'];
 const TELEGRAM_SAFE_LIMIT = 3_900;
 const NUMBERED_OPTION = /^\s*(?:[1-9](?:\ufe0f?\u20e3)?[.)]?|[A-D][.)])\s+/i;
 const NUMBERED_CHOICE = /^\s*([1-9])(?:\ufe0f?\u20e3|[.)])\s+(.+)/;
+// Match whole Telegram tags so operators and type names survive HTML and its fallback (#324).
+const TELEGRAM_TAG = /<\/?(?:b|strong|i|em|u|ins|s|strike|del|a|code|pre|span|tg-spoiler|tg-emoji|blockquote)(?:[ \t]+(?:[^"'<>\n]|"[^"]*"|'[^']*')*)?\/?>/gi;
+const BARE_AMPERSAND = /&(?!(?:lt|gt|amp|quot|#\d+|#x[\da-fA-F]+);)/g;
+const TAG_OR_LESS_THAN = new RegExp(`${TELEGRAM_TAG.source}|<`, 'gi');
+const NAMED_ENTITIES = { lt: '<', gt: '>', amp: '&', quot: '"' };
 
 export function buildNumberChoiceButtons(text) {
   const choices = [];
@@ -48,7 +53,9 @@ export function existingCourseMessage({ topic, completed, total, percent, curren
 export function normalizeTelegramText(text) {
   const html = String(text)
     .replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>')
-    .replace(/__([^_\n]+)__/g, '<b>$1</b>');
+    .replace(/__([^_\n]+)__/g, '<b>$1</b>')
+    .replace(BARE_AMPERSAND, '&amp;')
+    .replace(TAG_OR_LESS_THAN, (tag) => tag === '<' ? '&lt;' : tag);
   const lines = html.split('\n');
   const spaced = [];
 
@@ -65,11 +72,14 @@ export function normalizeTelegramText(text) {
 export function stripTelegramHtml(text) {
   return String(text)
     .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<[^>]+>/g, '')
-    .replaceAll('&lt;', '<')
-    .replaceAll('&gt;', '>')
-    .replaceAll('&amp;', '&')
-    .replaceAll('&quot;', '"');
+    .replace(TELEGRAM_TAG, '')
+    .replace(/&(lt|gt|amp|quot|#\d+|#x[\da-fA-F]+);/g, (entity, value) => {
+      if (value in NAMED_ENTITIES) return NAMED_ENTITIES[value];
+      const codePoint = Number(value.replace(/^#x/, '0x').replace(/^#/, ''));
+      return codePoint <= 0x10ffff && (codePoint < 0xd800 || codePoint > 0xdfff)
+        ? String.fromCodePoint(codePoint)
+        : entity;
+    });
 }
 
 function splitForTelegram(text) {
