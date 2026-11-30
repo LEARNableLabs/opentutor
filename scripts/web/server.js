@@ -93,7 +93,14 @@ const SECURITY_HEADERS = {
 
 const server = http.createServer(async (req, res) => {
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) res.setHeader(name, value);
-  const url = new URL(req.url, `http://${HOST}:${PORT}`);
+  // #313: Node accepts targets that URL() rejects ('//', 'http://'). Thrown here,
+  // in an async handler, that ended the process for every user.
+  let url;
+  try { url = new URL(req.url, `http://${HOST}:${PORT}`); }
+  catch {
+    res.writeHead(400, { 'Content-Type': 'text/plain' });
+    return res.end('Bad request');
+  }
 
   // API routes
   if (url.pathname.startsWith('/api/')) {
