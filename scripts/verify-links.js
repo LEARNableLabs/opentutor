@@ -3,7 +3,7 @@
  * Check the links in the shipped domains and remove the dead ones (#293).
  *
  *   node scripts/verify-links.js check            # network; resumable; writes the cache
- *   node scripts/verify-links.js apply            # no network; removes what the cache says is dead
+ *   node scripts/verify-links.js apply            # no network; removes links confirmed dead in the last 24 hours
  *   node scripts/verify-links.js check apply      # both
  *
  * A link is "dead" only on evidence it does not exist: a YouTube id oEmbed does not know, a DOI
@@ -20,6 +20,7 @@ import { plan, check, extractUrls } from '../lib/core/link-check.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'skills', 'tutor', 'domains');
 const CACHE = process.env.LINK_CACHE || path.join(os.tmpdir(), 'opentutor-link-cache.json');
+const VERDICT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
 function* domainFiles() {
   for (const slug of fs.readdirSync(ROOT)) {
@@ -31,6 +32,12 @@ function* domainFiles() {
 }
 
 const loadCache = () => (fs.existsSync(CACHE) ? JSON.parse(fs.readFileSync(CACHE, 'utf8')) : {});
+
+function isFreshVerdict(verdict, now) {
+  if (!['ok', 'dead'].includes(verdict?.status) || !Number.isFinite(verdict.checkedAt)) return false;
+  const age = now - verdict.checkedAt;
+  return age >= 0 && age < VERDICT_MAX_AGE_MS;
+}
 
 /** Two lanes per host, sharing a global request cap, without repeatedly scanning busy hosts. */
 export async function checkUrlQueue(queue, cache, { checkFn = check, workers = 24, pauseMs = 250, onChecked = () => {} } = {}) {
@@ -56,8 +63,10 @@ export async function checkUrlQueue(queue, cache, { checkFn = check, workers = 2
       while (index < urls.length) {
         const url = urls[index++];
         await acquire();
-        try { cache[url] = await checkFn(url); onChecked(); }
-        finally { release(); }
+        try {
+          cache[url] = { ...await checkFn(url), checkedAt: Date.now() };
+          onChecked();
+        } finally { release(); }
         if (pauseMs) await new Promise((resolve) => setTimeout(resolve, pauseMs));
       }
     });
@@ -68,8 +77,9 @@ async function runCheck() {
   const cache = loadCache();
   const urls = new Set();
   for (const file of domainFiles()) { const text = fs.readFileSync(file, 'utf8'); for (const u of extractUrls(file.endsWith('.json') ? JSON.parse(text) : text)) urls.add(u); }
-  // What was decided stays decided; "unknown" (a timeout, a blocked request) is asked again.
-  const queue = [...urls].filter((u) => !cache[u] || cache[u].status === 'unknown').map((url) => ({ url, host: plan(url).host }));
+  // Resume recent checks, and refresh unknown, legacy and expired verdicts.
+  const now = Date.now();
+  const queue = [...urls].filter((u) => !isFreshVerdict(cache[u], now)).map((url) => ({ url, host: plan(url).host }));
   console.log(`${urls.size} unique URLs, ${queue.length} to check`);
   // At most WORKERS requests at once and 2 per host, with a pause between a host's requests: an
   // audit that opens a connection to every host at once only measures its own timeouts.
@@ -131,29 +141,46 @@ export function removeDeadJsonLinks(text, cache) {
   return text;
 }
 
+function listColumns(prefix) {
+  let columns = 0;
+  for (const char of prefix) columns += char === '\t' ? 4 - columns % 4 : 1;
+  return columns;
+}
+
+const LINK_LABEL = String.raw`\[((?:\\.|[^\]\\])+)\]`;
+const LINK_TITLE = String.raw`(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\((?:\\.|[^()\\])*\))`;
+
 /** Unlink a dead-only resource row while retaining its name and explanatory text. */
 export function removeDeadMarkdownLinks(text, cache) {
-  return text.split('\n').flatMap((line) => {
+  return text.split('\n').flatMap((line, index, lines) => {
     const urls = extractUrls(line);
     // Mixed live/unknown rows and prose need manual review rather than collateral removal.
-    if (!/^\s*[-*|\d]/.test(line) || !urls.length || !urls.every((u) => isDead(cache, u))) return [line];
+    if (!/^\s*[-*+|\d]/.test(line) || !urls.length || !urls.every((u) => isDead(cache, u))) return [line];
     let out = line;
     for (const url of urls) {
       const literal = url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      out = out.replace(new RegExp(`\\[([^\\]]+)\\]\\(<?${literal}>?\\)`, 'g'), '$1')
+      const link = new RegExp(String.raw`${LINK_LABEL}\([ \t]*(?:<${literal}>|${literal})(?:[ \t]+${LINK_TITLE})?[ \t]*\)`, 'g');
+      out = out.replace(link, '$1')
         .replaceAll(`<${url}>`, '')
         .replaceAll(` — ${url}`, '')
         .replaceAll(` - ${url}`, '')
         .replaceAll(url, '');
     }
-    // A named entry remains, including the parent of an indented description block.
-    // Drop only a list item that was nothing but its URL.
-    return /^\s*(?:[-*]|\d+[.)])\s*$/.test(out) ? [] : [out.trimEnd()];
+    if (!/^[ \t]*(?:[-*+]|\d+[.)])[ \t]*\r?$/.test(out)) return [out.trimEnd()];
+
+    // Keep the item's place when its content continues on an indented line.
+    const prefix = line.match(/^[ \t]*(?:[-*+]|\d+[.)])[ \t]+/)?.[0];
+    let next = index + 1;
+    while (next < lines.length && !lines[next].trim()) next++;
+    const indent = lines[next]?.match(/^[ \t]*/)[0] ?? '';
+    return prefix && listColumns(indent) >= listColumns(prefix)
+      ? [prefix + 'Unavailable resource' + (line.endsWith('\r') ? '\r' : '')] : [];
   }).join('\n');
 }
 
 function runApply() {
-  const cache = loadCache();
+  const now = Date.now();
+  const cache = Object.fromEntries(Object.entries(loadCache()).filter(([, verdict]) => isFreshVerdict(verdict, now)));
   const removed = {};
   for (const file of domainFiles()) {
     const slug = path.basename(path.dirname(file));

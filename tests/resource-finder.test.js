@@ -9,6 +9,17 @@ const reply = (text) => ({ generate: vi.fn(async () => ({ text })) });
 const R = (url, type = 'video') => ({ url, type, title: `T ${url}`, why: 'because' });
 
 describe('findResources', () => {
+  it('rejects URL controls before checking or rendering a resource destination', async () => {
+    const good = R('https://good.example/guide');
+    const broken = { ...R('https://good.example/\nhttps://unchecked.example'), title: 'Unchecked' };
+    const adapter = reply(JSON.stringify({ lessons: [{ lesson: 1, resources: [broken, good] }] }));
+    const isReal = vi.fn(async () => true);
+    const found = await findResources({ adapter, topic: 'T', level: 'beginner', lessons, isReal });
+    expect(isReal.mock.calls).toEqual([[good.url]]);
+    expect(withResources({ lessons }, found).lessons[0].resources).toEqual([good.url, 'https://old.example/a']);
+    expect(resourcesSection(found, lessons)).not.toContain('unchecked.example');
+  });
+
   it('skips invalid and duplicate candidates while allowing six distinct URL checks', async () => {
     const invalid = [null, R('http://insecure.example'), R('https://')];
     const dead = Array.from({ length: 8 }, () => R('https://dead.example/a'));

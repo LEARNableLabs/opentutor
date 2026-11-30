@@ -64,9 +64,10 @@ adapter.generate = async (system, messages, options = {}) => {
 };
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ot-build-'));
-fs.mkdirSync(path.join(root, 'skills', 'tutor', 'domains'), { recursive: true });
-const state = new TutorStore(root);
+let state;
 try {
+  fs.mkdirSync(path.join(root, 'skills', 'tutor', 'domains'), { recursive: true });
+  state = new TutorStore(root);
   const research = await researchTopic(topic, { level });
   const sources = Object.fromEntries(Object.entries(research).map(([k, v]) => [k, Array.isArray(v) ? v.length : Boolean(v)]));
   note('research', sources);
@@ -108,5 +109,9 @@ try {
   }
   console.log(`log: ${logDir}`);
 } finally {
-  state.close();
+  try {
+    state?.close();
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 }
