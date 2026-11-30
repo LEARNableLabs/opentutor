@@ -24,8 +24,17 @@ Import your GitHub fork into [Vercel](https://vercel.com), then configure:
 | `OPENTUTOR_PASSWORD` | Shared web password; required on Vercel. Without it, a server with accounts enabled refuses anonymous requests |
 | `OPENTUTOR_ADMIN_PASSWORD` | Separate password for `/admin.html`, if provisioning students |
 | `ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY`, or `OPENAI_API_KEY` | At least one LLM credential |
+| `CRON_SECRET` | Authorizes the daily keep-alive below. Any long random string; Production only |
 
 Click Deploy. Open the deployment URL, enter the web password, and select a topic. `/admin.html` uses the separate admin password. Provisioned students sign in using their individual access tokens; see Student sign-in below.
+
+Set every row except `SUPABASE_URL` for **Production only**. The Vercel GitHub integration builds a preview of each pushed branch, and a preview holding the server-side database key runs that branch's code against the production database. Without these secrets a preview serves the public pages and refuses everything else, which is enough to check a branch (#346).
+
+Pushes to `main` deploy to production on their own. `scripts/deploy-vercel.js` deploys without a push, for a local tree or a redeploy.
+
+### Keeping a free Supabase project awake
+
+A free-tier Supabase project pauses after about a week without activity, and can be restored from the dashboard only for 90 days after that. A paused project's hostname stops resolving: sign-in, progress and lessons for signed-in students fail, while the landing page and catalog still look healthy. `vercel.json` schedules a daily cron at `/api/keepalive` (served by the catalog function), which makes one read. It answers 503 until `CRON_SECRET` is set, and 401 to any request without `Authorization: Bearer $CRON_SECRET`, which Vercel sends with each cron call. Check it under the project's Settings → Cron Jobs. A paid Supabase plan does not pause and makes the cron unnecessary.
 
 Do not configure a Telegram token or webhook secret in this Vercel project. The Telegram webhook endpoint and registration script have been removed (#120).
 
@@ -151,4 +160,4 @@ The IP address is never stored: only a truncated HMAC of it, keyed with `SUPABAS
 
 ### Protecting deployment secrets
 
-Mark `SUPABASE_SECRET_KEY` (or `SUPABASE_SERVICE_ROLE_KEY`), `OPENROUTER_API_KEY` (or another provider key), `OPENTUTOR_PASSWORD`, and `OPENTUTOR_ADMIN_PASSWORD` as Sensitive in Production and Preview. Sensitive values can be replaced but cannot be revealed or downloaded; keep originals in your password manager. Vercel now calls these values Secrets and supports them in Development too. Use separate local development credentials; saved Secrets cannot be downloaded for local use. See [Vercel’s current Secret documentation](https://vercel.com/docs/environment-variables/sensitive-environment-variables). Model names and the Supabase URL are configuration values, not secrets.
+Mark `SUPABASE_SECRET_KEY` (or `SUPABASE_SERVICE_ROLE_KEY`), `OPENROUTER_API_KEY` (or another provider key), `OPENTUTOR_PASSWORD`, and `OPENTUTOR_ADMIN_PASSWORD` as Sensitive, in Production only (see above). Sensitive values can be replaced but cannot be revealed or downloaded; keep originals in your password manager. Vercel now calls these values Secrets and supports them in Development too. Use separate local development credentials; saved Secrets cannot be downloaded for local use. See [Vercel’s current Secret documentation](https://vercel.com/docs/environment-variables/sensitive-environment-variables). Model names and the Supabase URL are configuration values, not secrets.

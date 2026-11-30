@@ -10,7 +10,7 @@
   "homepage": "https://github.com/LEARNableLabs/opentutor#readme",
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": "22.x"
   },
   "bin": {
     "opentutor": "./scripts/setup.js"
