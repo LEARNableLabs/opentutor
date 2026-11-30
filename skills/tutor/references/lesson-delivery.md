@@ -84,10 +84,8 @@ The separate `/review` command still exists for focused review sessions, but pri
 
 ## Scheduled Delivery (Differentiated Pushes)
 
-> **Not implemented yet.** `selectMode` accepts a `pushType` of `midday` / `evening`,
-> but `scripts/bot/scheduler.js` passes none, so every slot delivers a normal lesson
-> (the last slot of the day adds a spaced-repetition review when one is due).
-> The table below is the intended design.
+> The table below describes planned delivery modes. Today, the scheduler delivers
+> normal lessons. The last slot of the day delivers flashcards when reviews are due (#294).
 
 | Time | Type | Duration | Purpose |
 |---|---|---|---|
