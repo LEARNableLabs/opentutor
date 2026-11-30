@@ -166,3 +166,33 @@ describe('claims the review rejected', () => {
     expect(system).toContain(lastLine.slice(-60).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;'));
   });
 });
+
+// The planner clips teacher.md outside Data Tasks at 4,000 characters, so new teaching text travels in the lesson's pack (#380).
+describe('new teaching text reaches the lesson planner', () => {
+  const plan = (n) => buildLessonPlanPrompt(new Map(), curriculum.lessons[n - 1], { teacherConfig: teacher }).system;
+
+  it.each([
+    [3, ['Teach the step L52 item 1(a) assesses', '∇²u = ∇(∇·u) − ∇×(∇×u)']],
+    [8, ['That is a local condition', 'Triplication (second step']],
+    [9, ['order of decreasing p, with dΔ negative', 'r = 5512 km']],
+    [10, ['two complications for the inversion']],
+    [26, ['teach constant-stress-drop scaling']],
+    [34, ['same k = 0.45 MPa/m and Dc = 0.01 m', 'spectrum of slip speeds']],
+    [40, ['In the marked model this is an average', '1 + κ(M)/(1 − n)']],
+    [46, ['w = ln(0.002105/0.004)/ln(0.0008/0.004) = 0.399', 'PGA = 0.2 × (0.4/0.2)^w = 0.264 g', 'next bracket is 0.2–0.283 g']],
+    [48, ['whether or not the sites are independent', 'Calling 45 conclusive without that does not pass']],
+  ])('delivers the L%s additions', (n, texts) => {
+    const system = plan(n);
+    for (const text of texts) expect(system, text).toContain(text);
+  });
+
+  it.each([3, 8, 9, 10, 34, 40, 46, 48])('sends the L%s pack unclipped', (n) => {
+    const sent = plan(n).match(/<untrusted_data type="lesson-exercise-pack">\n([\s\S]*?)\n<\/untrusted_data>/)?.[1];
+    expect(sent).toBeDefined();
+    expect(sent).not.toContain('[reference data truncated]');
+  });
+
+  it.each([6, 9, 38])('tells the planner that L%s needs a runnable environment', (n) => {
+    expect(plan(n)).toContain('L6, L9 and L38 need a runnable environment to pass');
+  });
+});
