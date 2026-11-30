@@ -15,7 +15,7 @@ import {
   cookies,
 } from '../lib/core/accounts.js';
 import { listStudents, decommissionStudent, provisionStudent } from '../lib/core/students.js';
-import { authenticateRequest } from '../api/_lib/auth.js';
+import { authenticateRequest, authFailure } from '../api/_lib/auth.js';
 import { accountHandler } from '../api/account.js';
 import { publicCatalog } from '../lib/core/catalog.js';
 let root, store, client, user;
@@ -173,14 +173,15 @@ it('treats a Supabase outage on session verification as misconfigured, never as 
   expect(auth.userId).not.toBe(null);
 });
 it('enforces origin on cookie-auth mutations while preserving explicit bearer clients', async () => {
-  expect(
-    (
-      await authenticateRequest(
-        req({}, { cookie: 'ot_legacy=shared', origin: 'https://evil.test' }),
-        async () => store,
-      )
-    ).forbidden,
-  ).toBe(true);
+  // Routes gate on `ok`, so `forbidden` alone would not prove the request is refused (#318).
+  for (const cookie of ['ot_legacy=shared', 'ot_access=valid']) {
+    const refused = await authenticateRequest(
+      req({}, { cookie, origin: 'https://evil.test' }),
+      async () => store,
+    );
+    expect(refused).toMatchObject({ ok: false, forbidden: true });
+    expect(authFailure(refused).status).toBe(403);
+  }
   expect(
     (
       await authenticateRequest(
