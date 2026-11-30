@@ -348,3 +348,17 @@ describe('Telegram retrieval turns (#324)', () => {
     expect(channel.sendMessage).toHaveBeenCalledExactlyOnceWith(chatId, 'Think of alpha as a foundation. What rests on it?');
   });
 });
+
+it('delivers a curated video as a Telegram link with its preview enabled (#286)', async () => {
+  const url = 'https://youtu.be/aircAruvnKk?t=62';
+  writeCurriculum([lesson(1, ['alpha'], { resources: [url] })]);
+  generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, visual: { kind: 'video', url, caption: 'See alpha' } }) });
+  const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response());
+  try {
+    await deliverNextLesson(TOPIC, 286, channel, new Map());
+    expect(channel.sendMessage).toHaveBeenCalledWith(286, expect.stringContaining(url), expect.objectContaining({ disablePreview: false }));
+    expect(fetch).toHaveBeenCalledTimes(1);
+  } finally {
+    fetch.mockRestore();
+  }
+});

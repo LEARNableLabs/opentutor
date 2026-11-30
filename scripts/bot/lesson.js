@@ -18,6 +18,7 @@ import { keepVerifiedGlossary } from '../../lib/core/links.js';
 import { parseAssessment } from '../../lib/core/assessment.js';
 import { lessonResultMark } from '../../lib/core/lesson-completion.js';
 import { buildStudentModel, formatStudentModel } from '../../lib/core/student-model.js';
+import { lessonVideoResources, selectLessonVideo, videoIsAvailable } from '../../lib/core/lesson-video.js';
 import { MODE_STEPS, selectMode, assessEngagement } from '../../lib/core/lesson-mode.js';
 import { evaluatePractice, formatPracticeFeedback, parseDirectives, applyDirectives, reviewLesson, parseRetested, withRetest, retestOutcome, namesConcept } from '../../lib/core/deliberate-practice.js';
 import { getNextLesson, markLessonComplete, readCurriculum, readDomainFile, writeDomainFile, readUser, appendMemory, coreState } from './state.js';
@@ -203,6 +204,7 @@ export async function deliverNextLesson(topicSlug, chatId, channel, skills) {
 
   // Generate lesson plan (1 strong call)
   // The bot applies its directives itself (above), so they travel in the student-model text.
+  const videoResources = lessonVideoResources(lesson.resources);
   const planPrompt = buildLessonPlanPrompt(skills, lesson, {
     teacherConfig: coreState.readDomainFile(topicSlug, 'teacher.md'),
     teachingNotes: coreState.readDomainFile(topicSlug, 'teaching-notes.md'),
@@ -210,6 +212,7 @@ export async function deliverNextLesson(topicSlug, chatId, channel, skills) {
     resources: coreState.readDomainFile(topicSlug, 'resources.md'),
     user: coreState.readUser(),
     studentModel: modelText + directiveText,
+    videoResources,
   });
   const planResponse = await generate(planPrompt.system, [
     { role: 'user', content: `Plan a Socratic lesson for Day ${lessonDay}: "${lesson.title}"` },
@@ -263,6 +266,8 @@ export async function deliverNextLesson(topicSlug, chatId, channel, skills) {
   const glossary = await keepVerifiedGlossary(lessonPlan.glossary, lesson.resources);
   if (glossary) lessonPlan.glossary = glossary;
   else delete lessonPlan.glossary;
+  const video = selectLessonVideo(lessonPlan.visual, videoResources);
+  delete lessonPlan.visual;
 
   // Store active lesson state with dynamic steps
   activeLessons[chatId] = {
@@ -301,6 +306,10 @@ export async function deliverNextLesson(topicSlug, chatId, channel, skills) {
     const { text: msgText, msgOptions } = appendOptionsHintAndButtons(goalPrefix + question, activeLessons[chatId], first);
     await sendLessonReply(channel, chatId, msgText, msgOptions, glossary);
     appendMessage(chatId, 'assistant', question);
+  }
+  // #286: Telegram makes its own preview for the vetted lesson link.
+  if (video && await videoIsAvailable(video.visual.id)) {
+    await channel.sendMessage(chatId, new URL(video.url).href, { disablePreview: false });
   }
 }
 
