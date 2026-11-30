@@ -313,6 +313,8 @@ let studentName = null; // what the welcome calls them (#278)
 let openView = 'learn';
 function companion(moment, view = 'learn') {
   companionFor[view] = COMPANION_MOMENTS[moment] ? moment : null;
+  // #303: the question's star spins with the companion, also when the companion is hidden.
+  if (view === 'learn') $('#lesson-stage')?.classList.toggle('is-thinking', moment === 'thinking');
   if (view === openView) showCompanion();
 }
 function showCompanion(tip) {
@@ -1060,6 +1062,11 @@ function appendChat(classes, text) {
     div.innerHTML = '<span class="tutor-avatar" aria-hidden="true">✦</span><div>' + md(text, { links: true }) + '</div>';
   } else {
     div.innerHTML = md(text);
+  }
+  // #303: a new reply's star twinkles once; see style.css.
+  if (classes === 'assistant') {
+    div.classList.add('is-new');
+    div.addEventListener('animationend', () => div.classList.remove('is-new'), { once: true });
   }
   $('#chat-messages').appendChild(div);
   fitBubbles([div]);

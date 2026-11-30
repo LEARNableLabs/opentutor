@@ -81,6 +81,24 @@ function coverHeadline() {
   }
 }
 coverHeadline();
+// #303: each sample message's star twinkles once, as the message scrolls into view. The motion is
+// welcome.css's, which leaves it out when the visitor asked for reduced motion.
+function twinkleMessages() {
+  const messages = document.querySelectorAll?.('.lesson-preview .conversation');
+  if (!messages?.length || !window.IntersectionObserver) return;
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const { isIntersecting, target } of entries) {
+        if (!isIntersecting) continue;
+        target.classList.add('is-seen');
+        observer.unobserve(target);
+      }
+    },
+    { threshold: 0.6 },
+  );
+  for (const message of messages) observer.observe(message);
+}
+twinkleMessages();
 const search = document.querySelector('#catalog-search'),
   list = document.querySelector('#catalog-list'),
   status = document.querySelector('#catalog-status'),

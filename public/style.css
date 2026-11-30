@@ -472,9 +472,18 @@ input::placeholder {
 }
 
 #lesson-preview {
+  position: relative;
   margin-top: 8px;
+  min-height: 28px; /* #303: room for the mark beside a first line */
+  padding-left: 40px; /* the mark and the gap of a finished reply */
   color: var(--text-dim);
   overflow-wrap: anywhere;
+}
+
+#lesson-preview::before {
+  position: absolute;
+  top: 0;
+  left: 0;
 }
 
 #btn-lesson-hint,
@@ -594,7 +603,10 @@ input::placeholder {
   margin-top: 6px;
 }
 
-.tutor-avatar {
+/* #303: a reply wears the same mark while it streams in (the lesson) or is on its way (the chat). */
+.tutor-avatar,
+#lesson-preview::before,
+.chat-msg.assistant.typing::before {
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
@@ -607,6 +619,12 @@ input::placeholder {
   color: var(--on-accent);
   font-size: 13px;
   line-height: 1;
+}
+
+#lesson-preview::before,
+.chat-msg.assistant.typing::before {
+  content: '✦';
+  content: '✦' / ''; /* decoration: not read aloud, where the browser knows how to say so */
 }
 
 /* The student's replies sit right, as chat bubbles, never as fields. */
@@ -1199,4 +1217,28 @@ input::placeholder {
 @media (max-width: 560px) {
   #onboarding-options { padding: 4px 18px 10px; }
   #onboarding-tour { padding: 12px 18px 18px; }
+}
+
+/* ── The star comes alive (#303) ──────────────────────── */
+/* The companion's keyframes: transform only, so nothing around the star moves. Everything is inside
+   this query, so with reduced motion none of it exists. */
+@media (prefers-reduced-motion: no-preference) {
+  /* The logo: one twinkle as the page loads, a hop on hover, keyboard focus or a tap. The twinkle
+     stays listed during the hop, or taking the hop away would start it again. */
+  .brand .brand-mark { animation: companion-twinkle 0.9s ease-in-out 0.3s 1; }
+  .brand:hover .brand-mark,
+  .brand:focus-visible .brand-mark,
+  .brand:active .brand-mark {
+    animation:
+      companion-twinkle 0.9s ease-in-out 0.3s 1,
+      companion-leap 0.9s cubic-bezier(.3, 1.4, .5, 1) 1;
+  }
+  /* A spin while an answer is "Thinking…", until the reply starts to stream. */
+  #lesson-stage.is-thinking:has(#lesson-preview:empty) #lesson-prompt .tutor-avatar,
+  .chat-msg.assistant.typing::before { animation: companion-spin 3s linear infinite; }
+  /* One twinkle as a reply arrives. The chat's class is removed afterwards, because reopening a
+     tab would otherwise play it again. */
+  #lesson-preview::before,
+  .chat-msg.is-new .tutor-avatar,
+  #onboarding-chat .tutor-avatar { animation: companion-twinkle 0.9s ease-in-out 1; }
 }
