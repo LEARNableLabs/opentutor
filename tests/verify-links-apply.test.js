@@ -32,6 +32,11 @@ it('leaves prose and resource rows containing live or unknown links unchanged', 
   expect(removeDeadMarkdownLinks(input, cache)).toBe(input);
 });
 
+it('unlinks a dead angle-bracket destination that holds an unmatched parenthesis', () => {
+  const dead = { 'https://dead.example/odd)': { status: 'dead' } };
+  expect(removeDeadMarkdownLinks('- [Odd](<https://dead.example/odd)>) — Notes.\n', dead)).toBe('- Odd — Notes.\n');
+});
+
 it('takes the parentheses with a dead URL that stood alone in them', () => {
   expect(removeDeadMarkdownLinks('- **Atlas** (https://dead.example/a) — Videos.\n', cache)).toBe('- **Atlas** — Videos.\n');
   expect(removeDeadMarkdownLinks('- **Cook** (YouTube: https://dead.example/a) — Food.\n', cache)).toBe('- **Cook** (YouTube) — Food.\n');
@@ -129,7 +134,11 @@ it('checks every queued link within both the global and per-host concurrency cap
   expect(Math.max(...peaks.values())).toBeLessThanOrEqual(2);
 });
 
-it('checks a Markdown destination with its trailing punctuation, so apply keeps the live link', () => {
+it.each([
+  ['- [Manual](https://example.test/manual!)\n', '/manual!'],
+  // An angle-bracket destination may hold an unmatched ")": only "/odd)" exists.
+  ['- [Odd](<https://example.test/odd)>)\n', '/odd)'],
+])('checks the whole Markdown destination, so apply keeps the live link (%s)', (input, live) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ot-link-punct-test-'));
   try {
     const script = path.join(root, 'scripts/verify-links.js');
@@ -140,10 +149,8 @@ it('checks a Markdown destination with its trailing punctuation, so apply keeps 
     fs.copyFileSync(new URL('../lib/core/link-check.js', import.meta.url), linkCheck);
     fs.writeFileSync(path.join(root, 'package.json'), '{"type":"module"}');
 
-    const input = '- [Manual](https://example.test/manual!)\n';
     fs.writeFileSync(path.join(domain, 'resources.md'), input);
-    // Only "/manual!" exists.
-    const fetchStub = "globalThis.fetch = async (url) => new Response(null, { status: url.endsWith('/manual!') ? 200 : 404 })";
+    const fetchStub = `globalThis.fetch = async (url) => new Response(null, { status: url.endsWith('${live}') ? 200 : 404 })`;
     execFileSync(process.execPath, ['--import', 'data:text/javascript,' + encodeURIComponent(fetchStub), script, 'check', 'apply'], {
       env: { ...process.env, LINK_CACHE: path.join(root, 'audit.json') }, timeout: 15000,
     });

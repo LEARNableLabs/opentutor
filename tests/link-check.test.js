@@ -145,3 +145,16 @@ it.each([
 ])('removes only the delimiters around a wrapped destination (%s)', (text, url) => {
   expect(extractUrls(text)).toEqual([url]);
 });
+
+// Angle brackets delimit the destination, so every ")" and punctuation mark inside them is the URL's.
+it.each([
+  ['- [Odd](<https://example.test/odd)>)', 'https://example.test/odd)'],
+  ['([Odd](<https://example.test/odd).> "Title")) text', 'https://example.test/odd).'],
+  ['(see <https://example.test/odd)>)', 'https://example.test/odd)'],
+])('keeps an angle-bracket destination whole (%s)', (text, url) => {
+  expect(extractUrls(text)).toEqual([url]);
+});
+
+it('still trims prose delimiters when an angle bracket is never closed', () => {
+  expect(extractUrls('(a <https://example.org/a) b')).toEqual(['https://example.org/a']);
+});
