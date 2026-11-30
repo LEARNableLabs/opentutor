@@ -36,7 +36,14 @@ describe('link audit workflow', () => {
     expect(text).toMatch(/^\s+add-paths: skills\/tutor\/domains$/m);
     expect(text).toMatch(/^\s+body-path: \$\{\{ runner\.temp \}\}\/link-report\.md$/m);
     expect(text).toMatch(/LINK_REPORT: \$\{\{ runner\.temp \}\}\/link-report\.md/);
-    expect(text).toMatch(/if: steps\.changes\.outputs\.changed == 'true'\n\s+uses: peter-evans/);
+  });
+
+  // With no removals left (a dead link recovered), the action deletes its branch, which closes the
+  // stale pull request. A condition on the step would leave that proposal open to merge.
+  it('reconciles the pull request even when nothing is left to remove', () => {
+    const step = workflow().split(/^ {6}- /m).find((s) => s.includes('uses: peter-evans/create-pull-request@'));
+    expect(step).not.toMatch(/^\s*if:/m);
+    expect(step).toMatch(/^\s+delete-branch: true$/m);
   });
 
   it('holds only the permissions it needs, is bounded, and cancels an older run', () => {

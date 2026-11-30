@@ -61,21 +61,18 @@ jobs:
           LINK_REPORT: ${{ runner.temp }}/link-report.md
         run: node scripts/verify-links.js apply
 
-      - name: Look for changes
-        id: changes
+      - name: Summarize
         env:
           REPORT: ${{ runner.temp }}/link-report.md
         run: |
-          if [ -z "$(git status --porcelain -- skills/tutor/domains)" ]; then
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-            printf '\n---\nOpened by the Link audit workflow. A later run overwrites this branch. GitHub does not start CI for a pull request opened with the workflow token: close and reopen it to run the checks.\n' >> "$REPORT"
+          if [ -n "$(git status --porcelain -- skills/tutor/domains)" ]; then
+            printf '\n---\nOpened by the Link audit workflow. A later run overwrites this branch, or closes this pull request if it finds nothing to remove. GitHub does not start CI for a pull request opened with the workflow token: close and reopen it to run the checks.\n' >> "$REPORT"
           fi
           cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Open or update the pull request
-        if: steps.changes.outputs.changed == 'true'
+      # Runs with no changes too: the action then deletes its branch, which closes a pull request whose
+      # removals no longer hold (a link recovered). With no branch either, it does nothing.
+      - name: Open, update or close the pull request
         uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
         with:
           base: main

@@ -129,6 +129,30 @@ it('checks every queued link within both the global and per-host concurrency cap
   expect(Math.max(...peaks.values())).toBeLessThanOrEqual(2);
 });
 
+it('checks a Markdown destination with its trailing punctuation, so apply keeps the live link', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ot-link-punct-test-'));
+  try {
+    const script = path.join(root, 'scripts/verify-links.js');
+    const linkCheck = path.join(root, 'lib/core/link-check.js');
+    const domain = path.join(root, 'skills/tutor/domains/test');
+    for (const dir of [domain, path.dirname(script), path.dirname(linkCheck)]) fs.mkdirSync(dir, { recursive: true });
+    fs.copyFileSync(new URL('../scripts/verify-links.js', import.meta.url), script);
+    fs.copyFileSync(new URL('../lib/core/link-check.js', import.meta.url), linkCheck);
+    fs.writeFileSync(path.join(root, 'package.json'), '{"type":"module"}');
+
+    const input = '- [Manual](https://example.test/manual!)\n';
+    fs.writeFileSync(path.join(domain, 'resources.md'), input);
+    // Only "/manual!" exists.
+    const fetchStub = "globalThis.fetch = async (url) => new Response(null, { status: url.endsWith('/manual!') ? 200 : 404 })";
+    execFileSync(process.execPath, ['--import', 'data:text/javascript,' + encodeURIComponent(fetchStub), script, 'check', 'apply'], {
+      env: { ...process.env, LINK_CACHE: path.join(root, 'audit.json') }, timeout: 15000,
+    });
+    expect(fs.readFileSync(path.join(domain, 'resources.md'), 'utf8')).toBe(input);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 // #293: the scheduled audit puts this report in its pull request, where a person decides.
 it('reports per domain which links apply removed and why', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ot-link-report-test-'));

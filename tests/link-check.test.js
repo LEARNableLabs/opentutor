@@ -135,3 +135,13 @@ it('keeps a trailing parenthesis that no prose opened', () => {
   expect(extractUrls('See https://example.org/odd) here')).toEqual(['https://example.org/odd)']);
   expect(extractUrls('(a) see https://example.org/odd)')).toEqual(['https://example.org/odd)']);
 });
+
+// An explicit destination keeps its punctuation: "/manual!" can be live where "/manual" is not.
+it.each([
+  ['- [Manual](https://example.test/manual!)', 'https://example.test/manual!'],
+  ['- [Manual](https://example.test/manual.).', 'https://example.test/manual.'],
+  ['([Manual](https://example.test/manual?)) text', 'https://example.test/manual?'],
+  ['(https://example.test/manual;)', 'https://example.test/manual;'],
+])('removes only the delimiters around a wrapped destination (%s)', (text, url) => {
+  expect(extractUrls(text)).toEqual([url]);
+});
