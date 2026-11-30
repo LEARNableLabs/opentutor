@@ -208,7 +208,7 @@ describe('web lesson turn', () => {
     ['mid-lesson', { step: 2, history: ['a1', 'r1', 'a2', 'r2'].map((content, i) => ({ role: i % 2 ? 'assistant' : 'user', content })) }, 'r2'],
   ])('resumes a lesson saved before replies were kept, %s, without a model call', async (_case, fields, reply) => {
     saveLegacy(fields);
-    expect((await lessonTurn(ctx, { topicSlug: 'demo' })).body).toEqual({ reply, step: fields.step || 0, totalSteps: 4, done: false, lesson: LESSON, resumed: true });
+    expect((await lessonTurn(ctx, { topicSlug: 'demo' })).body).toEqual({ reply, step: fields.step || 0, totalSteps: 4, done: false, lesson: LESSON, lessonId: expect.any(String), resumed: true });
     expect(ctx.getAdapter).not.toHaveBeenCalled();
     expect(adapter.generate).not.toHaveBeenCalled();
   });
@@ -470,6 +470,70 @@ describe('what the tutor is sent', () => {
   });
 });
 
+describe('#194 answer recovery', () => {
+  it('reads the same question, active claim, and committed reply without sending an answer', async () => {
+    const { body: opened } = await lessonTurn(ctx, { topicSlug: 'demo' });
+    const question = { topicSlug: 'demo', lessonId: opened.lessonId, step: opened.step, answer: 'My answer' };
+    const recover = (fields = {}) => lessonTurn(ctx, { ...question, recover: true, ...fields });
+    expect(await recover()).toMatchObject({ status: 200, body: { recovery: 'ready', reply: opened.reply } });
+    expect(ctx.getAdapter).toHaveBeenCalledTimes(1);
+
+    const started = Promise.withResolvers();
+    const model = Promise.withResolvers();
+    adapter.generate.mockImplementationOnce(() => { started.resolve(); return model.promise; });
+    const submitted = lessonTurn(ctx, question);
+    await started.promise;
+    try {
+      expect((await recover()).body).toMatchObject({ recovery: 'pending', step: opened.step });
+    } finally {
+      model.resolve({ text: 'Saved next question?' });
+    }
+    await submitted;
+    expect((await recover()).body).toMatchObject({ recovery: 'advanced', matched: true, step: opened.step + 1, reply: 'Saved next question?' });
+    expect((await recover({ answer: 'Another tab’s draft' })).body).toMatchObject({ recovery: 'advanced', matched: false });
+    expect(ctx.getAdapter).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([false, true])('recovers the final response and save outcome (failed save: %s)', async (failed) => {
+    const { body: opened } = await lessonTurn(ctx, { topicSlug: 'demo' });
+    const question = { topicSlug: 'demo', lessonId: opened.lessonId, answer: 'Answer' };
+    for (let step = 0; step < opened.totalSteps - 1; step++) await lessonTurn(ctx, { ...question, step });
+    const final = { ...question, step: opened.totalSteps - 1 };
+    if (failed) vi.spyOn(state, 'markLessonComplete').mockImplementationOnce(() => { throw Error('save failed'); });
+    const { body: result } = await lessonTurn(ctx, final);
+    const calls = ctx.getAdapter.mock.calls.length;
+    expect(result.done).toBe(true);
+    expect(Boolean(result.warning)).toBe(failed);
+    expect(state.readKV('web_lesson:demo')).toBeNull();
+    const { body } = await lessonTurn(ctx, { ...final, recover: true });
+    expect(body).toMatchObject({ recovery: 'finished', matched: true, reply: result.reply, done: true });
+    expect(body).toEqual({ ...result, recovery: 'finished', matched: true });
+    expect(ctx.getAdapter).toHaveBeenCalledTimes(calls);
+    expect(state.readProgress().history).toHaveLength(failed ? 0 : 1);
+  });
+
+  it('does not present a completion claim alone as a saved lesson', async () => {
+    const { body: opened } = await lessonTurn(ctx, { topicSlug: 'demo' });
+    const question = { topicSlug: 'demo', lessonId: opened.lessonId, step: opened.step, answer: 'Answer' };
+    const key = 'web_lesson:demo';
+    state.writeKV(key, { ...JSON.parse(state.readKV(key)), turnExpires: Date.now() + 60_000 });
+    state.insertKV(`lesson_done:${opened.lessonId}`, 'claim');
+    expect((await lessonTurn(ctx, { ...question, recover: true })).body).toMatchObject({ recovery: 'pending' });
+    expect((await lessonTurn(ctx, question)).status).toBe(409);
+    expect(state.readKV(key)).not.toBeNull();
+    state.writeKV(key, { ...JSON.parse(state.readKV(key)), turnExpires: Date.now() - 1 });
+    expect((await lessonTurn(ctx, { ...question, recover: true })).body).toMatchObject({ recovery: 'unavailable' });
+    expect(state.readProgress().history).toHaveLength(0);
+  });
+
+  it('does not open a different lesson while reconciling a missing one', async () => {
+    const result = await lessonTurn(ctx, { topicSlug: 'demo', lessonId: 'missing', step: 0, recover: true });
+    expect(result).toEqual({ status: 200, body: { recovery: 'unavailable' } });
+    expect(ctx.getAdapter).not.toHaveBeenCalled();
+    expect(state.readKV('web_lesson:demo')).toBeNull();
+  });
+});
+
 // #363: exercise metadata and reveal follow the committed tutor turn, including resume.
 it('starts the shipped lunar phases scene with a prediction and reveals it after the answer', async () => {
   const topicSlug = 'archaeoastronomy';
@@ -485,16 +549,24 @@ it('starts the shipped lunar phases scene with a prediction and reveals it after
   const { lessonId, step } = start.body;
   adapter.generate.mockRejectedValueOnce(new Error('model unavailable'));
   await expect(lessonTurn(ctx, { topicSlug, lessonId, step, answer: 'Half lit' })).rejects.toThrow('model unavailable');
+  const recover = (step, answer) => lessonTurn(ctx, { topicSlug, lessonId, step, answer, recover: true });
+  expect((await recover(step, 'Half lit')).body).toEqual({ ...start.body, resumed: true, recovery: 'ready' });
   expect((await lessonTurn(ctx, { topicSlug })).body.scene).toEqual(start.body.scene);
 
   const answer = await lessonTurn(ctx, { topicSlug, lessonId, step, answer: 'Half lit' });
   expect(answer.body.scene).toEqual({ id: 'moon-phases', stage: 'followUp' });
   expect(answer.body.reply).toContain('Explain');
+  expect((await recover(step, 'Half lit')).body).toMatchObject({
+    recovery: 'advanced', matched: true, scene: answer.body.scene, reply: answer.body.reply,
+  });
   expect((await lessonTurn(ctx, { topicSlug })).body.scene).toEqual(answer.body.scene);
 
   const application = await lessonTurn(ctx, { topicSlug, lessonId, step: 1, answer: 'The Sun lights half.' });
   expect(application.body).toMatchObject({ scene: { id: 'moon-phases', stage: 'application' }, askConfidence: true });
   expect(application.body.reply).toContain('180°');
+  expect((await recover(1, 'The Sun lights half.')).body).toMatchObject({
+    recovery: 'advanced', matched: true, scene: application.body.scene, askConfidence: true, reply: application.body.reply,
+  });
   expect((await lessonTurn(ctx, { topicSlug })).body).toMatchObject({
     scene: application.body.scene, askConfidence: true, reply: application.body.reply, resumed: true,
   });
@@ -502,6 +574,7 @@ it('starts the shipped lunar phases scene with a prediction and reveals it after
   expect(done.body).toMatchObject({ done: true });
   expect(done.body.scene).toBeUndefined();
   expect(done.body.askConfidence).toBeUndefined();
+  expect((await recover(2, 'The near side is lit.')).body).toEqual({ ...done.body, recovery: 'finished', matched: true });
   expect(state.readDomainFile(topicSlug, 'learning.md')).toContain('application=0.9 (confidence 4/5)');
 });
 
@@ -635,6 +708,10 @@ describe('after a web course ends (#213)', () => {
     }
 
     expect(result.body).toMatchObject({ done: true, reply: expect.any(String), message: 'All lessons completed!', nextTopics: recommendations.slice(1) });
+    const recovered = await lessonTurn(ctx, {
+      topicSlug: 'networks', answer: 'Here is my answer.', lessonId: opening.lessonId, step: opening.totalSteps - 1, recover: true,
+    });
+    expect(recovered.body).toEqual({ ...result.body, recovery: 'finished', matched: true });
     expect(ctx.getAdapter).toHaveBeenCalledTimes(opening.totalSteps + 1);
   });
 
