@@ -814,6 +814,47 @@ footer .brand {
     gap: 6px;
   }
 }
+/* ── The star comes alive (#303) ──────────────────────── */
+@media (prefers-reduced-motion: no-preference) {
+  /* The logo: one twinkle as the page loads, a hop on hover, keyboard focus or a tap. The twinkle
+     stays listed during the hop, or taking the hop away would start it again. */
+  .brand .brand-mark {
+    animation: companion-twinkle 0.9s ease-in-out 0.3s 1;
+  }
+  .brand:hover .brand-mark,
+  .brand:focus-visible .brand-mark,
+  .brand:active .brand-mark {
+    animation:
+      companion-twinkle 0.9s ease-in-out 0.3s 1,
+      companion-leap 0.9s cubic-bezier(0.3, 1.4, 0.5, 1) 1;
+  }
+  /* welcome.js adds the class when a sample message scrolls into view. */
+  .conversation.is-seen .tutor-dot {
+    animation: companion-twinkle 0.9s ease-in-out 1;
+  }
+}
+/* The companion's keyframes (style.css, which these pages don't load). */
+@keyframes companion-twinkle {
+  0%,
+  100% {
+    transform: scale(1) rotate(0);
+  }
+  50% {
+    transform: scale(1.12) rotate(8deg);
+  }
+}
+@keyframes companion-leap {
+  0% {
+    transform: translateY(0) rotate(0) scale(1);
+  }
+  45% {
+    transform: translateY(-12px) rotate(180deg) scale(1.25);
+  }
+  100% {
+    transform: translateY(0) rotate(360deg) scale(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
