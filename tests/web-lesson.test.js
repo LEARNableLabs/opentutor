@@ -435,15 +435,35 @@ describe('after a web course ends (#213)', () => {
     expect(ctx.getAdapter).not.toHaveBeenCalled();
   });
 
-  it('includes the same suggestions with the final answer when no BLOCK remains', async () => {
+  it('fills recommendation slots with unfinished courses using the current student’s completions', async () => {
     setUpCourses();
+    ship('d-networks', 'Network Design', 'beginner', ['packet routing']);
+    const student = state.forStudent('student');
+    const other = state.forStudent('other');
+    student.markLessonComplete('networks', 1, 'correct');
+    student.markLessonComplete('b-networks', 1, 'correct');
+    other.markLessonComplete('c-networks', 1, 'correct');
+
+    const { body } = await lessonTurn({ ...ctx, state: student }, { topicSlug: 'networks' });
+
+    expect(body.nextTopics).toEqual([
+      recommendations[1],
+      recommendations[2],
+      { slug: 'd-networks', topic: 'Network Design' },
+    ]);
+    expect(ctx.getAdapter).not.toHaveBeenCalled();
+  });
+
+  it('suggests unfinished courses with the final answer when no BLOCK remains', async () => {
+    setUpCourses();
+    state.markLessonComplete('b-networks', 1, 'correct');
     const { body: opening } = await lessonTurn(ctx, { topicSlug: 'networks' });
     let result;
     for (let step = 0; step < opening.totalSteps; step++) {
       result = await lessonTurn(ctx, { topicSlug: 'networks', answer: 'Here is my answer.', lessonId: opening.lessonId, step });
     }
 
-    expect(result.body).toMatchObject({ done: true, reply: expect.any(String), message: 'All lessons completed!', nextTopics: recommendations });
+    expect(result.body).toMatchObject({ done: true, reply: expect.any(String), message: 'All lessons completed!', nextTopics: recommendations.slice(1) });
     expect(ctx.getAdapter).toHaveBeenCalledTimes(opening.totalSteps + 1);
   });
 

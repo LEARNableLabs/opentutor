@@ -459,7 +459,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
 // so everything here is awaited — awaiting a plain value is a no-op.
 
 async function courseCompletion(state, slug, curriculum) {
-  const nextTopics = await safely(() => nextCourses(state.root, slug, curriculum), [], 'course suggestions');
+  const nextTopics = await safely(() => nextCourses(state, slug, curriculum), [], 'course suggestions');
   return { message: 'All lessons completed!', nextTopics };
 }
 
