@@ -61,6 +61,7 @@ afterEach(() => {
   state.close();
   fs.rmSync(root, { recursive: true, force: true });
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
 });
 
 describe('web lesson turn', () => {
@@ -469,6 +470,101 @@ describe('what the tutor is sent', () => {
   });
 });
 
+// #363: exercise metadata and reveal follow the committed tutor turn, including resume.
+it('starts the shipped lunar phases scene with a prediction and reveals it after the answer', async () => {
+  const topicSlug = 'archaeoastronomy';
+  const shipped = new URL('../skills/tutor/domains/archaeoastronomy/curriculum.json', import.meta.url);
+  state.writeCurriculum(topicSlug, JSON.parse(fs.readFileSync(shipped, 'utf8')));
+  state.markLessonComplete(topicSlug, 1);
+
+  const start = await lessonTurn(ctx, { topicSlug });
+  expect(start.body).toMatchObject({ scene: { id: 'moon-phases', stage: 'diagnostic' }, step: 0 });
+  expect(start.body.reply).toContain('predict');
+  expect(start.body.reply).not.toContain('quarter');
+
+  const { lessonId, step } = start.body;
+  adapter.generate.mockRejectedValueOnce(new Error('model unavailable'));
+  await expect(lessonTurn(ctx, { topicSlug, lessonId, step, answer: 'Half lit' })).rejects.toThrow('model unavailable');
+  expect((await lessonTurn(ctx, { topicSlug })).body.scene).toEqual(start.body.scene);
+
+  const answer = await lessonTurn(ctx, { topicSlug, lessonId, step, answer: 'Half lit' });
+  expect(answer.body.scene).toEqual({ id: 'moon-phases', stage: 'followUp' });
+  expect(answer.body.reply).toContain('Explain');
+  expect((await lessonTurn(ctx, { topicSlug })).body.scene).toEqual(answer.body.scene);
+
+  const application = await lessonTurn(ctx, { topicSlug, lessonId, step: 1, answer: 'The Sun lights half.' });
+  expect(application.body).toMatchObject({ scene: { id: 'moon-phases', stage: 'application' }, askConfidence: true });
+  expect(application.body.reply).toContain('180°');
+  expect((await lessonTurn(ctx, { topicSlug })).body).toMatchObject({
+    scene: application.body.scene, askConfidence: true, reply: application.body.reply, resumed: true,
+  });
+  const done = await lessonTurn(ctx, { topicSlug, lessonId, step: 2, answer: 'The near side is lit.', confidence: 4 });
+  expect(done.body).toMatchObject({ done: true });
+  expect(done.body.scene).toBeUndefined();
+  expect(done.body.askConfidence).toBeUndefined();
+  expect(state.readDomainFile(topicSlug, 'learning.md')).toContain('application=0.9 (confidence 4/5)');
+});
+
+it('returns the curated opening video alongside the Moon phases scene on start and resume', async () => {
+  const topicSlug = 'archaeoastronomy';
+  const shipped = new URL('../skills/tutor/domains/archaeoastronomy/curriculum.json', import.meta.url);
+  state.writeCurriculum(topicSlug, JSON.parse(fs.readFileSync(shipped, 'utf8')));
+  state.markLessonComplete(topicSlug, 1);
+
+  const visual = { kind: 'video', id: 'wz01pTvuMa0', caption: 'Watch how the Moon moves.' };
+  const url = `https://www.youtube.com/watch?v=${visual.id}`;
+  adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({
+    ...PLAN, visual: { kind: 'video', url, caption: visual.caption },
+  }) });
+  const fetch = vi.fn(async () => new Response());
+  vi.stubGlobal('fetch', fetch);
+
+  const start = await lessonTurn(ctx, { topicSlug });
+  expect(start).toMatchObject({
+    status: 200, body: { visual, scene: { id: 'moon-phases', stage: 'diagnostic' }, step: 0 },
+  });
+  expect(start.body.reply).toContain('predict');
+  expect((await lessonTurn(ctx, { topicSlug })).body).toEqual({ ...start.body, resumed: true });
+  expect(adapter.generate).toHaveBeenCalledTimes(1);
+  expect(fetch).toHaveBeenCalledTimes(1);
+});
+
+it("keeps the planner's glossary and explainer in the Moon phases scene plan (#363, #328, #284)", async () => {
+  const topicSlug = 'archaeoastronomy';
+  const shipped = new URL('../skills/tutor/domains/archaeoastronomy/curriculum.json', import.meta.url);
+  state.writeCurriculum(topicSlug, JSON.parse(fs.readFileSync(shipped, 'utf8')));
+  state.markLessonComplete(topicSlug, 1);
+  const glossary = [{ term: 'Moon', plain: 'Earth’s natural satellite.' }];
+  const explainer = {
+    paragraph: 'The Sun lights half of the Moon. The visible share of that lit half changes as the Moon orbits Earth.',
+    keyPoints: ['Sunlight illuminates one hemisphere.', 'The Moon orbits Earth.', 'Phases depend on viewing angle.'],
+  };
+  adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, glossary, explainer }) });
+
+  const start = await lessonTurn(ctx, { topicSlug });
+  expect(start.body).toMatchObject({ scene: { id: 'moon-phases', stage: 'diagnostic' }, glossary });
+  expect(start.body.explainer).toBeUndefined();
+
+  const footer = '> 📚 Sources: [NASA](https://eclipse.gsfc.nasa.gov/SEhelp/moonorbit.html)';
+  adapter.generate.mockResolvedValueOnce({ text: `Half lit is the right prediction.\n${footer}` });
+  const { body } = await lessonTurn(ctx, { topicSlug, answer: 'Half lit' });
+  expect(body).toMatchObject({ scene: { id: 'moon-phases', stage: 'followUp' }, glossary, explainer });
+  expect(body.reply).toMatch(/^Half lit is the right prediction\.\n\nExplain/);
+  expect(body.reply.endsWith(footer)).toBe(true);
+  expect(adapter.generate.mock.calls.at(-1)[0]).toContain('card supplies the explanation');
+  expect(adapter.generate.mock.calls.at(-1)[0]).toContain('web lesson presents the next question');
+  expect((await lessonTurn(ctx, { topicSlug })).body).toEqual({ ...body, resumed: true });
+  expect(adapter.generate).toHaveBeenCalledTimes(2);
+});
+
+it('only attaches the scene to the marked lesson', async () => {
+  const topicSlug = 'archaeoastronomy';
+  const shipped = new URL('../skills/tutor/domains/archaeoastronomy/curriculum.json', import.meta.url);
+  state.writeCurriculum(topicSlug, JSON.parse(fs.readFileSync(shipped, 'utf8')));
+  expect((await lessonTurn(ctx, { topicSlug })).body.scene).toBeUndefined();
+  expect((await lessonTurn(ctx, { topicSlug: 'demo' })).body.scene).toBeUndefined();
+});
+
 describe('after a web course ends (#213)', () => {
   function ship(slug, topic, level, concepts) {
     const dir = path.join(state.paths.domains, slug);
@@ -558,7 +654,7 @@ describe('after a web course ends (#213)', () => {
 // #284: the card belongs to the reply to the diagnostic, regardless of a retrieval warmup.
 const EXPLAINER = {
   paragraph: 'A stable choice survives a one-player switch.',
-  keyPoints: ['Hold the other choices fixed.', 'Compare each payoff.', 'Check every player.'],
+  keyPoints: ['Other choices stay fixed.', 'Each payoff matters.', 'Stability applies to every player.'],
 };
 
 it.each([null, PLAN.retrieval])('shows the planned explainer once after the diagnostic (retrieval %s)', async (retrieval) => {
@@ -595,6 +691,57 @@ it.each([
   expect(body.explainer).toBeUndefined();
   expect(body.reply).toBe('Nice — and what follows from that?');
   expect(adapter.generate.mock.calls.at(-1)[0]).not.toContain('card supplies the explanation');
+});
+
+it.each([
+  ['review example', {
+    paragraph: 'Why would either player switch?',
+    keyPoints: ['Compare the payoffs.', 'Hold the other choice fixed.', 'What would you choose?'],
+  }],
+  ['question in a point', { ...EXPLAINER, keyPoints: ['Other choices stay fixed.', 'Each payoff matters.', 'Which player wins？'] }],
+  ['unpunctuated question', { ...EXPLAINER, paragraph: 'Why would either player switch' }],
+  ['instruction in a paragraph', { ...EXPLAINER, paragraph: 'Payoffs can change. Now, calculate both payoffs.' }],
+  ['instruction in a point', { ...EXPLAINER, keyPoints: ['Other choices stay fixed.', 'Each payoff matters.', 'Compare the payoffs.'] }],
+  ['indirect task', { ...EXPLAINER, paragraph: 'Your task is to find a stable choice.' }],
+  ['fill in the blank', { ...EXPLAINER, paragraph: 'The best choice for the first player is ___.' }],
+])('drops an explainer with invalid content (%s) and keeps the diagnostic reply', async (_kind, explainer) => {
+  const start = () => lessonTurn(ctx, { topicSlug: 'demo' });
+  adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, retrieval: null, explainer }) });
+  await start();
+  const { body } = await lessonTurn(ctx, { topicSlug: 'demo', answer: 'My answer.' });
+  expect(body).toMatchObject({ reply: 'Nice — and what follows from that?', step: 1 });
+  expect(body.explainer).toBeUndefined();
+  expect((await start()).body.explainer).toBeUndefined();
+  expect(adapter.generate.mock.calls.at(-1)[0]).not.toContain('card supplies the explanation');
+});
+
+it('hides a saved explainer that predates prompt validation on resume', async () => {
+  const topicSlug = 'demo';
+  adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, retrieval: null }) });
+  await lessonTurn(ctx, { topicSlug });
+  const { body } = await lessonTurn(ctx, { topicSlug, answer: 'My answer.' });
+  const key = `web_lesson:${topicSlug}`;
+  state.writeKV(key, {
+    ...JSON.parse(state.readKV(key)),
+    explainer: { ...EXPLAINER, paragraph: 'What would you choose?' },
+  });
+  const resumed = (await lessonTurn(ctx, { topicSlug })).body;
+  expect(resumed).toMatchObject({ reply: body.reply, step: body.step, resumed: true });
+  expect(resumed.explainer).toBeUndefined();
+});
+
+it('drops the card when a verified quote contains a question', async () => {
+  const text = 'Which player can gain from switching?';
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ title: 'Alpha', extract: text })));
+  try {
+    const quote = { text, source: { title: 'Alpha', url: 'https://en.wikipedia.org/wiki/Alpha' } };
+    adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, retrieval: null, explainer: { ...EXPLAINER, quote } }) });
+    await lessonTurn(ctx, { topicSlug: 'demo' });
+    const { body } = await lessonTurn(ctx, { topicSlug: 'demo', answer: 'My answer.' });
+    expect(body.explainer).toBeUndefined();
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
 
 it.each([

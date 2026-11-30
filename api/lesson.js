@@ -10,7 +10,7 @@
  * Active lesson state stored in KV (SQLite or Supabase).
  */
 
-import { keepTrustedLinks, keepVerifiedExplainer, keepVerifiedGlossary, keepVerifiedSources, lessonLinks, sourceFilter, withoutSources } from '../lib/core/links.js';
+import { explainerHasPrompt, keepTrustedLinks, keepVerifiedExplainer, keepVerifiedGlossary, keepVerifiedSources, lessonLinks, sourceFilter, withoutSources } from '../lib/core/links.js';
 import { randomUUID } from 'crypto';
 import { getState, getAdapter, getSkills } from './_lib/init.js';
 import { readsJson } from './_lib/body.js';
@@ -19,10 +19,12 @@ import { adapterFor, turnText, KeyRequired } from '../lib/core/llm-access.js';
 import { buildLessonPlanPrompt, buildSocraticResponsePrompt } from '../lib/core/prompts.js';
 import { buildStudentModel, formatStudentModel, isConfidence } from '../lib/core/student-model.js';
 import { completeLesson } from '../lib/core/lesson-completion.js';
+import { readLearnerRecord } from '../lib/core/learner-record.js';
 import { suggestedAnswers, settleOptions } from '../lib/core/answer-options.js';
 import { parseDirectives, parseRetested, reviewLesson, namesConcept } from '../lib/core/deliberate-practice.js';
 import { parseAssessment, assessmentFilter, stripGrades } from '../lib/core/assessment.js';
 import { parseFirstJson } from '../lib/core/json.js';
+import { moonPhases } from '../public/lessons/moon-phases-script.js';
 import { lessonVideoResources, selectLessonVideo, videoIsAvailable } from '../lib/core/lesson-video.js';
 import { finishedCourse, nextCourses, priorCourseConcept } from '../lib/core/course-continuation.js';
 
@@ -113,6 +115,8 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   const raw = await state.readKV(kvKey);
   const record = typeof raw === 'string' ? JSON.parse(raw) : raw;
   const active = record?.plan ? { ...record } : null; // a record without a plan only counts reviews
+  // A lesson saved before explainer prompt validation can still be resumed.
+  if (active?.explainer && explainerHasPrompt(active.explainer)) delete active.explainer;
   // Checked again, not trusted as saved: a lesson started before #293 may hold an invented resource.
   // A saved sources line that cited a removed one was verified against it, so it counts as unverified.
   if (active?.resources) {
@@ -202,10 +206,13 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       const course = active.course || String(active.topicSlug || '').replace(/-/g, ' '); // saved before #225: the slug
       // Use the same next step for the tutor's one prompt and its suggested answers (#352, #255).
       const nextStep = steps[active.step + 1];
-      const askAsPlanned = !!suggestedAnswers(active.plan, nextStep);
+      // #363: the scene and the next question must agree even when feedback varies.
+      const scene = active.lesson?.scene === moonPhases.id;
+      const deferQuestion = scene && !final;
+      const askAsPlanned = !deferQuestion && !!suggestedAnswers(active.plan, nextStep);
+      const explainer = stepName === 'diagnostic' ? active.explainer : undefined;
       const responsePrompt = buildSocraticResponsePrompt(active.plan, said, stepName, user, {
-        final, markdown: true, course, nextStep, askAsPlanned, resources: active.resources || [],
-        explainer: stepName === 'diagnostic' ? active.explainer : undefined,
+        final, markdown: true, course, nextStep, askAsPlanned, deferQuestion, explainer, resources: active.resources || [],
       });
       const adapter = await getAdapter('lesson-continue');
       let response;
@@ -213,14 +220,21 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
         response = await adapter.generate(
           responsePrompt.system + '\n\nReturn only polished text.',
           active.history,
-          { model: responsePrompt.model, ...stream },
+          { model: responsePrompt.model, ...(!scene && stream) },
         );
       } finally { sources?.flush(); } // ordinary source-like prefixes survive completion and errors
 
       const { assessment, visible } = parseAssessment(response.text);
       // A reply that was nothing but a broken grade still says something, never an empty bubble.
       // Only links a student can trust stay links: the lesson's resources, Wikipedia, a YouTube search (#271).
-      const reply = keepTrustedLinks(await keepVerifiedSources(visible, active.resources), active.resources) || (final ? "Thanks, noted. That's the end of this lesson." : "Thanks, noted. Let's keep going.");
+      const feedback = keepTrustedLinks(await keepVerifiedSources(visible, active.resources), active.resources) || (final ? "Thanks, noted. That's the end of this lesson." : "Thanks, noted. Let's keep going.");
+      let reply = feedback;
+      if (deferQuestion) {
+        const prose = withoutSources(feedback);
+        // Keep a verified footer at the end for the explainer renderer.
+        const footer = explainer ? feedback.match(/\n> 📚 Sources: [^\n]+$/)?.[0] ?? '' : '';
+        reply = `${prose}\n\n${active.plan[nextStep]}${footer}`;
+      }
       // #210: the rating is the student's own, sent with the application answer, before any feedback
       // on it. A "confidence" the model put in its grade is not theirs, so it is replaced.
       if (assessment) {
@@ -295,9 +309,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
           lessonId: active.id,
           ...finished,
           ...glossaryForReply(active.plan),
-          ...conceptCard(active, steps),
-          ...(!done && suggested(active.plan, steps[active.step])),
-          ...(!done && confidenceAsk(steps[active.step])),
+          ...(!done && lessonStepView(active, steps[active.step])),
           ...(mood && { mood }),
           // Telling a student "done" for work that was not recorded is worse than
           // telling them it did not save. They can at least decide what to do.
@@ -322,7 +334,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     // Saved new replies were already verified. Legacy replies lose an unverified footer
     // without a network request or a write that could race with a progressing lesson.
     const reply = keepTrustedLinks(active.sourcesVerified === true ? shown : withoutSources(shown), active.resources);
-    return { status: 200, body: { reply, step: active.step, totalSteps: steps.length, done: false, lesson: active.lesson, lessonId: active.id, resumed: true, ...(active.step === 0 && active.visual && !active.explainer && { visual: active.visual }), ...conceptCard(active, steps), ...glossaryForReply(active.plan), ...suggested(active.plan, steps[active.step]), ...confidenceAsk(steps[active.step]) } };
+    return { status: 200, body: { reply, step: active.step, totalSteps: steps.length, done: false, lesson: active.lesson, lessonId: active.id, resumed: true, ...glossaryForReply(active.plan), ...lessonStepView(active, steps[active.step]) } };
   }
 
   // ── Start new lesson ──────────────────────────────────────
@@ -379,6 +391,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       const { plan, steps } = reviewLesson(block.target);
       const review = {
         id: randomUUID(),
+        startedAt: Date.now(),
         turnVersion: randomUUID(),
         topicSlug,
         lessonDay,
@@ -405,9 +418,11 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   }
   if (allDone) return { status: 200, body: { done: true, ...await courseCompletion(state, topicSlug, curriculum) } };
 
+  const scene = topicSlug === 'archaeoastronomy' && lesson.scene === moonPhases.id;
   const learningMd = (await safely(() => state.readDomainFile(topicSlug, 'learning.md'), '')) || '';
   const user = await safely(() => state.readUser(), '');
-  const studentModel = buildStudentModel(learningMd, curriculum, user, parseRetested(feedback)); // #227
+  const learner = await safely(() => readLearnerRecord(state), null, 'read learner record'); // #211
+  const studentModel = buildStudentModel(learningMd, curriculum, learner, parseRetested(feedback)); // #227
   const modelText = formatStudentModel(studentModel);
 
   // Awaited here, never read by the planner from the store: on SupabaseStore an
@@ -443,7 +458,19 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   const hasText = (value) => typeof value === 'string' && value.trim().length > 0;
   const parsed = parseFirstJson(planResponse.text);
   // A valid JSON object can still lack the question the student has to answer (#322).
-  const plan = hasText(parsed?.diagnostic) ? parsed : fallback;
+  const plan = scene
+    ? {
+      goal: moonPhases.goal,
+      diagnostic: moonPhases.diagnostic,
+      followUp: moonPhases.followUp,
+      application: moonPhases.application,
+      commonMisconceptions: moonPhases.commonMisconceptions,
+      // The planner's picks still apply to the authored scene and are validated below.
+      visual: parsed?.visual,
+      glossary: parsed?.glossary,
+      explainer: parsed?.explainer,
+    }
+    : hasText(parsed?.diagnostic) ? parsed : fallback;
   for (const field of ['goal', 'followUp', 'application']) {
     if (!hasText(plan[field])) {
       plan[field] = fallback[field];
@@ -478,10 +505,11 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   const visual = video && await videoIsAvailable(video.visual.id) ? video.visual : null;
   const started = {
     id: randomUUID(),
+    startedAt: Date.now(), // for how long a lesson takes (#211)
     turnVersion: randomUUID(),
     topicSlug,
     lessonDay,
-    lesson: { day: lessonDay, title: lesson.title, module: lesson.module, concepts: lesson.concepts },
+    lesson: { day: lessonDay, title: lesson.title, module: lesson.module, concepts: lesson.concepts, ...(scene && { scene: moonPhases.id }) },
     plan,
     ...(explainer && { explainer }),
     ...(visual && { visual }),
@@ -500,7 +528,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
 
   await state.writeKV(kvKey, started);
 
-  return { status: 200, body: { reply: started.reply, step: 0, totalSteps: lessonSteps.length, done: false, lesson: started.lesson, lessonId: started.id, ...(visual && !explainer && { visual }), ...(note ? { note } : {}), ...glossaryForReply(plan), ...suggested(plan, lessonSteps[0]) } };
+  return { status: 200, body: { reply: started.reply, step: 0, totalSteps: lessonSteps.length, done: false, lesson: started.lesson, lessonId: started.id, ...(note ? { note } : {}), ...glossaryForReply(plan), ...lessonStepView(started, lessonSteps[0]) } };
 }
 
 // ── Helpers ────────────────────────────────────────────────
@@ -515,10 +543,22 @@ async function courseCompletion(state, slug, curriculum) {
 
 const FAILED = Symbol('failed');
 
-// #255: the suggested answers for the question the student is about to answer, if it has any.
-function suggested(plan, step) {
-  const options = suggestedAnswers(plan, step);
-  return options ? { options } : {};
+// The controls and activity for the question the student is about to answer.
+function lessonStepView(active, step) {
+  const options = suggestedAnswers(active.plan, step);
+  // #284: Show the saved card just after the diagnostic, including on resume.
+  const explainer = (active.steps || STEPS)[active.step - 1] === 'diagnostic' && active.explainer;
+  const showVideo = explainer || (active.step === 0 && !active.explainer);
+  // #363: a retest can precede the prediction. Mount at the diagnostic and
+  // reveal from the committed step, including when the browser resumes.
+  const scene = active.lesson?.scene === moonPhases.id && step !== 'retrieval';
+  return {
+    ...(options && { options }),
+    ...(explainer && { explainer }),
+    ...(showVideo && active.visual && { visual: active.visual }),
+    ...(scene && { scene: { id: moonPhases.id, stage: step } }),
+    ...confidenceAsk(step),
+  };
 }
 
 // #210: confidence is rated beside the application answer, a control of its own rather than a
@@ -528,12 +568,6 @@ const confidenceAsk = (step) => (step === 'application' ? { askConfidence: true 
 const withGoal = (plan, question) => (plan.goal ? `**Goal:** ${plan.goal}\n\n` : '') + question;
 
 const glossaryForReply = ({ glossary }) => glossary ? { glossary } : {};
-
-// #284: The card follows the diagnostic answer on both the live turn and resume.
-// Retrieval, when present, changes the index of that reply.
-function conceptCard({ step, explainer, visual }, steps) {
-  if (explainer && steps[step - 1] === 'diagnostic') return { explainer, ...(visual && { visual }) };
-}
 
 // What the student last saw of a lesson in progress, or null. One saved before #159 has
 // no `reply`: its last tutor message, or at step 0 the opening question the old code sent.

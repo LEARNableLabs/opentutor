@@ -259,6 +259,7 @@ $$('.nav-btn').forEach((btn) => {
     view.style.display = btn.dataset.view === 'chat' ? 'flex' : 'block'; // the chat is a column: messages, then input
 
     if (btn.dataset.view === 'topics') loadTopics();
+    if (btn.dataset.view === 'topics' && $('#learner').open) learnerCall(); // lessons since it was opened
     if (btn.dataset.view === 'learn') loadActiveTopics().catch(() => {}); // the picker keeps what it had
     openView = btn.dataset.view;
     // The chat greets when it opens, unless a reply is on its way or the student left a draft there.
@@ -503,6 +504,7 @@ async function startLesson() {
   $('#lesson-progress').textContent = '';
   $('#lesson-note').textContent = '';
   $('#lesson-prompt').replaceChildren();
+  showLessonActivity(null);
   $('#lesson-status').textContent = '';
   clearLessonPreview();
   $('#lesson-conversation').replaceChildren();
@@ -560,10 +562,37 @@ function showLessonStep(data) {
   $('#lesson-progress').textContent = Number.isInteger(step) && Number.isInteger(totalSteps) && step >= 0 && step < totalSteps
     ? `Step ${step + 1} of ${totalSteps}` : '';
   showOptions(data.options);
+  showLessonActivity(data.scene);
   showConfidence(data.askConfidence);
   $('#lesson-help').open = false;
   $('#lesson-input-area').classList.remove('hidden');
   showLessonAction();
+}
+
+let lessonActivity;
+let activityRequest = 0;
+
+async function showLessonActivity(scene) {
+  const request = ++activityRequest;
+  const root = $('#lesson-activity');
+  if (scene?.id !== 'moon-phases') {
+    lessonActivity?.dispose();
+    lessonActivity = null;
+    root.replaceChildren();
+    return;
+  }
+  if (lessonActivity) {
+    lessonActivity.update(scene.stage);
+    return;
+  }
+  try {
+    // #363: only the marked lesson downloads its activity; a late import
+    // must never mount over a different lesson or an earlier tutor turn.
+    const { mountMoonPhases } = await import('./lessons/moon-phases.js');
+    if (request === activityRequest) lessonActivity = mountMoonPhases(root, scene.stage);
+  } catch {
+    if (request === activityRequest) root.textContent = 'The Moon phases activity could not load. Refresh this page to try again.';
+  }
 }
 
 function showLessonPrompt(text, options) {
@@ -674,6 +703,7 @@ async function sendLessonAnswer() {
     companion(data.done ? null : data.mood);
     if (data.done) {
       lessonActive = false;
+      showLessonActivity(null);
       showLessonAction();
       $('#lesson-progress').textContent = '';
       $('#lesson-input-area').classList.add('hidden');
@@ -835,6 +865,61 @@ function showCelebration(topic, warning) {
     const streak = streakText(data?.streak);
     if (streak) status.innerHTML = `<strong>Lesson complete.</strong> ${streak} in a row.`;
   }).catch(() => {});
+}
+
+// ── Learner record (#211) ───────────────────────────────────
+// Everything is set as text: the correction is the student's own words.
+$('#learner').addEventListener('toggle', () => { if ($('#learner').open) learnerCall(); });
+$('#btn-learner-save').addEventListener('click', () => learnerCall('POST', { note: $('#learner-note').value }, 'Correction saved.'));
+$('#btn-learner-delete').addEventListener('click', () => {
+  if (!confirm('Delete what the tutor has noticed about you, your correction included? Your lessons and progress stay.')) return;
+  return learnerCall('DELETE', undefined, 'Deleted. New lessons start a new record.');
+});
+
+async function learnerCall(method = 'GET', body, said = '') {
+  const status = $('#learner-status');
+  status.textContent = '';
+  try {
+    const res = await fetch('/api/user?learner=1', {
+      method,
+      headers: { 'X-Time-Zone': Intl.DateTimeFormat().resolvedOptions().timeZone, ...(body && { 'Content-Type': 'application/json' }) },
+      ...(body && { body: JSON.stringify(body) }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    // Opening or removing a finding keeps a correction still being typed.
+    showLearner(data, method === 'DELETE' || body?.note !== undefined || !$('#learner-note').value);
+    status.textContent = said;
+  } catch (err) {
+    status.textContent = err.message || 'Could not reach the tutor. Please try again.';
+  }
+}
+
+function showLearner({ lessons, courses, findings, note }, replaceNote) {
+  $('#learner-count').textContent = lessons
+    ? `From ${plural(lessons, 'lesson')} in ${plural(courses, 'course')}.`
+    : 'Nothing yet. Finish a lesson and it will show here.';
+  $('#learner-findings').replaceChildren(...findings.map(({ key, title, lines }) => {
+    const section = document.createElement('section');
+    const heading = document.createElement('h4');
+    heading.textContent = title;
+    const list = document.createElement('ul');
+    for (const line of lines) {
+      const item = document.createElement('li');
+      item.textContent = line;
+      list.appendChild(item);
+    }
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'secondary';
+    remove.textContent = 'This is wrong: remove it';
+    remove.addEventListener('click', () => learnerCall('POST', { forget: key }, `Removed: ${title}.`));
+    section.appendChild(heading);
+    section.appendChild(list);
+    section.appendChild(remove);
+    return section;
+  }));
+  if (replaceNote) $('#learner-note').value = note;
 }
 
 // ── Topics view ─────────────────────────────────────────────
