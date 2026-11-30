@@ -1051,6 +1051,8 @@ $('#chat-input').addEventListener('keydown', (e) => {
   }
 });
 
+// #252: keep just the recent successful exchanges in this page's chat.
+let chatHistory = [];
 async function sendChat() {
   const input = $('#chat-input');
   const message = input.value.trim();
@@ -1068,14 +1070,16 @@ async function sendChat() {
     const res = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message }),
+      body: JSON.stringify({ message, history: chatHistory }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
     typing.remove();
     companion(null, 'chat');
     appendChat('assistant', data.reply);
+    chatHistory = [...chatHistory, { role: 'user', content: message }, { role: 'assistant', content: data.reply.slice(0, 4000) }].slice(-12);
     if (data.course) offerCourse(data.course);
+    if (data.lesson) offerLesson(data.lesson);
   } catch (err) {
     typing.remove();
     companion(null, 'chat');
@@ -1086,15 +1090,23 @@ async function sendChat() {
   }
 }
 
-// #273: a course the chat offered starts with one tap, through the same add-topic flow as the Topics
-// tab. Nothing starts on its own.
-function offerCourse(course) {
+function chatOfferButton(label) {
   const offer = document.createElement('div');
   offer.className = 'chat-msg course-offer';
   const start = document.createElement('button');
   start.type = 'button';
   start.className = 'secondary course-start';
-  start.textContent = course.slug ? `📚 Start the course: ${course.topic}` : `📚 Build a course on ${course.topic}`;
+  start.textContent = label;
+  offer.appendChild(start);
+  $('#chat-messages').appendChild(offer);
+  $('#chat-messages').scrollTop = $('#chat-messages').scrollHeight;
+  return start;
+}
+
+// #273: a course the chat offered starts with one tap, through the same add-topic flow as the Topics
+// tab. Nothing starts on its own.
+function offerCourse(course) {
+  const start = chatOfferButton(course.slug ? `📚 Start the course: ${course.topic}` : `📚 Build a course on ${course.topic}`);
   start.addEventListener('click', async () => {
     start.disabled = true;
     let mine = newChoice(); // from the click, so a later click wins whichever answers first
@@ -1113,9 +1125,27 @@ function offerCourse(course) {
       appendChat('assistant', err.message);
     }
   });
-  offer.appendChild(start);
-  $('#chat-messages').appendChild(offer);
-  $('#chat-messages').scrollTop = $('#chat-messages').scrollHeight;
+}
+
+// #252: refresh enrollment on click so a stale offer cannot open a removed topic.
+function offerLesson({ slug, topic }) {
+  const start = chatOfferButton(`Open Learn: ${topic}`);
+  start.addEventListener('click', async () => {
+    start.disabled = true;
+    const choice = newChoice();
+    try {
+      const active = await loadActiveTopics({ choice });
+      if (choice !== latestChoice) return;
+      if (!active?.includes(slug)) throw new Error('This topic is no longer in your active topics.');
+      $('#active-topic').value = slug;
+      $('.nav-btn[data-view="learn"]').click();
+      await startLesson();
+    } catch (err) {
+      appendChat('assistant', err.message);
+    } finally {
+      start.disabled = false;
+    }
+  });
 }
 
 function appendChat(classes, text) {
