@@ -30,3 +30,25 @@ it('serves /api/demo from the catalog function, with the rewrite ahead of the ge
   expect(rewrites[demo]?.destination).toBe('/api/catalog?via=demo');
   expect(demo).toBeLessThan(rewrites.findIndex((r) => r.source === '/api/:path*'));
 });
+
+// #217: the first matching Vercel rule must exclude the native SQLite package
+// without losing files read by a Supabase-backed route.
+const functionRules = JSON.parse(fs.readFileSync('vercel.json', 'utf8')).functions;
+const deployedFunctions = fs.globSync('api/**/*.js').filter((file) => !file.split('/').some((part) => part.startsWith('_')));
+const settingsFor = (file) => Object.entries(functionRules).find(([pattern]) => path.matchesGlob(file, pattern))?.[1];
+const curriculumRoutes = new Set([
+  'api/add-topic.js', 'api/admin/students.js', 'api/catalog.js', 'api/chat.js',
+  'api/lesson.js', 'api/onboard.js', 'api/progress.js', 'api/topics.js', 'api/user.js',
+]);
+
+it.each(deployedFunctions)('%s excludes SQLite and keeps only the shipped domain files it reads (#217)', (file) => {
+  const { excludeFiles, includeFiles } = settingsFor(file);
+  expect.soft(excludeFiles).toBe('{node_modules/better-sqlite3/**,skills/tutor/domains/**}');
+
+  const required = curriculumRoutes.has(file) ? fs.globSync('skills/tutor/domains/*/curriculum.json') : [];
+  if (file === 'api/lesson.js') {
+    required.push(...fs.globSync('skills/tutor/domains/*/{teacher,teaching-notes,concept-map,resources}.md'));
+  }
+  const included = includeFiles ? fs.globSync(includeFiles) : [];
+  expect(included.filter((name) => name.startsWith('skills/tutor/domains/')).sort()).toEqual(required.sort());
+});
