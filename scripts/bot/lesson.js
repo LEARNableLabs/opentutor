@@ -17,16 +17,13 @@ import { parseFirstJson } from '../../lib/core/json.js';
 import { parseAssessment } from '../../lib/core/assessment.js';
 import { buildStudentModel, formatStudentModel } from '../../lib/core/student-model.js';
 import { evaluatePractice, formatPracticeFeedback, parseDirectives, applyDirectives, reviewLesson, parseRetested, withRetest, retestOutcome, namesConcept } from '../../lib/core/deliberate-practice.js';
-import { getNextLesson, markLessonComplete, readCurriculum, readDomainFile, writeDomainFile, readUser, appendMemory } from './state.js';
+import { getNextLesson, markLessonComplete, readCurriculum, readDomainFile, writeDomainFile, readUser, appendMemory, coreState } from './state.js';
 import { PATHS } from './config.js';
 import { appendMessage } from './session.js';
 import { registerLessonConcepts, getDueReviews, recordReview } from './spaced-repetition.js';
 import { parseConceptGraph, getPrerequisites } from '../../lib/core/concept-graph.js';
-import { TutorState } from '../../lib/core/state.js';
 import { openDatabaseFromEnv } from '../../lib/core/db.js';
 import { log } from './logger.js';
-
-const coreState = new TutorState(PATHS.root);
 
 // Lazy SQLite connection for lesson state persistence
 let _db;
