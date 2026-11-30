@@ -171,6 +171,45 @@ describe('lesson step sequencing', () => {
   });
 });
 
+// #420: shortening depends on the step being answered, not on how many turns came before it.
+describe.each([
+  ['with retrieval due', true],
+  ['without retrieval', false],
+])('strong diagnostic answer %s (#420)', (_name, due) => {
+  const STRONG = 'A long, confident answer that clearly shows the student already understands alpha well, with reasons.';
+  const chatId = due ? 420 : 421;
+
+  beforeEach(async () => {
+    writeCurriculum([lesson(1, ['alpha'], { status: 'completed', engagement: 'correct' }), lesson(2, ['beta'])]);
+    getDueReviews.mockReturnValue(due ? [{ concept: 'alpha' }] : []);
+    await deliverNextLesson(TOPIC, chatId, channel, new Map());
+    // A long retrieval answer must not shorten anything by itself: the diagnostic is still to come.
+    if (due) await answer(chatId, STRONG);
+    const active = getActiveLesson(chatId);
+    expect(active.mode).toBe('standard');
+    expect(active.steps.slice(active.step)).toEqual(['diagnostic', 'followUp', 'application']);
+  });
+
+  it('skips the follow-up and goes to the application', async () => {
+    await answer(chatId, STRONG);
+    const active = getActiveLesson(chatId);
+    expect(active.steps[active.step]).toBe('application');
+    expect(active.steps).not.toContain('followUp');
+    const prompt = generate.mock.calls.map(([system]) => system).findLast((s) => s.includes('## Current Step:'));
+    expect(prompt).toMatch(/strong enough to skip the follow-up question/);
+
+    await answer(chatId, 'I would use alpha here');
+    expect(getActiveLesson(chatId)).toBeNull();
+    expect(readLearningLog()).toContain(`**Step scores:** ${due ? 'retrieval=0.8, ' : ''}diagnostic=0.8, application=0.8`);
+  });
+
+  it('keeps the follow-up after a short answer', async () => {
+    await answer(chatId, 'alpha is the base');
+    const active = getActiveLesson(chatId);
+    expect(active.steps[active.step]).toBe('followUp');
+  });
+});
+
 // #210: a rating the student types with an answer is logged beside that step's score.
 describe('confidence', () => {
   const rated = (confidence) => ({ text: `<assessment>{"score":0.2,"confidence":${confidence}}</assessment>\nNot quite.` });
