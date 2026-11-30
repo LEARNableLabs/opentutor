@@ -94,31 +94,35 @@ describe('URL extraction details', () => {
 
 describe('URL verification across rounds', () => {
   it('passes verified dead URLs to the Critic in agentic mode', async () => {
-    const { pipeline, adapter } = make({ domainReplies: [] });
+    const resources = 'https://example.org/dead';
+    const { pipeline, adapter } = make({ domainReplies: [JSON.stringify({ resources, teacher: TEACHER })] });
     const verifyUrls = vi.fn(async (urls) => urls.map((url) => ({ url, ok: false })));
-    const parsed = { resources: 'https://example.org/dead', curriculum: { lessons: [] } };
-    const ctx = { topic: 'T', slug: 't', studentLevel: 'beginner', parsed };
+    const ctx = { topic: 'T', slug: 't', studentLevel: 'beginner', plan: 'p' };
+    await pipeline._act('build', ctx, { verifyUrls });
     await pipeline._act('critique', ctx, { verifyUrls });
-    expect(verifyUrls).toHaveBeenCalledWith(['https://example.org/dead']);
-    expect(adapter.generate.mock.calls.at(-1)[0]).toContain('https://example.org/dead');
+    expect(verifyUrls).toHaveBeenCalledExactlyOnceWith([resources]);
+    expect(adapter.generate.mock.calls.at(-1)[0]).toContain(`<untrusted_data type="dead-urls">\n${resources}`);
     expect(ctx.status).toBe('APPROVED');
   });
   it('checks each URL once per run and reports a dead one every round', async () => {
     const verifyUrls = vi.fn(async (urls) => urls.map((url) => ({ url, ok: !url.includes('dead') })));
     const { pipeline } = make({ domainReplies: [] });
     const parsed = { resources: 'https://example.org/dead and https://example.org/fine', curriculum: { lessons: [{ resources: ['https://example.org/lesson-dead'] }] } };
-    expect(await pipeline._deadUrls(parsed, verifyUrls)).toEqual(['https://example.org/dead', 'https://example.org/lesson-dead']);
-    expect(await pipeline._deadUrls(parsed, verifyUrls)).toEqual(['https://example.org/dead', 'https://example.org/lesson-dead']);
+    const ctx = { parsed };
+    await pipeline._verify(ctx, verifyUrls);
+    expect(ctx.deadUrls).toEqual(['https://example.org/dead', 'https://example.org/lesson-dead']);
+    await pipeline._verify(ctx, verifyUrls);
+    expect(ctx.deadUrls).toEqual(['https://example.org/dead', 'https://example.org/lesson-dead']);
     expect(verifyUrls).toHaveBeenCalledTimes(1);
   });
 
   it('forgets the verdicts when the pipeline runs another topic', async () => {
     const verifyUrls = vi.fn(async (urls) => urls.map((url) => ({ url, ok: true })));
-    const { pipeline } = make({ domainReplies: [] });
-    const parsed = { resources: 'https://example.org/paper', curriculum: { lessons: [] } };
-    await pipeline._deadUrls(parsed, verifyUrls);
-    pipeline._urlVerdicts = undefined; // what run() does first
-    await pipeline.run('T', 't', 'beginner', 'research', { verifyUrls }).catch(() => {});
-    expect(pipeline._urlVerdicts).toBeInstanceOf(Map);
+    const resources = 'https://example.org/paper';
+    const domain = JSON.stringify({ resources, teacher: TEACHER });
+    const { pipeline } = make({ domainReplies: [domain, domain] });
+    await pipeline.run('First', 'first', 'beginner', 'research', { verifyUrls });
+    await pipeline.run('Second', 'second', 'beginner', 'research', { verifyUrls });
+    expect(verifyUrls.mock.calls).toEqual([[[resources]], [[resources]]]);
   });
 });

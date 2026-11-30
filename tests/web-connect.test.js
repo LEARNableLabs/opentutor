@@ -2168,3 +2168,37 @@ it('sends the previous chat exchange and opens an offered lesson only on click',
   expect(f.calls.filter((c) => c.url === '/api/lesson').map((c) => JSON.parse(c.init.body))).toEqual([{ topicSlug: 'custom-algebra' }]);
   expect(f.calls.some((c) => c.url === '/api/add-topic')).toBe(false);
 });
+
+it.each(['reopened course', 'final answer'])('shows next topics with the completion in the current-question panel (%s, #213)', async (entry) => {
+  const completion = {
+    done: true, message: 'All lessons completed!',
+    nextTopics: [{ slug: 'beta', topic: 'Beta' }, { slug: 'gamma', topic: 'Gamma' }],
+  };
+  const f = frontend((url, init) => {
+    if (url === '/api/progress') return [200, { active_topics: ['alpha', 'beta'] }];
+    if (url === '/api/add-topic') return [200, { slug: 'beta', status: 'existing', lessonCount: 9 }];
+    if (url === '/api/lesson') {
+      if (entry === 'reopened course') return [200, completion];
+      if (JSON.parse(init.body).answer) return [200, { ...completion, reply: 'Good work.' }];
+      return lessonReply('alpha');
+    }
+    return null;
+  });
+  await settle();
+  f.$('#active-topic').value = 'alpha';
+  await f.$('#btn-next').click();
+  if (entry === 'final answer') {
+    f.$('#lesson-input').value = 'An answer.';
+    await f.$('#btn-lesson-answer').click();
+  }
+
+  const nodes = (node) => [node, ...node.children.flatMap(nodes)];
+  const panel = nodes(f.$('#lesson-prompt'));
+  expect(panel.map((node) => node.innerHTML + node.textContent).join(' ')).toContain(completion.message);
+  const beta = panel.find((node) => node.textContent === 'Beta');
+  expect(beta).toBeDefined();
+  expect(panel.some((node) => node.textContent === 'Gamma')).toBe(true);
+  expect(f.$('#lesson-input-area').classList.contains('hidden')).toBe(true);
+  await beta.click();
+  expect(f.$('#active-topic').value).toBe('beta');
+});
