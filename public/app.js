@@ -558,6 +558,7 @@ function showLessonStep(data) {
   $('#lesson-progress').textContent = Number.isInteger(step) && Number.isInteger(totalSteps) && step >= 0 && step < totalSteps
     ? `Step ${step + 1} of ${totalSteps}` : '';
   showOptions(data.options);
+  showConfidence(data.askConfidence);
   $('#lesson-help').open = false;
   $('#lesson-input-area').classList.remove('hidden');
   showLessonAction();
@@ -580,6 +581,30 @@ function setLessonRequestPending(pending) {
   $('#btn-lesson-answer').disabled = pending;
   $('#btn-lesson-hint').disabled = pending;
   for (const option of $('#answer-options').children) option.disabled = pending;
+  for (const choice of $('#confidence-choices').children) choice.disabled = pending;
+}
+
+// #210: how sure the student is of the answer they are about to send. Optional, and a second tap
+// takes it back. It stays with the draft until the reply is committed.
+let lessonConfidence = null;
+function showConfidence(asked) {
+  lessonConfidence = null;
+  const choices = asked ? [1, 2, 3, 4, 5].map((value) => {
+    const choice = document.createElement('button');
+    choice.type = 'button';
+    choice.className = 'secondary confidence-choice';
+    choice.textContent = String(value);
+    choice.setAttribute('aria-pressed', 'false');
+    choice.addEventListener('click', () => {
+      lessonConfidence = lessonConfidence === value ? null : value;
+      for (const other of $('#confidence-choices').children) {
+        other.setAttribute('aria-pressed', String(other.textContent === String(lessonConfidence)));
+      }
+    });
+    return choice;
+  }) : [];
+  $('#confidence-choices').replaceChildren(...choices);
+  $('#confidence').classList.toggle('hidden', !asked);
 }
 
 async function requestLessonHint() {
@@ -629,7 +654,8 @@ async function sendLessonAnswer() {
   const started = lessonStart;
   const current = () => started === lessonStart;
   try {
-    const data = await streamLesson({ topicSlug: topic, answer, ...lessonAt }, (chunk) => {
+    const rated = lessonConfidence && { confidence: lessonConfidence };
+    const data = await streamLesson({ topicSlug: topic, answer, ...lessonAt, ...rated }, (chunk) => {
       if (current()) appendToBubble($('#lesson-preview'), chunk);
     });
     if (!current()) return;
@@ -650,6 +676,7 @@ async function sendLessonAnswer() {
       $('#lesson-progress').textContent = '';
       $('#lesson-input-area').classList.add('hidden');
       showOptions(null);
+      showConfidence(false);
       if (Array.isArray(data.nextTopics)) {
         showCourseSuggestions(data.nextTopics, data.reply && data.message);
         loadProgress().catch(() => {});
@@ -833,6 +860,14 @@ function renderTopics(topics) {
   });
 }
 
+const LEAN = { over: ', too sure', under: ', not sure enough' };
+
+// Two short lines: one long one ran over the course name on a phone.
+function calibrationLines(c) {
+  if (!Number.isInteger(c?.match) || !counted(c.count)) return '';
+  return `<span class="topic-calibration">${c.match}% confidence match</span><span class="topic-calibration">${plural(c.count, 'rating')}${LEAN[c.tendency] || ''}</span>`;
+}
+
 function topicCard(t) {
   // A button, so a keyboard reaches every topic; spans, because a button holds only phrasing content.
   // A course's length until it is started, then how far along it is.
@@ -841,6 +876,8 @@ function topicCard(t) {
   // #292: how a started topic is going lately, once a graded lesson says.
   const accuracy = started && Array.isArray(progressStats.topics) ? progressStats.topics.find((s) => s?.slug === t.slug)?.accuracy : null;
   const level = typeof t.level === 'string' && t.level ? t.level[0].toUpperCase() + t.level.slice(1) : '';
+  // #210: how well confidence matched the scores lately, once the student has rated an answer.
+  const calibration = started && Array.isArray(progressStats.topics) ? calibrationLines(progressStats.topics.find((s) => s?.slug === t.slug)?.calibration) : '';
   const before = !started && Array.isArray(t.prerequisites) && t.prerequisites.length ? `Before you start: ${t.prerequisites.join(', ')}. Rusty on any of these? Ask the tutor as you go.` : ''; // it prepares, never gates (#260)
   return `<button type="button" class="topic-card" data-slug="${escapeHTML(t.slug)}">
     <span class="topic-main">
@@ -848,7 +885,7 @@ function topicCard(t) {
       ${before ? `<span class="topic-before">${escapeHTML(before)}</span>` : ''}
       ${started ? `<span class="progress-bar"><span class="progress-fill" style="width:${Number(t.percent) || 0}%"></span></span>` : ''}
     </span>
-    <span class="topic-progress">${started ? `${Number(t.completed)} of ${Number(t.total)} lessons` : `${Number(t.total)} lessons`}${Number.isInteger(accuracy) ? `<span class="topic-accuracy">${accuracy}% accuracy</span>` : ''}${level ? `<span class="topic-level">${escapeHTML(level)}</span>` : ''}</span>
+    <span class="topic-progress">${started ? `${Number(t.completed)} of ${Number(t.total)} lessons` : `${Number(t.total)} lessons`}${Number.isInteger(accuracy) ? `<span class="topic-accuracy">${accuracy}% accuracy</span>` : ''}${calibration}${level ? `<span class="topic-level">${escapeHTML(level)}</span>` : ''}</span>
   </button>`;
 }
 

@@ -349,19 +349,20 @@ describe('buildSocraticResponsePrompt', () => {
   });
 
   // The Telegram bot passes no options. Its prompt is pinned byte for byte to the text
-  // before #177: sha256 of the system prompt for each step, same inputs as above. The one
-  // deliberate change since is the shared voice (#256), which every surface gets.
+  // before #177: sha256 of the system prompt for each step, same inputs as above. The deliberate
+  // changes since are the shared voice (#256), which every surface gets, and the
+  // confidence rating (#210): a field in the assessment, asked with the next answer after a follow-up.
   it('keeps the Telegram bot\'s prompt byte-identical, apart from the shared voice', () => {
     const sha = (text) => createHash('sha256').update(text).digest('hex');
     for (const step of STEPS) expect(system(step)).toContain(`${VOICE}\n\n---\n\n`);
     const withoutVoice = (step) => system(step).replace(`${VOICE}\n\n---\n\n`, '');
     expect(Object.fromEntries(STEPS.map((step) => [step, sha(withoutVoice(step))]))).toEqual({
-      retrieval: '917e7f4f15ec5d74c9b9f8ac2b120dab79dd853dec9e33a8ff9b50c72c7e689f',
-      diagnostic: 'c391a6d6d234c56ecd118cdb2f560d63b77b01e8358b0718f22d44cbf1577827',
-      followUp: 'cfd8c034392b651d020cab602160e0b5d39c45a7f96ade95c4d0928ecc242c22',
-      scaffolding: 'ff372ac63f2558c5af13d838894a6bc81d3000f0cf1740550342f43a7f640c0e',
-      teachBack: 'c1336b52fbfa1bcad20518bb4380b737ab8d12110e65e0e1602c0d27a284b388',
-      application: '0c4e960a3d86d3db4c08e287a77e00e595bdb852535ec0575e9501134a2512e8',
+      retrieval: 'e91c9e3d4bfacab59a23b03f8524f6e0b9b01b2051e592ae7c59d76b9f22f88b',
+      diagnostic: 'e06f14aa8476ea26cfe070e5635c3d6af0ce4400ca64b1cc7aff848b8b42b42d',
+      followUp: 'f946a0c1754e8219ffeb0ac3b117fc093330d535dd634d697ff8a2be2389feb0',
+      scaffolding: '3028f0190a0bcb2acb2a4958cb62112f8db2a69a35cb895fc3ec03c54ff808d5',
+      teachBack: '538e652741f6654c405fd3d679a804b9e1e386dc8b97b27e66423c195a4b974f',
+      application: '528a87c0705cce3d42480ff1d25fd8a62e57d430b0d2a399dbc137e4d943e496',
     });
     for (const step of STEPS) expect(system(step)).toContain(TELEGRAM);
   });
