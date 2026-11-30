@@ -19,7 +19,10 @@ function frontend(route, search = '', options = {}) {
       click() { return listeners.get('click')?.(); },
       dispatch(name, event = { preventDefault() {} }) { return listeners.get(name)?.(event); },
       dispatch(name, event = { preventDefault() {} }) { return listeners.get(name)?.(event); },
-      focus() { focused = this; }, appendChild(child) { this.children.push(child); }, replaceChildren(...nodes) { this.children = nodes; }, remove() {}, querySelector() { return null; }, querySelectorAll() { return []; },
+      focus() { focused = this; },
+      appendChild(child) { child.parent = this; this.children.push(child); },
+      replaceWith(other) { this.parent.children[this.parent.children.indexOf(this)] = other; },
+      replaceChildren(...nodes) { this.children = nodes; }, remove() {}, querySelector() { return null; }, querySelectorAll() { return []; },
       matches: () => false, // no layout in a double, so no chat bubble to fit (#305)
     };
   };
@@ -2042,4 +2045,25 @@ it('keeps the welcome as it is when there is no line today', async () => {
     expect(f.$('#empty-title').textContent).toBe('Welcome back, Ada.');
     expect(f.$('#connect-banner').classList.contains('hidden')).toBe(true);
   }
+});
+
+it.each([62, 0, undefined])('loads a lesson video only after its play button is clicked (#286, start %s)', async (start) => {
+  const visual = { kind: 'video', id: 'aircAruvnKk', start, caption: '<b>See alpha</b>' };
+  const { $, calls } = frontend((url) => url === '/api/lesson'
+    ? [200, { lesson: { day: 1, title: 'Alpha' }, reply: 'Why alpha?', visual }]
+    : null);
+  await settle();
+  $('#active-topic').value = 'demo';
+  await $('#btn-next').click();
+  await settle();
+
+  const [bubble] = $('#lesson-conversation').children;
+  const [card] = bubble.children;
+  const [play, caption] = card.children;
+  expect(caption.textContent).toBe(visual.caption);
+  expect(play.type).toBe('button');
+  expect(card.children.every((node) => !node.src)).toBe(true);
+  expect(calls.every(({ url }) => url.startsWith('/'))).toBe(true);
+  play.click();
+  expect(card.children[0].src).toBe('https://www.youtube-nocookie.com/embed/aircAruvnKk' + (start === undefined ? '' : `?start=${start}`));
 });
