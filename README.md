@@ -91,7 +91,10 @@ Between lessons, a rules-based **deliberate-practice** check (no AI) reads the
 session record and writes directives the next lesson must follow. `REVISIT`
 brings a shaky concept back in a different context. `BLOCK` is **mastery
 gating**: a concept still shaky after five lessons stops progress, and the next
-lesson reviews it. On the web, the block lifts only after a retest that you pass.
+lesson reviews it. The gate is bounded, not a guarantee: on the web the block
+lifts after a retest you pass, but after two reviews in a row the next lesson
+goes ahead anyway and the concept stays open for a later retest. Telegram lifts
+it after any review.
 
 What runs where:
 
@@ -101,10 +104,12 @@ What runs where:
 | Retrieval on weak concepts, mastery gating (`REVISIT`, `BLOCK`) | ✓ | ✓ | by instruction |
 | **Spaced repetition** (SM-2 intervals per concept) | | ✓ | by instruction |
 | **Interleaving** (the follow-up links a confusable concept from another module) | | ✓ | by instruction |
-| **Adaptive difficulty** and lesson length (1, 3–5 or 8–10 minutes) | | ✓ | by instruction |
+| **Adaptive difficulty** (harder or easier diagnostics from your accuracy) | ✓ | ✓ | by instruction |
+| **Adaptive lesson length** (1, 3–5 or 8–10 minutes) and mid-lesson "skip" / "go deeper" | | ✓ | by instruction |
 
 "By instruction" means the agent follows the method written in the skill, with no
-code enforcing it. You can say "skip" or "go deeper" at any point.
+code enforcing it. On the web, "skip" and "go deeper" are not commands: they are
+read as an answer.
 
 The design draws on Ericsson's deliberate practice, Roediger and Karpicke's
 testing effect, Bjork's desirable difficulties, Chi's self-explanation effect,

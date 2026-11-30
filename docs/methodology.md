@@ -35,10 +35,11 @@ answer before continuing.
 | **Follow-up** | Connects today to a concept from a different module | Interleaving: mixing topics beats blocking them, even though it feels worse |
 | **Application** | A real scenario where you explain *why* | Self-explanation is one of the most reliable effects in the literature |
 
-In an AI agent, the skill also asks for a confidence rating, 1–5. The web and
-Telegram lessons don't ask for one yet.
+The tutor may ask "How confident are you, 1–5?" in passing, and the AI agent
+skill asks for one as a step. No surface records the rating yet: it isn't stored
+or used to adapt the next lesson.
 
-The length adapts: roughly 1 minute when you're accurate and moving fast, 3–5
+On Telegram, the length adapts: roughly 1 minute when you're accurate and moving fast, 3–5
 normally, 8–10 when you're struggling or ask to go deeper. It also branches
 mid-lesson — say "go deeper" and it expands, nail the diagnostic and it contracts.
 You can say "skip" at any point and it moves on without friction. Autonomy
