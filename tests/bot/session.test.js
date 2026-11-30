@@ -1,31 +1,21 @@
-import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
-import fs from 'fs';
+import { vi, describe, it, expect, beforeEach } from 'vitest';
 import path from 'path';
-import os from 'os';
+import { tmpRoot } from '../helpers/tmp.js';
 
-const tmpDir = path.join(os.tmpdir(), 'opentutor-test-sessions');
+const paths = vi.hoisted(() => ({ sessions: '' }));
 
 vi.mock('../../scripts/bot/logger.js', () => ({
   log: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
-vi.mock('../../scripts/bot/config.js', async () => {
-  const p = await import('path');
-  const o = await import('os');
-  return {
-    PATHS: { sessions: p.default.join(o.default.tmpdir(), 'opentutor-test-sessions') },
-  };
-});
+vi.mock('../../scripts/bot/config.js', () => ({ PATHS: paths }));
 
 import { appendMessage, getRecentHistory, clearSession, getSessionPath } from '../../scripts/bot/session.js';
 
 describe('session', () => {
   beforeEach(() => {
-    fs.mkdirSync(tmpDir, { recursive: true });
-  });
-
-  afterEach(() => {
-    fs.rmSync(tmpDir, { recursive: true, force: true });
+    // Parallel test processes must never read or remove each other's sessions (#296).
+    paths.sessions = tmpRoot('opentutor-test-sessions-');
   });
 
   it('returns empty history for nonexistent session', () => {
@@ -61,6 +51,6 @@ describe('session', () => {
 
   it('generates correct session path', () => {
     const p = getSessionPath('12345');
-    expect(p).toBe(path.join(tmpDir, '12345.jsonl'));
+    expect(p).toBe(path.join(paths.sessions, '12345.jsonl'));
   });
 });

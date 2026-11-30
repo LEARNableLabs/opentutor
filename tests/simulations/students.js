@@ -40,8 +40,8 @@ First-year econ student, never seen auction theory formally. Curious but easily 
       skipRate: 0.1,
     },
 
-    generateAnswer(step, lessonPlan, _history) {
-      if (Math.random() < this.behavior.skipRate) return 'idk';
+    generateAnswer(step, random) {
+      if (random() < this.behavior.skipRate) return 'idk';
       const templates = {
         retrieval: [
           'Hmm, I think it was about bidding strategies?',
@@ -75,7 +75,7 @@ First-year econ student, never seen auction theory formally. Curious but easily 
         ],
       };
       const pool = templates[step] || templates.diagnostic;
-      return pool[Math.floor(Math.random() * pool.length)];
+      return pool[Math.floor(random() * pool.length)];
     },
   },
 
@@ -113,7 +113,7 @@ PhD in physics, transitioning to quantum computing. Strong math background, want
       skipRate: 0,
     },
 
-    generateAnswer(step) {
+    generateAnswer(step, random) {
       const templates = {
         retrieval: [
           'A qubit is a two-level quantum system that can exist in superposition of |0⟩ and |1⟩ states, giving exponential state space growth with n qubits. It matters because this is the fundamental resource for quantum speedup.',
@@ -133,7 +133,7 @@ PhD in physics, transitioning to quantum computing. Strong math background, want
         ],
       };
       const pool = templates[step] || templates.diagnostic;
-      return pool[Math.floor(Math.random() * pool.length)];
+      return pool[Math.floor(random() * pool.length)];
     },
   },
 
@@ -171,9 +171,9 @@ Product manager at a tech company. Learning game theory to make better strategic
       skipRate: 0.2,
     },
 
-    generateAnswer(step) {
-      if (Math.random() < this.behavior.skipRate) return 'skip';
-      if (Math.random() < 0.3) return 'not sure about this one';
+    generateAnswer(step, random) {
+      if (random() < this.behavior.skipRate) return 'skip';
+      if (random() < 0.3) return 'not sure about this one';
 
       const templates = {
         retrieval: [
@@ -198,7 +198,7 @@ Product manager at a tech company. Learning game theory to make better strategic
         ],
       };
       const pool = templates[step] || templates.diagnostic;
-      return pool[Math.floor(Math.random() * pool.length)];
+      return pool[Math.floor(random() * pool.length)];
     },
   },
 
@@ -237,8 +237,8 @@ Self-taught programmer interested in the math behind computer graphics and gener
       goesDeeper: true,
     },
 
-    generateAnswer(step) {
-      if (Math.random() < 0.15) return 'go deeper';
+    generateAnswer(step, random) {
+      if (random() < 0.15) return 'go deeper';
 
       const templates = {
         retrieval: [
@@ -259,7 +259,7 @@ Self-taught programmer interested in the math behind computer graphics and gener
         ],
       };
       const pool = templates[step] || templates.diagnostic;
-      return pool[Math.floor(Math.random() * pool.length)];
+      return pool[Math.floor(random() * pool.length)];
     },
   },
 
@@ -297,7 +297,7 @@ Math grad student. Studying category theory for algebraic topology research. Alr
       skipRate: 0,
     },
 
-    generateAnswer(step) {
+    generateAnswer(step, random) {
       const templates = {
         retrieval: [
           'A functor is a structure-preserving map between categories — maps objects to objects, morphisms to morphisms, preserves identity and composition.',
@@ -317,7 +317,7 @@ Math grad student. Studying category theory for algebraic topology research. Alr
         ],
       };
       const pool = templates[step] || templates.diagnostic;
-      return pool[Math.floor(Math.random() * pool.length)];
+      return pool[Math.floor(random() * pool.length)];
     },
   },
 };
