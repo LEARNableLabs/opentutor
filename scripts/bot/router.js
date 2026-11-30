@@ -11,6 +11,7 @@ import { getActiveLesson, handleLessonAnswer } from './lesson.js';
 import { isGroupChat, addGroupMember, appendMemory, findReviewCard } from './state.js';
 import { recordReview } from './spaced-repetition.js';
 import { runWithReqId, log } from './logger.js';
+import { readVoice } from './voice.js';
 
 export async function route(update, channel, skills) {
   return runWithReqId(async () => {
@@ -33,7 +34,9 @@ export async function route(update, channel, skills) {
 }
 
 async function dispatch(update, channel, skills) {
-  const input = update.message?.text || update.callback_query?.data || 'unknown';
+  // A voice message is logged as such: its transcript never is (#25).
+  const input = update.message?.text || update.callback_query?.data
+    || (update.message?.voice ? 'voice' : 'unknown');
   const user_id = update.message?.from?.id || update.callback_query?.from?.id;
   log.info({ user_id, input: String(input).slice(0, 60) }, 'route');
 
@@ -57,13 +60,15 @@ async function dispatch(update, channel, skills) {
     return;
   }
 
-  // Text message
+  // Text or voice message
   const message = update.message;
-  if (!message?.text) return;
+  if (!message?.text && !message?.voice) return;
 
   const chatId = message.chat.id;
   const userId = message.from?.id;
-  const text = message.text.trim();
+  // A voice message becomes its transcript, then goes where typed text goes (#25).
+  const text = message.text?.trim() ?? await readVoice(message.voice, chatId, channel);
+  if (!text) return;
 
   // Track group members
   if (isGroupChat(chatId, userId)) {
@@ -71,8 +76,8 @@ async function dispatch(update, channel, skills) {
     addGroupMember(chatId, userId, name);
   }
 
-  // Commands take priority
-  if (isCommand(text)) {
+  // Commands take priority. Only typed ones: a misheard word must not run one (#25).
+  if (message.text && isCommand(text)) {
     return handleCommand(text, chatId, channel, skills);
   }
 
