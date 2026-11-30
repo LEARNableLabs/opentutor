@@ -498,8 +498,8 @@ async function sendLessonAnswer() {
       lessonActive = false;
       $('#lesson-input-area').classList.add('hidden');
       // #159: a lesson that was not recorded is finished, not celebrated as progress.
-      if (data.warning) appendLessonMsg('tutor', `**Lesson finished.** ${data.warning} Choose **Next lesson** to continue.`);
-      else showCelebration();
+      if (data.warning) appendLessonMsg('tutor', `**Lesson finished.** ${data.warning} `, { nextLesson: true });
+      else showCelebration({ nextLesson: true });
     } else {
       lessonAt = { lessonId: data.lessonId, step: data.step };
       showOptions(data.options);
@@ -539,7 +539,7 @@ function showLessonInput() {
   $('#lesson-input').focus();
 }
 
-function appendLessonMsg(classes, text) {
+function appendLessonMsg(classes, text, { nextLesson = false } = {}) {
   const div = document.createElement('div');
   div.className = `lesson-msg ${classes}`;
   if (classes.includes('tutor') && !classes.includes('typing')) {
@@ -547,6 +547,7 @@ function appendLessonMsg(classes, text) {
   } else {
     div.innerHTML = md(text);
   }
+  if (nextLesson) appendNextLesson(div.querySelector('div') || div);
   $('#lesson-conversation').appendChild(div);
   fitBubbles([div]);
   $('#lesson-conversation').scrollTop = $('#lesson-conversation').scrollHeight;
@@ -563,18 +564,31 @@ function showCompletion(msg) {
   showCelebration();
 }
 
-function showCelebration() {
+// #353: the topic picker can scroll off screen by the time the learner reads the closing feedback.
+function appendNextLesson(container) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'secondary';
+  button.textContent = 'Next lesson';
+  button.addEventListener('click', startLesson);
+  container.appendChild(button);
+}
+
+function showCelebration({ nextLesson = false } = {}) {
   const container = $('#lesson-conversation') || $('#lesson-area');
   const celebrationDiv = document.createElement('div');
   celebrationDiv.className = 'lesson-celebration';
-  const say = (streak) => `<strong>Lesson complete.</strong>${streak ? ` ${streak} in a row.` : ''} <span class="dim">Choose <strong>Next lesson</strong> when you are ready for the next one.</span>`;
-  celebrationDiv.innerHTML = say('');
+  const status = document.createElement('span');
+  const say = (streak) => `<strong>Lesson complete.</strong>${streak ? ` ${streak} in a row.` : ''} ${nextLesson ? '' : '<span class="dim">Choose <strong>Next lesson</strong> when you are ready for the next one.</span>'}`;
+  status.innerHTML = say('');
+  celebrationDiv.appendChild(status);
+  if (nextLesson) appendNextLesson(celebrationDiv);
   container.appendChild(celebrationDiv);
   container.scrollTop = container.scrollHeight;
   // #292: and the streak this lesson kept going, once the server has counted it. It never waits for it.
   loadProgress().then((data) => {
     if (!streakText(data?.streak)) return;
-    celebrationDiv.innerHTML = say(streakText(data.streak));
+    status.innerHTML = say(streakText(data.streak));
     container.scrollTop = container.scrollHeight;
   }).catch(() => {});
 }
