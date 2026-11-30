@@ -4,7 +4,7 @@ import vm from 'node:vm';
 
 // Execute the actual frontend with a DOM double. This exercises the recovery
 // path from a refused onboarding topic through browsing to a valid activation.
-function frontend({ builds = [], buildStatus = null } = {}) {
+function frontend({ builds = [], buildStatus = null, lesson = null } = {}) {
   const html = fs.readFileSync(new URL('../public/learn.html', import.meta.url), 'utf8');
   const source = fs.readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
   const element = (classes = '') => {
@@ -38,7 +38,7 @@ function frontend({ builds = [], buildStatus = null } = {}) {
     calls.push(url);
     let body, status = 200;
     if (url.startsWith('/api/topic-build?')) body = buildStatus;
-    else if (url === '/api/lesson') body = { done: false, step: 0, response: 'First lesson', lesson: { title: 'Starter 1' } };
+    else if (url === '/api/lesson') body = lesson ? await lesson(JSON.parse(init.body)) : { done: false, step: 0, response: 'First lesson', lesson: { title: 'Starter 1' } };
     else if (url === '/api/account') body = {user:{id:'alice'}};
     else if (url === '/api/user') body = { hasProfile: false };
     else if (url === '/api/topic-build') body = builds;
@@ -72,6 +72,42 @@ function frontend({ builds = [], buildStatus = null } = {}) {
 }
 
 const settle = () => new Promise(setImmediate);
+
+it.each([['choice', ['Choice A', 'Choice B']], ['free text', undefined]])('keeps the %s prompt and draft through a hint and retry (#356)', async (_kind, options) => {
+  const pending = Promise.withResolvers();
+  const calls = [];
+  const { $, context } = frontend({ lesson: (body) => {
+    calls.push(body);
+    if (body.hint) return pending.promise;
+    return {
+      done: false, lessonId: 'test-lesson', step: body.answer ? 1 : 0, totalSteps: 3,
+      reply: body.answer ? 'Next question?' : 'What would you choose?', lesson: { title: 'Starter 1' }, options,
+    };
+  } });
+  await settle();
+  expect($('#btn-lesson-hint')).toBeDefined();
+  $('#active-topic').value = 'game-theory';
+  await context.startLesson();
+  const prompt = $('#lesson-prompt').children[0];
+  expect(prompt.innerHTML).toContain('What would you choose?');
+  const choices = $('#answer-options').children;
+  $('#lesson-input').value = 'My draft';
+  const hint = $('#btn-lesson-hint').click();
+  expect(calls.at(-1)).toEqual({ topicSlug: 'game-theory', lessonId: 'test-lesson', step: 0, hint: true });
+  expect($('#btn-lesson-answer').disabled).toBe(true);
+  expect($('#lesson-input').value).toBe('My draft');
+  pending.resolve({ hint: 'Think about the other player.', lessonId: 'test-lesson', step: 0 });
+  await hint;
+  expect($('#lesson-prompt').children[0]).toBe(prompt);
+  expect($('#answer-options').children).toEqual(choices);
+  expect($('#lesson-status').textContent).toContain('Think about the other player.');
+  expect($('#lesson-input').value).toBe('My draft');
+
+  if (options) await choices[0].click();
+  else await $('#btn-lesson-answer').click();
+  expect(calls.at(-1)).toEqual({ topicSlug: 'game-theory', lessonId: 'test-lesson', step: 0, answer: options?.[0] || 'My draft' });
+  expect($('#lesson-status').textContent).toBe('');
+});
 
 it('lets a student recover from a refused onboarding topic by browsing and activating an available one', async () => {
   const { $, context, calls, timers } = frontend();

@@ -10,6 +10,8 @@ workspace/sessions/
 *.db-wal
 *.db-shm
 .test-data/
+# Lesson eval transcripts and scores (#297)
+eval/runs/
 .planning/
 .claude/
 # Project-scope setup output (#325)
@@ -29,3 +31,4 @@ workspace/memory/*
 !workspace/memory/.gitkeep
 workspace/students/
 workspace/groups/
+.build-logs/
