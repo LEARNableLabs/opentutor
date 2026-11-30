@@ -301,6 +301,10 @@ input::placeholder {
 
 /* ── Learn ──────────────────────────────────────────── */
 
+#demo-recap:not([hidden]) ~ :is(#topic-select, #empty-state) {
+  display: none;
+}
+
 #topic-select {
   margin-bottom: 20px;
 }

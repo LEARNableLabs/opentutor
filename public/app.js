@@ -7,6 +7,10 @@ const storage = {
   set(key, value) { try { localStorage.setItem(key, value); } catch { /* the choice lasts this page */ } },
   remove(key) { try { localStorage.removeItem(key); } catch { /* the session flow can continue */ } },
 };
+const DEMO_DRAFT = 'opentutor-demo-exchange';
+function clearDemoDraft() {
+  try { sessionStorage.removeItem(DEMO_DRAFT); } catch { /* the session flow can continue */ }
+}
 
 // Sessions live in HttpOnly cookies. A single refresh request prevents rotating
 // the same refresh token concurrently when multiple API calls return 401.
@@ -32,7 +36,11 @@ window.fetch = async (input, init = {}) => {
 };
 $('#btn-signout').addEventListener('click', async () => {
   const res=await nativeFetch('/api/account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'logout'})});
-  if(res.ok){storage.remove('opentutor-password');window.location.assign('/');}
+  if (res.ok) {
+    clearDemoDraft();
+    storage.remove('opentutor-password');
+    window.location.assign('/');
+  }
 });
 // #160: shown only to self-signup accounts; the operator removes everyone else.
 $('#btn-delete-account').addEventListener('click', async () => {
@@ -47,7 +55,10 @@ $('#btn-delete-account').addEventListener('click', async () => {
     if (!renewed.ok) return window.location.assign('/login.html');
     res = await remove();
   }
-  if (res?.ok) return window.location.assign('/?deleted=1');
+  if (res?.ok) {
+    clearDemoDraft();
+    return window.location.assign('/?deleted=1');
+  }
   alert((await res?.json().catch(() => null))?.error || 'Your account could not be deleted. Please try again.');
 });
 
@@ -731,11 +742,13 @@ async function selectTopic(slug) {
     await loadActiveTopics({ choice: mine });
     if (mine !== latestChoice) return;
     $('#active-topic').value = slug;
+    $('#demo-recap').hidden = true;
     $$('.nav-btn')[0].click();
     showLessonAction();
     // The list the student chose from is now hidden: land on the next step.
     if ($('#btn-next').classList.contains('hidden')) focusLessonPrompt();
     else $('#btn-next').focus();
+    return true;
   } catch (err) {
     if (mine === latestChoice) $('#topic-error').textContent = err.message;
   }
@@ -1297,6 +1310,32 @@ async function finishConnect() {
 
 // ── Init ────────────────────────────────────────────────────
 
+function showDemoRecap() {
+  let exchange;
+  try {
+    // #355: consume the draft before displaying it so a reload cannot show it again.
+    const draft = sessionStorage.getItem(DEMO_DRAFT);
+    if (!draft) return false;
+    sessionStorage.removeItem(DEMO_DRAFT);
+    exchange = JSON.parse(draft);
+  } catch { return false; }
+  if (typeof exchange?.answer !== 'string' || !exchange.answer || typeof exchange.reply !== 'string' || !exchange.reply) return false;
+  $('#demo-recap-answer').textContent = exchange.answer;
+  $('#demo-recap-reply').textContent = exchange.reply;
+  $('#demo-recap').hidden = false;
+  $('#demo-recap-title').focus();
+  return true;
+}
+
+$('#btn-demo-continue').addEventListener('click', async () => {
+  const button = $('#btn-demo-continue');
+  button.disabled = true;
+  $('#demo-continue-status').textContent = '';
+  if (await selectTopic('game-theory')) await startLesson();
+  else $('#demo-continue-status').textContent = 'Could not open Game Theory. Please try again.';
+  button.disabled = false;
+});
+
 async function restoreTopicBuild() {
   const active = await loadActiveTopics();
   if (!active) return; // a newer choice owns the picker and its build recovery
@@ -1322,22 +1361,27 @@ async function initializeLearning() {
   }
   if (user?.id?.startsWith('acct-')) $('#btn-delete-account').classList.remove('hidden');
   await finishConnect();
-  await restoreTopicBuild();
   const params = new URLSearchParams(window.location.search);
   const topic = params.get('topic');
-  // A link may only pre-select a ready-made topic; building a custom one must be the student's own click.
-  if (topic && /^[a-z0-9-]{1,80}$/.test(topic)) {
-    const catalog = await fetch('/api/catalog').then((r) => (r.ok ? r.json() : [])).catch(() => []);
-    if (Array.isArray(catalog) && catalog.some((t) => t.slug === topic)) await selectTopic(topic);
+  const demoRecap = user?.id && topic === 'game-theory' && params.get('demo') === '1' && showDemoRecap();
+  // #355: onboarding and lesson recovery can start other flows. Give the demo handoff the first view.
+  if (!demoRecap) {
+    await restoreTopicBuild();
+    // A link may only pre-select a ready-made topic; building a custom one must be the student's own click.
+    if (topic && /^[a-z0-9-]{1,80}$/.test(topic)) {
+      const catalog = await fetch('/api/catalog').then((r) => (r.ok ? r.json() : [])).catch(() => []);
+      if (Array.isArray(catalog) && catalog.some((t) => t.slug === topic)) await selectTopic(topic);
+    }
   }
   // A topic link is a one-time choice. Reloads should restore the latest lesson's topic (#323).
-  if (params.has('topic')) {
+  if (params.has('topic') || params.has('demo')) {
     params.delete('topic');
+    params.delete('demo');
     const rest = params.toString();
     window.history.replaceState(null, '', window.location.pathname + (rest ? `?${rest}` : '') + window.location.hash);
   }
   storage.remove('opentutor-pending-topic');
-  checkOnboarding();
+  if (!demoRecap) checkOnboarding();
   loadKeyStatus().catch(() => {});
 }
 initializeLearning().catch(()=>{ $('#empty-state').textContent='Could not load your workspace. Please refresh to try again.'; });
