@@ -285,6 +285,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       };
 
       let saved;
+      let completionPersisted = false;
       let completedCourse;
       if (done) {
         // Confirm ownership and renew the lease before saving across multiple records (#322).
@@ -303,6 +304,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
           topicSlug: active.topicSlug,
           lesson: { ...active.lesson, lesson: day },
           session: active,
+          onCompletionPersisted: () => { completionPersisted = true; },
         }), FAILED, 'completeLesson');
         if (saved === FAILED) result.warning = SAVE_WARNING;
         if (finishedCourse(saved?.curriculum)) {
@@ -329,8 +331,8 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       }
       claim = null;
 
-      // The recovery receipt can carry a save warning without contributing to the funnel.
-      if (saved === FAILED) return { status: 200, body: result };
+      // Later bookkeeping can warn the student even after the completion was persisted.
+      if (saved === FAILED && !completionPersisted) return { status: 200, body: result };
 
       // #299: Publish metadata only after the owning turn has advanced or closed the lesson.
       const eventId = active.eventId;

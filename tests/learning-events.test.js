@@ -115,6 +115,21 @@ it('does not count a failed lesson save as a completion', async () => {
   expect(events()).toEqual(before);
 });
 
+it('counts a persisted completion when writing the learning log fails', async () => {
+  const { lessonId, totalSteps } = (await turn()).body;
+  for (let step = 0; step < totalSteps - 1; step++) await turn({ answer: 'Alpha', lessonId, step });
+  vi.spyOn(state, 'writeDomainFile').mockRejectedValueOnce(new Error('learning log write failed'));
+
+  const answer = { answer: 'Alpha', lessonId, step: totalSteps - 1 };
+  const result = await turn(answer);
+  expect(result).toMatchObject({ status: 200, body: { done: true, warning: expect.stringContaining('could not be saved') } });
+  expect((await turn({ ...answer, recover: true })).body).toEqual({ ...result.body, recovery: 'finished', matched: true });
+  expect(state.readCurriculum(topicSlug).lessons[0].status).toBe('completed');
+  expect((await readLearningReport(store, Date.now() + LEARNING_IDLE_MS + 1000)).funnel)
+    .toMatchObject({ started: 1, completed: 1, abandoned: 0 });
+  expect(events().map(({ event }) => event).slice(-2)).toEqual(['step_answered', 'lesson_completed']);
+});
+
 it('completes one attempt and reports no abandonment after overlapping starts', async () => {
   const starts = await Promise.all([turn(), turn()]);
   expect(starts.map(({ status }) => status)).toEqual([200, 200]);
