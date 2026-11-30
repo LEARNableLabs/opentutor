@@ -15,6 +15,7 @@ import { generate } from './claude.js';
 import { buildLessonPlanPrompt, buildSocraticResponsePrompt } from '../../lib/core/prompts.js';
 import { parseFirstJson } from '../../lib/core/json.js';
 import { parseAssessment } from '../../lib/core/assessment.js';
+import { lessonResultMark } from '../../lib/core/lesson-completion.js';
 import { buildStudentModel, formatStudentModel } from '../../lib/core/student-model.js';
 import { evaluatePractice, formatPracticeFeedback, parseDirectives, applyDirectives, reviewLesson, parseRetested, withRetest, retestOutcome, namesConcept } from '../../lib/core/deliberate-practice.js';
 import { getNextLesson, markLessonComplete, readCurriculum, readDomainFile, writeDomainFile, readUser, appendMemory, coreState } from './state.js';
@@ -568,10 +569,7 @@ function writeLearningLog(topicSlug, lesson, active) {
   const engagement = assessEngagement(active.history);
 
   const studentMessages = active.history.filter((m) => m.role === 'user');
-  const exerciseHistory = completed.slice(-5).map((l) => {
-    const e = l.engagement;
-    return e === 'high' || e === 'engaged' || e === 'correct' ? '✓' : '✗';
-  }).join(' ');
+  const exerciseHistory = completed.slice(-5).map((l) => lessonResultMark(l.engagement)).join(' ');
 
   const lines = [
     `# Learning Log: ${curriculum.topic || topicSlug}`,
