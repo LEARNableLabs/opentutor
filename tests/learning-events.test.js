@@ -67,7 +67,7 @@ it('records topic activation and lesson turns once, with no transcript text', as
     'lesson_completed', 'topic_finished',
   ]);
   expect(rows.every(({ user_id }) => user_id === 'alice')).toBe(true);
-  expect(rows[1].data).toMatchObject({ topic: topicSlug, lesson_id: 1, type: 'practice', review: false });
+  expect(rows[1].data).toMatchObject({ topic: topicSlug, lesson_id: 1, type: 'mini-lesson', review: false });
   expect(rows[1].data).not.toHaveProperty('mode');
   expect(rows[2].data).toMatchObject({
     step: 'diagnostic', grade: 0.8, misconception: 'Confuses alpha with beta',
@@ -282,7 +282,7 @@ it('omits unnamed misconceptions and reads delivery metadata when available', as
   });
   await turn({ answer: 'private student answer', lessonId: start.lessonId, step: 0 });
   expect(events()[0].data).toMatchObject({ mode: 'deep' });
-  expect(events()[0].data).not.toHaveProperty('type');
+  expect(events()[0].data.type).toBe('mini-lesson');
   expect(events()[1].data).not.toHaveProperty('misconception');
   expect(JSON.stringify(events())).not.toContain('private student answer');
 });

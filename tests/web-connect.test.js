@@ -24,6 +24,7 @@ function frontend(route, search = '', options = {}) {
       dispatch(name, event = { preventDefault() {} }) { return listeners.get(name)?.(event); },
       focus() { focused = this; },
       appendChild(child) { child.parent = this; this.children.push(child); },
+      prepend(child) { child.parent = this; this.children.unshift(child); },
       replaceWith(other) { this.parent.children[this.parent.children.indexOf(this)] = other; },
       replaceChildren(...nodes) { this.children = nodes; }, remove() {}, querySelector() { return null; }, querySelectorAll() { return []; },
       matches: () => false, // no layout in a double, so no chat bubble to fit (#305)
@@ -2374,6 +2375,27 @@ it('applies the lesson link allowlist to parsed links (#290)', () => {
   expect(context.md('<https://unlisted.invalid/notes.pdf>', { links: true })).not.toContain('<a ');
   expect(context.md('<img src="https://unlisted.invalid/track"> ![Alt](https://unlisted.invalid/track)', { links: true }))
     .toBe('&lt;img src=&quot;https://unlisted.invalid/track&quot;&gt; Alt');
+});
+
+it('prepends the resource player and renders the question with its lesson links (#289, #290)', async () => {
+  const [, opened] = lessonReply('alpha');
+  const resource = 'https://ocw.mit.edu/notes.pdf';
+  const view = {
+    ...opened,
+    reply: `**What evidence** supports the [notes](${resource}) and [this claim](https://unlisted.invalid/)?`,
+    linkResources: [resource],
+    resourceFirst: true,
+    visual: { kind: 'video', id: 'aircAruvnKk' },
+  };
+  const f = frontend((url) => url === '/api/lesson' ? [200, view] : null);
+  await settle();
+  f.$('#active-topic').value = 'alpha';
+  await f.$('#btn-next').click();
+  const [bubble] = f.$('#lesson-prompt').children;
+  expect(bubble.children[0].children[0].className).toBe('lesson-video');
+  expect(bubble.innerHTML).toContain('<strong>What evidence</strong>');
+  expect(bubble.innerHTML).toContain(`href="${resource}"`);
+  expect(bubble.innerHTML).not.toContain('unlisted.invalid');
 });
 
 it('keeps a streamed fence literal until its closing line arrives (#290)', () => {

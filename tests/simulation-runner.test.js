@@ -15,7 +15,7 @@ function fixture() {
   const repo = path.join(scratch, 'repo');
   const data = path.join(scratch, 'data');
   fs.mkdirSync(data);
-  for (const entry of ['package.json', 'lib/core', 'tests/simulations/run.js',
+  for (const entry of ['package.json', 'lib/core', 'public/markdown-links.js', 'tests/simulations/run.js',
     'tests/simulations/students.js', CURRICULUM, 'workspace/templates']) {
     fs.cpSync(path.join(ROOT, entry), path.join(repo, entry), { recursive: true });
   }
