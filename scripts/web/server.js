@@ -29,6 +29,7 @@ import { chatTurn } from '../../api/chat.js';
 import { onboardTurn } from '../../api/onboard.js';
 import { authenticateRequest, authFailure } from '../../api/_lib/auth.js';
 import { userView } from '../../lib/core/welcome.js';
+import { learnerRequest } from '../../lib/core/learner-record.js';
 import { dailyGreeting } from '../../lib/core/greeting.js';
 import { checkAdmin, adminFailure } from '../../api/_lib/admin-auth.js';
 import { listStudents, findStudent, provisionStudent, decommissionStudent } from '../../lib/core/students.js';
@@ -343,6 +344,15 @@ async function handleStudentAPI(req, res, url, state, account) {
         send('error', err instanceof KeyRequired ? err.body : { error: 'The tutor is unavailable right now. Please try again.' });
       }
       return res.end();
+    }
+
+    // GET, POST, DELETE /api/user?learner=1 — the learner record (#211), as the Vercel route
+    // answers it. Ahead of the profile routes, which would save a correction over USER.md.
+    if (url.pathname === '/api/user' && url.searchParams.has('learner')) {
+      const body = req.method === 'POST' ? await readJson(req, res) : undefined;
+      const answer = await learnerRequest(state, { method: req.method, body, timeZone: req.headers['x-time-zone'] });
+      res.writeHead(answer.status);
+      return res.end(JSON.stringify(answer.body));
     }
 
     // GET /api/user — get student profile

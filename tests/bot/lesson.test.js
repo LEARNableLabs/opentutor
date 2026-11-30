@@ -171,4 +171,22 @@ describe('deliverNextLesson', () => {
     }));
     for (const spy of reads) spy.mockRestore();
   });
+
+  // #212: USER.md is the installation owner's (#324), so a group's lesson is not set in their world.
+  it.each([
+    ['a private chat', 123, true],
+    ['a group', -100123, false],
+    ['a scheduled group, whose id comes from the environment as text', '-100123', false],
+  ])('personalizes examples only in %s', async (_case, chatId, personalize) => {
+    const { getNextLesson, readCurriculum } = await import('../../scripts/bot/state.js');
+    const { generate } = await import('../../scripts/bot/claude.js');
+    const { buildLessonPlanPrompt } = await import('../../lib/core/prompts.js');
+    getNextLesson.mockReturnValue({ lesson: 1, title: 'Sets', concepts: ['sets'] });
+    readCurriculum.mockReturnValue({ topic: 'Math', lessons: [] });
+    generate.mockResolvedValue({ text: JSON.stringify({ diagnostic: 'How would you describe a set to a friend?' }) });
+
+    await deliverNextLesson('math', chatId, channel, skills);
+
+    expect(buildLessonPlanPrompt).toHaveBeenCalledWith(skills, expect.anything(), expect.objectContaining({ personalize }));
+  });
 });

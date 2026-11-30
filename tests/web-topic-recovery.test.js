@@ -16,6 +16,7 @@ function frontend({ builds = [], buildStatus = null, lesson = null } = {}) {
       classList: { add: (v) => names.add(v), remove: (v) => names.delete(v), contains: (v) => names.has(v), toggle: (v, force) => force ? names.add(v) : names.delete(v) },
       addEventListener: (name, fn) => listeners.set(name, fn),
       click() { return listeners.get('click')?.(); },
+      fire(name) { return listeners.get(name)?.(); },
       focus() { this.focused = true; },
       attributes: {}, setAttribute(name, value) { this.attributes[name] = value; },
       appendChild(child) { this.children.push(child); },
@@ -64,7 +65,7 @@ function frontend({ builds = [], buildStatus = null, lesson = null } = {}) {
       querySelector: $, createElement: () => element(),
       querySelectorAll: (s) => s === '.nav-btn' ? nav : ['learn', 'topics', 'chat'].map((v) => $(`#view-${v}`)),
     },
-    localStorage: { getItem: () => null, removeItem(){} }, sessionStorage: {removeItem(){}}, window: { fetch, location: {search:''} }, fetch, Headers, URLSearchParams, console,
+    localStorage: { getItem: () => null, removeItem(){} }, sessionStorage: {removeItem(){}}, window: { fetch, location: {search:''} }, fetch, Headers, URLSearchParams, AbortController, console,
     setTimeout: (fn) => timers.push(fn), clearTimeout() {},
     ResizeObserver: class { observe() {} },
   });
@@ -73,6 +74,36 @@ function frontend({ builds = [], buildStatus = null, lesson = null } = {}) {
 }
 
 const settle = () => new Promise(setImmediate);
+
+// #211: the student reads, corrects and deletes what the tutor has noticed.
+it('shows the learner record as text, and sends a correction, a removal and a deletion (#211)', async () => {
+  const { $, context } = frontend();
+  await settle();
+  const sent = [];
+  const record = {
+    lessons: 2, courses: 2, note: '<img src=x>',
+    findings: [{ key: 'formats', title: 'Lesson formats and modes', lines: ['Standard lessons: average score 50% over 2 lessons'] }],
+  };
+  context.confirm = () => true;
+  context.fetch = async (url, init) => { sent.push([url, init.method, init.body]); return new Response(JSON.stringify(record)); };
+  $('#learner').open = true;
+  await $('#learner').fire('toggle');
+  await settle();
+  expect($('#learner-count').textContent).toBe('From 2 lessons in 2 courses.');
+  expect($('#learner-note').value).toBe('<img src=x>');
+  const [section] = $('#learner-findings').children;
+  const [heading, list, remove] = section.children;
+  expect([heading.textContent, list.children[0].textContent]).toEqual(['Lesson formats and modes', record.findings[0].lines[0]]);
+  await remove.click();
+  $('#learner-note').value = 'That was a bad week.';
+  await $('#btn-learner-save').click();
+  await $('#btn-learner-delete').click();
+  expect(sent.slice(1)).toEqual([
+    ['/api/user?learner=1', 'POST', '{"forget":"formats"}'],
+    ['/api/user?learner=1', 'POST', '{"note":"That was a bad week."}'],
+    ['/api/user?learner=1', 'DELETE', undefined],
+  ]);
+});
 
 // #210: the rating is a control beside the answer box, not a second question from the tutor.
 it('sends the chosen confidence with the application answer only (#210)', async () => {
