@@ -59,6 +59,7 @@ opentutor/
 │   │   ├── claude.js                 # LLM wrapper — the same backend factories as the web (#98)
 │   │   ├── router.js                 # Message routing + group member tracking
 │   │   ├── voice.js                  # Voice message → transcript, handled as typed text; never logged (#25)
+│   │   ├── opus-duration.js          # A recording's real length from its Ogg/Opus packets, checked before transcription (#25)
 │   │   ├── commands.js               # Slash commands + session resume from learning.md
 │   │   ├── lesson.js                 # Socratic multi-turn delivery, adaptive length, practice enforcement
 │   │   ├── curriculum.js             # Phase A quick-start + Phase B pipeline delegation to lib/core

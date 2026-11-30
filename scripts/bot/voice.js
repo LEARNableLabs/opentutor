@@ -5,15 +5,19 @@
 
 import { transcriberFromEnv, transcribe } from '../../lib/adapters/whisper.js';
 import { keepTyping } from './typing.js';
+import { opusSeconds } from './opus-duration.js';
 import { log } from './logger.js';
 
-// What one message may cost. Five minutes of Telegram voice is well under 5 MB; the size also
-// bounds a sender who states a false duration.
+// What one message may cost. Five minutes of Telegram voice is well under 5 MB. The stated
+// duration only saves a download: the recording's own length is checked before it is sent on.
 export const MAX_VOICE_SECONDS = 300;
 export const MAX_VOICE_BYTES = 5 * 1024 * 1024;
 const DOWNLOAD_TIMEOUT_MS = 30_000;
-const ECHO_CHUNK = 3_500; // under Telegram's 4,096 characters, with room for the label
+// sendMessage adds a blank line before each line it reads as an option, at most one character in
+// three: 3,000 can become 4,000, which leaves room for the label under Telegram's 4,096.
+const ECHO_CHUNK = 3_000;
 
+const TOO_LONG = `I can take voice messages up to ${MAX_VOICE_SECONDS / 60} minutes. Send it in shorter parts, or type it.`;
 const TOO_LARGE = 'That recording is too large for me. Send a shorter one, or type your answer.';
 
 // Speech-to-text punctuates, and the lesson matches these words exactly.
@@ -37,7 +41,7 @@ export async function readVoice(voice, chatId, channel) {
     return null;
   };
   if (voice.duration > MAX_VOICE_SECONDS) {
-    return refuse(`I can take voice messages up to ${MAX_VOICE_SECONDS / 60} minutes. Send it in shorter parts, or type it.`);
+    return refuse(TOO_LONG);
   }
   if (voice.file_size > MAX_VOICE_BYTES) return refuse(TOO_LARGE);
 
@@ -48,6 +52,10 @@ export async function readVoice(voice, chatId, channel) {
   try {
     const audio = await download(await channel.getFileUrl(voice.file_id));
     if (!audio) return await refuse(TOO_LARGE);
+    const seconds = opusSeconds(audio);
+    if (seconds === null) return await refuse("I couldn't read that recording. Record a new voice message, or type it.");
+    // A second of grace: Telegram states whole seconds.
+    if (seconds > MAX_VOICE_SECONDS + 1) return await refuse(TOO_LONG);
     stage = 'transcription';
     text = await transcribe(audio, backend);
   } catch (err) {

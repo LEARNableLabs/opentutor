@@ -107,7 +107,7 @@ Set one key on the bot host:
 
 - OpenAI has announced that `whisper-1` shuts down on 26 February 2027. Set `OPENAI_TRANSCRIBE_MODEL` to its replacement before then, or use Groq.
 - `OPENAI_API_KEY` also selects the lesson backend when `OPENTUTOR_LLM` is unset and no Anthropic or OpenRouter key is present. Set `OPENTUTOR_LLM` if you add it only for voice.
-- Recordings go to the chosen service, which may charge for them. Messages are limited to 5 minutes and 5 MB; there is no daily cap, so set `TELEGRAM_CHAT_ID` to keep other chats from spending your quota.
+- Recordings go to the chosen service, which may charge for them. Messages are limited to 5 minutes and 5 MB, with the length measured from the audio itself, so only Ogg/Opus recordings (what Telegram apps record) are accepted; there is no daily cap, so set `TELEGRAM_CHAT_ID` to keep other chats from spending your quota.
 - The bot does not save audio or log audio or transcript text. The transcript is kept in the session history like a typed message.
 - Telegram Premium's voice-to-text is not used: the Bot API does not give bots a transcript.
 

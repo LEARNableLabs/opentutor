@@ -36,7 +36,36 @@ import { TelegramChannel } from '../../scripts/bot/channels/telegram.js';
 
 const TOKEN = '123:SECRET-TOKEN';
 const SPOKEN = 'the gradient points uphill';
-const AUDIO = 'OggS-not-really-audio';
+const SPEECH = 'not-really-speech';
+
+// An Ogg page holding whole packets. The checksum is left empty: nothing here reads it.
+function oggPage(packets, { first = false, continued = false, open = false, granule = 0n } = {}) {
+  const lacing = packets.flatMap((p, i) => {
+    const full = Array(Math.floor(p.length / 255)).fill(255);
+    return open && i === packets.length - 1 ? full : [...full, p.length % 255];
+  });
+  const header = Buffer.alloc(27);
+  header.write('OggS');
+  header[5] = (continued ? 1 : 0) | (first ? 2 : 0);
+  header.writeBigUInt64LE(granule, 6);
+  header.writeUInt32LE(7, 14); // stream serial
+  header[26] = lacing.length;
+  return Buffer.concat([header, Buffer.from(lacing), ...packets]);
+}
+
+const opusHeaders = () => Buffer.concat([
+  oggPage([Buffer.from('OpusHead\x01\x01')], { first: true }),
+  oggPage([Buffer.from('OpusTags')]),
+]);
+// TOC 0x0b: SILK, 20 ms frames, a frame count in the next byte. Six of them make 120 ms.
+const packet = () => Buffer.concat([Buffer.from([0x0b, 6]), Buffer.from(SPEECH)]);
+function opus(seconds, options) {
+  const packets = Array.from({ length: Math.round(seconds / 0.12) }, packet);
+  const pages = [opusHeaders()];
+  for (let i = 0; i < packets.length; i += 100) pages.push(oggPage(packets.slice(i, i + 100), options));
+  return Buffer.concat(pages);
+}
+const AUDIO = opus(0.12);
 const skills = new Map();
 let channel;
 let calls;
@@ -130,6 +159,20 @@ describe('voice messages are handled as typed text (#25)', () => {
       expect(handleLessonAnswer).toHaveBeenCalledWith(handled, chat, channel);
     });
 
+  it.each([
+    ['numbered options', '1. a\n'.repeat(700).trim()],
+    ['the shortest lines read as options', `${'1 \n'.repeat(3000)}end`],
+  ])('keeps each echo within Telegram\'s limit after formatting: %s', async (_what, heard) => {
+    stubFetch({ transcribe: () => Response.json({ text: heard }), sendMessage: () => Response.json({ ok: true, result: {} }) });
+    channel.sendMessage.mockRestore();
+    getActiveLesson.mockReturnValue({ id: 'x' });
+    await send();
+    const texts = calls.filter((c) => c.kind === 'sendMessage').map((c) => JSON.parse(c.init.body).text);
+    // As Telegram counts: after the tags and entities are parsed.
+    for (const text of texts) expect([...text.replace(/<\/?i>/g, '').replace(/&[#\w]+;/g, '.')].length).toBeLessThanOrEqual(4096);
+    expect(handleLessonAnswer.mock.calls[0][0]).toBe(heard);
+  });
+
   it('shows markup in a transcript literally, in messages Telegram accepts', async () => {
     const long = `<b>a & b</b> __init__ **x** ${'word '.repeat(1500)}end`;
     stubFetch({ transcribe: () => Response.json({ text: long }) });
@@ -155,7 +198,7 @@ describe('transcription backends (#25)', () => {
     expect(init.body.get('model')).toBe('whisper-1');
     // Telegram names voice files .oga, which the transcription APIs do not list.
     expect(init.body.get('file').name).toBe('voice.ogg');
-    expect(await init.body.get('file').text()).toBe(AUDIO);
+    expect(Buffer.from(await init.body.get('file').arrayBuffer())).toEqual(AUDIO);
     expect(init.signal).toBeInstanceOf(AbortSignal);
     expect(calls.find((c) => c.kind === 'download').url).toBe(`https://api.telegram.org/file/bot${TOKEN}/voice/file_1.oga`);
   });
@@ -249,7 +292,7 @@ describe('limits and failures (#25)', () => {
     expect(said()).toEqual([expect.stringMatching(/couldn't transcribe.*type/is)]);
     nothingHandled();
     const output = logged.map((args) => args.map((a) => `${JSON.stringify(a)} ${a?.err?.message ?? ''}`).join(' ')).join('\n');
-    for (const secret of [SPOKEN, AUDIO, TOKEN, 'sk-openai-test']) expect(output).not.toContain(secret);
+    for (const secret of [SPOKEN, SPEECH, TOKEN, 'sk-openai-test']) expect(output).not.toContain(secret);
   });
 
   it.each(['getFile', 'download', 'transcribe'])('times out a %s call that never answers', async (kind) => {
@@ -271,6 +314,52 @@ describe('limits and failures (#25)', () => {
     nothingHandled();
   });
 
+  const serve = (audio) => stubFetch({ download: () => new Response(audio) });
+  const fetched = () => calls.map((c) => c.kind);
+
+  it.each([
+    ['plainly', opus(600)],
+    ['with granule positions that claim one second', opus(600, { granule: 48_000n })],
+    ['across two chained streams', Buffer.concat([opus(180), opus(180)])],
+  ])('refuses audio longer than the limit whatever duration it states, %s', async (_how, audio) => {
+    expect(audio.length).toBeLessThan(5 * 1024 * 1024);
+    serve(audio);
+    await send({ duration: 5 });
+    expect(fetched()).toEqual(['getFile', 'download']);
+    expect(said()).toEqual([expect.stringMatching(/5 minutes/)]);
+    nothingHandled();
+  });
+
+  it.each([
+    ['a recording of the full length', opus(300)],
+    ['a packet continued on the next page', Buffer.concat([
+      opusHeaders(),
+      oggPage([Buffer.concat([packet(), Buffer.alloc(600)]).subarray(0, 510)], { open: true }),
+      oggPage([Buffer.alloc(100)], { continued: true }),
+    ])],
+  ])('transcribes %s', async (_what, audio) => {
+    serve(audio);
+    await send({ duration: 5 });
+    expect(fetched()).toEqual(['getFile', 'download', 'transcribe']);
+  });
+
+  it.each([
+    ['another format', Buffer.from('ID3 an mp3, say')],
+    ['another codec in Ogg', oggPage([Buffer.from('\x01vorbis')], { first: true })],
+    ['a stream with no OpusTags', Buffer.concat([oggPage([Buffer.from('OpusHead')], { first: true }), oggPage([packet()])])],
+    ['a second codec beside Opus', Buffer.concat([AUDIO, oggPage([Buffer.from('\x7fFLAC')], { first: true })])],
+    ['a truncated page', AUDIO.subarray(0, -1)],
+    ['an unfinished packet', Buffer.concat([AUDIO, oggPage([Buffer.alloc(255, 8)], { open: true })])],
+    ['bytes after the last page', Buffer.concat([AUDIO, Buffer.from('junk'), opus(600)])],
+    ['headers and no audio', opusHeaders()],
+  ])('refuses %s, whose length it cannot check', async (_what, audio) => {
+    serve(audio);
+    await send();
+    expect(fetched()).toEqual(['getFile', 'download']);
+    expect(said()).toEqual([expect.stringMatching(/couldn't read.*type/is)]);
+    nothingHandled();
+  });
+
   it('says so when there were no words', async () => {
     stubFetch({ transcribe: () => Response.json({ text: '  ' }) });
     await send();
@@ -281,6 +370,6 @@ describe('limits and failures (#25)', () => {
   it('logs neither audio nor transcript on success', async () => {
     await send();
     const output = JSON.stringify(logged);
-    for (const secret of [SPOKEN, AUDIO, TOKEN, 'sk-openai-test']) expect(output).not.toContain(secret);
+    for (const secret of [SPOKEN, SPEECH, TOKEN, 'sk-openai-test']) expect(output).not.toContain(secret);
   });
 });
