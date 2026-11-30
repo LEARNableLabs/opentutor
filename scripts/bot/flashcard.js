@@ -8,7 +8,8 @@ import { randomBytes } from 'node:crypto';
 import { generate } from './claude.js';
 import { buildFlashcardPrompt } from './context.js';
 import { parseFirstJson } from '../../lib/core/json.js';
-import { getDueReviews, recordReview } from './spaced-repetition.js';
+import { getDueReviews } from './spaced-repetition.js';
+import { recordCardAnswer } from './recall.js';
 import { appendMemory, rememberReviewCard, findReviewCard } from './state.js';
 import { log } from './logger.js';
 
@@ -36,7 +37,7 @@ export async function deliverFlashcards(chatId, channel, skills, limit = 1) {
     ], { model, outputMode });
 
     const card = parseFlashcard(response.text);
-    const reviewed = { topic: review.topic, concept: review.concept };
+    const reviewed = { chatId, topic: review.topic, concept: review.concept, source: 'flashcard' };
 
     if (card.type === 'poll') {
       let sent;
@@ -50,7 +51,9 @@ export async function deliverFlashcards(chatId, channel, skills, limit = 1) {
         log.warn({ err, topic: review.topic }, 'flashcard poll refused');
         continue;
       }
-      if (sent?.poll?.id) rememberReviewCard(sent.poll.id, { chatId, ...reviewed, correctIndex: card.correctIndex });
+      if (sent?.poll?.id) rememberReviewCard(sent.poll.id, {
+        ...reviewed, correctIndex: card.correctIndex, schedule: Number.isInteger(card.correctIndex),
+      });
     } else {
       // Button-based card
       rememberReviewCard(card.id, reviewed);
@@ -72,9 +75,6 @@ export async function deliverFlashcards(chatId, channel, skills, limit = 1) {
  */
 export async function handleFlashcardCallback(data, chatId, channel, messageId) {
   const [, id, verdict] = data.match(/^fc::([a-f0-9]{8})::(correct|wrong)$/) || [];
-  const card = id ? findReviewCard(id) : null;
-  log.info({ topic: card?.topic, concept: card?.concept, is_correct: verdict === 'correct' }, 'flashcard callback');
-
   // Remove buttons
   try {
     await channel.editMessageButtons(chatId, messageId, []);
@@ -82,17 +82,21 @@ export async function handleFlashcardCallback(data, chatId, channel, messageId) 
 
   // A button from before ids (#294), one already answered, or one older than the cards state keeps
   // has nothing to grade.
-  if (!card) {
+  // #214: Look up the card after the network call so two taps cannot both spend it.
+  const card = id ? findReviewCard(id) : null;
+  if (!card || (card.chatId != null && card.chatId !== chatId)) {
     await channel.sendMessage(chatId, 'That card has expired. Type /review for what is due now.');
     return;
   }
-  if (verdict === 'correct') {
-    recordReview(card.topic, card.concept, 'easy', card.id);
+  const correct = verdict === 'correct';
+  log.info({ topic: card.topic, concept: card.concept, is_correct: correct }, 'flashcard callback');
+  const recall = recordCardAnswer(card, Number(correct), 'flashcard');
+  if (correct) {
     await channel.sendMessage(chatId, "✅ Got it! Moving on.");
   } else {
-    recordReview(card.topic, card.concept, 'wrong', card.id);
     await channel.sendMessage(chatId, "❌ Not quite — we'll revisit this one soon.");
   }
+  await recall;
 }
 
 // ── Parse flashcard from Claude's response ─────────────────

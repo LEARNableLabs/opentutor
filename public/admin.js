@@ -146,7 +146,7 @@ async function refreshLearning() {
   try {
     const res = await nativeFetch('/api/admin/students?view=learning', withSecret({}, secret.get()));
     if (!res.ok) throw new Error('Learning report unavailable');
-    const { funnel, answers, topics, retention } = await res.json();
+    const { funnel, answers, topics, retention, recall } = await res.json();
     const stepLabels = { retrieval: 'Retrieval', diagnostic: 'Diagnostic', followUp: 'Follow-up', application: 'Application' };
     panel.innerHTML = `<dl>
       <div><dt>Lessons</dt><dd>${count(funnel.started)} started, ${count(funnel.completed)} completed,
@@ -156,6 +156,9 @@ async function refreshLearning() {
       <div><dt>Answer method</dt><dd>${count(answers.button)} suggested choices, ${count(answers.typed)} typed</dd></div>
       ${retention.map(({ days, eligible, returned }) => `<div><dt>Day ${count(days)} return rate</dt>
         <dd>${eligible ? `${(100 * returned / eligible).toFixed(1)}% (${count(returned)} of ${count(eligible)})` : 'No complete cohort yet'}</dd></div>`).join('')}
+    </dl><h3>Recall by delay</h3>
+    <dl>${recall.map(({ delay, checks, recalled, rate }) => `<div><dt>${escape(delay)} days</dt>
+      <dd>${rate == null ? 'No graded checks' : `${(100 * rate).toFixed(1)}% (${count(recalled)} of ${count(checks)})`}</dd></div>`).join('')}
     </dl>${topics.length ? `<h3>Abandonment by topic</h3><ul>${topics.map(({ topic, started, abandoned }) =>
       `<li>${escape(topic)} · ${count(abandoned)} / ${count(started)}</li>`).join('')}</ul>` : ''}`;
   } catch {
