@@ -41,6 +41,47 @@ describe('parseCitations (#301)', () => {
     expect(one(line)).toEqual(expected);
   });
 
+  it.each([
+    ['- **"Tea: Bioactivity and Therapeutic Potential"** (Victor R. Preedy, ed.) — overview', ['Tea: Bioactivity and Therapeutic Potential', ['Victor R. Preedy'], null]],
+    ['- **"The Tea Enthusiast\'s Handbook"** (Mary Lou Heiss & Robert J. Heiss) — guide', ['The Tea Enthusiast\'s Handbook', ['Mary Lou Heiss', 'Robert J. Heiss'], null]],
+    ['- **"Tea Processing and Manufacture"** (Y.H. Hui & E.Ö. Evranuz, eds.) — manual', ['Tea Processing and Manufacture', ['Y.H. Hui', 'E.Ö. Evranuz'], null]],
+    ['- "The Book of Tea" (Kakuzō Okakura) — history', ['The Book of Tea', ['Kakuzō Okakura'], null]],
+  ])('reads authors in parentheses after a quoted title: %s', (line, expected) => {
+    expect(one(line)).toEqual(expected);
+  });
+
+  it('does not take a parenthesis after a quoted title for authors outside a book list or when it names no one', () => {
+    expect(titles('## Wild Cards\n- **"Urban Forests"** (New Zealand) — law', 'resources.md')).toEqual([]);
+    expect(titles('### Books\n- **"Pickling"** (2nd ed.) — protocols\n- **"Essays"** (Oxford UP) — study', 'resources.md'))
+      .toEqual([['Essays', [], null]]); // kept for its publisher, which is not an author
+  });
+
+  it.each([['West Academic', [['Computer Crime Law', [], null]]], ['DOJ Manual', []]])(
+    'does not take "(%s)" after a quoted title for an author', (name, expected) => {
+      expect(titles(`### Books\n- *Computer Crime Law* (${name})`)).toEqual(expected);
+    });
+
+  it('does not take a descriptive label before a quotation for an author', () => {
+    const md = [
+      '### Books', '- Search: "tea oxidation", "tea fermentation"', '- Documentary: "Tea, the Story of a Leaf" (PBS)',
+      '- BBC Documentary "Handwriting: Lost Art?"', '- **Documentary: "A Leaf"** (2010)', '- Example: "Mummy Brown"',
+      '- Book: "Knife Engineering"',
+    ].join('\n');
+    expect(titles(md, 'resources.md')).toEqual([]);
+    expect(titles('## Wild Cards\n- Documentary: "Tea, the Story of a Leaf" (PBS)', 'resources.md')).toEqual([]);
+  });
+
+  it('keeps an author written before a colon, or named after a labelled title', () => {
+    expect(one('- John Preskill: "Quantum Computation" (1998)')).toEqual(['Quantum Computation', ['John Preskill'], 1998]);
+    expect(one('- Book: "When Genius Failed" by Roger Lowenstein')).toEqual(['When Genius Failed', ['Roger Lowenstein'], null]);
+    expect(one('- Gerald Early: "Tuxedo Junction"')).toEqual(['Tuxedo Junction', ['Gerald Early'], null]);
+  });
+
+  it('reads the four books in tea/resources.md and neither the search terms nor the documentary', () => {
+    const file = path.resolve(import.meta.dirname, '../skills/tutor/domains/tea/resources.md');
+    expect(parseCitations(fs.readFileSync(file, 'utf8'), 'resources.md').map((c) => c.line)).toEqual([7, 11, 15, 19]);
+  });
+
   it('does not take a parenthesis in a bold head for authors when it names no one', () => {
     expect(titles('### Textbooks\n- **Combinatorics (Open Textbook)** — University of Lethbridge', 'resources.md')).toEqual([]);
     expect(titles('## Notes\n- **Medical Mycology Series - Dr. Morgan (Cedars Sinai)** — lectures', 'resources.md')).toEqual([]);

@@ -46,7 +46,11 @@ const PAPER_HEADING = /\bpapers?\b|\barticles\b|cited works/i;
 const OTHER_HEADING = /video|\bfilms\b|\bmovies\b|auteur|youtube|course|lecture|channel|tool|software|interactive|simulat|playground|communit|forum|supplier|organi[sz]ation|societ|people|researcher|practitioner|maker|master|artist|museum|website|online|code|repositor|data|podcast|syllab|universit|program|journal|thes[ei]s|encyclop|brand|blog|tutorial|connection|topic|figure|educator|learning|pedagog|series$/i;
 // A line that names a course, a channel or a site is not a book, wherever it sits.
 const NOT_A_WORK = /\b(youtube|opencourseware|MIT OCW|coursera|edx|futurelearn|wikipedia|podcast|blog)\b/i;
-const PUBLISHER = /\b(press|publish\w*|publications|books|sons|university|institute|society|association|cent(er|re)|college|library|series|springer|wiley|dover|cambridge|oxford|routledge|penguin|elsevier|norton|pearson|mcgraw|blackwell|hackett|AMS|CRC|ACS|MIT|A ?K Peters|leather)\b/i;
+const PUBLISHER = /\b(press|publish\w*|publications|books|sons|academic|university|institute|society|association|cent(er|re)|college|library|series|springer|wiley|dover|cambridge|oxford|routledge|penguin|elsevier|norton|pearson|mcgraw|blackwell|hackett|AMS|CRC|ACS|MIT|A ?K Peters|leather)\b/i;
+// "Search: …" and "BBC Documentary …" introduce search terms or a film, never a book.
+const NOT_A_BOOK_LABEL = /^\**(?:(?:\p{Lu}[\p{L}-]* )?documentary|search)\**\s*(?::|[—–]|(?=["“]))/iu;
+// Words that describe what follows them. As a whole "name" they are not an author.
+const DESCRIPTOR = /^(also|avoid|book|classic|documentary|early|example|excellent|late|middle|particularly|resource|search|uncurated)$/i;
 const NAME_WORD = /^(\p{Lu}[\p{L}\p{M}'’.-]*|van|von|de|der|den|del|da|di|le|la|du|y)$/u;
 
 /** The people in "A. Smith & Jones (eds.)", or null when the text isn't a list of names. */
@@ -59,7 +63,7 @@ export function parseNames(text) {
   // A lone initial ("Kahneman, D.") belongs to the name before it.
   const names = clean.split(/\s*(?:,|&|;|\band\b)\s*/).map((n) => n.trim()).filter((n) => n.replace(/\./g, '').length > 1);
   const isName = (n) => { const w = n.split(/\s+/); return w.length <= 5 && !/^(the|an?)$/i.test(w[0]) && w.every((x) => NAME_WORD.test(x)) && /\p{Lu}/u.test(n); };
-  return names.length && names.every(isName) ? names : null;
+  return names.length && names.every((n) => isName(n) && !DESCRIPTOR.test(n)) ? names : null;
 }
 
 const QUOTED = /["“]([^"”]{3,})["”]|(?<![*\w])\*(?![*\s])([^*]{3,}?)(?<!\s)\*(?![*\w])|(?<![_\w/])_(?![_\s])([^_]{3,}?)(?<!\s)_(?![_\w])/;
@@ -73,13 +77,15 @@ const BY = /^[\s"”*_,]*(?:\([^)]*\)\s*)?(?:edited |compiled )?by\s+(.+?)(?=\*\
 
 /** The people among the publisher, year and edition in a parenthesis such as "(A, Some College)". */
 const peopleIn = (inside) => parseNames(inside?.split(',')
-  .filter((part) => !PUBLISHER.test(part) && !/\d|textbook/i.test(part)).join(','));
+  .filter((part) => !PUBLISHER.test(part) && !/\d|textbook|\bmanual\b/i.test(part)).join(','));
 
 /**
  * Authors, title and year of one list item, or null when it names no work. `listed` says the item
- * sits under a book heading, where a parenthesis ending an unquoted bold title can name its authors.
+ * sits under a book heading, where a parenthesis after a quoted title, or ending an unquoted bold
+ * one, can name its authors.
  */
 function parseEntry(line, listed) {
+  if (NOT_A_BOOK_LABEL.test(line)) return null;
   const bold = line.match(/^\*\*(.+?)\*\*(?!\*)/); // "**A, *T***" ends at the last pair
   const head = bold ? bold[1].trim() : null;
   if (head?.endsWith(':')) return null; // "**Best for:**" is a label
@@ -112,7 +118,7 @@ function parseEntry(line, listed) {
     else if (before.trim()) {
       authors = parseNames(before);
       if (!authors) return null; // quoted words inside a sentence
-    }
+    } else if (listed) authors = peopleIn(tail.match(/^[\s"”*_]*\(([^()]*)\)/)?.[1]); // '"Title" (A)'
     for (let rest = tail, next; (next = rest.match(/^\s*(?:and|&)\s*(?=["“*_])/));) {
       rest = rest.slice(next[0].length);
       const second = rest.match(QUOTED);
