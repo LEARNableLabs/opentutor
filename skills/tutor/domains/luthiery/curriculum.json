@@ -415,6 +415,7 @@
       "concepts": [
         "draw on the reference build plan (teacher.md): centreline, body outline, neck-body join, fretboard end, soundhole and rosette, X and other braces, bridge plate, neck block with mortise and rod access, tail block; copy each dimension with its source",
         "lay out the string paths, saddle slot and bridge-pin row together: outer strings cross the slot 1.100 in each side of the centreline; the pin row is parallel to the slot, 0.450 in behind its centre (both course exercise values, replaced by the plan figures); the bridge plate covers the slot line and the whole pin row",
+        "for a real bridge, choose one source for the saddle position now and record its stations on the layout (teacher.md saddle warning); the figures below are for the exercise",
         "exercise: L 25.4 in, 14-fret join, 20 frets, body length 19-1/4 in, soundhole top edge 4 in tailward of the neck end of the body, saddle slot centre 25.509 treble / 25.603 bass",
         "answer key from the nut face (accept 0.02 in): join 14.086, fret 20 17.40, soundhole top edge 18.09, tail end of body 33.34; slot centre 11.42 treble / 11.52 bass tailward of the join, slot angle 2.45 degrees; pin row on the centreline 26.01, which is 11.92 from the join",
         "stage check: every listed feature drawn, every plan dimension recorded; a missing feature fails even when the stations are right; without the plan this is a layout study and the check is recorded as not performed"
@@ -919,10 +920,10 @@
       "concepts": [
         "dry-fitting the bolt-on mortise-and-tenon heel with the bolts snug, without permanent attachment",
         "fit the cheeks: undercut them, leaving a contact band about 1/8-3/16 in wide at the outer edges; correct the centreline first by taking a little from one cheek",
-        "set the angle: a straightedge on the frets should just graze the top of the bridge, without its saddle; to tip the neck back, take a wedge from the bottom of both cheeks, tapering to nothing at the top",
-        "amount at the heel bottom: X = A x B / C (A = miss at the bridge, B = heel height, C = joint to saddle); remove about half, strip-sand, recheck",
+        "set the angle: the bridge is not made until L48, so stand a gauge block of the planned bridge-top height (L19; .350 in is illustrative) on the top at the L21 saddle station; a straightedge on the frets should just graze the block; to tip the neck back, take a wedge from the bottom of both cheeks, tapering to nothing at the top",
+        "amount at the heel bottom: X = A x B / C (A = miss at the bridge position, B = heel height, C = joint to saddle); remove about half, strip-sand, recheck",
         "exercise: A = .040 in low, B = 3.156 in, C = 11.314 in (nominal approximation from L19). Answer key: X = .011 in",
-        "checkpoint (course illustrative tolerance): centreline within 1/32 in at the bridge, projection within .020 in of target",
+        "checkpoint (course illustrative tolerance): centreline within 1/32 in at the bridge, projection within .020 in of the gauge-block target; the angle stays provisional until L50 rechecks it on the fitted bridge",
         "dovetail path alternative: fitted with shims instead of bolts"
       ],
       "difficulty": 4,
@@ -965,6 +966,7 @@
       "concepts": [
         "shaping the bridge",
         "cutting the saddle slot at the L21 stations: centre 25.509 treble / 25.603 bass from the nut face at 1.100 in each side of the centreline (2.45 degrees)",
+        "those are exercise stations: a real bridge uses the stations recorded at L21 from one source (teacher.md saddle warning)",
         "drilling the six pin holes in the loose bridge on the L21 pin row (3/16 in, the drill size the OM kit sheet uses for its pin holes); nothing is drilled in the top yet",
         "saddle materials: bone and synthetics",
         "provisional saddle: fit the blank to the slot floor, match its top radius to the fretboard with the taller side to the bass, round the crown, and set protrusion to the L19 figure plus a course illustrative .030 in (about .193 bass / .144 treble); final compensation waits for L63"
@@ -1011,7 +1013,8 @@
       "concepts": [
         "repeat the dry fit and check the neck centreline",
         "dry-fit the bridge underside to the domed top before masking: sand the underside on abrasive held face up on the top until no light shows under the wings or edges",
-        "place the made bridge by its saddle slot: scale length plus compensation, centred, slot at its angle (L 25.4 in: slot centre 25.509 treble, 25.603 bass from the nut face)",
+        "place the made bridge by its saddle slot: scale length plus compensation, centred, slot at its angle (exercise, L 25.4 in: slot centre 25.509 treble, 25.603 bass from the nut face; a real bridge uses the stations recorded at L21)",
+        "with its saddle out, recheck the neck angle against the fitted bridge: the straightedge on the frets grazes its top within .020 in; if not, correct the heel by the L46 method, then recheck centreline and placement; accept the dry fit only then",
         "mask the bridge footprint just inside its outline, plus the fretboard-extension footprint and neck joint",
         "record the placement so it can be verified at gluing"
       ],

@@ -150,3 +150,25 @@ it('gives every review a prompt and a key', () => {
   const total = 23.4 + 23.3 + 30.1 + 29.9 + 28.9 + 24.9;
   has(8, new RegExp((total * 0.48).toFixed(1)));
 });
+
+it('sets the neck angle on a height gauge until the bridge exists, then rechecks the fitted bridge', () => {
+  // The bridge is made at L48 and fitted at L50, so L46 cannot be checked against it.
+  has(46, /gauge block/i, /planned bridge-top height/i, /provisional until L50/i);
+  expect(text(46)).not.toMatch(/graze the top of the bridge/i);
+  const step = (p) => lesson(50).concepts.findIndex((c) => p.test(c));
+  const recheck = step(/recheck the neck angle against the fitted bridge.*\.020 in/i);
+  expect(recheck).toBeGreaterThan(step(/place the made bridge/i));
+  expect(recheck).toBeLessThan(step(/^mask /i));
+  expect(notes).toMatch(/\| L46 \|.*gauge.*provisional/);
+  expect(notes).toMatch(/\| L50 \|.*projection.*fitted bridge/);
+});
+
+it('settles the saddle source before routing, without waiting for the L63 intonation check', () => {
+  // L63 needs a glued, strung bridge, so it cannot be a condition for cutting the slot at L48.
+  const warning = teacher.match(/\*\*Saddle warning\.\*\*.*/)[0];
+  expect(warning).not.toMatch(/before routing[^.]*(intonation|L63)/i);
+  expect(warning).toMatch(/L21.*L48.*do not cut/);
+  expect(warning).toMatch(/L63 is the first intonation check, after the bridge is glued/);
+  has(21, /real bridge.*one source.*saddle warning/i);
+  for (const n of [48, 50]) has(n, /real bridge.*recorded at L21/i);
+});

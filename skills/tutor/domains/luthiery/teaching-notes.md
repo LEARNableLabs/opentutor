@@ -29,9 +29,9 @@ Do not move on until the check passes. Tolerances marked (course) are illustrati
 | L34-L35 | closed box | no light between rim and plate in the dry fit (course); glue line continuous |
 | L41 | neck with rod | rod works and wrench reaches it |
 | L45 | fretted neck | rocker does not rock on any three frets (course) |
-| L46 | dry-fitted neck | centreline within 1/32 in at the bridge, projection within .020 in of target (course) |
+| L46 | dry-fitted neck | centreline within 1/32 in at the bridge, projection within .020 in of the bridge-height gauge target, provisional until L50 (course) |
 | L48 | loose bridge and provisional saddle | pin holes on the pin row; saddle seated, crowned, protrusion recorded |
-| L50 | fitted, located, masked footprint | no light under the bridge on the dome; placement re-measured and recorded |
+| L50 | fitted, located, masked footprint | no light under the bridge on the dome; projection within .020 in on the fitted bridge; placement re-measured and recorded |
 | L53 | cured finish | cure time on the product sheet has elapsed |
 | L56 | attached neck | rocker check repeated, extension included (course) |
 | L57 | glued bridge | two locating pins fitted in a dry run before glue |

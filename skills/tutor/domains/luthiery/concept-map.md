@@ -25,8 +25,8 @@ One complete steel-string flat-top acoustic build, then the same method carried 
 19. **Rim and box** — side thicknessing and bending, blocks and joining in the mold, side profile and linings, radiusing both faces, closing the box. Depends on: 5, 7, 15, 17, 18. (L30-L35)
 20. **Body trim** — overhangs, binding channels, end graft, binding. Depends on: 19. (L37-L38)
 21. **Neck construction** — blank and headstock, joint cutting, truss rod, fretboard, carving, fretting. Depends on: 11, 15, 19. (L39-L41, L43-L45)
-22. **Dry fit** — setting the angle to the geometry target. Depends on: 14, 20, 21. (L46)
-23. **Bridge making and location** — shape, saddle slot, pin holes, provisional saddle, underside fit to the dome, placement on the dry-fitted guitar, masking. Depends on: 13, 22. (L48, L50)
+22. **Dry fit** — setting the angle to the geometry target on a bridge-height gauge, provisional until the fitted bridge is checked. Depends on: 14, 20, 21. (L46)
+23. **Bridge making and location** — shape, saddle slot, pin holes, provisional saddle, underside fit to the dome, placement on the dry-fitted guitar, neck-angle recheck on the fitted bridge, masking. Depends on: 13, 22. (L48, L50)
 24. **Finish** — choice and preparation (L49), safety (L51), application schedule (L52), cure and rub-out (L53). Depends on: 5, 20, 22, 23. (L49-L53)
 25. **Final assembly** — neck attachment, fret recheck, locating holes and bridge gluing, as-built baseline, remaining pin holes, first stringing. Depends on: 2, 10, 23, 24. (L55-L59)
 26. **Setup** — settle at pitch, then relief, nut, saddle height, intonation. Depends on: 12, 13, 25. (L61-L63)
@@ -44,8 +44,8 @@ One complete steel-string flat-top acoustic build, then the same method carried 
 - **Layout before cutting plates.** L21 feeds the soundhole and rosette (L24), bracing and bridge plate (L26) and the neck block (L32). It consumes the fret layout (L16) and saddle line (L18).
 - **Plates before rim.** Rosette (L24) and doming (L25) come before bracing (L26). Both rim faces are radiused to their plates' domes before gluing (L34-L35).
 - **End graft before binding**, because the bindings butt into it (L37 before L38).
-- **Neck order:** blank and headstock (L39), joint (L40), rod channel and rod (L41), fretboard (L43), final carve (L44), frets (L45), dry fit (L46).
-- **Bridge exists and is located before finish.** Make it (L48), prepare surfaces (L49), fit, place and mask it on the dry-fitted guitar (L50), finish (L51-L53, safety before application), then attach the neck (L55) and glue the bridge to bare wood (L57).
+- **Neck order:** blank and headstock (L39), joint (L40), rod channel and rod (L41), fretboard (L43), final carve (L44), frets (L45), dry fit on a bridge-height gauge (L46), accepted after the fitted-bridge recheck (L50).
+- **Bridge exists and is located before finish.** Make it (L48), prepare surfaces (L49), fit and place it on the dry-fitted guitar, recheck the neck angle against it, then mask (L50), finish (L51-L53, safety before application), then attach the neck (L55) and glue the bridge to bare wood (L57).
 - **Frets are checked twice:** levelled on the neck (L45), rechecked after the extension is glued (L56).
 - **Baseline before strings.** The top's shape is recorded before strings (L58), at pitch (L59), at 24 hours (L60) and one week (L61); diagnosis (L64) compares against it.
 - **Saddle and bridge operations:** L18 compensation values; L21 layout; L48 slot, loose-bridge pin holes and provisional saddle; L50 fit, location and masking; L57 locating holes and gluing; L59 remaining holes, reaming and slots; L62 saddle height; L63 final crown and intonation.

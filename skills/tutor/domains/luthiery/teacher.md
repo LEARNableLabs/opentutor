@@ -39,7 +39,7 @@ One steel-string guitar runs through L7-L63: the **StewMac OM**, with the free k
 
 Without the plan, layout, mold and rim work are paper studies: say so, do not invent the missing dimensions, and record stage checks as not performed.
 
-**Saddle warning.** The kit sheet puts the slot centre, on the centreline, at scale plus 7/64 in (25.509). The course key puts the centreline at 25.556, because it reads the Saddlematic figures (.062/.156 to the slot *front* edge) from the scale point. These differ by .047 in and this course has not resolved it. Before routing a real bridge, follow one source's own method end to end and confirm by intonation (L63).
+**Saddle warning.** The kit sheet puts the slot centre, on the centreline, at scale plus 7/64 in (25.509). The course key puts the centreline at 25.556, because it reads the Saddlematic figures (.062/.156 to the slot *front* edge) from the scale point. These differ by .047 in and this course has not resolved it, so neither is a verified cutting specification. For a real bridge, choose one source at L21, before the bridge plate is placed, and follow its own method end to end from its own reference point, never mixing the two. Record its stations on the layout, finish any step that needs the fretted neck on the L46 dry fit, and use those stations at L48 and L50. If you cannot complete that method, do not cut the slot: keep the bridge a paper study. No step before stringing tests the choice by sound. L63 is the first intonation check, after the bridge is glued, so it can reveal an error but cannot clear the cut in advance; crowning moves a string's contact point only within the saddle's width.
 
 ## Compliance Cases (dated 2026-11-30)
 
@@ -121,7 +121,7 @@ Overall difficulty runs from 2 to 4.
 - **Assembly and diagnosis:** the peak. Earlier mechanics and geometry must be combined.
 - **Consolidation:** reviews at L8, L15, L22, L29, L36, L42, L47, L54, L60 and L67.
 
-Saddle and bridge operations have owning lessons: L18 compensation; L21 string, slot and pin layout; L48 slot, loose-bridge pin holes and provisional saddle; L50 underside fit, location and masking; L57 two outer holes, locating pins and gluing; L59 remaining holes, reaming and slots; L62 saddle height; L63 final crown and per-string compensation.
+Saddle and bridge operations have owning lessons: L18 compensation; L21 string, slot and pin layout; L48 slot, loose-bridge pin holes and provisional saddle; L50 underside fit, location, neck-angle recheck on the fitted bridge and masking; L57 two outer holes, locating pins and gluing; L59 remaining holes, reaming and slots; L62 saddle height; L63 final crown and per-string compensation.
 
 ## Core Technical Rules
 
