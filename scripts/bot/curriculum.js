@@ -12,7 +12,7 @@ import { createHash } from 'crypto';
 import { generate } from './claude.js';
 import { generateQuickStart } from '../../lib/core/quick-start.js';
 import { PATHS } from './config.js';
-import { updateProgress, writeCurriculum, writeDomainFile, readDomainFile, appendMemory, coreState } from './state.js';
+import { updateProgress, writeCurriculum, writeDomainFile, readDomainFile, appendMemory, readUser, coreState } from './state.js';
 import { researchTopic, formatResearchContext, verifyUrls } from '../../lib/core/research.js';
 import { CurriculumPipeline } from '../../lib/core/pipeline.js';
 import { parseFirstJson } from '../../lib/core/json.js';
@@ -75,15 +75,13 @@ export async function generateAndRegisterTopic(topic, skills, chatId, channel, l
  * Runs in the background after Phase A returns.
  * Handles Telegram-specific concerns (notifications) around the core pipeline.
  */
-async function buildCurriculumPipeline(topic, slug, studentLevel, skills, chatId, channel) {
+async function buildCurriculumPipeline(topic, slug, studentLevel, skills, chatId, channel, { store = getStore(), id: jobId = null } = {}) {
   log.info({ topic, slug }, 'pipeline: starting');
 
-  // Track job in SQLite for durable resume
-  const store = getStore();
-  let jobId = null;
+  // Reuse the existing row on restart so a crash never creates another copy of the job (#324).
   if (store) {
     try {
-      jobId = store.enqueueJob('pipeline', { topic, slug, level: studentLevel });
+      jobId ??= store.enqueueJob('pipeline', { topic, slug, level: studentLevel });
       store.startJob(jobId);
     } catch (err) {
       log.warn({ err }, 'pipeline: job tracking failed, continuing without');
@@ -228,14 +226,15 @@ async function refreshResearchIfStale(slug, topic) {
   appendMemory(`Research refreshed for ${topic} — ${Math.round(delta * 100)}% content change`);
 }
 
-/**
- * Manually trigger pipeline for an existing topic.
- */
-export async function enrichExistingTopic(slug, skills) {
+export async function enrichExistingTopic(slug, skills, job) {
   const curriculum = readExistingCurriculum(slug);
-  if (!curriculum) throw new Error(`No curriculum found for ${slug}`);
-  const level = detectLevel() || 'intermediate';
-  await buildCurriculumPipeline(curriculum.topic || slug, slug, level, skills, null, null);
+  if (!curriculum) {
+    const err = new Error(`No curriculum found for ${slug}`);
+    job?.store.failJob(job.id, err);
+    throw err;
+  }
+  const level = job?.level || curriculum.student_level || detectLevel() || 'intermediate';
+  await buildCurriculumPipeline(curriculum.topic || slug, slug, level, skills, null, null, job);
 }
 
 // ── Helpers ────────────────────────────────────────────────
@@ -254,13 +253,9 @@ function registerTopic(slug, { front = false } = {}) {
 }
 
 function detectLevel() {
-  try {
-    const user = fs.readFileSync(PATHS.user, 'utf-8');
-    const match = user.match(/level[:\s]*(\w[\w\s-]*)/i);
-    return match ? match[1].trim().toLowerCase() : null;
-  } catch {
-    return null;
-  }
+  // Match an explicit field so words like "level of detail" in the student's answers are data (#324).
+  const match = readUser().match(/^(?:Level:|- \*\*Level:\*\*)[ \t]*(beginner|intermediate|advanced)[ \t]*$/im);
+  return match?.[1].toLowerCase() || null;
 }
 
 function readExistingCurriculum(slug) {

@@ -1,3 +1,4 @@
+import { onboardingProfile, hasProfileContent } from '../lib/core/onboarding-profile.js';
 import { buildOnboardingPrompt } from '../lib/core/prompts.js';
 import { publicCatalog } from '../lib/core/catalog.js';
 import { getState, getAdapter, getSkills } from './_lib/init.js';
@@ -117,21 +118,9 @@ export function courseFor(name, topics) {
 async function keepOwnWords(state, messages) {
   try {
     // Read again, not the copy from before the model call: another tab may have saved one since.
-    if (hasContent(await state.readUser())) return; // never overwrite a profile with content
-    const said = messages
-      .filter((m) => m?.role === 'user' && typeof m.content === 'string')
-      .slice(0, 20) // earliest first; the 3,000-character cap below keeps the first few anyway
-      .map((m) => `- ${m.content.replace(/\s+/g, ' ').trim().slice(0, 500)}`);
-    const profile = ['# Student Profile', '', '## In their own words (from onboarding)', ...said].join('\n');
-    // A cut can split an emoji; Postgres JSONB refuses the lone half.
-    await state.writeUser(profile.slice(0, 3000).toWellFormed());
+    if (hasProfileContent(await state.readUser())) return;
+    await state.writeUser(onboardingProfile(messages));
   } catch (err) {
     console.error('[onboard] profile not saved:', err.message);
   }
 }
-
-// The USER.md template is headings, `**Field:**` labels and `_(hints)_`: none of it is content.
-const hasContent = (profile) => /[^\s-]/.test(String(profile ?? '')
-  .replace(/^#.*$/gm, '')
-  .replace(/\*\*[^*\n]*:\*\*/g, '')
-  .replace(/_\([^\n]*?\)_/g, ''));
