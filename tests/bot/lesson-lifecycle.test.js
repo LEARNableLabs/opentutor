@@ -1,4 +1,4 @@
-import { vi, describe, it, expect, beforeEach, afterAll } from 'vitest';
+import { vi, describe, it, expect, beforeEach, afterEach, afterAll } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 
@@ -41,13 +41,14 @@ vi.mock('../../scripts/bot/logger.js', () => ({
 }));
 
 const { generate } = await import('../../scripts/bot/claude.js');
-const { getDueReviews } = await import('../../scripts/bot/spaced-repetition.js');
+const { getDueReviews, recordReview } = await import('../../scripts/bot/spaced-repetition.js');
 const { deliverNextLesson, handleLessonAnswer, getActiveLesson } = await import('../../scripts/bot/lesson.js');
+const { handleCallback } = await import('../../scripts/bot/callbacks.js');
 const { evaluatePractice, formatPracticeFeedback } = await import('../../lib/core/deliberate-practice.js');
 
 const TOPIC = 'test-topic';
 const topicDir = path.join(PATHS.domains, TOPIC);
-const channel = { sendMessage: vi.fn(), sendTyping: vi.fn() };
+const channel = { sendMessage: vi.fn(), sendTyping: vi.fn(), answerCallback: vi.fn(), editMessageButtons: vi.fn() };
 
 const PLAN = {
   goal: 'Explain why alpha matters',
@@ -91,6 +92,57 @@ beforeEach(() => {
 });
 
 afterAll(() => fs.rmSync(PATHS.root, { recursive: true, force: true }));
+afterEach(() => vi.unstubAllGlobals());
+
+it('appends the same expandable glossary after Telegram lesson replies (#328)', async () => {
+  const resource = 'https://ocw.mit.edu/alpha?a=1&b=2';
+  const wiki = 'https://en.wikipedia.org/wiki/Beta';
+  const glossary = [
+    { term: '<alpha>', plain: '<tag> & first.', url: resource },
+    { term: 'beta', plain: 'Second.', url: wiki },
+    { term: 'gamma', plain: 'Third.', url: 'javascript:alert(1)' },
+  ];
+  const check = vi.fn(async () => ({ ok: true }));
+  vi.stubGlobal('fetch', check);
+  generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, glossary }) });
+  writeCurriculum([lesson(1, ['alpha'], { resources: [resource] })]);
+
+  const quote = [
+    '<blockquote expandable>Key terms',
+    `<b>&lt;alpha&gt;</b> — &lt;tag&gt; &amp; first. <a href="${resource.replace('&', '&amp;')}">Source</a>`,
+    `<b>beta</b> — Second. <a href="${wiki}">Source</a>`,
+    '<b>gamma</b> — Third.</blockquote>',
+  ].join('\n');
+  await deliverNextLesson(TOPIC, 328, channel, new Map());
+  expect(channel.sendMessage.mock.lastCall[1]).toBe(`<b>Goal:</b> ${PLAN.goal}\n\n${PLAN.diagnostic}\n\n${quote}`);
+  await answer(328, 'first answer');
+  expect(channel.sendMessage.mock.lastCall[1]).toBe(`Good. Next question?\n\n${quote}`);
+  expect(generate).toHaveBeenCalledTimes(2);
+  expect(check).toHaveBeenCalledExactlyOnceWith(wiki, expect.objectContaining({ method: 'HEAD' }));
+});
+
+it('delivers the usual Telegram reply for a malformed planner glossary (#328)', async () => {
+  generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, glossary: [{ term: 'alpha', plain: {} }] }) });
+  writeCurriculum([lesson(1, ['alpha'])]);
+  await deliverNextLesson(TOPIC, 329, channel, new Map());
+  expect(channel.sendMessage.mock.lastCall[1]).toBe(`<b>Goal:</b> ${PLAN.goal}\n\n${PLAN.diagnostic}`);
+  expect(getActiveLesson(329).plan).not.toHaveProperty('glossary');
+});
+
+it('advances a Telegram turn when its separate glossary could not be delivered (#328)', async () => {
+  const glossary = [{ term: 'alpha', plain: 'A'.repeat(300) }];
+  generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, glossary }) });
+  writeCurriculum([lesson(1, ['alpha'])]);
+  await deliverNextLesson(TOPIC, 330, channel, new Map());
+  const reply = 'A'.repeat(3900);
+  generate.mockResolvedValueOnce({ text: reply });
+  channel.sendMessage.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('send failed'));
+
+  await expect(handleLessonAnswer('first answer', 330, channel)).resolves.toBe(true);
+  expect(channel.sendMessage).toHaveBeenNthCalledWith(2, 330, reply, {});
+  expect(channel.sendMessage).toHaveBeenNthCalledWith(3, 330, expect.stringContaining('<blockquote expandable>'));
+  expect(getActiveLesson(330).step).toBe(1);
+});
 
 describe('lesson step sequencing', () => {
   it('treats the first answer of a first lesson as the diagnostic answer', async () => {
@@ -117,6 +169,78 @@ describe('lesson step sequencing', () => {
     await answer(102, 'second answer', 'third answer', 'fourth answer');
     expect(getActiveLesson(102)).toBeNull();
     expect(readLearningLog()).toContain('**Step scores:** retrieval=0.8, diagnostic=0.8, followUp=0.8, application=0.8');
+  });
+});
+
+// #420: shortening depends on the step being answered, not on how many turns came before it.
+describe.each([
+  ['with retrieval due', true],
+  ['without retrieval', false],
+])('strong diagnostic answer %s (#420)', (_name, due) => {
+  const STRONG = 'A long, confident answer that clearly shows the student already understands alpha well, with reasons.';
+  const chatId = due ? 420 : 421;
+
+  beforeEach(async () => {
+    writeCurriculum([lesson(1, ['alpha'], { status: 'completed', engagement: 'correct' }), lesson(2, ['beta'])]);
+    getDueReviews.mockReturnValue(due ? [{ concept: 'alpha' }] : []);
+    await deliverNextLesson(TOPIC, chatId, channel, new Map());
+    // A long retrieval answer must not shorten anything by itself: the diagnostic is still to come.
+    if (due) await answer(chatId, STRONG);
+    const active = getActiveLesson(chatId);
+    expect(active.mode).toBe('standard');
+    expect(active.steps.slice(active.step)).toEqual(['diagnostic', 'followUp', 'application']);
+  });
+
+  it('skips the follow-up and goes to the application', async () => {
+    await answer(chatId, STRONG);
+    const active = getActiveLesson(chatId);
+    expect(active.steps[active.step]).toBe('application');
+    expect(active.steps).not.toContain('followUp');
+    const prompt = generate.mock.calls.map(([system]) => system).findLast((s) => s.includes('## Current Step:'));
+    expect(prompt).toMatch(/strong enough to skip the follow-up question/);
+
+    await answer(chatId, 'I would use alpha here');
+    expect(getActiveLesson(chatId)).toBeNull();
+    expect(readLearningLog()).toContain(`**Step scores:** ${due ? 'retrieval=0.8, ' : ''}diagnostic=0.8, application=0.8`);
+  });
+
+  it('keeps the follow-up after a short answer', async () => {
+    await answer(chatId, 'alpha is the base');
+    const active = getActiveLesson(chatId);
+    expect(active.steps[active.step]).toBe('followUp');
+  });
+});
+
+// #210: a rating the student types with an answer is logged beside that step's score.
+describe('confidence', () => {
+  const rated = (confidence) => ({ text: `<assessment>{"score":0.2,"confidence":${confidence}}</assessment>\nNot quite.` });
+
+  it.each([
+    ['It is the base of beta. Sure: 4', 4, ' (confidence 4/5)'],
+    ['It is the base of beta.', 4, ''], // the model's guess, not the student's rating
+    ['4/5', 4, ''], // a rating with no answer to be sure of
+    ['It is the base of beta, 9 times in 10', 9, ''],
+  ])('logs the application answer "%s"', async (text, reported, suffix) => {
+    writeCurriculum([lesson(1, ['alpha']), lesson(2, ['beta'])]);
+    await deliverNextLesson(TOPIC, 210, channel, new Map());
+    await answer(210, 'first answer', 'second answer');
+    generate.mockResolvedValueOnce(rated(reported));
+    await answer(210, text);
+    expect(readLearningLog()).toContain(`application=0.2${suffix}\n`);
+    if (suffix) expect(readLearningLog()).toContain('- 4/5 scored 0.2 on ["alpha"]');
+    else expect(readLearningLog()).not.toContain('Confidence ratings');
+  });
+
+  it('carries the rating into the next lesson\'s log', async () => {
+    writeCurriculum([lesson(1, ['alpha']), lesson(2, ['beta'])]);
+    await deliverNextLesson(TOPIC, 211, channel, new Map());
+    await answer(211, 'first answer', 'second answer');
+    generate.mockResolvedValueOnce(rated(5));
+    await answer(211, 'beta follows, 5 out of 5');
+    await deliverNextLesson(TOPIC, 211, channel, new Map());
+    await answer(211, 'one', 'two', 'three', 'four');
+    expect(getActiveLesson(211)).toBeNull();
+    expect(readLearningLog()).toContain('- 5/5 scored 0.2 on');
   });
 });
 
@@ -182,6 +306,34 @@ describe('suggested answers (#255)', () => {
     });
   });
 
+  it.each(['alpha is a bug', 'alpha is a base', 'typed'])('grades retrieval via the key only on a tap (%s)', async (selected) => {
+    const chatId = 205;
+    const label = 'Mistakes alpha for a bug';
+    generate.mockResolvedValueOnce({ text: JSON.stringify({
+      ...PLAN, ...OPTIONS, commonMisconceptions: [{ theyProbablyThink: label }],
+      answerKeys: { retrieval: { correctIndex: 0, misconceptions: { 1: 0, 2: 0 } } },
+    }) });
+    writeCurriculum([lesson(1, ['alpha'], { status: 'completed', engagement: 'correct' }), lesson(2, ['beta'])]);
+    getDueReviews.mockReturnValue([{ concept: 'alpha' }]);
+    await deliverNextLesson(TOPIC, chatId, channel, new Map());
+    const buttons = channel.sendMessage.mock.calls.at(-1)[2].buttons.flat();
+    generate.mockClear();
+    if (selected === 'typed') {
+      await answer(chatId, 'alpha is a base');
+    } else {
+      const { callback_data: data } = buttons.find((button) => button.text.endsWith(selected));
+      await handleCallback({ id: 'tap', data, message: { chat: { id: chatId }, message_id: 1 } }, channel, new Map());
+    }
+    const correct = selected === 'alpha is a base';
+    const typed = selected === 'typed';
+    expect(generate).toHaveBeenCalledTimes(typed ? 2 : 1);
+    expect(getActiveLesson(chatId).assessments[0]).toMatchObject({ score: typed ? 0.8 : Number(correct) });
+    expect(getActiveLesson(chatId).assessments[0].misconception).toBe(selected === 'alpha is a bug' ? label : undefined);
+    expect(recordReview).toHaveBeenCalledWith(TOPIC, 'alpha', correct || typed ? 'easy' : 'wrong');
+    expect(channel.sendMessage.mock.calls.at(-1)[1]).toContain('Good.');
+    expect(generate.mock.calls.at(-1)[0].includes('<assessment>')).toBe(typed);
+  });
+
   it('puts the buttons on the opening retrieval question too', async () => {
     writeCurriculum([lesson(1, ['alpha'], { status: 'completed', engagement: 'correct' }), lesson(2, ['beta'])]);
     getDueReviews.mockReturnValue([{ concept: 'alpha' }]);
@@ -230,4 +382,176 @@ describe('suggested answers (#255)', () => {
     expect(text).toContain('1. mc one');
     expect(buttonsOf([null, text, options])).toEqual([]); // no suggested-answer buttons on top of the numbered choices
   });
+});
+
+describe('Telegram retrieval turns (#324)', () => {
+  const chatId = 301;
+
+  beforeEach(async () => {
+    writeCurriculum([lesson(1, ['alpha'], { status: 'completed', engagement: 'correct' }), lesson(2, ['beta'])]);
+    getDueReviews.mockReturnValue([{ concept: 'alpha' }]);
+    await deliverNextLesson(TOPIC, chatId, channel, new Map());
+    vi.clearAllMocks();
+  });
+
+  it.each(['generation', 'delivery'])('can retry a retrieval answer after failed %s', async (failure) => {
+    if (failure === 'generation') {
+      generate.mockResolvedValueOnce({ text: 'easy' }).mockRejectedValueOnce(new Error('generation failed'));
+    } else {
+      channel.sendMessage.mockRejectedValueOnce(new Error('delivery failed'));
+    }
+    const original = structuredClone(getActiveLesson(chatId));
+
+    await expect(answer(chatId, 'alpha is the base')).rejects.toThrow('failed');
+    expect.soft(getActiveLesson(chatId)).toEqual(original);
+    expect.soft(recordReview).not.toHaveBeenCalled();
+
+    await answer(chatId, 'alpha is the base');
+    const active = getActiveLesson(chatId);
+    expect(active.steps[active.step]).toBe('diagnostic');
+    expect(active.history.filter((m) => m.role === 'user').map((m) => m.content)).toEqual(['alpha is the base']);
+    expect(active.assessments.map((a) => a.step)).toEqual(['retrieval']);
+    expect(recordReview).toHaveBeenCalledExactlyOnceWith(TOPIC, 'alpha', 'easy');
+  });
+
+  it('asks the planned diagnostic once, even when it has suggested answers', async () => {
+    getActiveLesson(chatId).plan.diagnosticOptions = ['first', 'second', 'third'];
+    generate.mockImplementation(async (system) => {
+      if (system.includes('assessing whether a student correctly recalled')) return { text: 'easy' };
+      const asksQuestion = /Then ask the diagnostic question|Ask the next question as the lesson plan words it/.test(system);
+      return { text: asksQuestion ? `Good recall. ${PLAN.diagnostic}` : 'Good recall.' };
+    });
+
+    await answer(chatId, 'alpha is the base');
+
+    const [, message, options] = channel.sendMessage.mock.lastCall;
+    expect(message.split(PLAN.diagnostic)).toHaveLength(2);
+    expect(message).toContain(PLAN.goal);
+    expect(options.buttons.flat()).toHaveLength(3);
+  });
+
+  it.each(['go deeper', 'explain more'])('opens scaffolding without grading "%s"', async (control) => {
+    generate.mockImplementationOnce(async (_system, messages) => {
+      // The Messages API requires a conversation even when the opening question left history empty.
+      if (!messages.length) throw new Error('Messages API rejected an empty conversation');
+      return { text: 'Think of alpha as a foundation. What rests on it?' };
+    });
+
+    await answer(chatId, control);
+    const active = getActiveLesson(chatId);
+
+    expect.soft(active.steps[active.step]).toBe('scaffolding');
+    expect.soft(active.history.some((m) => m.role === 'user')).toBe(false);
+    expect.soft(active.assessments).toEqual([]);
+    expect.soft(recordReview).not.toHaveBeenCalled();
+    expect(generate).toHaveBeenCalledOnce();
+    expect(generate.mock.lastCall[1]).toEqual([{ role: 'user', content: control }]);
+    expect(channel.sendMessage).toHaveBeenCalledExactlyOnceWith(chatId, 'Think of alpha as a foundation. What rests on it?');
+  });
+});
+
+it('delivers a curated video as a Telegram link with its preview enabled (#286)', async () => {
+  const url = 'https://youtu.be/aircAruvnKk?t=62';
+  writeCurriculum([lesson(1, ['alpha'], { resources: [url] })]);
+  generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, visual: { kind: 'video', url, caption: 'See alpha' } }) });
+  const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response());
+  try {
+    await deliverNextLesson(TOPIC, 286, channel, new Map());
+    expect(channel.sendMessage).toHaveBeenCalledWith(286, expect.stringContaining(url), expect.objectContaining({ disablePreview: false }));
+    expect(fetch).toHaveBeenCalledTimes(1);
+  } finally {
+    fetch.mockRestore();
+  }
+});
+
+it.each([false, true])('sends the resolved Wikimedia photo after the diagnostic (delivery failure %s, #285)', async (photoFails) => {
+  const source = 'https://upload.wikimedia.org/wikipedia/commons/a/ab/Alpha.png';
+  const fileUrl = 'https://commons.wikimedia.org/wiki/File:Alpha.png';
+  const sendPhoto = vi.fn(async () => {
+    if (photoFails) throw new Error('photo unavailable');
+  });
+  const telegram = { ...channel, sendPhoto };
+  const fetch = vi.fn(async () => Response.json({ query: { pages: [{ title: 'File:Alpha.png', imageinfo: [{
+    url: source, mime: 'image/png', descriptionurl: fileUrl, extmetadata: {
+      Artist: { value: '&lt;Artist&gt; &amp; team' },
+      LicenseShortName: { value: 'CC BY 4.0' },
+      LicenseUrl: { value: 'https://creativecommons.org/licenses/by/4.0/' },
+    },
+  }] }] } }));
+  vi.stubGlobal('fetch', fetch);
+  const chatId = photoFails ? 2851 : 2850;
+  writeCurriculum([lesson(1, ['alpha'])]);
+  generate.mockResolvedValueOnce({ text: JSON.stringify({
+    ...PLAN, visual: { kind: 'image', file: 'File:Alpha.png', caption: 'Alpha < beta & gamma' },
+  }) });
+  await deliverNextLesson(TOPIC, chatId, telegram, new Map());
+  expect(sendPhoto).not.toHaveBeenCalled();
+  await expect(handleLessonAnswer('alpha is the base idea', chatId, telegram)).resolves.toBe(true);
+  expect(sendPhoto).toHaveBeenCalledExactlyOnceWith(chatId, source,
+    `Alpha &lt; beta &amp; gamma\n\nImage: &lt;Artist&gt; &amp; team, CC BY 4.0, <a href="${fileUrl}">via Wikimedia Commons</a>`);
+  expect(getActiveLesson(chatId).step).toBe(1);
+  expect(fetch).toHaveBeenCalledTimes(1);
+});
+
+it.each([
+  ['mini-lesson', ['diagnostic', 'followUp', 'application']],
+  ['question', ['challenge', 'retry']],
+  ['resource-drop', ['resourceQuestion', 'resourceFollowUp']],
+  ['real-world', ['scenario', 'application']],
+  ['teach-back', ['teachBack', 'probe']],
+  ['review', ['review1', 'review2', 'review3']],
+  ['unknown', ['diagnostic', 'followUp', 'application']],
+  [undefined, ['diagnostic', 'followUp', 'application']],
+])('delivers the %s sequence in Telegram (#289)', async (type, steps) => {
+  const resourceUrl = 'https://ocw.mit.edu/alpha';
+  const plan = {
+    ...PLAN, resourceUrl,
+    challenge: 'Can you solve this harder problem?', retry: 'Try the same problem again.',
+    resourceQuestion: 'What claim does the author make?', resourceFollowUp: 'What evidence supports it?',
+    scenario: 'The pump failed overnight. What explains that?',
+    teachBack: 'How would you explain alpha to a friend?', probe: 'What would you add?',
+    review1: 'How does alpha work?', review2: 'When would you use beta?', review3: 'How would you recognize gamma?',
+  };
+  generate.mockResolvedValueOnce({ text: JSON.stringify(plan) });
+  writeCurriculum([lesson(1, ['alpha'], { type, resources: [resourceUrl] }), lesson(2, ['beta', 'gamma'])]);
+  await deliverNextLesson(TOPIC, 289, channel, new Map());
+  expect(getActiveLesson(289).steps).toEqual(steps);
+  expect(channel.sendMessage.mock.lastCall[1]).toContain(plan[steps[0]]);
+  if (type === 'resource-drop') expect(channel.sendMessage.mock.calls[0][1]).toBe(resourceUrl);
+  if (type === 'review') {
+    for (const score of [1, 1, 0.1]) {
+      generate.mockResolvedValueOnce({ text: `<assessment>{"score":${score}}</assessment>Feedback.` });
+    }
+    await answer(289, 'First answer', 'Second answer', 'Third answer');
+    expect(readLearningLog()).toContain('alpha=1, beta=1, gamma=0.1');
+    expect(fs.readFileSync(path.join(runtimeDir, 'practice-feedback.md'), 'utf8')).toContain('- Shaky: gamma');
+  }
+});
+
+it.each([
+  ['resource-drop', { resourceUrl: 'https://ocw.mit.edu/alpha', resourceQuestion: 'What did you learn?' }],
+  ['teach-back', { teachBack: 'Explain alpha to a friend.' }],
+])('falls back to a mini-lesson when Telegram cannot deliver %s (#289)', async (type, partial) => {
+  generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, ...partial }) });
+  writeCurriculum([lesson(1, ['alpha'], { type })]);
+  await deliverNextLesson(TOPIC, 289, channel, new Map());
+  expect(getActiveLesson(289).deliveryType).toBe('mini-lesson');
+  expect(getActiveLesson(289).steps).toEqual(['diagnostic', 'followUp', 'application']);
+});
+
+it('plays the verified resource before the single quick-mode question (#289)', async () => {
+  const resourceUrl = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=90';
+  const check = vi.fn(async () => ({ ok: true }));
+  vi.stubGlobal('fetch', check);
+  writeCurriculum([lesson(1, ['alpha'], { type: 'resource-drop', resources: [resourceUrl] })]);
+  fs.mkdirSync(runtimeDir, { recursive: true });
+  fs.writeFileSync(path.join(runtimeDir, 'learning.md'), '✓ ✓ ◐ ✓ ✓');
+  generate.mockResolvedValueOnce({ text: JSON.stringify({
+    ...PLAN, resourceUrl, resourceQuestion: 'What claim does the video make?',
+  }) });
+  await deliverNextLesson(TOPIC, 289, channel, new Map());
+  expect(getActiveLesson(289)).toMatchObject({ mode: 'quick', steps: ['resourceQuestion'] });
+  expect(channel.sendMessage.mock.calls[0]).toEqual([289, resourceUrl, { disablePreview: false }]);
+  expect(channel.sendMessage.mock.calls[1][1]).toContain('What claim does the video make?');
+  expect(check).toHaveBeenCalledTimes(1);
 });

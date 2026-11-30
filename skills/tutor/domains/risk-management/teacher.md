@@ -1,50 +1,67 @@
-# Risk Management and Actuarial Science — Domain Teaching Config
+# Risk Management and Actuarial Science: Domain Teaching Config
 
 ## Exercise Types
-This domain uses a mix of delivery formats:
-- **concept-focused mini-lessons** — 12 lessons (39%)
-- **Socratic questions** — 6 lessons (19%)
-- **real-world application challenges** — 6 lessons (19%)
-- **review and consolidation sessions** — 4 lessons (13%)
-- **teach-back exercises (student explains)** — 2 lessons (6%)
-- **curated resource exploration** — 1 lessons (3%)
+- **R code on named data**: fit, diagnose and compare (severity, forecasting, GLMs, EVT, copulas, Lee–Carter, reserving). Every simulation and bootstrap states distributions, parameters, sample size or replicates, and seed.
+- **Derivations the student must reproduce**: the truncated and censored likelihood, the Vasicek conditional default probability and IRB risk weight, Lee–Carter identifiability constraints, Redington conditions.
+- **Worked quantitative problems**: inputs and answer keys are in resources.md, "Exercise inputs and answer keys" (Pack Ln). Use those numbers, never invented ones. Give inputs first and hold the key. Keys were computed outside R: apply the stated tolerances. Where a pack says "no numeric key", judge its listed checks.
+  - Packs are headed by lesson number; each covers its lesson alone. L73's is a rubric.
+- **Case analysis** (L38, L64): a causal chain of contract feature, trigger, mechanism (collateral, securities lending, liquidity or legal ruling) and governance failure, marking which links the sources establish and which are interpretation.
+- **Critique and debate**: the 2026 longevity preprint (L53), correlation-matrix aggregation (L70), who validates the validators (L74).
+- **Teach-back**: reviews (L10, L20, L25, L29, L34, L41, L50, L59, L65, L75), L73, and the capstone (L76–L78).
 
-Primary format: concept-focused mini-lessons.
+## Exercise Format Preference
+Mixed. Multiple choice for definitions, axioms and recognising which method applies. Socratic free text for derivations, model choice, interval interpretation and case reasoning.
 
 ## Resource Types
-This domain has strong coverage in: textbooks, video lectures, interactive tools, academic papers, code repositories, online courses. Prioritize these when recommending resources.
+- Textbooks: Loss Models, Quantitative Risk Management, Coles, Actuarial Mathematics for Life Contingent Risks, a reserving text.
+- Original papers for named results (coherence, ES backtest, ASRF, Lee–Carter, Li–Lee, Mack, Boyle–Hardy).
+- R packages, datasets and their documentation.
+- Primary legal, inquiry and regulatory documents for cases and capital rules. Check that regulatory references are current before quoting numbers, articles or dates.
 
 ## Difficulty Curve
-Balanced progression — steady difficulty increase with regular consolidation.
+- Order: one loss, aggregate loss, risk measures, reinsurance and pricing, extremes, dependence and credit, life contingencies, mortality, reserving, ALM, capital and governance.
+- Level 4: L4, L6–L7 (truncation and censoring), L14, L16–L18, L21, L24, L27–L28, L31–L33, L36–L37, L39, L44–L46, L49, L52–L54, L57–L58, L61–L64 and L72–L74.
+- Level 5: L38, L47, L68, L70 and L76–L78.
+- Level 2: L1, L60 and the reviews. Every other lesson is 3.
+- Gates: L2, L4 and L6 gate later likelihood claims; L14 gates L17–L21, L39 and L67; L15–L16 gate L17–L18; L31 gates L32–L33, L36–L38 and L70; L36 gates L37 and L39; L43 gates L44, L54 and L62; L45 gates L46–L52; L55 gates L56–L58; L62 gates L63–L64; L66 gates L67–L69.
 
-Distribution: 29% accessible (1-2), 32% standard (3), 39% challenging (4-5).
-
-Difficulty peaks:
-- Day 10: "Where does the money come from to pay future claims?" (difficulty 4)
-- Day 15: "Can you derive the distribution of losses above a threshold?" (difficulty 4)
-- Day 17: "What if we only observe claims that were actually reported?" (difficulty 4)
-- Day 18: "How do we build the total loss distribution from parts?" (difficulty 4)
-- Day 19: "Can you calculate aggregate losses when frequency is negative binomial?" (difficulty 4)
+## Domain Rules
+- **Data honesty before inference.** The Danish fire data contain only losses of at least **1M DKK**; fit the 2,156 with X > 1 and state the threshold whenever these data appear. A shifted model of X − 1 is conditional on exceeding it and is **not** a truncated model of X.
+- **Parameterisation is part of the answer.** Lomax on Y = X − 1 with free shape α and scale θ is a **Pareto II** on X located at 1, S_X(x) = (θ/(x−1+θ))^α. Only when **θ = 1** is it the one-parameter Pareto I, x^(−α).
+- **Pacing.** In L2, L32–L33, L38 and L58, finish the short teaching segment before opening the lab or case; code runs happen between messages. In L58, hold back the later diagonals until the student has frozen the fit.
+- **Intervals** on every statistically estimated quantity once taught. A standard-formula SCR is deterministic: report input sensitivities, never a confidence interval.
+- **Mechanism-first cases with no single-cause stories.** At AIG, separate market-wide copula-based CDO mispricing from AIG's two cash drains, Financial Products' collateral calls and the securities-lending run; the listed sources do not show the copula caused AIG's failure. At Equitable Life, include guaranteed annuity options, the differential terminal bonus policy, *Hyman* (2000), late and inadequate reserving, the reinsurance used to support it, closure to new business and Penrose's findings; falling rates and longer lives were triggers, not a full explanation.
+- Label interpretation as interpretation. Call preprints unreviewed. Say Meridian Mutual and other pack inputs marked invented are invented. Call SR 11-7 historical and PRA SS1/23 a bank standard used by analogy; Solvency II Article 124 is the insurance source.
 
 ## Domain Hooks
-- **The Lindy effect and Pareto distributions** — connect heavy-tailed claim distributions to power laws in nature, economics, and technology (Taleb's work). Drop this in when discussing Pareto models for liability claims.
-
-- **Insurance and gambling** — actuarial science began with life annuities sold by de Witt and Halley. Discuss the historical link to Pascal, Fermat, and the birth of probability theory. Great for lesson 1 or 7.
-
-- **The St. Petersburg paradox** — use this to motivate utility theory and why premiums aren't just expected values. Fits well with lesson 1 or 2.
-
-- **Climate change and tail risk** — emerging risks (lesson 30) are not just technical extensions — they challenge the entire actuarial paradigm based on stationarity and historical data. Reference Nassim Taleb's "Black Swan" and the failure of models in 2008.
-
-- **Demographic modeling and population aging** — connect life tables (lesson 7) to current policy debates: Social Security solvency, Medicare costs, pen
+- A heavier tail can change the capital answer far more than it changes the average.
+- Ignoring a deductible can make a tail far too light, or far too heavy, depending on the model.
+- VaR can penalise diversification: two independent 4% bonds show it in a few lines.
+- Zero tail dependence in a Gaussian copula can hide joint extremes even at high correlation.
+- A bank capital formula descends from a model of firm value falling below debt.
+- A solvent-looking position can fail for lack of cash.
+- A pension guarantee is an option that falling rates and longer lives push into the money.
+- A reserve is a forecast, and later diagonals show how wrong it was.
 
 ## Common Failure Modes
-1. **"The expected value is what we should charge"** — students often forget that premiums must exceed expected losses to cover variance, expenses, and profit. Emphasize the safety loading and why undiversifiable risk requires capital charges.
-
-2. **"Independence is always a safe assumption"** — in aggregate loss models, frequency and severity must be independent, but students sometimes assume all risks are independent. Discuss catastrophic events (hurricanes, pandemics) that create dependence, and introduce copulas as the solution.
-
-3. **"Ruin probability is the probability of a single large claim"** — ruin is about the surplus process over infinite time, not a one-time event. Students confuse ruin probability with the probability of a deficit in a single period.
-
-4. **"Higher deductibles always decrease variance for the insurer"** — deductibles reduce mean claim size but the relationship with variance depends on the distribution. Work through examples where deductibles increase the c
+1. Fitting truncated data as if complete, including ignoring the 1M DKK threshold.
+2. Treating a shift (subtracting the threshold) as truncation.
+3. Confusing truncation (unobserved losses) with censoring (known to exceed a bound); `fitdistcens` handles censoring, not truncation.
+4. Comparing AIC across models fitted to different samples or transformed data without adjustment.
+5. Mixing expected payment per loss with per payment.
+6. Reading VaR as the worst case, or assuming it is subadditive.
+7. Using future data in a one-day-ahead forecast, or ignoring volatility clustering.
+8. Treating a backtest that does not reject as proof the model is right.
+9. Choosing a GPD threshold without stability and mean-excess checks; applying peaks over threshold to clustered data without declustering.
+10. Treating correlation as a full description of dependence.
+11. Confusing asset correlation with default correlation, PD with conditional PD, or a loss quantile with IRB capital.
+12. Using only the random-walk uncertainty in k_t and ignoring parameter uncertainty and cohort residuals.
+13. Applying chain ladder without checking development stability; reporting a reserve without an interval.
+14. Assuming duration matching protects against large or non-parallel shifts.
+15. Calling the BSCR the SCR, or treating the correlation-matrix figure as exact.
+16. Writing risk appetite as slogans with no metric, limit, trigger or escalation.
 
 ## Vocabulary
-Key terms for this domain: heavy-tailed distributions, extreme events, Pareto models, MLE, likelihood function, parameter estimation, Fisher information, transformation method, Jacobian, change of variables, survival function, hazard rate, force of mortality, exponential distribution, memoryless property (and 92 more).
+- **Use freely**: likelihood, quantile, conditional distribution, covariance, regression, SVD, bootstrap.
+- **Define on first use**: pure premium, deductible, policy limit, left truncation, right censoring, ALAE, quota share, excess of loss, ceded, VaR, TVaR/expected shortfall (note convention differences for discrete losses), coherence, mean excess, extremal index, tail dependence, PD, LGD, EAD, ASRF, CDO tranche, super-senior, CDS, collateral call, life table, annuity-due, net premium reserve, run-off triangle, IBNR, GAO, with-profits, terminal bonus, technical provisions, best estimate, risk margin, SCR, BSCR, MCR, own funds, ORSA, use test, risk appetite.
+- **Avoid or explain if unavoidable**: unexplained regulatory acronyms, stochastic calculus beyond what guarantees and credit need, exam-syllabus shorthand.

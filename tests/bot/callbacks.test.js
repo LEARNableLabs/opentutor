@@ -1,22 +1,8 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 
-vi.mock('../../scripts/bot/state.js', () => ({
-  appendMemory: vi.fn(),
-  isGroupChat: vi.fn(() => false),
-  recordStudentExercise: vi.fn(),
-}));
-
 vi.mock('../../scripts/bot/lesson.js', () => ({
-  getCorrectAnswer: vi.fn(),
-  getLessonContext: vi.fn(),
-  setLastExerciseResult: vi.fn(),
-  completeLessonAfterExercise: vi.fn(),
   getActiveLesson: vi.fn(),
   handleLessonAnswer: vi.fn(),
-}));
-
-vi.mock('../../scripts/bot/claude.js', () => ({
-  generate: vi.fn(() => Promise.resolve({ text: 'hint text' })),
 }));
 
 vi.mock('../../scripts/bot/onboarding.js', () => ({
@@ -29,7 +15,7 @@ vi.mock('../../scripts/bot/logger.js', () => ({
 }));
 
 import { handleCallback } from '../../scripts/bot/callbacks.js';
-import { getCorrectAnswer, getActiveLesson, handleLessonAnswer } from '../../scripts/bot/lesson.js';
+import { getActiveLesson, handleLessonAnswer } from '../../scripts/bot/lesson.js';
 import { handleOnboardingCallback, isOnboarding } from '../../scripts/bot/onboarding.js';
 
 describe('handleCallback', () => {
@@ -45,51 +31,20 @@ describe('handleCallback', () => {
     vi.clearAllMocks();
   });
 
-  it('acknowledges callback immediately', async () => {
-    const query = { id: 'cb1', data: 'ex:math:1:A', message: { chat: { id: 1 }, message_id: 10 } };
-    getCorrectAnswer.mockReturnValue('A');
-    await handleCallback(query, channel, skills);
-    expect(channel.answerCallback).toHaveBeenCalledWith('cb1');
-  });
+  it.each(['ex:math:1:A', 'ex:math:1:skip', 'ex:math:1:hint', 'topic_math', 'intensity_light'])(
+    'acknowledges obsolete callback %s without acting on it (#294)',
+    async (data) => {
+      isOnboarding.mockReturnValue(true);
+      const query = { id: 'obsolete', data, message: { chat: { id: 1 }, message_id: 10 } };
 
-  it('sends correct feedback for right answer', async () => {
-    const query = { id: 'cb2', data: 'ex:math:1:B', message: { chat: { id: 1 }, message_id: 10 } };
-    getCorrectAnswer.mockReturnValue('B');
-    await handleCallback(query, channel, skills);
-    expect(channel.sendMessage).toHaveBeenCalledWith(1, expect.stringContaining('Correct'));
-  });
+      await handleCallback(query, channel, skills);
 
-  it('sends incorrect feedback for wrong answer', async () => {
-    const query = { id: 'cb3', data: 'ex:math:1:C', message: { chat: { id: 1 }, message_id: 10 } };
-    getCorrectAnswer.mockReturnValue('A');
-    await handleCallback(query, channel, skills);
-    expect(channel.sendMessage).toHaveBeenCalledWith(1, expect.stringContaining('Not quite'));
-  });
-
-  it('sends honest feedback when no answer is stored', async () => {
-    const query = { id: 'cb4', data: 'ex:math:1:A', message: { chat: { id: 1 }, message_id: 10 } };
-    getCorrectAnswer.mockReturnValue(undefined);
-    await handleCallback(query, channel, skills);
-    expect(channel.sendMessage).toHaveBeenCalledWith(
-      1,
-      expect.stringContaining('couldn\'t score'),
-    );
-  });
-
-  it('handles skip callback', async () => {
-    const query = { id: 'cb5', data: 'ex:math:1:skip', message: { chat: { id: 1 }, message_id: 10 } };
-    await handleCallback(query, channel, skills);
-    expect(channel.sendMessage).toHaveBeenCalledWith(1, expect.stringContaining('skipped'));
-  });
-
-  it('handles hint callback', async () => {
-    const query = { id: 'cb6', data: 'ex:math:1:hint', message: { chat: { id: 1 }, message_id: 10 } };
-    await handleCallback(query, channel, skills);
-    expect(channel.sendMessage).toHaveBeenCalledWith(
-      1,
-      expect.stringContaining('Hint'),
-    );
-  });
+      expect(channel.answerCallback).toHaveBeenCalledWith('obsolete');
+      expect(channel.editMessageButtons).not.toHaveBeenCalled();
+      expect(channel.sendMessage).not.toHaveBeenCalled();
+      expect(handleOnboardingCallback).not.toHaveBeenCalled();
+    },
+  );
 
   it('does nothing for empty callback data', async () => {
     const query = { id: 'cb7', data: null, message: { chat: { id: 1 } } };
@@ -132,13 +87,13 @@ describe('suggested-answer buttons', () => {
   it('sends the tapped answer for the question being asked', async () => {
     getActiveLesson.mockReturnValue(lesson(1));
     await tap('ans:a1b2c3d4:diagnostic:1');
-    expect(handleLessonAnswer).toHaveBeenCalledWith('d1', 7, channel);
+    expect(handleLessonAnswer).toHaveBeenCalledWith('d1', 7, channel, 1);
   });
 
   it('reads the cleaned list the buttons were built from, so a tap sends what it showed', async () => {
     getActiveLesson.mockReturnValue({ ...lesson(1), plan: { diagnosticOptions: ['d0', '  ', 'd1', "I'm not sure"] } });
     await tap('ans:a1b2c3d4:diagnostic:1'); // the second button shown is d1: the blank one was never shown
-    expect(handleLessonAnswer).toHaveBeenCalledWith('d1', 7, channel);
+    expect(handleLessonAnswer).toHaveBeenCalledWith('d1', 7, channel, 1);
   });
 
   it.each([

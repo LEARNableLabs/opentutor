@@ -3,12 +3,13 @@
  * State-driven conversation: compact discovery after the name, then one question at a time.
  */
 
+import { onboardingProfile, hasProfileContent } from '../../lib/core/onboarding-profile.js';
 import { generate } from './claude.js';
 import { buildOnboardingPrompt } from './context.js';
-import { readProgress, updateProgress } from './state.js';
+import { readProgress, updateProgress, getTopicProgress, readUser, writeUser } from './state.js';
 import { appendMessage, clearSession, getRecentHistory } from './session.js';
 import { generateAndRegisterTopic } from './curriculum.js';
-import { buildNumberChoiceButtons, sendStructuredMessage } from './message.js';
+import { buildNumberChoiceButtons, chosenOptionText, sendStructuredMessage, existingCourseMessage } from './message.js';
 import { keepTyping } from './typing.js';
 import { log } from './logger.js';
 
@@ -87,11 +88,21 @@ export async function handleOnboarding(text, chatId, channel, skills) {
     const detectedTopic = extractConfirmedTopic(response.text);
 
     if (detectedTopic) {
-      await sendStructuredMessage(channel, chatId, response.text);
+      const levelLine = /^<b>Level:<\/b>[ \t]*(beginner|intermediate|advanced)[ \t]*$/im;
+      const level = response.text.match(levelLine)?.[1].toLowerCase();
+      await sendStructuredMessage(channel, chatId, response.text.replace(levelLine, ''));
       await channel.sendTyping(chatId);
 
       try {
-        const { intro } = await generateAndRegisterTopic(detectedTopic, skills, chatId, channel);
+        const { slug, intro } = await generateAndRegisterTopic(detectedTopic, skills, chatId, channel, level);
+        try {
+          // USER.md is shared by the installation. A group answer can belong to any member (#324).
+          if (chatId > 0 && !hasProfileContent(readUser())) {
+            writeUser(onboardingProfile(getRecentHistory(chatId, Infinity), level));
+          }
+        } catch (err) {
+          log.error({ err }, 'onboarding profile not saved');
+        }
         updateProgress((p) => {
           p.onboarding = { active: false, completedAt: Date.now() };
         });
@@ -100,6 +111,8 @@ export async function handleOnboarding(text, chatId, channel, skills) {
         if (intro) {
           await channel.sendMessage(chatId, intro);
           await channel.sendMessage(chatId, '🔬 Researching and building your full curriculum — I\'ll let you know when it\'s ready.');
+        } else if (intro === null) {
+          await channel.sendMessage(chatId, existingCourseMessage(getTopicProgress(slug)));
         }
       } catch (err) {
         log.error({ err, topic: detectedTopic }, 'onboarding curriculum error');
@@ -115,11 +128,12 @@ export async function handleOnboarding(text, chatId, channel, skills) {
 }
 
 export async function handleOnboardingCallback(data, chatId, channel, skills) {
-  // Convert button tap to text and feed through onboarding
-  let text = data;
-  if (data.startsWith('topic_')) text = data.replace('topic_', '').replace(/_/g, ' ');
-  if (data.startsWith('intensity_')) text = data.replace('intensity_', '');
-  if (data.startsWith('ot_')) text = data.replace('ot_', '').replace(/_/g, ' ');
-
-  return handleOnboarding(text, chatId, channel, skills);
+  const question = getRecentHistory(chatId).findLast((turn) => turn.role === 'assistant')?.content ?? '';
+  // #255: the student's turn, and so their profile, gets the option's words rather than its number.
+  const answer = chosenOptionText(question, data);
+  if (!answer) {
+    await channel.sendMessage(chatId, 'That choice belongs to an older question. Answer the latest one, by tapping or in your own words.');
+    return;
+  }
+  return handleOnboarding(answer, chatId, channel, skills);
 }

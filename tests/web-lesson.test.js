@@ -4,6 +4,8 @@ import os from 'os';
 import path from 'path';
 import { TutorStore } from '../lib/core/store.js';
 import { lessonTurn } from '../api/lesson.js';
+import { completeLesson } from '../lib/core/lesson-completion.js';
+import { buildStudentModel } from '../lib/core/student-model.js';
 
 // The web lesson protocol that public/app.js speaks: start with { topicSlug },
 // continue with { topicSlug, answer }, read { reply, step, totalSteps, done, lesson }.
@@ -35,7 +37,9 @@ beforeEach(() => {
   state = new TutorStore(root);
   adapter = {
     generate: vi.fn(async (system) => (system.includes('## Current Step:')
-      ? { text: '<assessment>{"understanding":"full","score":0.9}</assessment>\nNice — and what follows from that?' }
+      ? { text: system.includes('web lesson presents')
+        ? '<assessment>{"understanding":"full","score":0.8}</assessment>\nNice work.'
+        : '<assessment>{"understanding":"full","score":0.9}</assessment>\nNice — and what follows from that?' }
       : { text: JSON.stringify(PLAN) })),
   };
   // Resolved only for a model call: that is where a trial student's allowance is checked.
@@ -60,9 +64,94 @@ afterEach(() => {
   state.close();
   fs.rmSync(root, { recursive: true, force: true });
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
 });
 
 describe('web lesson turn', () => {
+  // #356: both kinds of question stay in place while the tutor gives a clue.
+  it.each([
+    ['a choice question', ['Compare incentives', 'Ignore other players']],
+    ['a free-text exercise', undefined],
+  ])('gives a hint and allows a retry on %s', async (_kind, options) => {
+    adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({
+      ...PLAN, retrieval: null, diagnosticOptions: options,
+    }) });
+    const { body: opened } = await lessonTurn(ctx, { topicSlug: 'demo' });
+    const question = { topicSlug: 'demo', lessonId: opened.lessonId, step: opened.step };
+    const before = JSON.parse(state.readKV('web_lesson:demo'));
+    const onToken = vi.fn();
+    adapter.generate.mockResolvedValueOnce({ text: '<assessment>{"score":1}</assessment>\nThink about how another player’s choice affects you.' });
+
+    expect(await lessonTurn(ctx, { ...question, hint: true }, { onToken })).toEqual({
+      status: 200,
+      body: { hint: 'Think about how another player’s choice affects you.', lessonId: opened.lessonId, step: 0 },
+    });
+    expect(onToken).not.toHaveBeenCalled();
+    expect(ctx.getAdapter).toHaveBeenLastCalledWith('lesson-hint');
+    expect(adapter.generate.mock.lastCall[0]).toContain('without revealing the answer');
+    expect(adapter.generate.mock.lastCall[1][0].content).toContain(opened.reply);
+    expect(JSON.parse(state.readKV('web_lesson:demo'))).toEqual({
+      ...before, turnVersion: expect.any(String), turnExpires: null,
+    });
+    expect(state.readKV(`lesson_done:${opened.lessonId}`)).toBeNull();
+    expect((await lessonTurn(ctx, { topicSlug: 'demo' })).body).toEqual({ ...opened, resumed: true });
+    expect(opened.options).toEqual(options);
+    expect((await lessonTurn(ctx, { ...question, answer: options?.[0] || 'Players affect each other.' })).body.step).toBe(1);
+    expect(graded()).toEqual(['diagnostic']);
+  });
+
+  it('requires a current question and refuses a hint combined with an answer (#356)', async () => {
+    const topicSlug = 'demo';
+    expect((await lessonTurn(ctx, { topicSlug, hint: true, step: 0 })).status).toBe(400);
+    expect(ctx.getAdapter).not.toHaveBeenCalled();
+    const { body: { lessonId, step } } = await lessonTurn(ctx, { topicSlug });
+    expect((await lessonTurn(ctx, { topicSlug, lessonId, hint: true })).status).toBe(409);
+    expect((await lessonTurn(ctx, { topicSlug, lessonId, step: step + 1, hint: true })).status).toBe(409);
+    expect((await lessonTurn(ctx, { topicSlug, lessonId, step, hint: true, answer: 'alpha' })).status).toBe(400);
+    expect(ctx.getAdapter).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([true, false])('shares the answer lease when the first request is a hint (%s) (#356)', async (hintFirst) => {
+    const { body: { lessonId, step } } = await lessonTurn(ctx, { topicSlug: 'demo' });
+    const question = { topicSlug: 'demo', lessonId, step };
+    const hint = { ...question, hint: true };
+    const answer = { ...question, answer: 'alpha' };
+    const started = Promise.withResolvers();
+    const model = Promise.withResolvers();
+    adapter.generate.mockImplementationOnce(() => {
+      started.resolve();
+      return model.promise;
+    });
+
+    const first = lessonTurn(ctx, hintFirst ? hint : answer);
+    await Promise.race([started.promise, first]);
+    try {
+      expect(ctx.getAdapter).toHaveBeenCalledTimes(2);
+      expect((await lessonTurn(ctx, hintFirst ? answer : hint)).status).toBe(409);
+      expect(ctx.getAdapter).toHaveBeenCalledTimes(2);
+    } finally {
+      model.resolve({ text: 'Consider a smaller example.' });
+      await first;
+    }
+  });
+
+  it('releases a failed hint so the student can retry the question (#356)', async () => {
+    const { body: { lessonId, step } } = await lessonTurn(ctx, { topicSlug: 'demo' });
+    const question = { topicSlug: 'demo', lessonId, step };
+    adapter.generate.mockRejectedValueOnce(new Error('model failed'));
+    await expect(lessonTurn(ctx, { ...question, hint: true })).rejects.toThrow('model failed');
+    expect((await lessonTurn(ctx, { ...question, answer: 'alpha' })).body.step).toBe(1);
+  });
+
+  it('writes practice feedback even if the profile cannot be read', async () => {
+    state.readUser = vi.fn(() => { throw new Error('profile unavailable'); });
+    await completeLesson({
+      state, topicSlug: 'demo', lesson: LESSON,
+      session: { history: [], assessments: [{ score: 0.9 }] },
+    });
+    expect(state.readDomainFile('demo', 'practice-feedback.md')).toContain('GOAL');
+  });
+
   it('opens the lesson with a question and the metadata the UI renders', async () => {
     expect(await lessonTurn(ctx, { topicSlug: 'demo' })).toEqual({
       status: 200,
@@ -122,7 +211,7 @@ describe('web lesson turn', () => {
     ['mid-lesson', { step: 2, history: ['a1', 'r1', 'a2', 'r2'].map((content, i) => ({ role: i % 2 ? 'assistant' : 'user', content })) }, 'r2'],
   ])('resumes a lesson saved before replies were kept, %s, without a model call', async (_case, fields, reply) => {
     saveLegacy(fields);
-    expect((await lessonTurn(ctx, { topicSlug: 'demo' })).body).toEqual({ reply, step: fields.step || 0, totalSteps: 4, done: false, lesson: LESSON, resumed: true });
+    expect((await lessonTurn(ctx, { topicSlug: 'demo' })).body).toEqual({ reply, step: fields.step || 0, totalSteps: 4, done: false, lesson: LESSON, lessonId: expect.any(String), resumed: true });
     expect(ctx.getAdapter).not.toHaveBeenCalled();
     expect(adapter.generate).not.toHaveBeenCalled();
   });
@@ -270,6 +359,42 @@ describe('what the tutor is sent', () => {
       expect((await lessonTurn(ctx, { topicSlug: 'demo', answer: 'second', lessonId, step: 1 })).status).toBe(200);
     });
 
+    it('grades a same-step answer once and resumes the reply that won', async () => {
+      const { lessonId } = (await lessonTurn(ctx, { topicSlug: 'demo' })).body;
+      let replies = 0;
+      adapter.generate.mockImplementation(async () => ({ text: `reply-${++replies}` }));
+      ctx.getAdapter.mockClear();
+      const answer = { topicSlug: 'demo', answer: 'first', lessonId, step: 0 };
+      const results = await Promise.all([lessonTurn(ctx, answer), lessonTurn(ctx, answer)]);
+      expect(results.map((r) => [r.status, r.body.reply]).sort()).toEqual([[200, 'reply-1'], [409, undefined]]);
+      expect(ctx.getAdapter).toHaveBeenCalledTimes(1);
+      const resumed = await lessonTurn(ctx, { topicSlug: 'demo' });
+      expect(resumed.body).toMatchObject({ reply: 'reply-1', step: 1, resumed: true });
+    });
+
+    it('recovers an expired turn without letting its old worker overwrite the reply', async () => {
+      const { lessonId } = (await lessonTurn(ctx, { topicSlug: 'demo' })).body;
+      const started = Promise.withResolvers();
+      const abandoned = Promise.withResolvers();
+      adapter.generate.mockImplementationOnce(() => {
+        started.resolve();
+        return abandoned.promise;
+      }).mockResolvedValueOnce({ text: 'recovered reply' });
+      const answer = { topicSlug: 'demo', answer: 'first', lessonId, step: 0 };
+      const old = lessonTurn(ctx, answer);
+      await started.promise;
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 10 * 60 * 1000);
+      try {
+        const retry = await lessonTurn(ctx, answer);
+        expect(retry.body).toMatchObject({ reply: 'recovered reply', step: 1 });
+      } finally {
+        abandoned.resolve({ text: 'late reply' });
+        clock.mockRestore();
+      }
+      expect((await old).status).toBe(409);
+      expect((await lessonTurn(ctx, { topicSlug: 'demo' })).body.reply).toBe('recovered reply');
+    });
+
     it('records a lesson once when its last answer is sent twice at once', async () => {
       const { lessonId, totalSteps } = (await lessonTurn(ctx, { topicSlug: 'demo' })).body;
       for (let i = 0; i < totalSteps - 1; i++) await lessonTurn(ctx, { topicSlug: 'demo', answer: `a${i}`, lessonId, step: i });
@@ -289,7 +414,7 @@ describe('what the tutor is sent', () => {
       const { status, body } = await lessonTurn(ctx, { topicSlug: 'demo', answer: 'last', lessonId, step: totalSteps - 1 });
       expect([status, body.done]).toEqual([200, true]);
       expect(adapter.generate.mock.calls.length).toBe(calls);
-      expect(state.readKV('web_lesson:demo')).toBeNull();
+      expect(JSON.parse(state.readKV('web_lesson:demo'))).toEqual({ turnVersion: expect.any(String) });
       expect((await lessonTurn(ctx, { topicSlug: 'demo' })).body.lessonId).not.toBe(lessonId); // the next lesson starts
     });
 
@@ -301,7 +426,7 @@ describe('what the tutor is sent', () => {
       state.writeKV('web_lesson:demo', late); // …and then the late turn writes it back
       const { body } = await lessonTurn(ctx, { topicSlug: 'demo', answer: 'again', lessonId, step: totalSteps - 1 });
       expect(body.done).toBe(true);
-      expect(state.readKV('web_lesson:demo')).toBeNull();
+      expect(JSON.parse(state.readKV('web_lesson:demo'))).toEqual({ turnVersion: expect.any(String) });
     });
 
     it('tells a request that arrives after another finished the lesson that it is done, and records it once', async () => {
@@ -345,5 +470,531 @@ describe('what the tutor is sent', () => {
   it('shows an old lesson\'s last reply without its grade when resuming', async () => {
     saveLegacy({ step: 1, history: [{ role: 'assistant', content: '<assessment>{"score":1}</assessment>\nOld question?' }] });
     expect((await lessonTurn(ctx, { topicSlug: 'demo' })).body.reply).toBe('Old question?');
+  });
+});
+
+describe('#194 answer recovery', () => {
+  it('reads the same question, active claim, and committed reply without sending an answer', async () => {
+    const { body: opened } = await lessonTurn(ctx, { topicSlug: 'demo' });
+    const question = { topicSlug: 'demo', lessonId: opened.lessonId, step: opened.step, answer: 'My answer' };
+    const recover = (fields = {}) => lessonTurn(ctx, { ...question, recover: true, ...fields });
+    expect(await recover()).toMatchObject({ status: 200, body: { recovery: 'ready', reply: opened.reply } });
+    expect(ctx.getAdapter).toHaveBeenCalledTimes(1);
+
+    const started = Promise.withResolvers();
+    const model = Promise.withResolvers();
+    adapter.generate.mockImplementationOnce(() => { started.resolve(); return model.promise; });
+    const submitted = lessonTurn(ctx, question);
+    await started.promise;
+    try {
+      expect((await recover()).body).toMatchObject({ recovery: 'pending', step: opened.step });
+    } finally {
+      model.resolve({ text: 'Saved next question?' });
+    }
+    await submitted;
+    expect((await recover()).body).toMatchObject({ recovery: 'advanced', matched: true, step: opened.step + 1, reply: 'Saved next question?' });
+    expect((await recover({ answer: 'Another tab’s draft' })).body).toMatchObject({ recovery: 'advanced', matched: false });
+    expect(ctx.getAdapter).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([false, true])('recovers the final response and save outcome (failed save: %s)', async (failed) => {
+    const { body: opened } = await lessonTurn(ctx, { topicSlug: 'demo' });
+    const question = { topicSlug: 'demo', lessonId: opened.lessonId, answer: 'Answer' };
+    for (let step = 0; step < opened.totalSteps - 1; step++) await lessonTurn(ctx, { ...question, step });
+    const final = { ...question, step: opened.totalSteps - 1 };
+    if (failed) vi.spyOn(state, 'markLessonComplete').mockImplementationOnce(() => { throw Error('save failed'); });
+    const { body: result } = await lessonTurn(ctx, final);
+    const calls = ctx.getAdapter.mock.calls.length;
+    expect(result.done).toBe(true);
+    expect(Boolean(result.warning)).toBe(failed);
+    expect(JSON.parse(state.readKV('web_lesson:demo'))).toEqual({ turnVersion: expect.any(String) });
+    const { body } = await lessonTurn(ctx, { ...final, recover: true });
+    expect(body).toMatchObject({ recovery: 'finished', matched: true, reply: result.reply, done: true });
+    expect(body).toEqual({ ...result, recovery: 'finished', matched: true });
+    expect(ctx.getAdapter).toHaveBeenCalledTimes(calls);
+    expect(state.readProgress().history).toHaveLength(failed ? 0 : 1);
+  });
+
+  it('does not present a completion claim alone as a saved lesson', async () => {
+    const { body: opened } = await lessonTurn(ctx, { topicSlug: 'demo' });
+    const question = { topicSlug: 'demo', lessonId: opened.lessonId, step: opened.step, answer: 'Answer' };
+    const key = 'web_lesson:demo';
+    state.writeKV(key, { ...JSON.parse(state.readKV(key)), turnExpires: Date.now() + 60_000 });
+    state.insertKV(`lesson_done:${opened.lessonId}`, 'claim');
+    expect((await lessonTurn(ctx, { ...question, recover: true })).body).toMatchObject({ recovery: 'pending' });
+    expect((await lessonTurn(ctx, question)).status).toBe(409);
+    expect(state.readKV(key)).not.toBeNull();
+    state.writeKV(key, { ...JSON.parse(state.readKV(key)), turnExpires: Date.now() - 1 });
+    expect((await lessonTurn(ctx, { ...question, recover: true })).body).toMatchObject({ recovery: 'unavailable' });
+    expect(state.readProgress().history).toHaveLength(0);
+  });
+
+  it('does not open a different lesson while reconciling a missing one', async () => {
+    const result = await lessonTurn(ctx, { topicSlug: 'demo', lessonId: 'missing', step: 0, recover: true });
+    expect(result).toEqual({ status: 200, body: { recovery: 'unavailable' } });
+    expect(ctx.getAdapter).not.toHaveBeenCalled();
+    expect(state.readKV('web_lesson:demo')).toBeNull();
+  });
+});
+
+// #363: exercise metadata and reveal follow the committed tutor turn, including resume.
+it('starts the shipped lunar phases scene with a prediction and reveals it after the answer', async () => {
+  const topicSlug = 'archaeoastronomy';
+  const shipped = new URL('../skills/tutor/domains/archaeoastronomy/curriculum.json', import.meta.url);
+  state.writeCurriculum(topicSlug, JSON.parse(fs.readFileSync(shipped, 'utf8')));
+  state.markLessonComplete(topicSlug, 1);
+
+  const start = await lessonTurn(ctx, { topicSlug });
+  expect(start.body).toMatchObject({ scene: { id: 'moon-phases', stage: 'diagnostic' }, step: 0 });
+  expect(start.body.reply).toContain('predict');
+  expect(start.body.reply).not.toContain('quarter');
+
+  const { lessonId, step } = start.body;
+  adapter.generate.mockRejectedValueOnce(new Error('model unavailable'));
+  await expect(lessonTurn(ctx, { topicSlug, lessonId, step, answer: 'Half lit' })).rejects.toThrow('model unavailable');
+  const recover = (step, answer) => lessonTurn(ctx, { topicSlug, lessonId, step, answer, recover: true });
+  expect((await recover(step, 'Half lit')).body).toEqual({ ...start.body, resumed: true, recovery: 'ready' });
+  expect((await lessonTurn(ctx, { topicSlug })).body.scene).toEqual(start.body.scene);
+
+  const answer = await lessonTurn(ctx, { topicSlug, lessonId, step, answer: 'Half lit' });
+  expect(answer.body.scene).toEqual({ id: 'moon-phases', stage: 'followUp' });
+  expect(answer.body.reply).toContain('Explain');
+  expect((await recover(step, 'Half lit')).body).toMatchObject({
+    recovery: 'advanced', matched: true, scene: answer.body.scene, reply: answer.body.reply,
+  });
+  expect((await lessonTurn(ctx, { topicSlug })).body.scene).toEqual(answer.body.scene);
+
+  const application = await lessonTurn(ctx, { topicSlug, lessonId, step: 1, answer: 'The Sun lights half.' });
+  expect(application.body).toMatchObject({ scene: { id: 'moon-phases', stage: 'application' }, askConfidence: true });
+  expect(application.body.reply).toContain('180°');
+  expect((await recover(1, 'The Sun lights half.')).body).toMatchObject({
+    recovery: 'advanced', matched: true, scene: application.body.scene, askConfidence: true, reply: application.body.reply,
+  });
+  expect((await lessonTurn(ctx, { topicSlug })).body).toMatchObject({
+    scene: application.body.scene, askConfidence: true, reply: application.body.reply, resumed: true,
+  });
+  const done = await lessonTurn(ctx, { topicSlug, lessonId, step: 2, answer: 'The near side is lit.', confidence: 4 });
+  expect(done.body).toMatchObject({ done: true });
+  expect(done.body.scene).toBeUndefined();
+  expect(done.body.askConfidence).toBeUndefined();
+  expect((await recover(2, 'The near side is lit.')).body).toEqual({ ...done.body, recovery: 'finished', matched: true });
+  expect(state.readDomainFile(topicSlug, 'learning.md')).toContain('application=0.9 (confidence 4/5)');
+});
+
+it('returns the curated opening video alongside the Moon phases scene on start and resume', async () => {
+  const topicSlug = 'archaeoastronomy';
+  const shipped = new URL('../skills/tutor/domains/archaeoastronomy/curriculum.json', import.meta.url);
+  state.writeCurriculum(topicSlug, JSON.parse(fs.readFileSync(shipped, 'utf8')));
+  state.markLessonComplete(topicSlug, 1);
+
+  const visual = { kind: 'video', id: 'wz01pTvuMa0', caption: 'Watch how the Moon moves.' };
+  const url = `https://www.youtube.com/watch?v=${visual.id}`;
+  adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({
+    ...PLAN, visual: { kind: 'video', url, caption: visual.caption },
+  }) });
+  const fetch = vi.fn(async () => new Response());
+  vi.stubGlobal('fetch', fetch);
+
+  const start = await lessonTurn(ctx, { topicSlug });
+  expect(start).toMatchObject({
+    status: 200, body: { visual, scene: { id: 'moon-phases', stage: 'diagnostic' }, step: 0 },
+  });
+  expect(start.body.reply).toContain('predict');
+  expect((await lessonTurn(ctx, { topicSlug })).body).toEqual({ ...start.body, resumed: true });
+  expect(adapter.generate).toHaveBeenCalledTimes(1);
+  expect(fetch).toHaveBeenCalledTimes(1);
+});
+
+it("keeps the planner's glossary and explainer in the Moon phases scene plan (#363, #328, #284)", async () => {
+  const topicSlug = 'archaeoastronomy';
+  const shipped = new URL('../skills/tutor/domains/archaeoastronomy/curriculum.json', import.meta.url);
+  state.writeCurriculum(topicSlug, JSON.parse(fs.readFileSync(shipped, 'utf8')));
+  state.markLessonComplete(topicSlug, 1);
+  const glossary = [{ term: 'Moon', plain: 'Earth’s natural satellite.' }];
+  const explainer = {
+    paragraph: 'The Sun lights half of the Moon. The visible share of that lit half changes as the Moon orbits Earth.',
+    keyPoints: ['Sunlight illuminates one hemisphere.', 'The Moon orbits Earth.', 'Phases depend on viewing angle.'],
+  };
+  adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, glossary, explainer }) });
+
+  const start = await lessonTurn(ctx, { topicSlug });
+  expect(start.body).toMatchObject({ scene: { id: 'moon-phases', stage: 'diagnostic' }, glossary });
+  expect(start.body.explainer).toBeUndefined();
+
+  const footer = '> 📚 Sources: [NASA](https://eclipse.gsfc.nasa.gov/SEhelp/moonorbit.html)';
+  adapter.generate.mockResolvedValueOnce({ text: `Half lit is the right prediction.\n${footer}` });
+  const { body } = await lessonTurn(ctx, { topicSlug, answer: 'Half lit' });
+  expect(body).toMatchObject({ scene: { id: 'moon-phases', stage: 'followUp' }, glossary, explainer });
+  expect(body.reply).toMatch(/^Half lit is the right prediction\.\n\nExplain/);
+  expect(body.reply.endsWith(footer)).toBe(true);
+  expect(adapter.generate.mock.calls.at(-1)[0]).toContain('card supplies the explanation');
+  expect(adapter.generate.mock.calls.at(-1)[0]).toContain('web lesson presents the next question');
+  expect((await lessonTurn(ctx, { topicSlug })).body).toEqual({ ...body, resumed: true });
+  expect(adapter.generate).toHaveBeenCalledTimes(2);
+});
+
+it('returns the published scene to both concurrent starts and records one start', async () => {
+  const topicSlug = 'archaeoastronomy';
+  const shipped = new URL('../skills/tutor/domains/archaeoastronomy/curriculum.json', import.meta.url);
+  state.writeCurriculum(topicSlug, JSON.parse(fs.readFileSync(shipped, 'utf8')));
+  state.markLessonComplete(topicSlug, 1);
+
+  const starts = await Promise.all([lessonTurn(ctx, { topicSlug }), lessonTurn(ctx, { topicSlug })]);
+  const [opened, resumed] = starts.sort((a, b) => Number(!!a.body.resumed) - Number(!!b.body.resumed));
+  expect(adapter.generate).toHaveBeenCalledTimes(2);
+  expect(opened).toMatchObject({ status: 200, body: { scene: { id: 'moon-phases', stage: 'diagnostic' } } });
+  expect(resumed).toEqual({ status: 200, body: { ...opened.body, resumed: true } });
+  expect(state.readLearningEvents()).toMatchObject([
+    { event: 'lesson_started', data: { topic: topicSlug, attempt_id: opened.body.lessonId } },
+  ]);
+});
+
+it('only attaches the scene to the marked lesson', async () => {
+  const topicSlug = 'archaeoastronomy';
+  const shipped = new URL('../skills/tutor/domains/archaeoastronomy/curriculum.json', import.meta.url);
+  state.writeCurriculum(topicSlug, JSON.parse(fs.readFileSync(shipped, 'utf8')));
+  expect((await lessonTurn(ctx, { topicSlug })).body.scene).toBeUndefined();
+  expect((await lessonTurn(ctx, { topicSlug: 'demo' })).body.scene).toBeUndefined();
+});
+
+describe('after a web course ends (#213)', () => {
+  function ship(slug, topic, level, concepts) {
+    const dir = path.join(state.paths.domains, slug);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'curriculum.json'), JSON.stringify({
+      topic, level, lessons: [{ lesson: 1, title: topic, concepts, status: 'pending' }],
+    }));
+  }
+
+  function setUpCourses() {
+    ship('networks', 'Network Fundamentals', 'beginner', ['packet routing', 'subnet masks']);
+    ship('a-networks', 'Network Architecture', 'advanced', ['packet routing']);
+    ship('b-networks', 'Network Operations', 'intermediate', ['packet routing']);
+    ship('c-networks', 'Network Monitoring', 'intermediate', ['packet routing']);
+    ship('bread', 'Sourdough', 'intermediate', ['fermentation']);
+    state.writeKV('generated_topic:private-network', {
+      curriculum: {
+        topic: 'Network Fundamentals II', level: 'intermediate',
+        lessons: [{ lesson: 1, title: 'Advanced packet routing', concepts: ['packet routing', 'subnet masks'] }],
+      },
+    });
+  }
+
+  const recommendations = [
+    { slug: 'b-networks', topic: 'Network Operations' },
+    { slug: 'c-networks', topic: 'Network Monitoring' },
+    { slug: 'a-networks', topic: 'Network Architecture' },
+  ];
+
+  it('offers ranked shipped courses on a completed course without calling the tutor', async () => {
+    setUpCourses();
+    state.markLessonComplete('networks', 1, 'correct');
+
+    const result = await lessonTurn(ctx, { topicSlug: 'networks' });
+    expect(result).toEqual({
+      status: 200,
+      body: { done: true, message: 'All lessons completed!', nextTopics: recommendations },
+    });
+    expect(ctx.getAdapter).not.toHaveBeenCalled();
+  });
+
+  it('fills recommendation slots with unfinished courses using the current student’s completions', async () => {
+    setUpCourses();
+    ship('d-networks', 'Network Design', 'beginner', ['packet routing']);
+    const student = state.forStudent('student');
+    const other = state.forStudent('other');
+    student.markLessonComplete('networks', 1, 'correct');
+    student.markLessonComplete('b-networks', 1, 'correct');
+    other.markLessonComplete('c-networks', 1, 'correct');
+
+    const { body } = await lessonTurn({ ...ctx, state: student }, { topicSlug: 'networks' });
+
+    expect(body.nextTopics).toEqual([
+      recommendations[1],
+      recommendations[2],
+      { slug: 'd-networks', topic: 'Network Design' },
+    ]);
+    expect(ctx.getAdapter).not.toHaveBeenCalled();
+  });
+
+  it('suggests unfinished courses with the final answer when no BLOCK remains', async () => {
+    setUpCourses();
+    state.markLessonComplete('b-networks', 1, 'correct');
+    const { body: opening } = await lessonTurn(ctx, { topicSlug: 'networks' });
+    let result;
+    for (let step = 0; step < opening.totalSteps; step++) {
+      result = await lessonTurn(ctx, { topicSlug: 'networks', answer: 'Here is my answer.', lessonId: opening.lessonId, step });
+    }
+
+    expect(result.body).toMatchObject({ done: true, reply: expect.any(String), message: 'All lessons completed!', nextTopics: recommendations.slice(1) });
+    const recovered = await lessonTurn(ctx, {
+      topicSlug: 'networks', answer: 'Here is my answer.', lessonId: opening.lessonId, step: opening.totalSteps - 1, recover: true,
+    });
+    expect(recovered.body).toEqual({ ...result.body, recovery: 'finished', matched: true });
+    expect(ctx.getAdapter).toHaveBeenCalledTimes(opening.totalSteps + 1);
+  });
+
+  it('opens a new course on a completed course concept and grades it as retrieval', async () => {
+    setUpCourses();
+    state.markLessonComplete('networks', 1, 'correct');
+    state.markLessonComplete('demo', 1, 'correct'); // A newer, unfinished course supplies no concepts.
+    adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, retrieval: null }) });
+
+    const opening = await lessonTurn(ctx, { topicSlug: 'bread' });
+    expect(opening.body).toMatchObject({ step: 0, totalSteps: 4, reply: expect.stringContaining('packet routing') });
+    await lessonTurn(ctx, { topicSlug: 'bread', answer: 'Routing forwards packets between networks.' });
+    expect(graded()).toEqual(['retrieval']);
+  });
+});
+
+// #284: the card belongs to the reply to the diagnostic, regardless of a retrieval warmup.
+const EXPLAINER = {
+  paragraph: 'A stable choice survives a one-player switch.',
+  keyPoints: ['Other choices stay fixed.', 'Each payoff matters.', 'Stability applies to every player.'],
+};
+
+it.each([null, PLAN.retrieval])('shows the planned explainer once after the diagnostic (retrieval %s)', async (retrieval) => {
+  adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, retrieval, explainer: EXPLAINER }) });
+  const start = () => lessonTurn(ctx, { topicSlug: 'demo' });
+  const answer = () => lessonTurn(ctx, { topicSlug: 'demo', answer: 'One player could switch.' });
+  expect((await start()).body.explainer).toBeUndefined();
+  if (retrieval) expect((await answer()).body.explainer).toBeUndefined();
+
+  const { body } = await answer();
+  expect(body.explainer).toEqual(EXPLAINER);
+  const [system, history, options] = adapter.generate.mock.calls.at(-1);
+  expect(system).toContain('card supplies the explanation');
+  expect(system).toContain('Do not ask a question. The web lesson presents');
+  expect(body.reply).toBe(`Nice work.\n\n${PLAN.followUp}`);
+  expect(history.findLast(({ role }) => role === 'user').content).toBe('One player could switch.');
+  expect(options.model).toBe('cheap');
+  expect((await start()).body).toMatchObject({ explainer: EXPLAINER, resumed: true, step: body.step });
+  expect(adapter.generate).toHaveBeenCalledTimes(retrieval ? 3 : 2);
+  expect((await answer()).body.explainer).toBeUndefined();
+  expect((await start()).body.explainer).toBeUndefined();
+});
+
+it.each([
+  undefined,
+  { ...EXPLAINER, paragraph: 'word '.repeat(81) },
+  { ...EXPLAINER, paragraph: 'x'.repeat(801) },
+  { ...EXPLAINER, keyPoints: ['One point'] },
+  { ...EXPLAINER, keyPoints: Array(6).fill('Point') },
+  { ...EXPLAINER, keyPoints: ['First', 'Second', 'x'.repeat(161)] },
+])('keeps the normal diagnostic reply when the explainer is missing or invalid (%#)', async (explainer) => {
+  adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, retrieval: null, explainer }) });
+  await lessonTurn(ctx, { topicSlug: 'demo' });
+  const { body } = await lessonTurn(ctx, { topicSlug: 'demo', answer: 'My answer.' });
+  expect(body.explainer).toBeUndefined();
+  expect(body.reply).toBe(`Nice work.\n\n${PLAN.followUp}`);
+  expect(adapter.generate.mock.calls.at(-1)[0]).not.toContain('card supplies the explanation');
+});
+
+it.each([
+  ['review example', {
+    paragraph: 'Why would either player switch?',
+    keyPoints: ['Compare the payoffs.', 'Hold the other choice fixed.', 'What would you choose?'],
+  }],
+  ['question in a point', { ...EXPLAINER, keyPoints: ['Other choices stay fixed.', 'Each payoff matters.', 'Which player wins？'] }],
+  ['unpunctuated question', { ...EXPLAINER, paragraph: 'Why would either player switch' }],
+  ['instruction in a paragraph', { ...EXPLAINER, paragraph: 'Payoffs can change. Now, calculate both payoffs.' }],
+  ['instruction in a point', { ...EXPLAINER, keyPoints: ['Other choices stay fixed.', 'Each payoff matters.', 'Compare the payoffs.'] }],
+  ['indirect task', { ...EXPLAINER, paragraph: 'Your task is to find a stable choice.' }],
+  ['fill in the blank', { ...EXPLAINER, paragraph: 'The best choice for the first player is ___.' }],
+])('drops an explainer with invalid content (%s) and keeps the diagnostic reply', async (_kind, explainer) => {
+  const start = () => lessonTurn(ctx, { topicSlug: 'demo' });
+  adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, retrieval: null, explainer }) });
+  await start();
+  const { body } = await lessonTurn(ctx, { topicSlug: 'demo', answer: 'My answer.' });
+  expect(body).toMatchObject({ reply: `Nice work.\n\n${PLAN.followUp}`, step: 1 });
+  expect(body.explainer).toBeUndefined();
+  expect((await start()).body.explainer).toBeUndefined();
+  expect(adapter.generate.mock.calls.at(-1)[0]).not.toContain('card supplies the explanation');
+});
+
+it('hides a saved explainer that predates prompt validation on resume', async () => {
+  const topicSlug = 'demo';
+  adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, retrieval: null }) });
+  await lessonTurn(ctx, { topicSlug });
+  const { body } = await lessonTurn(ctx, { topicSlug, answer: 'My answer.' });
+  const key = `web_lesson:${topicSlug}`;
+  state.writeKV(key, {
+    ...JSON.parse(state.readKV(key)),
+    explainer: { ...EXPLAINER, paragraph: 'What would you choose?' },
+  });
+  const resumed = (await lessonTurn(ctx, { topicSlug })).body;
+  expect(resumed).toMatchObject({ reply: body.reply, step: body.step, resumed: true });
+  expect(resumed.explainer).toBeUndefined();
+});
+
+it('drops the card when a verified quote contains a question', async () => {
+  const text = 'Which player can gain from switching?';
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ title: 'Alpha', extract: text })));
+  try {
+    const quote = { text, source: { title: 'Alpha', url: 'https://en.wikipedia.org/wiki/Alpha' } };
+    adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, retrieval: null, explainer: { ...EXPLAINER, quote } }) });
+    await lessonTurn(ctx, { topicSlug: 'demo' });
+    const { body } = await lessonTurn(ctx, { topicSlug: 'demo', answer: 'My answer.' });
+    expect(body.explainer).toBeUndefined();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it.each([
+  ['https://unlisted.test/article', 'An exact definition.', false],
+  ['https://listed.test/article', 'An exact definition.', false],
+  ['https://www.youtube.com/results?search_query=alpha', 'An exact definition.', false],
+  ['https://en.wikipedia.org/wiki/Alpha', 'A fabricated definition.', false],
+  ['https://en.wikipedia.org/wiki/Alpha', 'An exact definition.', true],
+])('checks the explainer quote against its source (%s, %s)', async (url, text, keep) => {
+  const fetch = vi.fn(async () => Response.json({ title: 'Alpha', extract: 'An exact definition. More details.' }));
+  vi.stubGlobal('fetch', fetch);
+  try {
+    const quote = { text, source: { title: 'Alpha', url } };
+    if (url.startsWith('https://listed.test/')) {
+      const lesson = state.getNextLesson('demo');
+      vi.spyOn(state, 'getNextLesson').mockReturnValue({ ...lesson, resources: [url] });
+    }
+    adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, retrieval: null, explainer: { ...EXPLAINER, quote } }) });
+    await lessonTurn(ctx, { topicSlug: 'demo' });
+    const { body } = await lessonTurn(ctx, { topicSlug: 'demo', answer: 'My answer.' });
+    const expected = keep ? { ...EXPLAINER, quote } : EXPLAINER;
+    expect(body.explainer).toEqual(expected);
+    expect((await lessonTurn(ctx, { topicSlug: 'demo' })).body.explainer).toEqual(expected);
+    expect(fetch).toHaveBeenCalledTimes(url.startsWith('https://en.wikipedia.org/') ? 1 : 0);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it('puts the validated lesson video in the concept card and resumes it without rechecking (#284)', async () => {
+  const url = 'https://www.youtube.com/watch?v=aircAruvnKk&t=62';
+  const lesson = state.getNextLesson('demo');
+  vi.spyOn(state, 'getNextLesson').mockReturnValue({ ...lesson, resources: [url] });
+  const fetch = vi.fn(async () => new Response());
+  vi.stubGlobal('fetch', fetch);
+  try {
+    const visual = { kind: 'video', caption: 'Watch the switch.' };
+    adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({
+      ...PLAN, retrieval: null, visual: { ...visual, url }, explainer: EXPLAINER,
+    }) });
+    const opening = await lessonTurn(ctx, { topicSlug: 'demo' });
+    const resume = () => lessonTurn(ctx, { topicSlug: 'demo' });
+    const recover = (step) => lessonTurn(ctx, { topicSlug: 'demo', lessonId: opening.body.lessonId, step, recover: true });
+    expect(opening.body.visual).toBeUndefined();
+    expect(await resume()).toEqual({ status: 200, body: { ...opening.body, resumed: true } });
+    expect(await recover(0)).toEqual({ status: 200, body: { ...opening.body, resumed: true, recovery: 'ready' } });
+    const expected = { explainer: EXPLAINER, visual: { ...visual, id: 'aircAruvnKk', start: 62 } };
+    const next = await lessonTurn(ctx, { topicSlug: 'demo', answer: 'My answer.' });
+    expect(next.body).toMatchObject(expected);
+    const { mood: _mood, ...shown } = next.body;
+    expect(await resume()).toEqual({ status: 200, body: { ...shown, resumed: true } });
+    expect(await recover(next.body.step)).toEqual({ status: 200, body: { ...shown, resumed: true, recovery: 'ready' } });
+    expect(fetch).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+describe('#291 adaptive lessons', () => {
+  const topicSlug = 'demo';
+  const start = () => lessonTurn(ctx, { topicSlug });
+  const saved = () => JSON.parse(state.readKV('web_lesson:demo'));
+  const send = (question, answer) => lessonTurn(ctx, {
+    topicSlug, lessonId: question.lessonId, step: question.step, answer,
+    ...(question.revision && { revision: question.revision }),
+  });
+
+  it.each([
+    ['quick', '✓ ✓ ◐ ✓ ✓', ['retrieval', 'application']],
+    ['standard', '', ['retrieval', 'diagnostic', 'followUp', 'application']],
+    ['deep', '✓ ✓ ✗ ✗ ✗', ['retrieval', 'diagnostic', 'scaffolding', 'followUp', 'teachBack', 'application']],
+  ])('starts and resumes a %s lesson with the shared sequence', async (mode, marks, steps) => {
+    state.writeDomainFile(topicSlug, 'learning.md', marks);
+    const { body: opened } = await start();
+    expect(opened.totalSteps).toBe(steps.length);
+    expect(saved()).toMatchObject({ mode, steps });
+    state.writeDomainFile(topicSlug, 'learning.md', '✗ ✗ ✗ ✗');
+    expect((await start()).body).toEqual({ ...opened, resumed: true });
+    expect(saved()).toMatchObject({ mode, steps });
+    expect(ctx.getAdapter).toHaveBeenCalledTimes(1);
+  });
+
+  it('skips and saves completion without grading an answer', async () => {
+    const { body: opened } = await start();
+    const { body: done } = await send(opened, ' Skip ');
+    expect(done).toMatchObject({ done: true, lessonId: opened.lessonId });
+    expect(state.readCurriculum(topicSlug).lessons[0].status).toBe('completed');
+    expect(ctx.getAdapter).toHaveBeenCalledTimes(1);
+    const { body: recovered } = await lessonTurn(ctx, {
+      topicSlug, lessonId: opened.lessonId, step: opened.step, answer: ' Skip ', recover: true,
+    });
+    expect(recovered).toMatchObject({ recovery: 'finished', matched: true, done: true });
+  });
+
+  it("does not award today's concepts or raise difficulty after a correct retrieval followed by Skip", async () => {
+    state.writeKV('generated_topic:previous', {
+      curriculum: {
+        topic: 'Previous',
+        lessons: [{ lesson: 1, title: 'Prior lesson', concepts: ['prior beta'], status: 'pending' }],
+      },
+    });
+    state.markLessonComplete('previous', 1, 'correct');
+    adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, retrieval: null }) });
+    const { body: opened } = await start();
+    expect(opened.reply).toContain('what is prior beta');
+    adapter.generate.mockResolvedValueOnce({ text: '<assessment>{"score":0.9}</assessment>Correct.' });
+    const { body: diagnostic } = await send(opened, 'My explanation of prior beta');
+    expect(diagnostic).toMatchObject({ step: 1, done: false });
+    expect(await send(diagnostic, 'skip')).toMatchObject({ status: 200, body: { done: true } });
+    expect(graded()).toEqual(['retrieval']);
+
+    const curriculum = state.readCurriculum(topicSlug);
+    const learning = state.readDomainFile(topicSlug, 'learning.md');
+    expect(buildStudentModel(learning, curriculum)).toMatchObject({
+      concepts: { solid: [], shaky: [] }, exerciseCount: 0, recentAccuracy: 0.5, difficulty: { adjustment: 'none' },
+    });
+    expect(curriculum.lessons[0]).toMatchObject({ status: 'completed', engagement: 'skipped' });
+    expect(learning).toContain('retrieval=0.9');
+  });
+
+  it('inserts one scaffolding question on a standard lesson', async () => {
+    const { body: opened } = await start();
+    const { body: deeper } = await send(opened, 'explain more');
+    expect(deeper.totalSteps).toBe(opened.totalSteps + 1);
+    expect(saved().steps).toEqual(['scaffolding', 'retrieval', 'diagnostic', 'followUp', 'application']);
+    expect(ctx.getAdapter).toHaveBeenCalledTimes(1);
+  });
+
+  it('adds one scaffolding question and still lets the student answer the current application', async () => {
+    state.writeDomainFile(topicSlug, 'learning.md', '✓ ✓ ◐ ✓ ✓');
+    adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, retrieval: null }) });
+    const { body: opened } = await start();
+    expect(opened).toMatchObject({ totalSteps: 1, askConfidence: true });
+    const { body: deeper } = await send(opened, 'go deeper');
+    expect(deeper).toMatchObject({ done: false, totalSteps: 2 });
+    expect(deeper.askConfidence).toBeUndefined();
+    expect(saved()).toMatchObject({ mode: 'deep', steps: ['scaffolding', 'application'], assessments: [] });
+    expect((await start()).body).toEqual({ ...deeper, resumed: true });
+    const { body: recovered } = await lessonTurn(ctx, {
+      topicSlug, lessonId: opened.lessonId, step: opened.step, answer: 'go deeper', recover: true,
+    });
+    expect(recovered).toMatchObject({ recovery: 'advanced', matched: true, totalSteps: 2 });
+    expect((await send(opened, 'stale answer')).status).toBe(409);
+    expect((await send(deeper, 'go deeper')).status).toBe(409);
+    const { body: application } = await send(deeper, 'a small example');
+    expect(application).toMatchObject({ totalSteps: 2, askConfidence: true });
+  });
+
+  it.each([[0.9, 3], [0.2, 4]])('uses diagnostic score %s to set the total to %s', async (score, totalSteps) => {
+    const { body: opened } = await start();
+    const { body: diagnostic } = await send(opened, 'recall');
+    adapter.generate.mockResolvedValueOnce({ text: `<assessment>{"score":${score}}</assessment>Feedback.` });
+    const { body: next } = await send(diagnostic, 'A');
+    expect(next).toMatchObject({ step: 2, totalSteps });
+    expect(next.reply).toContain(score === 0.9 ? PLAN.application : PLAN.followUp);
+    expect(next.askConfidence).toBe(score === 0.9 ? true : undefined);
+    expect(next.reply).not.toContain('assessment');
   });
 });

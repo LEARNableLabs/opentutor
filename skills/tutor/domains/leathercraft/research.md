@@ -33,16 +33,15 @@
 ### Books & Manuals
 - **The Art of Hand Sewing Leather** by Al Stohlman (Tandy Leather)
 - **The Leatherworking Handbook** by Valerie Michael
-- **Carving Leather** by Al Stohlman
+- **How to Carve Leather** by Al Stohlman
 - **Figure Carving Finesse** by Al Stohlman
-- **How to Dye Leather** by Chris Gronski (Weaver Leather)
 
 ### Online Resources
-- **Tandy Leather Library** — free PDFs, video tutorials, technique guides (https://tandyleather.com/pages/leather-library)
+- **Tandy Leather Library** — free PDFs, video tutorials, technique guides
 - **Leathercraft Masterclass** — structured courses by Phil Hobson (https://leathercraftmasterclass.com/)
 - **Corter Leather** — YouTube channel with intermediate-advanced techniques (https://www.youtube.com/c/CorterLeather)
 - **Ian Atkinson / LeatherHub** — technical videos, tool reviews (https://www.youtube.com/c/LeatherHub)
-- **Chuck Dorsett** — carving and tooling tutorials (https://www.youtube.com/c/ChuckDorsett)
+- **Chuck Dorsett** — carving and tooling tutorials
 
 ### Communities & Forums
 - **r/Leathercraft** — active Reddit community (https://www.reddit.com/r/Leathercraft/)

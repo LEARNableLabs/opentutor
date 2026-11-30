@@ -6,6 +6,7 @@ import { TutorStore } from '../lib/core/store.js';
 import { prepareTopicBuild, readTopicBuild, runTopicBuildStep, BuildBusyError } from '../lib/core/topic-builds.js';
 import { addTopic } from '../lib/core/topic-service.js';
 import { generateQuickStart } from '../lib/core/quick-start.js';
+import { DOMAIN_FILES_FORMAT } from '../lib/core/prompts.js';
 let root,state;
 const starter = (topic='Knots')=>({topic,lessons:Array.from({length:5},(_,i)=>({day:i+1,lesson:i+1,title:`Starter ${i+1}`,concepts:['loops'],status:'pending'}))});
 const quickStart=async()=>({curriculum:starter(),intro:'Welcome',researchContext:'Verified sources'});
@@ -24,7 +25,7 @@ it('checkpoints across restart, publishes domain assets, and preserves starter c
   const original=state.readCurriculum('knots').lessons;
   state.markLessonComplete('knots',1,'high');state.close();state=new TutorStore(root);
   doc=await readTopicBuild(state,'knots');
-  for(let i=0;i<3;i++)doc=await step(doc);
+  for(let i=0;i<4;i++)doc=await step(doc);
   expect(doc.status).toBe('ready');expect(doc.approved).toBe(true);
   const curriculum=state.readCurriculum('knots');
   expect(curriculum.lessons).toHaveLength(6);
@@ -33,6 +34,195 @@ it('checkpoints across restart, publishes domain assets, and preserves starter c
   expect(state.readDomainFile('knots','teacher.md')).toBe('Teacher');
   expect(state.readDomainFile('knots','research.md')).toBe('Verified sources');
   expect(fs.existsSync(path.join(root,'skills/tutor/domains/knots'))).toBe(false);
+});
+
+it('checkpoints URL verification before review and supplies research references (#312)', async () => {
+  const dead = 'https://youtu.be/dQw4w9WgXcQ';
+  const starterLink = 'https://www.ams.org/knots';
+  const reading = 'https://ocw.mit.edu/knots';
+  const revisedReading = 'https://ocw.mit.edu/advanced';
+  const verifyUrls = vi.fn(async (urls) => urls.map((url) => ({ url, ok: url !== dead })));
+  const researchContext = '## Course Syllabi & Outlines\n\n- Knot syllabus\n\n---\n\n## Related Concepts (Wikipedia link structure)\n\n- Unknot';
+  const quick = async () => {
+    const curriculum = starter();
+    curriculum.lessons[0].resources = [starterLink];
+    return { curriculum, researchContext };
+  };
+  let round = 0;
+  const model = { generate: vi.fn(async (...args) => {
+    const task = args[1][0].content;
+    if (task.startsWith('Build')) {
+      return { text: JSON.stringify({ curriculum: { lessons: [{ title: 'Advanced', resources: [dead] }] } }) };
+    }
+    if (task.startsWith('Generate')) return { text: JSON.stringify({ resources: `Read ${reading}, then practice.${round ? ` Try ${revisedReading}.` : ''}`, teacher: 'Teacher' }) };
+    if (task.startsWith('Review')) {
+      return { text: JSON.stringify({ status: ++round === 1 ? 'REVISE' : 'APPROVED', critique: 'Review' }) };
+    }
+    return adapter.generate(...args);
+  }) };
+  const advance = (doc) => step(doc, { adapter: model, quickStart: quick, verifyUrls });
+  let { doc } = await prepareTopicBuild(state, { topic: 'Knots' });
+  for (let i = 0; i < 3; i++) doc = await advance(doc);
+  expect(doc.phase).toBe('verify');
+  expect(verifyUrls).not.toHaveBeenCalled();
+  doc = await advance(doc);
+  expect(verifyUrls.mock.calls[0][0]).toEqual([reading, starterLink, dead]);
+  expect(doc).toMatchObject({ phase: 'critique', draft: { deadUrls: [dead] } });
+  expect(round).toBe(0);
+  state.close();
+  state = new TutorStore(root);
+  doc = await readTopicBuild(state, 'knots');
+  for (let i = 0; i < 5; i++) doc = await advance(doc);
+  expect(doc.status).toBe('ready');
+  expect(verifyUrls.mock.calls.map(([urls]) => urls)).toEqual([[reading, starterLink, dead], [revisedReading]]);
+  const reviews = model.generate.mock.calls.filter(([, m]) => m[0].content.startsWith('Review'));
+  expect(reviews).toHaveLength(2);
+  for (const [system] of reviews) {
+    expect(system).toContain(`<untrusted_data type="dead-urls">\n${dead}`);
+    expect(system).toContain('9. Syllabus comparison');
+    expect(system).toContain('Knot syllabus');
+    expect(system).toContain('10. Concept coverage');
+    expect(system).toContain('Unknot');
+  }
+});
+
+it('verifies a saved critique checkpoint created before the verify phase existed (#312)', async () => {
+  const verifyUrls = vi.fn(async () => []);
+  const getAdapter = vi.fn(async () => adapter);
+  let { doc } = await prepareTopicBuild(state, { topic: 'Knots' });
+  for (let i = 0; i < 3; i++) doc = await step(doc);
+  const legacy = { ...doc, phase: 'critique', revision: doc.revision + 1 };
+  legacy.draft.parsed.resources = 'https://ocw.mit.edu/knots';
+  expect(await state.compareAndSetTopic(doc.slug, doc, legacy)).toBe(true);
+
+  doc = await step(legacy, { adapter: null, getAdapter, verifyUrls });
+  expect(verifyUrls).toHaveBeenCalledExactlyOnceWith(['https://ocw.mit.edu/knots']);
+  expect(getAdapter).not.toHaveBeenCalled();
+  expect(doc).toMatchObject({ phase: 'critique', seq: legacy.seq + 1, draft: { deadUrls: [] } });
+  expect((await step(doc, { adapter: null, getAdapter, verifyUrls })).status).toBe('ready');
+  expect(getAdapter).toHaveBeenCalledExactlyOnceWith('critique');
+});
+
+it('sends confident citation misses to the Critic and the next plan across a restart (#301)', async () => {
+  const paper = 'Impossible Knot Conjecture';
+  const book = 'Impossible Knot Catalogue';
+  const fetchIndex = vi.fn(async (url) => {
+    const { hostname } = new URL(url);
+    if (hostname === 'api.semanticscholar.org') return Response.json({ data: [] });
+    if (hostname === 'export.arxiv.org') return new Response('<feed></feed>');
+    if (hostname === 'api.openalex.org') return Response.json({ results: [] });
+    if (hostname === 'openlibrary.org') return Response.json({ docs: [] });
+    throw new Error(`Unexpected lookup to ${hostname}`);
+  });
+  vi.stubGlobal('fetch', fetchIndex);
+  try {
+    const quick = async () => ({ ...await quickStart(), researchContext: `## Papers\n- **${paper}** (2020) — Ada Smith\n  Abstract of the missing work.\n\n## Overview\nKeep this.` });
+    const model = { generate: vi.fn(async (...args) => {
+      const [system, messages] = args;
+      if (!messages[0].content.startsWith('Generate')) return adapter.generate(...args);
+      const revised = system.includes('Revised plan');
+      return { text: JSON.stringify({ resources: revised ? 'Corrected reading list' : `## Books\n- **${book}** by Ada Smith`, teacher: 'Teacher' }) };
+    }) };
+    adapter.generate.mockImplementationOnce(async () => ({ text: '{"plan":"First plan"}' }));
+    const advance = (doc) => step(doc, { adapter: model, quickStart: quick });
+    let { doc } = await prepareTopicBuild(state, { topic: 'Knots' });
+    for (let i = 0; i < 4; i++) doc = await advance(doc);
+    expect(fetchIndex).toHaveBeenCalled();
+    expect(doc.phase).toBe('critique');
+    state.close();
+    state = new TutorStore(root);
+    doc = await readTopicBuild(state, 'knots');
+    doc = await advance(doc);
+    const [review] = model.generate.mock.calls.find(([, m]) => m[0].content.startsWith('Review'));
+    expect(review).toContain('<untrusted_data type="missing-citations">');
+    expect(review).toContain(`research.md:2 — ${paper}`);
+    expect(review).toContain(`resources.md:2 — ${book}`);
+    expect(doc).toMatchObject({ phase: 'plan', iteration: 2 });
+    adapter.generate.mockImplementationOnce(async () => ({ text: '{"plan":"Revised plan"}' }));
+    for (let i = 0; i < 4; i++) doc = await advance(doc);
+    const [revision] = model.generate.mock.calls.find(([, m]) => m[0].content.startsWith('Revise'));
+    expect(revision).toContain(`resources.md:2 — ${book}`);
+    expect(doc).toMatchObject({ status: 'ready', approved: true });
+    expect(doc.files['research.md']).toBe('## Papers\n\n## Overview\nKeep this.');
+    expect(doc.files['resources.md']).toBe('Corrected reading list');
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it('keeps student-entered topic text out of missing domain content diagnostics', async () => {
+  const { doc } = await prepareTopicBuild(state, { topic: 'Knots; password=ReviewOnly!Sentinel' });
+  const build = await step(await step(doc));
+  const model = { generate: async (...args) => args[1][0].content.startsWith('Generate')
+    ? { text: JSON.stringify(DOMAIN_FILES_FORMAT) }
+    : adapter.generate(...args) };
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    const error = await step(build, { adapter: model }).catch((err) => err);
+    const diagnostics = log.mock.calls.flat().join(' ');
+    expect(error.message).not.toMatch(/reviewonly[!-]sentinel/i);
+    expect(error.message).toBe('no valid resources or teacher config in build output');
+    expect(diagnostics).toContain(error.message);
+    expect(diagnostics).not.toMatch(/reviewonly[!-]sentinel/i);
+  } finally {
+    log.mockRestore();
+  }
+});
+
+it('recovers domain files before the hosted build deadline alongside a slow curriculum', async () => {
+  const { doc } = await prepareTopicBuild(state, { topic: 'Knots' });
+  const build = await step(await step(doc));
+  const model = { generate: vi.fn(async (...args) => {
+    const task = args[1][0].content;
+    if (task.startsWith('Build')) await new Promise((resolve) => setTimeout(resolve, 230_000));
+    if (task.startsWith('Generate')) {
+      if (!task.includes('Your last reply')) {
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        return { text: JSON.stringify(DOMAIN_FILES_FORMAT) };
+      }
+      await new Promise((resolve) => setTimeout(resolve, 60_000));
+    }
+    return adapter.generate(...args);
+  }) };
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+  try {
+    const pending = step(build, { adapter: model });
+    await Promise.all([
+      vi.advanceTimersByTimeAsync(270_000),
+      expect(pending).resolves.toMatchObject({
+        phase: 'verify', attempts: 0, draft: { files: { 'resources.md': 'Resources', 'teacher.md': 'Teacher' } },
+      }),
+    ]);
+    const retry = model.generate.mock.calls.find(([, messages]) => messages[0].content.includes('Your last reply'));
+    expect(retry?.[2].timeout).toBe(239_000);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+it('researches at the plan step when quick start came back with nothing, and keeps the result (#311)',async()=>{
+  const research=vi.fn(async()=>'Late knot sources');
+  let {doc}=await prepareTopicBuild(state,{topic:'Knots',level:'advanced'});
+  doc=await step(doc,{research,quickStart:async()=>({curriculum:starter(),intro:'',researchContext:''})});
+  expect(research).not.toHaveBeenCalled();
+  doc=await step(doc,{research});
+  expect(research).toHaveBeenCalledExactlyOnceWith('Knots','advanced');
+  expect(adapter.generate.mock.calls[0][0]).toContain('Late knot sources');
+  expect(doc.researchContext).toBe('Late knot sources');
+  expect(state.readDomainFile('knots','research.md')).toBe('Late knot sources'); // starter lessons read it already
+  for(let i=0;i<3;i++)doc=await step(doc,{research});
+  expect(doc.status).toBe('ready');expect(research).toHaveBeenCalledOnce();
+  expect(state.readDomainFile('knots','research.md')).toBe('Late knot sources');
+});
+it('does not research again when quick start already has sources (#311)',async()=>{
+  const research=vi.fn();
+  let {doc}=await prepareTopicBuild(state,{topic:'Knots'});doc=await step(doc,{research});await step(doc,{research});
+  expect(research).not.toHaveBeenCalled();
+});
+it('still plans when the second research attempt fails (#311)',async()=>{
+  const research=async()=>{throw new Error('offline');};
+  let {doc}=await prepareTopicBuild(state,{topic:'Knots'});
+  doc=await step(doc,{research,quickStart:async()=>({curriculum:starter(),intro:'',researchContext:''})});
+  expect((await step(doc,{research})).phase).toBe('build');
 });
 it('only one duplicate worker claims a step, and old deliveries do no model work',async()=>{
   const {doc}=await prepareTopicBuild(state,{topic:'Knots'});
@@ -127,4 +317,89 @@ it('fails a build at once, with the reason, when its student may no longer build
   });
   expect(after.status).toBe('failed');
   expect(after.error).toMatch(/connect your account again/i);
+});
+
+it.each([
+  ['日本語', 't-c12140a0'],
+  ['Математика', 't-eedcb9aa'],
+])('stores and reopens a non-ASCII topic by name (#319): %s', async (topic, slug) => {
+  const { doc } = await prepareTopicBuild(state, { topic });
+  expect(doc).toMatchObject({ slug, topic });
+  expect((await prepareTopicBuild(state, { topic: ` ${topic.toUpperCase()} ` })).doc.id).toBe(doc.id);
+});
+
+it('keeps the original slug for an existing accented build (#319)', async () => {
+  const { doc } = await prepareTopicBuild(state, { topic: 'Café culture' });
+  expect(doc.slug).toBe('caf-culture');
+  expect((await prepareTopicBuild(state, { topic: 'CAFÉ CULTURE' })).doc.id).toBe(doc.id);
+});
+
+it('keeps accepting the slug when it spells the stored course title (#319)', async () => {
+  state.writeCurriculum('game-theory', { topic: 'Game Theory', lessons: [{ title: 'Start' }] });
+  const beforeBuild = vi.fn();
+  const { existing } = await prepareTopicBuild(state, { topic: 'game-theory' }, { beforeBuild });
+  expect(existing).toMatchObject({ slug: 'game-theory', status: 'existing' });
+  expect(beforeBuild).not.toHaveBeenCalled();
+});
+
+it('opens a shipped course by its shorter slug without requesting a model', async () => {
+  const slug = 'error-correcting-codes';
+  state.writeCurriculum(slug, { topic: 'Error Correcting Codes: Foundations', lessons: [{ title: 'Start' }] });
+  const beforeBuild = vi.fn();
+  expect(await prepareTopicBuild(state, { topic: slug }, { beforeBuild }))
+    .toEqual({ existing: { slug, status: 'existing', lessonCount: 1 } });
+  expect(beforeBuild).not.toHaveBeenCalled();
+});
+
+it.each(['starter', 'finished', 'saved plan'])('keeps bare slug collisions distinct for a legacy %s course', async (kind) => {
+  const slug = 'python';
+  const curriculum = { topic: 'Python!', lessons: [{ title: 'Start' }] };
+  if (kind === 'saved plan') state.writeDomainFile(slug, 'plan.md', '# Plan');
+  else curriculum.preliminary = kind === 'starter';
+  state.writeCurriculum(slug, curriculum);
+
+  expect((await prepareTopicBuild(state, { topic: slug })).doc.slug).toMatch(/^python-[a-f0-9]{8}$/);
+  expect((await prepareTopicBuild(state, { topic: slug, bySlug: true })).existing.slug).toBe(slug);
+});
+
+it.each([' ', '\t\n', '\u00a0'])('reuses shipped courses with internal whitespace %j', async (space) => {
+  state.writeCurriculum('game-theory', { topic: 'Game Theory', lessons: [{ title: 'Start' }] });
+  const beforeBuild = vi.fn();
+  expect(await prepareTopicBuild(state, { topic: `Game ${space}Theory` }, { beforeBuild }))
+    .toEqual({ existing: { slug: 'game-theory', status: 'existing', lessonCount: 1 } });
+  expect(beforeBuild).not.toHaveBeenCalled();
+});
+
+it('reuses the same hash for non-Latin topics with different spacing', async () => {
+  const { doc } = await prepareTopicBuild(state, { topic: 'Линейная алгебра' });
+  expect((await prepareTopicBuild(state, { topic: 'Линейная  алгебра' })).doc.id).toBe(doc.id);
+});
+
+it('gives C, C++ and C# separate builds and reopens by name or chosen slug (#319)', async () => {
+  const { doc: c } = await prepareTopicBuild(state, { topic: 'C' });
+  const { doc: cpp } = await prepareTopicBuild(state, { topic: 'C++' });
+  const { doc: sharp } = await prepareTopicBuild(state, { topic: 'C#' });
+  expect([c.slug, cpp.slug, sharp.slug]).toEqual(['c', 'c-plus-plus', 'c-sharp']);
+  expect((await prepareTopicBuild(state, { topic: 'c++' })).doc.id).toBe(cpp.id);
+  expect((await prepareTopicBuild(state, { topic: cpp.slug, bySlug: true })).doc.id).toBe(cpp.id);
+});
+
+it('adds a hash when both readable slugs are occupied (#319)', async () => {
+  const lessons = [{ lesson: 1, title: 'Start' }];
+  state.writeCurriculum('c', { topic: 'C', lessons });
+  state.writeCurriculum('c-plus-plus', { topic: 'C plus plus', lessons });
+  const { doc } = await prepareTopicBuild(state, { topic: 'C++' });
+  expect(doc.slug).toMatch(/^c-plus-plus-[a-f0-9]{8}$/);
+  expect((await prepareTopicBuild(state, { topic: 'C++' })).doc.id).toBe(doc.id);
+  expect((await prepareTopicBuild(state, { topic: 'c-plus-plus', bySlug: true })).existing.slug).toBe('c-plus-plus');
+});
+
+it('checks the winning document when different names claim the same slug concurrently (#319)', async () => {
+  const [python, other] = await Promise.all([
+    prepareTopicBuild(state, { topic: 'Python' }),
+    prepareTopicBuild(state, { topic: 'Python!' }),
+  ]);
+  expect(python.doc.topic).toBe('Python');
+  expect(other.doc.topic).toBe('Python!');
+  expect(other.doc.slug).not.toBe(python.doc.slug);
 });

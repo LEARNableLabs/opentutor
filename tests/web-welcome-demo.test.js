@@ -1,52 +1,75 @@
 import { it, expect, vi } from 'vitest';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { browserSource, learnScripts } from './helpers/browser-scripts.js';
 
 // Runs the landing page's real script against a DOM double built from index.html's
 // ids (#153). `stored` seeds localStorage; null makes the browser refuse storage.
 // `search` is the page's query string.
-function landing(respond, stored = {}, search = '', { user = null, catalog = [] } = {}) {
-  const html = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
-  const source = fs.readFileSync(new URL('../public/welcome.js', import.meta.url), 'utf8');
+function browserPage(file, script, { respond, stored = {}, draft = new Map(), search = '' }) {
+  const html = fs.readFileSync(new URL(`../public/${file}`, import.meta.url), 'utf8');
+  const source = fs.readFileSync(new URL(`../public/${script}`, import.meta.url), 'utf8');
   const created = [], htmlWrites = [], calls = [];
   const element = (tag, attrs = '') => {
     const listeners = {};
+    const classes = new Set((attrs.match(/\bclass="([^"]*)"/)?.[1] ?? '').split(' '));
     return {
       tagName: tag.toUpperCase(),
       className: attrs.match(/\bclass="([^"]*)"/)?.[1] ?? '',
       href: (attrs.match(/\bhref="([^"]*)"/)?.[1] ?? '').replaceAll('&amp;', '&'),
       hidden: /(^|\s)hidden(\s|=|$)/.test(attrs),
       value: '', textContent: '', children: [], attributes: {},
+      dataset: {}, style: {},
+      classList: { add: (name) => classes.add(name), remove: (name) => classes.delete(name), contains: (name) => classes.has(name), toggle() {} },
       set innerHTML(value) { htmlWrites.push(value); },
       addEventListener(name, fn) { listeners[name] = fn; },
       dispatch(name, event) { return listeners[name]?.(event); },
+      click() { return this.dispatch('click'); },
       append(...nodes) { this.children.push(...nodes); },
+      appendChild(node) { this.append(node); },
       replaceChildren(...nodes) { this.children = nodes; },
+      matches() { return false; },
       setAttribute(name, value) { this.attributes[name] = value; },
       focus() {},
+      remove() {},
     };
   };
   const nodes = new Map([...html.matchAll(/<(\w+)([^>]*\bid="([^"]+)"[^>]*)>/g)].map(([, tag, attrs, id]) => [`#${id}`, element(tag, attrs)]));
+  const nav = [...html.matchAll(/<button[^>]*data-view="([^"]+)"[^>]*>/g)].map(([, view]) => {
+    const node = element('button');
+    node.dataset.view = view;
+    return node;
+  });
   const storage = stored && new Map(Object.entries(stored));
   const context = vm.createContext({
     document: {
-      querySelector: (s) => nodes.get(s) ?? null,
+      querySelector: (s) => nodes.get(s) ?? nav.find((n) => s === `.nav-btn[data-view="${n.dataset.view}"]`) ?? null,
+      querySelectorAll: (s) => s === '.nav-btn' ? nav : [...nodes.entries()].filter(([id]) => id.startsWith('#view-')).map(([, node]) => node),
       createElement: (tag) => { const node = element(tag); created.push(node); return node; },
     },
     fetch: async (url, init = {}) => {
       calls.push({ url, init });
-      if (url === '/api/demo') return respond(init);
-      return Response.json(url === '/api/catalog' ? catalog : { user });
+      return respond(url, init);
     },
-    location: { search, pathname: '/', hash: '' },
+    location: { search, pathname: file === 'index.html' ? '/' : `/${file}`, hash: '', assign: vi.fn(), replace: vi.fn() },
     history: { replaceState: vi.fn() },
     Response, URLSearchParams, console,
+    ResizeObserver: class { observe() {} },
   });
-  if (storage) context.localStorage = { getItem: (k) => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, String(v)) };
-  else Object.defineProperty(context, 'localStorage', { get() { throw new Error('SecurityError: storage is disabled'); } });
+  for (const [area, values] of [['localStorage', storage], ['sessionStorage', draft]]) {
+    if (values) context[area] = { getItem: (k) => values.get(k) ?? null, setItem: (k, v) => values.set(k, String(v)), removeItem: (k) => values.delete(k) };
+    else Object.defineProperty(context, area, { get() { throw new Error('SecurityError: storage is disabled'); } });
+  }
   context.window = context;
-  vm.runInContext(source, context);
+  if (file === 'learn.html') learnScripts(html, context);
+  vm.runInContext(browserSource(source), context);
   return { $: (s) => nodes.get(s), calls, created, htmlWrites, storage, context, html };
+}
+function landing(respond, stored = {}, search = '', { user = null, catalog = [], draft = new Map() } = {}) {
+  return browserPage('index.html', 'welcome.js', {
+    stored, search, draft,
+    respond: (url, init) => url === '/api/demo' ? respond(init) : Response.json(url === '/api/catalog' ? catalog : { user }),
+  });
 }
 const settle = async () => { for (let i = 0; i < 6; i++) await new Promise(setImmediate); };
 async function answer(page, text) {
@@ -55,6 +78,96 @@ async function answer(page, text) {
   await settle();
 }
 const bubbles = (page) => page.$('#demo-thread').children.map((n) => (n.children.length ? n.children.at(-1).textContent : n.textContent));
+
+it('links directly to the Game Theory demo from the homepage hero (#355)', () => {
+  const html = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  expect(html.match(/<div class="actions">\s*(<a[^>]*>[^<]+<\/a>)/)?.[1]).toBe('<a class="button" href="#demo">Try the demo</a>');
+  expect(html.includes('id="demo" class="lesson-preview"')).toBe(true);
+});
+
+it('shows the exact guest exchange after signup once, with no additional model call (#355)', async () => {
+  const draft = new Map();
+  const guestAnswer = '<b>Take turns</b>';
+  const reply = '<img src=x>What would make that work?';
+  const home = landing(() => Response.json({ reply }), {}, '', { draft });
+  await answer(home, guestAnswer);
+
+  const signup = browserPage('login.html', 'login.js', {
+    draft, search: new URL(home.$('#demo-signup').href, 'http://localhost').search,
+    respond: (_url, init) => Response.json(init.method === 'POST' ? { ok: true } : { available: true, user: null }),
+  });
+  await settle();
+  await signup.$('#account-form').dispatch('submit', { preventDefault() {} });
+  const [next] = signup.context.location.replace.mock.calls[0]; // #193
+  const search = new URL(next, 'http://localhost').search;
+  const signupPost = signup.calls.find(({ init }) => init.method === 'POST');
+  expect(JSON.parse(signupPost.init.body)).toEqual({ action: 'signup', credential: '', email: '', name: '', password: '' });
+
+  let active = [];
+  const respond = (url) => Response.json({
+    '/api/account': { user: { id: 'acct-fixture' } },
+    '/api/catalog': [{ slug: 'game-theory' }],
+    '/api/progress': { active_topics: active },
+    '/api/topic-build': [],
+    '/api/user': { hasProfile: false },
+    '/api/add-topic': { status: 'existing' },
+    '/api/lesson': { done: true, message: 'Lesson complete' },
+  }[url] ?? {});
+  const learn = browserPage('learn.html', 'app.js', {
+    draft, search,
+    respond(url) {
+      if (url === '/api/add-topic') active = ['game-theory'];
+      return respond(url);
+    },
+  });
+  await settle();
+  expect([learn.$('#demo-recap-answer')?.textContent, learn.$('#demo-recap-reply')?.textContent]).toEqual([guestAnswer, reply]);
+  expect(learn.$('#demo-recap').hidden).toBe(false);
+  expect(learn.$('#onboarding-overlay').classList.contains('hidden')).toBe(true);
+  expect(learn.htmlWrites.join('')).not.toContain(reply);
+  expect(learn.calls.filter(({ url, init }) => init.method === 'POST' || url.includes('greeting'))).toEqual([]);
+  expect(next).toBe('/learn.html?topic=game-theory&demo=1');
+  expect(draft.size).toBe(0);
+
+  await learn.$('#btn-demo-continue').click();
+  expect(learn.$('#demo-recap').hidden).toBe(true);
+  const lessons = learn.calls.filter(({ url }) => url === '/api/lesson');
+  expect(lessons.map(({ init }) => JSON.parse(init.body))).toEqual([{ topicSlug: 'game-theory' }]);
+
+  const reload = browserPage('learn.html', 'app.js', { draft, search: '', respond });
+  await settle();
+  expect(reload.$('#demo-recap').hidden).toBe(true);
+});
+
+it.each([
+  ['logout', '#btn-signout', '/'],
+  ['delete', '#btn-delete-account', '/?deleted=1'],
+])('keeps an unconsumed guest exchange out of the next account after %s (#355)', async (action, button, destination) => {
+  const draft = new Map();
+  const guestAnswer = 'A guest answer for this tab';
+  const home = landing(() => Response.json({ reply: 'What would make that work?' }), {}, '', { draft });
+  await answer(home, guestAnswer);
+  expect(draft.size).toBe(1);
+
+  const learn = (id, search = '') => browserPage('learn.html', 'app.js', {
+    draft, search,
+    respond: (url, init) => Response.json(url === '/api/account' && !init.method ? { user: { id } } : {}),
+  });
+  const first = learn('acct-first'); // Ordinary signup reaches learn without the demo flag.
+  await settle();
+  expect(first.$('#demo-recap').hidden).toBe(true);
+  first.context.prompt = () => 'DELETE';
+  await first.$(button).click();
+  const request = first.calls.find(({ url, init }) => url === '/api/account' && init.method === 'POST');
+  expect(JSON.parse(request.init.body).action).toBe(action);
+  expect(first.context.location.assign).toHaveBeenCalledWith(destination);
+
+  const next = learn('acct-second', '?topic=game-theory&demo=1');
+  await settle();
+  expect(next.$('#demo-recap-answer').textContent).toBe('');
+  expect(next.$('#demo-recap').hidden).toBe(true);
+  expect(draft.size).toBe(0);
+});
 
 it('swaps the sample for a form, sends the answer, renders the reply as text, then offers signup into the lesson', async () => {
   const reply = '<img src=x onerror=alert(1)>What would make them trust each other?';
@@ -76,7 +189,8 @@ it('swaps the sample for a form, sends the answer, renders the reply as text, th
 
   expect(page.$('#demo-form').hidden).toBe(true);
   expect(page.$('#demo-next').hidden).toBe(false);
-  expect(page.$('#demo-signup').href).toBe('/login.html?mode=signup&topic=game-theory');
+  expect(page.$('#demo-signup').href).toBe('/login.html?mode=signup&topic=game-theory&demo=1');
+  expect(page.$('#demo-signup').textContent).toBe('Save my progress and continue');
   expect(page.storage.get('opentutor-demo-used')).toBeTruthy();
 });
 
@@ -106,12 +220,13 @@ it('offers signup with a short note when the demo is at its cap, fails, or canno
 });
 
 it('still runs when the browser refuses storage', async () => {
-  const page = landing(() => Response.json({ reply: 'Why turns?' }), null);
+  const page = landing(() => Response.json({ reply: 'Why turns?' }), null, '', { draft: null });
   await settle();
   expect(page.$('#demo-form').hidden).toBe(false);
   await answer(page, 'Take turns');
   expect(bubbles(page)).toEqual(['Take turns', 'Why turns?']);
   expect(page.$('#demo-next').hidden).toBe(false);
+  expect(page.$('#demo-signup').textContent).not.toBe('Save my progress and continue');
 });
 
 // #160: where a student lands after deleting their account. Checked before any request
@@ -141,7 +256,7 @@ it('points every account call to action at the learning app once the visitor is 
     expect(page.$(id).href, id).toBe('/learn.html');
     expect(page.$(id).textContent, id).toBe('Continue learning');
   }
-  expect(page.$('#demo-signup').href).toBe('/learn.html?topic=game-theory');
+  expect(page.$('#demo-signup').href).toBe('/learn.html?topic=game-theory&demo=1');
   const start = page.created.filter((n) => n.textContent === 'Start this topic').at(-1);
   expect(start.href).toBe('/learn.html?topic=game-theory');
 });
@@ -163,4 +278,36 @@ it('leaves out the level and prerequisites a card does not have', async () => {
   await settle();
   const texts = page.created.map((n) => n.textContent);
   expect(texts.some((t) => /Before you start|null/.test(t))).toBe(false);
+});
+
+// #303: the two classes app.js adds for the star's motions; style.css does the rest.
+it('marks the lesson as thinking until the moment changes (#303)', async () => {
+  const page = browserPage('learn.html', 'app.js', { respond: () => Response.json({}) });
+  await settle();
+  const toggle = vi.fn();
+  page.$('#lesson-stage').classList.toggle = toggle;
+  page.context.companion('thinking');
+  page.context.companion('chat-thinking', 'chat'); // the chat's own moment leaves the lesson alone
+  page.context.companion('right');
+  page.context.companion(null);
+  expect(toggle.mock.calls).toEqual([['is-thinking', true], ['is-thinking', false], ['is-thinking', false]]);
+});
+
+it('marks a new chat reply until its star has twinkled (#303)', async () => {
+  const page = browserPage('learn.html', 'app.js', {
+    respond: (url) => Response.json(url === '/api/chat' ? { reply: 'Hello' } : {}),
+  });
+  await settle();
+  page.$('#chat-input').value = 'hi';
+  page.$('#btn-send').disabled = false;
+  await page.$('#btn-send').click();
+  await settle();
+  const messages = page.$('#chat-messages').children;
+  const reply = messages.at(-1);
+  expect(reply.className).toBe('chat-msg assistant');
+  expect(reply.classList.contains('is-new')).toBe(true);
+  // The student's message and the typing placeholder are not replies.
+  expect(page.created.filter((n) => n.classList.contains('is-new'))).toEqual([reply]);
+  reply.dispatch('animationend'); // or reopening the tab would play it again
+  expect(reply.classList.contains('is-new')).toBe(false);
 });

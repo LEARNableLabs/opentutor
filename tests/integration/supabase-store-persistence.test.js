@@ -15,7 +15,7 @@ import { progressView } from '../../lib/core/progress-stats.js';
 // A test with a writable temp dir cannot fail the way production does — that
 // is why 378 of them passed while the deployment forgot everything.
 
-const TABLES = ['kv', 'lessons_completed', 'domain_files', 'curricula', 'memory', 'sessions'];
+const TABLES = ['kv', 'lessons_completed', 'domain_files', 'curricula', 'memory', 'sessions', 'model_calls'];
 const MAX_ROWS = 1000; // Supabase's default
 
 /**
@@ -31,6 +31,7 @@ function fakePostgrest() {
     const filters = [];
     const sorts = [];
     let span = [0, Infinity];
+    let inserted;
     const match = (row) => filters.every(([op, col, val]) =>
       op === 'eq' ? String(row[col]) === String(val)
         : op === 'like' ? String(row[col]).startsWith(val.replace(/%$/, ''))
@@ -58,8 +59,15 @@ function fakePostgrest() {
       select() { return builder; },
       maybeSingle: async () => ({ data: builder._rows()[0] ?? null, error: null }),
       single: async () => ({ data: builder._rows()[0] ?? null, error: null }),
-      then: (resolve) => resolve({ data: builder._rows(), error: null }),
-      insert: async (row) => { db[table].push({ ...row }); return { error: null }; },
+      then: (resolve) => {
+        if (inserted) {
+          db[table].push({ id: db[table].length + 1, ...inserted });
+          return resolve({ error: null });
+        }
+        return resolve({ data: builder._rows(), error: null });
+      },
+      insert(row) { inserted = row; return builder; },
+      abortSignal() { return builder; },
       upsert: async (rows) => {
         for (const row of [rows].flat()) { // one row, or an array of them, as PostgREST takes
           const keys = Object.keys(row).filter((k) => ['user_id', 'key', 'slug', 'day', 'filename'].includes(k));
@@ -163,6 +171,9 @@ describe('on a read-only filesystem, as on Vercel', () => {
     const done = curriculum.lessons.filter((l) => l.status === 'completed');
     expect(done, 'the lesson the student just finished').toHaveLength(1);
     expect(done[0].lesson).toBe(1);
+    const [entry] = (await s.readProgress()).history;
+    expect(entry.at).toBe(new Date(Date.parse(entry.at)).toISOString()); // #310: when, not only which UTC date
+    expect(entry.date).toBe(entry.at.slice(0, 10));
   });
 
   it('keeps the completion across a restart', async () => {
@@ -437,5 +448,10 @@ describe('the daily budget of trial calls', () => {
     expect(host.generate).toHaveBeenCalledTimes(2);
     const day = client.db.kv.filter((row) => row.key.startsWith('openrouter-trial-day:'));
     expect(day.map((row) => row.user_id)).toEqual(['', '']);
+    expect(await store().readModelCalls('2000-01-01')).toMatchObject([
+      { purpose: 'onboarding', trial: true, payer: 'deployment', input_tokens: null, output_tokens: null },
+      { purpose: 'onboarding', trial: true, payer: 'deployment', input_tokens: null, output_tokens: null },
+    ]);
+    expect(client.db.model_calls.map((row) => row.user_id)).toEqual(['acct-1111', 'acct-2222']);
   });
 });

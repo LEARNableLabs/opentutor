@@ -14,12 +14,9 @@ vi.mock('../../scripts/bot/claude.js', () => ({
   generate: vi.fn(),
 }));
 
-vi.mock('../../scripts/bot/context.js', () => ({
-  buildLessonPrompt: vi.fn(() => ({ system: 'test', model: 'cheap' })),
-  buildTeacherPrompt: vi.fn(() => ({ system: 'test', model: 'cheap' })),
-}));
-
-vi.mock('../../scripts/bot/state.js', () => ({
+vi.mock('../../scripts/bot/state.js', async () => ({
+  // The bot's core state (#315): an instance of the mocked TutorState below.
+  coreState: new (await import('../../lib/core/state.js')).TutorState(),
   getNextLesson: vi.fn(),
   markLessonComplete: vi.fn(),
   readCurriculum: vi.fn(),
@@ -165,6 +162,7 @@ describe('deliverNextLesson', () => {
 
     expect(buildLessonPlanPrompt).toHaveBeenCalledWith(skills, expect.objectContaining({ title: 'Sets' }), expect.objectContaining({
       teacherConfig: 'teacher.md of math',
+      resources: 'resources.md of math', // #380: the planner picks the current pack from this file.
       teachingNotes: 'teaching-notes.md of math',
       conceptMap: 'concept-map.md of math',
       user: 'PROFILE',
@@ -172,5 +170,23 @@ describe('deliverNextLesson', () => {
       studentModel: expect.stringMatching(/^MODEL-TEXT\n\n## Deliberate Practice Directives\n[\s\S]*MODE: /),
     }));
     for (const spy of reads) spy.mockRestore();
+  });
+
+  // #212: USER.md is the installation owner's (#324), so a group's lesson is not set in their world.
+  it.each([
+    ['a private chat', 123, true],
+    ['a group', -100123, false],
+    ['a scheduled group, whose id comes from the environment as text', '-100123', false],
+  ])('personalizes examples only in %s', async (_case, chatId, personalize) => {
+    const { getNextLesson, readCurriculum } = await import('../../scripts/bot/state.js');
+    const { generate } = await import('../../scripts/bot/claude.js');
+    const { buildLessonPlanPrompt } = await import('../../lib/core/prompts.js');
+    getNextLesson.mockReturnValue({ lesson: 1, title: 'Sets', concepts: ['sets'] });
+    readCurriculum.mockReturnValue({ topic: 'Math', lessons: [] });
+    generate.mockResolvedValue({ text: JSON.stringify({ diagnostic: 'How would you describe a set to a friend?' }) });
+
+    await deliverNextLesson('math', chatId, channel, skills);
+
+    expect(buildLessonPlanPrompt).toHaveBeenCalledWith(skills, expect.anything(), expect.objectContaining({ personalize }));
   });
 });

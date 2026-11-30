@@ -75,10 +75,15 @@ async function refresh() {
   const res = await api('/api/admin/students');
   if (!res.ok) {
     $('#students').innerHTML = '<p class="admin-empty">Could not load students.</p>';
+    $('#cost-report').textContent = 'Could not load model call costs.';
+    const learning = $('#learning-report');
+    if (learning) learning.textContent = 'Could not load learning activity.';
     return;
   }
 
   const { students } = await res.json();
+  refreshCosts();
+  refreshLearning();
   if (!students.length) {
     $('#students').innerHTML = '<p class="admin-empty">No students yet. Add one above.</p>';
     return;
@@ -93,6 +98,69 @@ async function refresh() {
   }));
 
   $('#students').innerHTML = detailed.map(studentRow).join('');
+}
+
+const usd = (amount) => amount == null ? '—' : `$${amount.toFixed(6)}`;
+const count = (n) => n == null ? '—' : Number(n).toLocaleString();
+const incomplete = (row) => row.unknownUsage + row.unpriced + row.failed;
+
+function costTable(title, rows) {
+  if (!rows.length) return '';
+  return `<div class="admin-cost-table"><table>
+    <caption>${title}</caption>
+    <thead><tr><th scope="col">${title}</th><th scope="col">Calls</th>
+      <th scope="col">Input tokens</th><th scope="col">Output tokens</th>
+      <th scope="col">Estimated USD</th><th scope="col">Missing usage</th>
+      <th scope="col">Unpriced</th><th scope="col">Failed</th></tr></thead>
+    <tbody>${rows.map((row) => `<tr><th scope="row">${escape(row.label)}</th>
+      <td>${count(row.calls)}</td><td>${count(row.inputTokens)}</td><td>${count(row.outputTokens)}</td>
+      <td>${usd(row.estimatedUsd)}</td><td>${count(row.unknownUsage)}</td>
+      <td>${count(row.unpriced)}</td><td>${count(row.failed)}</td></tr>`).join('')}</tbody>
+  </table></div>`;
+}
+
+async function refreshCosts() {
+  const panel = $('#cost-report');
+  try {
+    const res = await nativeFetch('/api/admin/students?view=cost', withSecret({}, secret.get()));
+    if (!res.ok) throw new Error('Cost report unavailable');
+    const { byDay, byPurpose, byPayer, lesson, trial } = await res.json();
+    panel.innerHTML = `<dl>
+        <div><dt>Estimated cost per completed lesson</dt><dd>${usd(lesson.averageUsd)}
+          across ${count(lesson.completed)} completions${lesson.since ? ` since ${escape(lesson.since)} UTC` : ''}.
+          ${count(incomplete(lesson))} calls lack an estimate.</dd></div>
+        <div><dt>Trial today (UTC)</dt><dd>${count(trial.claimed)} / ${count(trial.limit)} call slots used.
+          Estimated spend ${usd(trial.estimatedUsd)}. ${count(incomplete(trial))} calls lack an estimate.</dd></div>
+      </dl>
+      ${byDay.length ? `<p>Estimates use reported tokens and configured rates for up to 90 days.</p>
+        ${costTable('Day (UTC)', byDay)}${costTable('Purpose', byPurpose)}${costTable('Payer', byPayer)}`
+        : '<p>No model calls recorded yet.</p>'}`;
+  } catch {
+    panel.textContent = 'Could not load model call costs.';
+  }
+}
+
+async function refreshLearning() {
+  const panel = $('#learning-report');
+  if (!panel) return;
+  try {
+    const res = await nativeFetch('/api/admin/students?view=learning', withSecret({}, secret.get()));
+    if (!res.ok) throw new Error('Learning report unavailable');
+    const { funnel, answers, topics, retention } = await res.json();
+    const stepLabels = { retrieval: 'Retrieval', diagnostic: 'Diagnostic', followUp: 'Follow-up', application: 'Application' };
+    panel.innerHTML = `<dl>
+      <div><dt>Lessons</dt><dd>${count(funnel.started)} started, ${count(funnel.completed)} completed,
+        ${count(funnel.skipped)} skipped, ${count(funnel.abandoned)} abandoned</dd></div>
+      <div><dt>Answers by step</dt><dd>${Object.entries(stepLabels)
+        .map(([step, label]) => `${label} ${count(funnel.steps[step] || 0)}`).join(', ')}</dd></div>
+      <div><dt>Answer method</dt><dd>${count(answers.button)} suggested choices, ${count(answers.typed)} typed</dd></div>
+      ${retention.map(({ days, eligible, returned }) => `<div><dt>Day ${count(days)} return rate</dt>
+        <dd>${eligible ? `${(100 * returned / eligible).toFixed(1)}% (${count(returned)} of ${count(eligible)})` : 'No complete cohort yet'}</dd></div>`).join('')}
+    </dl>${topics.length ? `<h3>Abandonment by topic</h3><ul>${topics.map(({ topic, started, abandoned }) =>
+      `<li>${escape(topic)} · ${count(abandoned)} / ${count(started)}</li>`).join('')}</ul>` : ''}`;
+  } catch {
+    panel.textContent = 'Could not load learning activity.';
+  }
 }
 
 // ── Actions ────────────────────────────────────────────────
@@ -155,7 +223,7 @@ const theme = {
   apply(t) {
     document.documentElement.dataset.theme = t;
     $('#theme-toggle').textContent = t === 'dark' ? 'Light theme' : 'Dark theme';
-    try { localStorage.setItem('opentutor-theme', t); } catch { /* private mode */ }
+    try { localStorage.setItem('theme', t); } catch { /* private mode */ }
   },
 };
 
@@ -164,8 +232,9 @@ $('#theme-toggle').addEventListener('click', () => {
 });
 
 try {
-  const saved = localStorage.getItem('opentutor-theme');
-  if (saved) theme.apply(saved);
+  // Share the learning app's preference and keep the old admin choice if there's no shared one (#323).
+  const saved = localStorage.getItem('theme') ?? localStorage.getItem('opentutor-theme');
+  if (saved === 'dark' || saved === 'light') theme.apply(saved);
 } catch { /* private mode */ }
 
 refresh();

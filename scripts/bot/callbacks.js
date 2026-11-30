@@ -1,13 +1,9 @@
 /**
  * Inline button callback handler.
- * Handles: lesson Continue, numbered exercise answers, hints, skips,
- * flashcards, and onboarding selections.
+ * Handles suggested lesson answers, flashcard reviews, and onboarding choices.
  */
 
-import { appendMemory, isGroupChat, recordStudentExercise } from './state.js';
-import { getCorrectAnswer, getLessonContext, setLastExerciseResult, completeLessonAfterExercise, getActiveLesson, handleLessonAnswer } from './lesson.js';
-import { generate } from './claude.js';
-import { VOICE } from '../../lib/core/prompts.js';
+import { getActiveLesson, handleLessonAnswer } from './lesson.js';
 import { suggestedAnswers } from '../../lib/core/answer-options.js';
 import { log } from './logger.js';
 
@@ -45,9 +41,12 @@ export async function handleCallback(callbackQuery, channel, skills) {
     if (active.id !== lessonId || active.steps?.[active.step] !== step) return passed();
     // The same cleaned list the buttons were built from (#255), so a tap sends what it showed.
     const options = suggestedAnswers(active.plan, step);
-    const answerText = options?.[Number(index)] || `Option ${Number(index) + 1}`;
+    const choice = Number(index);
+    const answerText = options?.[choice];
+    if (!answerText) return passed();
     try { await channel.editMessageButtons(chatId, messageId, []); } catch {}
-    return handleLessonAnswer(answerText, chatId, channel);
+    if (getActiveLesson(chatId) !== active) return true;
+    return handleLessonAnswer(answerText, chatId, channel, choice);
   }
 
   // Flashcard callbacks
@@ -56,8 +55,8 @@ export async function handleCallback(callbackQuery, channel, skills) {
     return handleFlashcardCallback(data, chatId, channel, messageId);
   }
 
-  // Onboarding selections
-  if (data.startsWith('topic_') || data.startsWith('intensity_') || data.startsWith('ot_')) {
+  // Only numbered choices are still issued during onboarding (#294).
+  if (data.startsWith('ot_')) {
     const { handleOnboardingCallback, isOnboarding } = await import('./onboarding.js');
     if (!isOnboarding()) {
       await channel.sendMessage(chatId, 'That choice belongs to an older question.');
@@ -67,81 +66,5 @@ export async function handleCallback(callbackQuery, channel, skills) {
       await channel.editMessageButtons(chatId, messageId, []);
     } catch { /* old message */ }
     return handleOnboardingCallback(data, chatId, channel, skills);
-  }
-
-  // Hint
-  if (data.endsWith(':hint')) {
-    try {
-      const match = data.match(/^ex:([^:]+):(\d+):hint$/);
-      if (match) {
-        const [, topicSlug, day] = match;
-        const ctx = getLessonContext(topicSlug, Number(day));
-        if (ctx) {
-          await channel.sendTyping(chatId);
-          const result = await generate(
-            `${VOICE}\n\nThe student asked for a hint, so they are stuck: no humor in this reply, whatever the voice allows elsewhere. Give a brief, student-facing hint using the exercise context in the user message. Do not give away the answer. Ask at most one guiding question.`,
-            [{ role: 'user', content: JSON.stringify({ request: 'I need a hint.', exercise: ctx }) }],
-            { model: 'cheap', outputMode: 'student' }
-          );
-          await channel.sendMessage(chatId, `💡 <b>Hint:</b> ${result.text}`);
-          return;
-        }
-      }
-    } catch (err) {
-      log.warn({ err, callback: data }, 'hint generation failed');
-    }
-    await channel.sendMessage(chatId, '💡 <b>Hint:</b> Think about what we covered earlier in this lesson. What concept connects to the question?');
-    return;
-  }
-
-  // Skip
-  if (data.endsWith(':skip')) {
-    try {
-      await channel.editMessageButtons(chatId, messageId, []);
-    } catch { /* old message */ }
-    await channel.sendMessage(chatId, "⏭ No worries — skipped. We'll come back to this one later.");
-    appendMemory(`Exercise skipped: ${data}`);
-    completeLessonAfterExercise(chatId);
-    return;
-  }
-
-  // Exercise answer: ex:{topicSlug}:{day}:{letter}
-  if (data.startsWith('ex:')) {
-    const match = data.match(/^ex:([^:]+):(\d+):([A-D])$/);
-    if (match) {
-      const [, topicSlug, day, letter] = match;
-      const correct = getCorrectAnswer(topicSlug, Number(day));
-      const userId = callbackQuery.from?.id;
-      const inGroup = isGroupChat(chatId, userId);
-      const feedbackTarget = inGroup && userId ? userId : chatId;
-
-      try {
-        await channel.editMessageButtons(chatId, messageId, []);
-      } catch { /* old message */ }
-
-      if (!correct) {
-        log.warn({ day, letter }, 'no correct answer stored');
-        await channel.sendMessage(feedbackTarget, `You picked <b>${letter}</b> — I couldn't score this one automatically. Let's keep going!`);
-        appendMemory(`Exercise unscored: ${data}`);
-      } else if (letter === correct) {
-        setLastExerciseResult(topicSlug, Number(day), 'correct');
-        await channel.sendMessage(feedbackTarget, "✅ <b>Correct!</b> Nice one.");
-        appendMemory(`Exercise correct: ${data}`);
-        if (inGroup) {
-          await channel.sendMessage(chatId, "Someone just nailed it! 🎉").catch(() => {});
-        }
-      } else {
-        setLastExerciseResult(topicSlug, Number(day), 'incorrect');
-        await channel.sendMessage(feedbackTarget, `❌ Not quite — the answer was <b>${correct}</b>. Think about why.`);
-        appendMemory(`Exercise incorrect: ${data}`);
-      }
-
-      if (userId) {
-        recordStudentExercise(userId, topicSlug, Number(day), letter === correct ? 'correct' : 'incorrect');
-      }
-
-      completeLessonAfterExercise(chatId);
-      return;
-    }
   }
 }

@@ -27,7 +27,8 @@ const SPECIAL = /['"`#\\]/;
 // Quoting and comments are refused rather than guessed at: a guess once made a comment the password.
 function passwordsIn(text, file) {
   const values = {};
-  for (const line of text.split('\n')) {
+  // A trailing CR prevents the password line from matching and makes it look absent (#321).
+  for (const line of text.split(/\r?\n/)) {
     const match = line.match(LINE);
     if (!match) continue;
     const raw = match[2].trim();
@@ -65,7 +66,7 @@ export function ensurePasswords(file) {
     if (!missing.length) return;
     // An empty password's lines are removed, not shadowed; the new file replaces the old one
     // whole, so a crash mid-write can't leave .env without the settings it already held.
-    const kept = text.split('\n').filter((line) => !missing.includes(line.match(LINE)?.[1])).join('\n').replace(/\n*$/, '');
+    const kept = text.split(/\r?\n/).filter((line) => !missing.includes(line.match(LINE)?.[1])).join('\n').replace(/\n*$/, '');
     const lines = missing.map((key) => `${key}=${crypto.randomBytes(24).toString('hex')}`);
     const temp = `${file}.${process.pid}.tmp`;
     fs.writeFileSync(temp, `${kept ? `${kept}\n` : ''}${lines.join('\n')}\n`, { mode: 0o600 });
@@ -99,5 +100,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   console.log(process.env.OPENTUTOR_HOST
     ? `Listening on ${process.env.OPENTUTOR_HOST}: plain HTTP unless something in front adds HTTPS.`
     : 'Listening on this computer only. Others reach it through a web server in front, such as Caddy or nginx, which also adds HTTPS. OPENTUTOR_HOST=0.0.0.0 serves plain HTTP to your network instead.');
+  // Behind that web server, sign-in links and origin checks need the public address (#314).
+  if (!process.env.OPENTUTOR_PUBLIC_URL) {
+    console.log(`Behind a web server that adds HTTPS, set OPENTUTOR_PUBLIC_URL in ${file} to the public address, such as https://tutor.example.com.`);
+  }
   await import('./server.js');
 }

@@ -2,132 +2,106 @@
 
 ## Core Concepts (in learning order)
 
-1. **Heavy-tailed distributions** — distributions with extreme values that decay slower than exponential (Pareto, lognormal)
-2. **Maximum likelihood estimation** — finding parameter values that maximize the probability of observing the data
-3. **Transformation of random variables** — how distributions change under functional transformations
-4. **Survival function** — probability of surviving beyond time t; complement of CDF. Depends on: transformation
-5. **Hazard rate / force of mortality** — instantaneous failure rate at time t. Depends on: survival function
-6. **Exponential distribution and memoryless property** — constant hazard rate; past doesn't affect future. Depends on: hazard rate
-7. **Life tables** — tabular representation of mortality rates by age. Depends on: survival function, mortality rates
-8. **Actuarial present value (APV)** — expected present value of future cash flows contingent on survival. Depends on: life tables, probability theory
-9. **Life insurance premiums** — net single premium for death benefits. Depends on: APV
-10. **Life annuities** — payments made contingent on survival. Depends on: APV, life tables
-11. **Reserves and policy values** — funds held to meet future obligations. Depends on: APV, premiums, annuities
-12. **Select mortality** — mortality that varies by time since policy issue. Depends on: life tables
-13. **Loss distributions** — probability models for claim severity (gamma, Weibull, Pareto, lognormal). Depends on: heavy-tailed distributions
-14. **Policy modifications** — deductibles, limits, coinsurance that alter loss distributions. Depends on: loss distributions
-15. **Excess distributions** — conditional distribution of losses above a threshold. Depends on: loss distributions, policy modifications
-16. **Limited expected value** — expected value truncated at a policy limit. Depends on: policy modifications
-17. **Frequency models** — distributions for claim counts (Poisson, negative binomial). Depends on: discrete probability
-18. **Overdispersion** — variance exceeds mean in count data. Depends on: frequency models
-19. **Truncation and censoring** — observational limitations on data. Depends on: loss distributions
-20. **Aggregate loss models** — total losses = sum of random number of random losses. Depends on: frequency models, loss distributions
-21. **Compound distributions** — distribution of random sum. Depends on: aggregate loss models
-22. **Panjer recursion** — efficient algorithm for aggregate loss distribution. Depends on: compound distributions, frequency models
-23. **Surplus process** — insurer's capital over time with premiums and claims. Depends on: aggregate loss models
-24. **Ruin probability** — probability that surplus becomes negative. Depends on: surplus process
-25. **Adjustment coefficient** — exponential decay rate for ruin probability. Depends on: ruin probability
-26. **Lundberg inequality** — exponential upper bound on ruin probability. Depends on: adjustment coefficient
-27. **Subexponential distributions** — tails so heavy that sum ≈ max. Depends on: heavy-tailed distributions
-28. **Credibility theory** — weighted average of individual and group experience. Depends on: statistical estimation
-29. **Limited fluctuation credibility** — full credibility based on sample size. Depends on: credibility theory
-30. **Bühlmann credibility** — Bayesian optimal credibility weight. Depends on: credibility theory, empirical Bayes
-31. **Experience rating** — premium adjustment based on claim history. Depends on: credibility theory
-32. **Bonus-malus systems** — no-claims discount structures. Depends on: experience rating
-33. **Enterprise Risk Management (ERM)** — holistic approach to identifying and managing all organizational risks
-34. **Economic capital** — capital needed to survive extreme losses at a confidence level. Depends on: aggregate loss models, VaR
-35. **Value-at-Risk (VaR)** — quantile of loss distribution. Depends on: loss distributions
-36. **Tail-VaR / Conditional Tail Expectation** — expected loss given VaR is exceeded. Depends on: VaR, excess distributions
-37. **Emerging risks** — climate change, pandemics, cyber risk with limited historical data. Depends on: model uncertainty, ERM
+### M1 — Loss Severity and the Data You Actually Have (L1–10)
+1. **Frequency, severity, pure premium**: what a premium is built from. (L1)
+2. **Excess models above a reporting threshold**: the Danish fire data (evir::danish) record only losses of at least 1M DKK. Model Y = X − 1 for X > 1, *conditional on exceeding* the threshold. Free-θ Lomax is a Pareto II on X; θ = 1 is the Pareto I. (L2) Depends on: 1
+3. **Heavy tails**: moments, regular variation, the mean-excess function. (L3) Depends on: 2
+4. **Truncation against shifting**: naive, shifted and truncated f(x)/(1 − F(1)) fits are three different models. (L4) Depends on: 2, 3
+5. **Diagnosing tail fit**: QQ and mean-excess plots across those fits. (L5) Depends on: 3, 4
+6. **Deductibles**: d = 2 on the ground-up loss; bias in the tail if ignored. (L6) Depends on: 4, 5
+7. **Policy limits and censoring**: limit 20; fitdistcens handles censoring, not truncation. (L7) Depends on: 6
+8. **Model selection and coverage modifications**: AIC/BIC, KS/AD, loss elimination ratio, per loss vs per payment. (L8) Depends on: 7
+9. **Parameter intervals**: standard errors, bootstrap, intervals for quantiles. (L9) Depends on: 8
+
+### M2 — Frequency and Aggregate Loss (L11–12)
+10. **Claim-count models**: Poisson, negative binomial, (a,b,0), exposure. (L11) Depends on: 1
+11. **Aggregate loss**: compound Poisson, Panjer, normal approximation, simulation. (L12) Depends on: 8, 10
+
+### M3 — Measuring Risk (L13–20)
+12. **VaR and the failure of subadditivity**. (L13) Depends on: 11
+13. **Coherence and expected shortfall** (Artzner et al. 1999). (L14) Depends on: 12
+14. **Volatility clustering and rolling forecasts**. (L15) Depends on: 13
+15. **GARCH and filtered historical simulation**. (L16) Depends on: 14
+16. **Backtesting VaR**: Kupiec, Christoffersen. (L17) Depends on: 15
+17. **Backtesting ES**: Acerbi–Székely Z2. (L18) Depends on: 13, 16
+18. **Intervals for VaR and ES**. (L19) Depends on: 9, 13, 14, 15
+
+### M4 — Reinsurance, Ratemaking and Ruin (L21–25)
+19. **Reinsurance**: quota share vs excess of loss; net mean, VaR, TVaR, tail capital. (L21) Depends on: 11, 12, 13
+20. **GLM ratemaking**. (L22) Depends on: 10
+21. **Credibility**: Bühlmann, Z. (L23) Depends on: 20
+22. **Ruin theory**: Cramér–Lundberg, adjustment coefficient. (L24) Depends on: 11
+
+### M5 — Extreme Value Theory (L26–29)
+23. **Block maxima and the GEV**. (L26) Depends on: 3
+24. **Peaks over threshold and the GPD**. (L27) Depends on: 3, 4, 23
+25. **Clustered extremes**. (L28) Depends on: 14, 24
+
+### M6 — Dependence, Credit and Systemic Failure (L30–41)
+26. **Correlation fallacies**. (L30) Depends on: 12
+27. **Copulas and tail dependence**. (L31) Depends on: 26
+28. **Fitting copulas to censored data**. (L32) Depends on: 7, 27
+29. **Complete-case goodness of fit** as a sensitivity check on 28, not its validation. (L33) Depends on: 28
+30. **Call payoff, risk-neutral valuation, then the Merton model**. (L35) Depends on: financial mathematics (prerequisite)
+31. **Vasicek ASRF**. (L36) Depends on: 27, 30
+32. **IRB risk weight**. (L37) Depends on: 31
+33. **CDO pricing conventions, tranche losses, and AIG's collateral and securities-lending drains**. (L38) Depends on: 27, 31
+34. **Credit portfolio simulation**. (L39) Depends on: 32
+35. **Operational risk (LDA)**. (L40) Depends on: 3, 11, 12
+
+### M7 — Life Contingencies (L42–44)
+36. **Survival functions and life tables**. (L42)
+37. **Annuity and assurance values**. (L43) Depends on: 36
+38. **Net premium reserves**. (L44) Depends on: 37
+
+### M8 — Mortality and Longevity (L45–54)
+39. **Lee–Carter by SVD**, with Σ_x b_x = 1 and Σ_t k_t = 0, against the Poisson fit. (L45) Depends on: 36
+40. **Projection uncertainty**: random-walk intervals, residual bootstrap, residual heatmaps, backtest. (L46–L49) Depends on: 9, 39
+41. **CBD and Li–Lee**. (L51–L52) Depends on: 39, 40
+42. **Critiquing a forecasting claim**. (L53) Depends on: 40, 41
+43. **Longevity risk in annuities**; swaps. (L54) Depends on: 37, 40
+
+### M9 — Loss Reserving (L55–59)
+44. **Chain ladder**. (L55) Depends on: 1
+45. **Bornhuetter–Ferguson**. (L56) Depends on: 21, 44
+46. **Mack's model**: process vs parameter error. (L57) Depends on: 44
+47. **Bootstrap ODP and backtesting reserves**. (L58) Depends on: 46
+
+### M10 — ALM, Interest Rates and Guarantees (L60–65)
+48. **Asset-liability mismatch**. (L60)
+49. **Duration, convexity, Redington immunisation**. (L61) Depends on: 48
+50. **Guarantees as options (GAOs)**. (L62) Depends on: 37, 49
+51. **GAO valuation**. (L63) Depends on: 30, 50
+52. **Equitable Life**. (L64) Depends on: 50, 51
+
+### M11 — Capital, Regulation and Governance (L66–78)
+53. **Solvency II balance sheet**. (L66) Depends on: 38, 47
+54. **SCR and MCR**. (L67) Depends on: 12, 53
+55. **Square-root aggregation** (Annex IV). (L68) Depends on: 26, 54
+56. **BSCR to SCR**. (L69) Depends on: 55
+57. **Limits of aggregation**. (L70) Depends on: 27, 55
+58. **NAIC RBC and IAIS ICS**. (L71) Depends on: 54
+59. **Internal models, ORSA, use test**. (L72) Depends on: 54
+60. **Risk appetite**. (L73) Depends on: 13, 56
+61. **Model-risk governance**. (L74) Depends on: 16, 40, 47, 59
+62. **Capstone: integrated risk profile**. (L76–L78) Depends on: 9, 19, 43, 47, 56, 57, 60, 61
 
 ## Dependencies
 
-### Survival Models Foundation
-- **Hazard rate** requires understanding **survival function** because the hazard is the derivative of -log(S(t))
-- **Exponential distribution** is uniquely characterized by constant hazard rate
-- **Life tables** build on survival functions, discretizing them by age
-
-### Life Contingencies Chain
-- **Actuarial present value** builds on **life tables** and requires integrating survival probabilities with discount factors
-- **Life insurance** and **life annuities** are both applications of APV with different cash flow patterns
-- **Reserves** require understanding both premiums and annuities to compute prospective and retrospective values
-- **Select mortality** extends life tables to account for selection effects at policy issue
-
-### Loss Modeling Progression
-- **Policy modifications** transform **loss distributions** by changing support and probability mass
-- **Excess distributions** are conditional distributions that build on both loss distributions and policy limits
-- **Limited expected value** integrates the modified loss distribution up to a limit
-- **Aggregate loss models** combine **frequency** and **severity** into compound distributions
-- **Panjer recursion** exploits the (a,b,0) structure of frequency distributions to efficiently compute aggregate distributions
-
-### Risk Theory Build-up
-- **Surplus process** tracks **aggregate losses** against premium income over time
-- **Ruin probability** is the probability the surplus process ever goes negative
-- **Adjustment coefficient** is found by solving the Lundberg equation and depends on moment generating functions
-- **Lundberg inequality** provides an exponential bound on ruin using the adjustment coefficient
-- **Subexponential distributions** break classical ruin theory because MGFs may not exist
-
-### Credibility Framework
-- **Limited fluctuation credibility** uses classical confidence intervals to determine full credibility standards
-- **Bühlmann credibility** optimizes credibility weight to minimize squared error, yielding Z = n/(n+k)
-- Both approaches blend **individual experience** with **group data**
-- **Experience rating** applies credibility in pricing, especially for large commercial accounts
-- **Bonus-malus** is a discrete credibility system for personal lines
-
-### Enterprise Risk Integration
-- **ERM frameworks** integrate all risk types (insurance, financial, operational, strategic)
-- **Economic capital** uses **VaR** or **Tail-VaR** to quantify capital needed
-- **Tail-VaR** builds on **VaR** and **excess distributions** — it's the conditional expectation beyond VaR
-- **Emerging risks** challenge traditional models because they lack sufficient data and exhibit tail dependence
+- **Truncation (4) comes before any tail verdict (5, 24).** The Danish data begin at 1M DKK; ignoring that biases the fitted tail.
+- **Censoring (7) returns in copula fitting (28).** The loss variable in copula::loss carries a censoring flag.
+- **Risk measures (12–13) come before every use of them**: reinsurance (19), operational risk (35), capital (54).
+- **Mean excess (3) precedes the diagnostic plots (5) and motivates EVT (23–25).**
+- **Copulas (27) underpin credit (31–34) and the critique of aggregation (57).** Claim-level fits (28) show how to fit a copula; they say nothing about dependence between capital modules.
+- **The IRB formula (32) is a Gaussian one-factor model**, taught before the CDO/AIG case (33). The case then shows that a pricing convention is not a liquidity model.
+- **Life contingencies (36–38) come before longevity cost (43), GAOs (50) and technical provisions (53).**
+- **Credibility (21) is the conceptual parent of Bornhuetter–Ferguson (45).**
+- **Backtesting recurs**: VaR (16), ES (17), mortality (40), reserves (47), model validation (61).
 
 ## Prerequisite Topics
 
-- **Multivariable calculus** — needed for transformations, Jacobians, multiple integrals (aggregate loss convolutions)
-- **Linear algebra** — needed for credibility matrices, multivariate distributions, copulas
-- **Probability theory** — moment generating functions, conditional expectation, convolution, law of total probability
-- **Statistics** — hypothesis testing, confidence intervals, maximum likelihood, Bayesian inference
-
-## Key Bottleneck Concepts
-
-These concepts are gates to understanding later material:
-
-1. **Survival function and hazard rate** — foundational for all life contingencies and duration models
-2. **Actuarial present value** — core building block for all life insurance and annuity calculations
-3. **Compound distributions** — essential for aggregate loss modeling and risk theory
-4. **Adjustment coefficient** — key to understanding ruin probability bounds
-5. **Bühlmann credibility** — conceptual leap from frequentist to Bayesian perspective in pricing
-
-## Common Conceptual Traps
-
-- **Confusing truncation vs censoring** — truncation: data points missing entirely; censoring: data points observed but values unknown
-- **Mixing frequency and severity** — frequency models claim counts; severity models claim amounts
-- **Forgetting policy modifications change the distribution** — deductible doesn't just shift; it changes shape
-- **Thinking credibility is averaging** — it's optimal weighting to minimize prediction error
-- **Assuming independence in aggregate models** — frequency and severity must be independent; violating this changes everything
-
-## Learning Path Visualization
-
-```
-Probability/Stats Foundation
-         ↓
-    ┌────┴────┐
-    ↓         ↓
-Survival   Loss Distributions
-Models         ↓
-    ↓      Policy Modifications
-Life Tables    ↓
-    ↓      Frequency Models
-   APV         ↓
-    ↓      Aggregate Loss ←─── Credibility
-Premiums       ↓                   ↓
-Annuities  Ruin Theory      Experience Rating
-    ↓          ↓                   ↓
-Reserves   Adjustment Coeff       ↓
-    └──────┬───────┴──────────────┘
-           ↓
-    Enterprise Risk Management
-           ↓
-      Emerging Risks
-```
-
-The curriculum interleaves life and P&C content to show parallel applications of fundamental probability concepts.
+- **Probability and mathematical statistics**: MLE and likelihood construction are critical for 2–9, 23–25 and 28.
+- **Linear algebra**: SVD for 39 and 41; quadratic forms for 55.
+- **Calculus**: truncated densities, the adjustment coefficient, duration and convexity.
+- **R programming**: every code lesson.
+- **Financial mathematics**: present value and bond pricing for 30, 37 and 48–49. Option payoffs and risk-neutral valuation are taught in 30 and reused in 50–51.

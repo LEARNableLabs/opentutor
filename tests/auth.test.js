@@ -1,15 +1,16 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { checkAuth, authFailure } from '../api/_lib/auth.js';
 
-// Single-user, self-hosted: one shared password, no accounts. The rule that
-// matters is that a deployment can never be left open by forgetting to set it.
-
+// A deployment must deny anonymous access even when the shared password is unset.
 const req = (headers = {}) => ({ headers });
 const bearer = (token) => req({ authorization: `Bearer ${token}` });
 
 beforeEach(() => {
   vi.stubEnv('OPENTUTOR_PASSWORD', '');
   vi.stubEnv('VERCEL', '');
+  vi.stubEnv('SUPABASE_URL', '');
+  vi.stubEnv('SUPABASE_SECRET_KEY', '');
+  vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', '');
 });
 afterEach(() => vi.unstubAllEnvs());
 
@@ -62,6 +63,16 @@ describe('the failure response', () => {
   it('uses 503 for a misconfigured deployment, not 401', () => {
     vi.stubEnv('VERCEL', '1');
     expect(authFailure(checkAuth(req())).status).toBe(503);
+  });
+
+  // The browser redirects signed-out learners to login on a 401 (#321).
+  it('prompts signed-out learners to sign in on an accounts-only Vercel deployment', () => {
+    vi.stubEnv('VERCEL', '1');
+    vi.stubEnv('SUPABASE_URL', 'https://example.invalid');
+    vi.stubEnv('SUPABASE_SECRET_KEY', 'test-key');
+    const result = checkAuth(req());
+    expect(result.ok).toBe(false);
+    expect(authFailure(result)).toEqual({ status: 401, body: { error: 'Please sign in.' } });
   });
 });
 

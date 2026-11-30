@@ -27,7 +27,8 @@
         <p class="eyebrow" id="auth-eyebrow">Welcome back</p>
         <h2 id="auth-title">Log in to Open<span class="brand-accent">Tutor</span></h2>
         <p id="auth-description">Your next lesson is waiting.</p>
-        <form id="account-form">
+        <!-- Keep credentials out of the URL even if login.js fails to run (#323). -->
+        <form id="account-form" method="post">
           <div id="name-field" hidden>
             <label for="name">Your name</label
             ><input id="name" name="name" autocomplete="name" maxlength="80" />

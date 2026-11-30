@@ -44,7 +44,7 @@ it.each([
 it('the chat speaks in the voice', async () => {
   let system = '';
   const adapter = { generate: async (s) => ((system = s), { text: 'ok', model: 'm' }) };
-  await chatTurn({ state: { readUser: async () => '' }, getAdapter: async () => adapter }, { message: 'hi' });
+  await chatTurn({ state: { readUser: async () => '', readProgress: async () => ({ active_topics: [] }) }, getAdapter: async () => adapter }, { message: 'hi' });
   expect(system).toContain(VOICE);
 });
 
@@ -61,14 +61,4 @@ it('the course taster, the Telegram quiz and flashcards speak in the voice', asy
   vi.unstubAllEnvs();
   expect(bot.buildQuizPrompt(null, 'demo', []).system).toContain(VOICE);
   expect(bot.buildFlashcardPrompt(null, { streak: 1, reps: 0 }).system).toContain(VOICE);
-});
-
-it('the Telegram exercise hint speaks in the voice', () => {
-  const source = fs.readFileSync('scripts/bot/callbacks.js', 'utf8');
-  expect(source).toMatch(/import \{ VOICE \} from '..\/..\/lib\/core\/prompts\.js'/);
-  const hint = source.slice(source.indexOf("data.endsWith(':hint')"));
-  const prompt = hint.slice(0, hint.indexOf('sendMessage'));
-  expect(prompt).toMatch(/generate\(\s*`\$\{VOICE\}/);
-  // A student asking for a hint is stuck, and this path has no record of their misses: no wit.
-  expect(prompt).toMatch(/asked for a hint, so they are stuck: no humor/);
 });

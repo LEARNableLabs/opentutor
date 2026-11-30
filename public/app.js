@@ -1,5 +1,57 @@
+import { isTrustedMarkdownLink } from './markdown-links.js';
+
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => document.querySelectorAll(s);
+
+// Storage can be blocked while cookie sessions and the workspace still work (#323).
+const storage = {
+  get(key) { try { return localStorage.getItem(key); } catch { return null; } },
+  set(key, value) { try { localStorage.setItem(key, value); } catch { /* the choice lasts this page */ } },
+  remove(key) { try { localStorage.removeItem(key); } catch { /* the session flow can continue */ } },
+};
+const DEMO_DRAFT = 'opentutor-demo-exchange';
+const LESSON_DRAFTS = 'opentutor-lesson-drafts';
+let draftOwner;
+let draftAccount = null;
+
+// #194: a renewed session for the same student can recover their drafts. A different
+// student starts with an empty set, including when switching accounts in another tab.
+const workspaceId = (session) => session.user?.id ?? 'local';
+function storedLessonDrafts() {
+  try { return JSON.parse(storage.get(LESSON_DRAFTS)); } catch { return null; }
+}
+function setDraftOwner(owner) {
+  draftOwner = owner;
+  const stored = storedLessonDrafts();
+  draftAccount = stored?.owner === owner ? stored : { owner, topics: {} };
+  if (stored && stored.owner !== owner) saveLessonDrafts();
+}
+function saveLessonDrafts() {
+  storage.set(LESSON_DRAFTS, JSON.stringify(draftAccount));
+}
+function clearLessonDrafts() {
+  draftOwner = null;
+  draftAccount = null;
+  storage.remove(LESSON_DRAFTS);
+}
+function lessonDrafts() {
+  const stored = storedLessonDrafts();
+  if (stored?.owner === draftOwner) draftAccount = stored;
+  return draftAccount?.topics || {};
+}
+function rememberLessonDraft(topic, draft, expected) {
+  if (!draftAccount) return;
+  const stored = storedLessonDrafts();
+  if (stored && stored.owner !== draftOwner) return;
+  const topics = lessonDrafts();
+  if (expected && JSON.stringify(topics[topic]) !== JSON.stringify(expected)) return;
+  if (draft?.text.trim()) topics[topic] = draft;
+  else delete topics[topic];
+  saveLessonDrafts();
+}
+function clearDemoDraft() {
+  try { sessionStorage.removeItem(DEMO_DRAFT); } catch { /* the session flow can continue */ }
+}
 
 // Sessions live in HttpOnly cookies. A single refresh request prevents rotating
 // the same refresh token concurrently when multiple API calls return 401.
@@ -13,7 +65,15 @@ window.fetch = async (input, init = {}) => {
     const renewed = await refreshSession();
     // An outage is not a sign-out. A fresh response each time: concurrent callers share `renewed`.
     if (renewed.status >= 500) return new Response(JSON.stringify({ error: 'Sign-in is temporarily unavailable. Please try again.' }), { status: 503, headers: { 'Content-Type': 'application/json' } });
-    if(renewed.ok)res=await nativeFetch(input,init);
+    if (renewed.ok) {
+      const owner = workspaceId(await renewed.clone().json());
+      if (draftOwner && owner !== draftOwner) {
+        setDraftOwner(owner);
+        window.location.reload();
+        return res;
+      }
+      res = await nativeFetch(input, init);
+    }
     if(res.status===401)window.location.assign('/login.html');
   }
   // #132: a 402 means this student needs their own OpenRouter key.
@@ -25,7 +85,12 @@ window.fetch = async (input, init = {}) => {
 };
 $('#btn-signout').addEventListener('click', async () => {
   const res=await nativeFetch('/api/account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'logout'})});
-  if(res.ok){localStorage.removeItem('opentutor-password');window.location.assign('/');}
+  if (res.ok) {
+    clearDemoDraft();
+    clearLessonDrafts();
+    storage.remove('opentutor-password');
+    window.location.assign('/');
+  }
 });
 // #160: shown only to self-signup accounts; the operator removes everyone else.
 $('#btn-delete-account').addEventListener('click', async () => {
@@ -40,7 +105,11 @@ $('#btn-delete-account').addEventListener('click', async () => {
     if (!renewed.ok) return window.location.assign('/login.html');
     res = await remove();
   }
-  if (res?.ok) return window.location.assign('/?deleted=1');
+  if (res?.ok) {
+    clearDemoDraft();
+    clearLessonDrafts();
+    return window.location.assign('/?deleted=1');
+  }
   alert((await res?.json().catch(() => null))?.error || 'Your account could not be deleted. Please try again.');
 });
 
@@ -48,11 +117,12 @@ $('#btn-delete-account').addEventListener('click', async () => {
 // POST + SSE (EventSource cannot POST). `onToken` fires per chunk; the promise
 // resolves with the final payload, so callers keep the shape they already had.
 
-async function streamLesson(body, onToken) {
+async function streamLesson(body, onToken, signal) {
   const res = await fetch('/api/lesson', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
     body: JSON.stringify(body),
+    signal,
   });
 
   if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `Request failed (${res.status})`);
@@ -78,7 +148,7 @@ async function streamLesson(body, onToken) {
       if (!event || raw === undefined) continue;
 
       const data = JSON.parse(raw);
-      if (event === 'token') onToken(data);
+      if (event === 'token') onToken?.(data);
       else if (event === 'done') result = data;
       else if (event === 'error') {
         if (data.connect) showConnect(data);
@@ -95,15 +165,13 @@ async function streamLesson(body, onToken) {
 function appendToBubble(bubble, chunk) {
   const body = bubble.querySelector('div') || bubble;
   body.dataset.raw = (body.dataset.raw || '') + chunk;
-  body.innerHTML = md(body.dataset.raw);
-  const conv = $('#lesson-conversation');
-  conv.scrollTop = conv.scrollHeight;
+  body.innerHTML = md(body.dataset.raw, { streaming: true });
 }
 
 // ── Theme toggle ───────────────────────────────────────────
 
 const themeToggle = $('#theme-toggle');
-const savedTheme = localStorage.getItem('theme') || 'light';
+const savedTheme = storage.get('theme');
 if (savedTheme === 'dark') {
   document.documentElement.setAttribute('data-theme', 'dark');
   themeToggle.textContent = 'Light theme';
@@ -114,39 +182,187 @@ themeToggle.addEventListener('click', () => {
   if (current === 'dark') {
     document.documentElement.removeAttribute('data-theme');
     themeToggle.textContent = 'Dark theme';
-    localStorage.setItem('theme', 'light');
+    storage.set('theme', 'light');
   } else {
     document.documentElement.setAttribute('data-theme', 'dark');
     themeToggle.textContent = 'Light theme';
-    localStorage.setItem('theme', 'dark');
+    storage.set('theme', 'dark');
   }
 });
 
-// ── Markdown rendering (minimal, no dependencies) ──────────
+// ── Markdown rendering ─────────────────────────────────────
 
-// Escape first, then add the few tags markdown needs: replies are model output and
-// the student's own text, and neither is ever parsed as HTML (#150).
-// Markdown, after escaping everything (#271). Links are opt-in: only the tutor's finished lesson and chat
-// replies carry them, after the server kept only trusted ones. Anything else shows a link's text.
-function md(text, { links = false } = {}) {
-  // A finished link is set aside while the rest is formatted, so a * or ` in its URL stays put.
-  const anchors = [];
-  return escapeHTML(text ?? '')
-    .replace(/\[([^\]\n]+)\]\((https?:\/\/(?:[^\s()]|\([^\s()]*\))+)\)/g, (_, label, url) => (links ? `\uE000${anchors.push(`<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`) - 1}\uE001` : label))
-    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-    .replace(/\*(.+?)\*/g, '<em>$1</em>')
-    .replace(/`(.+?)`/g, '<code>$1</code>')
-    // Preserve the preceding line boundary until lists and headings have been grouped.
-    .replace(/^&gt; ?(.+)$/gm, '<blockquote class="md-quote">$1</blockquote>')
-    .replace(/^\d+[.)] (.+)$/gm, '<li class="n">$1</li>')
-    .replace(/^- (.+)$/gm, '<li>$1</li>')
-    .replace(/(<li>.*<\/li>\n?)+/g, (list) => `<ul>${list.replace(/\n/g, '')}</ul>`)
-    .replace(/(<li class="n">.*<\/li>\n?)+/g, (list) => `<ol>${list.replace(/\n/g, '').replaceAll(' class="n"', '')}</ol>`)
-    .replace(/^#{1,3} (.+)$\n?/gm, '<h4 class="md-h">$1</h4>')
-    .replace(/\n*(<blockquote class="md-quote">.*?<\/blockquote>)\n?/g, '$1')
-    .replace(/\n{2,}/g, '<br><br>')
-    .replace(/\n/g, '<br>')
-    .replace(/\uE000(\d+)\uE001/g, (_, i) => anchors[i] ?? '');
+// #290: Model and student text enter the same parser. Only the renderer creates HTML.
+const replyMarkdown = globalThis.markdownit({ html: false });
+const replyRules = replyMarkdown.renderer.rules;
+
+replyMarkdown.inline.ruler.before('escape', 'lesson_math', (state, silent) => {
+  const start = state.pos;
+  const opener = state.src.slice(start, start + 2);
+  if (opener !== '\\(' && opener !== '\\[') return false;
+  const closer = opener === '\\(' ? '\\)' : '\\]';
+  const close = state.src.indexOf(closer, start + 2);
+  const closed = close >= 0 && close + 2 <= state.posMax;
+  state.pos = closed ? close + 2 : state.posMax;
+  if (!silent) {
+    const token = state.push('lesson_math', '', 0);
+    token.content = state.src.slice(start, state.pos);
+    token.meta = { closed, displayMode: opener === '\\[' };
+  }
+  return true;
+});
+
+// #288: Blank lines may be part of display TeX, so a standalone equation can
+// span multiple Markdown paragraphs.
+replyMarkdown.block.ruler.before('paragraph', 'display_math', (state, start, end, silent) => {
+  const first = state.bMarks[start] + state.tShift[start];
+  if (!state.src.startsWith('\\[', first)) return false;
+  for (let line = start; line < end; line++) {
+    if (!state.isEmpty(line) && state.sCount[line] < state.blkIndent) return false;
+    const offset = line === start ? first + 2 : state.bMarks[line] + state.tShift[line];
+    const tail = state.src.slice(offset, state.eMarks[line]);
+    if (line > start && tail.startsWith('\\[')) return false;
+    const close = tail.indexOf('\\]');
+    if (close < 0) continue;
+    if (tail.slice(close + 2).trim()) return false;
+    if (!silent) {
+      const token = state.push('lesson_math', '', 0);
+      token.map = [start, line + 1];
+      token.content = state.getLines(start, line + 1, state.blkIndent, false).trim();
+      token.meta = { closed: true, displayMode: true };
+      state.line = line + 1;
+    }
+    return true;
+  }
+  return false;
+}, { alt: ['paragraph'] });
+
+replyRules.lesson_math = (tokens, index) => {
+  const { content, meta: { closed, displayMode } } = tokens[index];
+  try {
+    const rendered = closed && window.katex?.renderToString(content.slice(2, -2), {
+      displayMode, throwOnError: false, trust: false,
+    });
+    if (rendered && !rendered.startsWith('<span class="katex-error"')) return rendered;
+  } catch { /* An invalid equation stays readable (#288). */ }
+  return escapeHTML(content).replace(/\n/g, '<br>');
+};
+
+replyRules.text = (tokens, index, _options, env) => {
+  const text = escapeHTML(tokens[index].content);
+  return env.inLink || !env.mark ? text : env.mark(text);
+};
+replyRules.image = (tokens, index, _options, env, renderer) =>
+  escapeHTML(renderer.renderInlineAsText(tokens[index].children, replyMarkdown.options, env));
+replyRules.link_open = (tokens, index, _options, env) => {
+  const url = tokens[index].attrGet('href');
+  env.inLink = true;
+  env.liveLink = env.links && isTrustedMarkdownLink(url, env.resources);
+  return env.liveLink ? `<a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer">` : '';
+};
+replyRules.link_close = (_tokens, _index, _options, env) => {
+  env.inLink = false;
+  return env.liveLink ? '</a>' : '';
+};
+replyRules.paragraph_open = () => '';
+replyRules.paragraph_close = (tokens, index) =>
+  tokens[index].level && tokens[index + 1]?.type === 'paragraph_open' ? '<br><br>' : '';
+replyRules.softbreak = replyRules.hardbreak = () => '<br>';
+replyRules.heading_open = () => '<h4 class="md-h">';
+replyRules.heading_close = () => '</h4>';
+replyRules.blockquote_open = () => '<blockquote class="md-quote">';
+replyRules.blockquote_close = () => '</blockquote>';
+const renderFence = replyRules.fence;
+replyRules.fence = (tokens, index, options, env, renderer) => {
+  if (env.streaming) {
+    const { map: [start, end], markup } = tokens[index];
+    // A fence at the end of a partial reply is only provisional (#290).
+    const closingFence = new RegExp(`^(?:[ \\t]*>[ \\t]?)*[ \\t]*${markup}${markup[0]}*[ \\t]*$`);
+    if (end === start + 1 || !closingFence.test(env.lines[end - 1])) {
+      return env.lines.slice(start, end).map(escapeHTML).join('<br>');
+    }
+  }
+  return renderFence(tokens, index, options, env, renderer);
+};
+
+// #290: Keep the established bubble spacing. Parser tokens supply block boundaries,
+// so the spacing logic never has to inspect generated HTML or code contents.
+function md(text, { links = false, linkResources = [], glossary, streaming = false } = {}) {
+  const raw = String(text ?? '').replace(/\r\n?/g, '\n');
+  const lines = raw.split('\n');
+  const env = {
+    links,
+    lines,
+    streaming,
+    resources: new Set(linkResources.map((url) => replyMarkdown.normalizeLink(url))),
+    mark: glossary?.length ? glossaryMarker(glossary) : null,
+  };
+  const tokens = replyMarkdown.parse(raw, env);
+  const renderer = replyMarkdown.renderer;
+  let previous;
+  let html = '';
+  for (const [index, token] of tokens.entries()) {
+    if (token.level === 0 && token.map && token.type !== 'inline') {
+      if (previous && ![previous.type, token.type].includes('blockquote_open')) {
+        let blanks = 0;
+        for (let line = token.map[0] - 1; line >= previous.map[0] && !lines[line].trim(); line--) blanks++;
+        html += '<br>'.repeat(Math.min(blanks + Number(previous.type === 'paragraph_open'), 2));
+      }
+      previous = token;
+    }
+    if (token.type === 'inline') html += renderer.renderInline(token.children, replyMarkdown.options, env);
+    else {
+      const rule = replyRules[token.type];
+      html += rule ? rule(tokens, index, replyMarkdown.options, env, renderer).replace(/\n$/, '')
+        : renderer.renderToken(tokens, index, replyMarkdown.options).trim();
+    }
+  }
+  return html;
+}
+
+let glossaryId = 0;
+function glossaryMarker(glossary) {
+  const terms = glossary.toSorted((a, b) => b.term.length - a.term.length);
+  const word = String.raw`[\p{L}\p{M}\p{N}_]`;
+  const wordChar = new RegExp(word, 'u');
+  const patterns = terms.map(({ term }) => {
+    const escaped = escapeHTML(term).replace(/[.*+?^$()|[\]{}\\]/g, '\\$&');
+    const start = wordChar.test(term[0]) ? `(?<!${word})` : '';
+    const end = wordChar.test(term.at(-1)) ? `(?!${word})` : '';
+    return `(${start}${escaped}${end})`;
+  });
+  // Consume entities as units so a term such as 'amp' cannot match inside &amp; (#328).
+  const matchTerm = new RegExp(`${patterns.join('|')}|&(?:amp|lt|gt|quot|#39);`, 'giu');
+  const marked = new Set();
+  return (text) => text.replace(matchTerm, (match, ...groups) => {
+    const index = groups.slice(0, terms.length).findIndex((group) => group !== undefined);
+    if (index < 0 || marked.has(index)) return match;
+    marked.add(index);
+    const { plain, url } = terms[index];
+    const id = `lesson-term-${++glossaryId}`;
+    const link = /^https?:\/\//.test(url) ? ` <a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer">Source</a>` : '';
+    return `<span class="lesson-term"><button type="button" aria-describedby="${id}">${match}</button><span class="term-card" id="${id}" popover>${escapeHTML(plain)}${link}</span></span>`;
+  });
+}
+
+function bindGlossary(reply) {
+  for (const term of reply.querySelectorAll('.lesson-term')) {
+    const [button, card] = term.children;
+    const open = () => {
+      if (card.matches(':popover-open')) return;
+      const anchor = button.getBoundingClientRect();
+      card.showPopover({ source: button });
+      const edge = 8;
+      card.style.left = `${Math.max(edge, Math.min(anchor.left, document.documentElement.clientWidth - card.offsetWidth - edge))}px`;
+      card.style.top = `${anchor.bottom + card.offsetHeight <= window.innerHeight - edge
+        ? anchor.bottom : Math.max(edge, anchor.top - card.offsetHeight)}px`;
+    };
+    button.addEventListener('focus', open);
+    button.addEventListener('click', open);
+    term.addEventListener('pointerenter', (event) => { if (event.pointerType === 'mouse') open(); });
+    term.addEventListener('pointerleave', () => { if (!term.contains(document.activeElement)) card.hidePopover(); });
+    term.addEventListener('focusout', (event) => { if (!term.contains(event.relatedTarget)) card.hidePopover(); });
+  }
 }
 
 // ── Navigation ──────────────────────────────────────────────
@@ -155,26 +371,34 @@ let allTopics = [];
 
 $$('.nav-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
-    $$('.nav-btn').forEach((b) => b.classList.remove('active'));
-    $$('.view').forEach((v) => { v.classList.remove('active'); v.style.display = 'none'; });
-    btn.classList.add('active');
-    const view = $(`#view-${btn.dataset.view}`);
-    view.classList.add('active');
-    view.style.display = btn.dataset.view === 'chat' ? 'flex' : 'block'; // the chat is a column: messages, then input
-
-    if (btn.dataset.view === 'topics') loadTopics();
-    if (btn.dataset.view === 'learn') loadActiveTopics().catch(() => {}); // the picker keeps what it had
-    openView = btn.dataset.view;
-    // The chat greets when it opens, unless a reply is on its way or the student left a draft there.
-    if (openView === 'chat' && !companionFor.chat && !$('#chat-input').value.trim()) companionFor.chat = 'chat-idle';
-    showCompanion();
-    if (btn.dataset.view === 'chat') offerKeyForChat();
-    else if (chatOffer) {
-      chatOffer = false;
-      $('#connect-banner').classList.add('hidden');
-    }
+    // #193: each tab is a step a phone's Back button can undo, instead of leaving the workspace.
+    if (btn.dataset.view !== openView) window.history?.pushState?.({ view: btn.dataset.view }, '');
+    showView(btn.dataset.view);
   });
 });
+window.addEventListener?.('popstate', (event) => showView(event.state?.view || 'learn'));
+
+function showView(name) {
+  $$('.nav-btn').forEach((b) => b.classList.remove('active'));
+  $$('.view').forEach((v) => { v.classList.remove('active'); v.style.display = 'none'; });
+  $(`.nav-btn[data-view="${name}"]`).classList.add('active');
+  const view = $(`#view-${name}`);
+  view.classList.add('active');
+  view.style.display = name === 'chat' ? 'flex' : 'block'; // the chat is a column: messages, then input
+
+  if (name === 'topics') loadTopics();
+  if (name === 'topics' && $('#learner').open) learnerCall(); // lessons since it was opened
+  if (name === 'learn') loadActiveTopics().catch(() => {}); // the picker keeps what it had
+  openView = name;
+  // The chat greets when it opens, unless a reply is on its way or the student left a draft there.
+  if (openView === 'chat' && !companionFor.chat && !$('#chat-input').value.trim()) companionFor.chat = 'chat-idle';
+  showCompanion();
+  if (name === 'chat') offerKeyForChat();
+  else if (chatOffer) {
+    chatOffer = false;
+    $('#connect-banner').classList.add('hidden');
+  }
+}
 
 // ── Learn view (Socratic multi-turn) ────────────────────────
 
@@ -183,15 +407,46 @@ let lessonActive = false;
 // Which lesson and step the student is answering (#228): the server refuses an answer for another.
 let lessonAt = {};
 let topicPicked = false;
+let recoveryDraft;
+let recoveryUnavailable = false;
+let answerRequest;
 
 $('#btn-next').addEventListener('click', startLesson);
-$('#btn-lesson-answer').addEventListener('click', sendLessonAnswer);
+$('#active-topic').addEventListener('change', showLessonAction);
+$('#btn-lesson-answer').addEventListener('click', () => sendLessonAnswer());
+$('#btn-lesson-hint').addEventListener('click', requestLessonHint);
+$('#btn-lesson-skip').addEventListener('click', () => sendLessonAnswer('skip'));
+$('#btn-lesson-deeper').addEventListener('click', () => sendLessonAnswer('go deeper'));
+$('#btn-lesson-recover').addEventListener('click', () => {
+  if (recoveryUnavailable) {
+    rememberLessonDraft(activeTopicSlug, null, recoveryDraft);
+    $('#active-topic').value = activeTopicSlug;
+    return startLesson();
+  }
+  return checkInterruptedAnswer();
+});
+window.addEventListener?.('offline', () => answerRequest?.abort());
+window.addEventListener?.('online', checkInterruptedAnswer);
+window.addEventListener?.('pageshow', (event) => {
+  if (event.persisted) window.location.reload(); // Reverify the account before restoring a cached draft.
+});
+window.addEventListener?.('storage', (event) => {
+  if (event.key === LESSON_DRAFTS && draftOwner && storedLessonDrafts()?.owner !== draftOwner) {
+    window.location.reload();
+  }
+});
+document.addEventListener?.('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  // A suspended page can return with a stalled response. Ask the server where it stands.
+  if (answerRequest) answerRequest.abort('resume lesson');
+  else checkInterruptedAnswer();
+});
 
 // ── Companion (#263, #268) ────────────────────────────────────
 // The book with a face, at a few moments: in a lesson, when it starts, while an answer is read, at a right
 // answer and at a second miss in a row; in the chat, when it opens and while a reply is written. It steps
-// back while the student types, and a tap hides it everywhere for the session. One companion, moved above
-// the input of whichever tab it speaks in.
+// back while the student types, and a tap hides it everywhere for the session. One companion moves
+// between Learn and Chat.
 const COMPANION_MOMENTS = {
   idle: ['idle', 'Ready when you are.'],
   thinking: ['thinking', 'Reading your answer.'],
@@ -215,6 +470,8 @@ let studentName = null; // what the welcome calls them (#278)
 let openView = 'learn';
 function companion(moment, view = 'learn') {
   companionFor[view] = COMPANION_MOMENTS[moment] ? moment : null;
+  // #303: the question's star spins with the companion, also when the companion is hidden.
+  if (view === 'learn') $('#lesson-stage')?.classList.toggle('is-thinking', moment === 'thinking');
   if (view === openView) showCompanion();
 }
 function showCompanion(tip) {
@@ -223,7 +480,7 @@ function showCompanion(tip) {
   // A tip covers the bubble for now; the tab's own moment stays recorded, and comes back on the next update.
   const known = tip ? ['idle', tip] : COMPANION_MOMENTS[companionFor[openView]];
   if (companionAway || !known) return void el.classList.add('hidden');
-  const home = openView === 'chat' ? $('#chat-input-area') : $('#answer-options');
+  const home = openView === 'chat' ? $('#chat-input-area') : $('#lesson-status');
   if (home && el.nextElementSibling !== home) home.parentNode?.insertBefore?.(el, home);
   el.dataset.state = '';
   void el.offsetWidth; // replay a one-shot reaction
@@ -242,11 +499,17 @@ $('#companion-hide').addEventListener('click', () => {
   showCompanion();
 });
 
+// An IME can use Enter to commit text. Some browsers report only keyCode 229 (#323).
+const submitsOnEnter = (e) => e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229;
+
 const lessonInput = $('#lesson-input');
 if (lessonInput) {
-  lessonInput.addEventListener('input', () => { if (lessonInput.value.trim()) companion(null); });
+  lessonInput.addEventListener('input', () => {
+    if (lessonInput.value.trim()) companion(null);
+    saveLessonInput();
+  });
   lessonInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (submitsOnEnter(e)) {
       e.preventDefault();
       sendLessonAnswer();
     }
@@ -268,7 +531,7 @@ function loadActiveTopics({ choice = latestChoice } = {}) {
 
 async function readActiveTopics(choice) {
   const asked = ++progressAsked;
-  const res = await fetch('/api/progress');
+  const res = await fetchProgress();
   if (!res.ok) throw new Error('Could not load your topics.'); // keep the list it has
   const data = await res.json();
   showProgress(data, asked); // the numbers go by when they were asked for, not by which choice asked
@@ -293,6 +556,7 @@ async function readActiveTopics(choice) {
     if (title) title.textContent = 'Ready for your next lesson?'; // the picker above names the topic
   }
   topicPicked = true;
+  showLessonAction();
   return data.active_topics || [];
 }
 
@@ -307,6 +571,8 @@ let progressShown = 0;
 const counted = (n) => Number.isInteger(n) && n > 0;
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const streakText = (days) => (counted(days) ? `🔥 ${plural(days, 'day')}` : '');
+// #310: the streak and the week are counted in the student's days, so the server is told their time zone.
+const fetchProgress = () => fetch('/api/progress', { headers: { 'X-Time-Zone': Intl.DateTimeFormat().resolvedOptions().timeZone } });
 
 function showProgress(data, asked) {
   if (asked < progressShown) return;
@@ -345,7 +611,7 @@ function refreshTopics() {
 /** The numbers now: this answer, or a newer one already on screen. Null if this request failed. */
 async function loadProgress() {
   const asked = ++progressAsked;
-  const res = await fetch('/api/progress');
+  const res = await fetchProgress();
   if (!res.ok) return null;
   showProgress(await res.json(), asked);
   return progressStats;
@@ -361,6 +627,16 @@ let cancelPendingStart;
 function newChoice() {
   cancelPendingStart?.();
   return ++latestChoice;
+}
+
+// #193: courses with a question waiting, as the server's welcome or an opened lesson showed them.
+const unfinished = new Set();
+
+// #364: keep the picker available for switching topics while the lesson has its own actions.
+function showLessonAction() {
+  const picked = $('#active-topic').value;
+  $('#btn-next').textContent = unfinished.has(picked) ? 'Continue lesson' : 'Next lesson';
+  $('#btn-next').classList.toggle('hidden', lessonActive && picked === activeTopicSlug);
 }
 
 /** Opens the picker's topic: 'opened' with its lesson on screen, 'complete' when it has none left, else null. */
@@ -381,208 +657,643 @@ async function startLesson() {
     $('#empty-state').classList.remove('hidden');
   };
   activeTopicSlug = slug;
-  lessonActive = false; // the lesson on screen is going away: until this one opens, none takes answers
-  showOptions(null); // the last lesson's suggested answers belong to it, however this start goes
+  lessonActive = false;
+  showAnswerRecovery(null);
+  $('#btn-lesson-recover').disabled = false;
+  $('#lesson-input').readOnly = false;
+  lessonAt = {};
+  showLessonAction();
   companion(null);
+  showOptions(null);
+  $('#lesson-input-area').classList.add('hidden');
+  $('#lesson-input').value = '';
+  setLessonRequestPending(false);
+  $('#lesson-meta').textContent = '';
+  $('#lesson-progress').textContent = '';
+  $('#lesson-note').textContent = '';
+  $('#lesson-prompt').replaceChildren();
+  showLessonActivity(null);
+  $('#lesson-status').textContent = '';
+  clearLessonPreview();
+  $('#lesson-conversation').replaceChildren();
+  $('#lesson-history').open = false;
+  $('#lesson-history').classList.add('hidden');
   $('#btn-next').disabled = true;
   $('#lesson-loading').classList.remove('hidden');
   $('#lesson-area').classList.add('hidden');
   $('#empty-state').classList.add('hidden');
 
   try {
-    let bubble = null;
+    const drafts = lessonDrafts();
+    const draft = Object.hasOwn(drafts, slug) && drafts[slug];
+    if (draft) {
+      // Check the saved question before restoring input or opening anything new.
+      lessonActive = true;
+      showLessonAction();
+      $('#lesson-area').classList.remove('hidden');
+      $('#lesson-input-area').classList.remove('hidden');
+      $('#lesson-input').value = draft.text;
+      showAnswerRecovery(draft);
+      await checkInterruptedAnswer();
+      return current() ? 'opened' : null;
+    }
+
     const data = await streamLesson({ topicSlug: slug }, (chunk) => {
       if (!current()) return;
-      if (!bubble) {
-        $('#lesson-loading').classList.add('hidden');
-        $('#lesson-area').classList.remove('hidden');
-        $('#lesson-conversation').innerHTML = '';
-        bubble = appendLessonMsg('tutor', '');
-      }
-      appendToBubble(bubble, chunk);
+      $('#lesson-area').classList.remove('hidden');
+      appendToBubble($('#lesson-preview'), chunk);
     });
     if (!current()) return null;
 
     if (data.done) {
-      showCompletion(data.message);
-    } else if (bubble) {
-      finishLessonStart(data, bubble);
+      unfinished.delete(slug);
+      $('#lesson-meta').textContent = 'Complete';
+      showLessonPrompt(data.message);
+      showCourseSuggestions(data.nextTopics);
+      loadProgress().catch(() => {});
     } else {
-      showLessonStart(data);
+      $('#lesson-meta').textContent = `${data.lesson.module} — Day ${data.lesson.day}: ${data.lesson.title}`;
+      // #159: a reload resumes at the last tutor message; reviews can also carry context (#149).
+      $('#lesson-note').textContent = [data.resumed && 'Picking up where you left off.', data.note].filter(Boolean).join(' ');
+      showLessonPrompt(data.reply, data);
+      showLessonStep(data);
+      companion('idle');
     }
     return data.done ? 'complete' : 'opened';
   } catch (err) {
-    if (current()) showError(err.message);
+    if (current()) {
+      $('#lesson-meta').textContent = 'Error';
+      showLessonPrompt(err.message);
+    }
     return null;
   } finally {
     if (current()) {
       cancelPendingStart = null;
+      if (!recoveryDraft) clearLessonPreview();
       $('#btn-next').disabled = false;
       $('#lesson-loading').classList.add('hidden');
+      focusLessonPrompt();
     }
     loadKeyStatus().catch(() => {});
   }
 }
 
-// The stream already painted the reply; just set the surrounding chrome.
-function finishLessonStart(data, bubble) {
+function showLessonStep(data, confidence) {
   lessonActive = true;
-  lessonAt = { lessonId: data.lessonId, step: data.step };
-  $('#lesson-meta').textContent = `${data.lesson.module} — Day ${data.lesson.day}: ${data.lesson.title}`;
-  if (!bubble.textContent.trim()) bubble.remove();
+  unfinished.add(activeTopicSlug);
+  // #291: Go deeper can replace the question at the same displayed step.
+  lessonAt = { lessonId: data.lessonId, step: data.step, ...(data.revision && { revision: data.revision }) };
+  $('#btn-lesson-deeper').classList.toggle('hidden', data.canGoDeeper === false || Boolean(data.lesson?.review || data.lesson?.scene));
+  const { step, totalSteps } = data;
+  $('#lesson-progress').textContent = Number.isInteger(step) && Number.isInteger(totalSteps) && step >= 0 && step < totalSteps
+    ? `Step ${step + 1} of ${totalSteps}` : '';
   showOptions(data.options);
-  companion('idle');
-  showLessonInput();
+  showLessonActivity(data.scene);
+  showConfidence(data.askConfidence, confidence);
+  $('#lesson-help').open = false;
+  $('#lesson-input-area').classList.remove('hidden');
+  showLessonAction();
 }
 
-function showLessonStart(data) {
-  lessonActive = true;
-  lessonAt = { lessonId: data.lessonId, step: data.step };
-  $('#lesson-area').classList.remove('hidden');
-  $('#lesson-meta').textContent = `${data.lesson.module} — Day ${data.lesson.day}: ${data.lesson.title}`;
-  $('#lesson-conversation').innerHTML = '';
+let lessonActivity;
+let activityRequest = 0;
 
-  // #159: a reload resumes the lesson in progress, at its last tutor message.
-  if (data.resumed) appendLessonMsg('dim', 'Picking up where you left off.');
-  if (data.note) appendLessonMsg('dim', data.note); // e.g. a review before moving on (#149)
-  appendLessonMsg('tutor', data.reply);
-  showOptions(data.options);
-  companion('idle');
-  showLessonInput();
+async function showLessonActivity(scene) {
+  const request = ++activityRequest;
+  const root = $('#lesson-activity');
+  if (scene?.id !== 'moon-phases') {
+    lessonActivity?.dispose();
+    lessonActivity = null;
+    root.replaceChildren();
+    return;
+  }
+  if (lessonActivity) {
+    lessonActivity.update(scene.stage);
+    return;
+  }
+  try {
+    // #363: only the marked lesson downloads its activity; a late import
+    // must never mount over a different lesson or an earlier tutor turn.
+    const { mountMoonPhases } = await import('./lessons/moon-phases.js');
+    if (request === activityRequest) lessonActivity = mountMoonPhases(root, scene.stage);
+  } catch {
+    if (request === activityRequest) root.textContent = 'The Moon phases activity could not load. Refresh this page to try again.';
+  }
+}
+
+function showLessonPrompt(text, options) {
+  $('#lesson-area').classList.remove('hidden');
+  const prompt = $('#lesson-prompt');
+  prompt.replaceChildren();
+  appendLessonMsg('tutor', text, prompt, options);
+  if (!options?.done) appendLessonResources(prompt, options?.linkResources);
+}
+
+function appendLessonResources(container, resources) {
+  if (!resources?.length) return;
+
+  // #293: Use the server's checked lesson links so suggestions in the tutor's reply stay out of the list.
+  const list = document.createElement('ul');
+  for (const resource of resources) {
+    let url;
+    try { url = new URL(resource); } catch { continue; }
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') continue;
+    const host = url.hostname.replace(/\.$/, '');
+    const video = host === 'youtu.be' || /(^|\.)youtube(-nocookie)?\.com$/.test(host);
+    const link = document.createElement('a');
+    link.href = url.href;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = `${video ? 'Video' : 'Read'} · ${resource}`;
+    const item = document.createElement('li');
+    item.appendChild(link);
+    list.appendChild(item);
+  }
+  if (!list.children.length) return;
+
+  const details = document.createElement('details');
+  details.className = 'lesson-resources';
+  const summary = document.createElement('summary');
+  summary.textContent = 'Watch / Read';
+  details.appendChild(summary);
+  details.appendChild(list);
+  container.appendChild(details);
+}
+
+function focusLessonPrompt() {
+  // #364: focusing the answer box here would pull the question away and open a phone keyboard.
+  if (openView === 'learn') $('#lesson-prompt').focus();
+}
+
+function setLessonRequestPending(pending) {
+  $('#lesson-input').disabled = pending;
+  $('#btn-lesson-answer').disabled = pending;
+  $('#btn-lesson-hint').disabled = pending;
+  $('#btn-lesson-skip').disabled = pending;
+  $('#btn-lesson-deeper').disabled = pending;
+  for (const option of $('#answer-options').children) option.disabled = pending;
+  for (const choice of $('#confidence-choices').children) choice.disabled = pending;
+}
+
+// #210: how sure the student is of the answer they are about to send. Optional, and a second tap
+// takes it back. It stays with the draft until the reply is committed.
+let lessonConfidence = null;
+function saveLessonInput() {
+  if (lessonActive && !recoveryDraft && lessonAt.lessonId) {
+    rememberLessonDraft(activeTopicSlug, { ...lessonAt, text: lessonInput.value, ...lessonRating() });
+  }
+}
+
+const lessonRating = () => lessonConfidence && { confidence: lessonConfidence };
+
+function showConfidence(asked, confidence) {
+  lessonConfidence = asked && Number.isInteger(confidence) && confidence >= 1 && confidence <= 5 ? confidence : null;
+  const choices = asked ? [1, 2, 3, 4, 5].map((value) => {
+    const choice = document.createElement('button');
+    choice.type = 'button';
+    choice.className = 'secondary confidence-choice';
+    choice.textContent = String(value);
+    choice.setAttribute('aria-pressed', String(lessonConfidence === value));
+    choice.addEventListener('click', () => {
+      lessonConfidence = lessonConfidence === value ? null : value;
+      for (const other of $('#confidence-choices').children) {
+        other.setAttribute('aria-pressed', String(other.textContent === String(lessonConfidence)));
+      }
+      saveLessonInput();
+    });
+    return choice;
+  }) : [];
+  $('#confidence-choices').replaceChildren(...choices);
+  $('#confidence').classList.toggle('hidden', !asked);
+}
+
+async function requestLessonHint() {
+  if (!lessonActive || $('#btn-lesson-hint').disabled) return;
+  const started = lessonStart;
+  const status = $('#lesson-status');
+  setLessonRequestPending(true);
+  status.textContent = 'Getting a hint…';
+  try {
+    const data = await streamLesson({ topicSlug: activeTopicSlug, ...lessonAt, hint: true });
+    if (started === lessonStart) status.textContent = `Hint: ${data.hint}`;
+  } catch (err) {
+    if (started === lessonStart) status.textContent = `Error: ${err.message}`;
+  } finally {
+    if (started === lessonStart) setLessonRequestPending(false);
+  }
+}
+
+function clearLessonPreview() {
+  const preview = $('#lesson-preview');
+  preview.dataset.raw = '';
+  preview.innerHTML = '';
+  $('#lesson-preview-status').classList.add('hidden');
 }
 
 // The server refuses a longer turn (lib/core/llm-access.js). Say so here, and keep the text in its box.
 const TURN_LIMIT = 4000;
 const tooLong = (text) => `Please shorten this to 4,000 characters or fewer (it has ${text.length.toLocaleString('en-US')}). Your text is still in the box.`;
 
-async function sendLessonAnswer() {
-  const input = $('#lesson-input');
-  const answer = input.value.trim();
-  if (!answer || !activeTopicSlug || !lessonActive) return;
-  if (answer.length > TURN_LIMIT) return appendLessonMsg('tutor', tooLong(answer));
+function showAnswerRecovery(draft, unavailable = false) {
+  recoveryDraft = draft;
+  recoveryUnavailable = unavailable;
+  const button = $('#btn-lesson-recover');
+  button.textContent = unavailable ? 'Open current lesson' : 'Check answer';
+  button.classList.toggle('hidden', !draft);
+}
 
-  appendLessonMsg('student', answer);
-  showOptions(null);
-  companion('thinking');
-  input.value = '';
-  input.disabled = true;
-  $('#btn-lesson-answer').disabled = true;
-
-  const typing = appendLessonMsg('tutor typing', 'Thinking...');
-
-  // A reply belongs to the lesson it answers: the student may have moved to another topic, or to
-  // the next lesson of this one, while it was on its way (#228). So does a failure (#265).
+async function checkInterruptedAnswer() {
+  const button = $('#btn-lesson-recover');
+  if (!recoveryDraft || recoveryUnavailable || button.disabled) return;
+  const draft = recoveryDraft;
   const topic = activeTopicSlug;
-  const sentFor = lessonAt.lessonId;
-  const current = () => topic === activeTopicSlug && sentFor === lessonAt.lessonId;
+  const started = lessonStart;
+  const status = $('#lesson-status');
+  button.disabled = true;
+  setLessonRequestPending(true);
+  status.textContent = 'Checking saved lesson…';
   try {
-    let bubble = null;
-    const data = await streamLesson({ topicSlug: topic, answer, ...lessonAt }, (chunk) => {
-      if (!current()) return;
-      if (!bubble) { typing.remove(); bubble = appendLessonMsg('tutor', ''); }
-      appendToBubble(bubble, chunk);
-    });
-    if (!current()) return;
-    if (!bubble) { typing.remove(); appendLessonMsg('tutor', data.reply); }
-    else if (typeof data.reply === 'string') {
-      // The server's reply is the one to keep: it is cleaned of anything the stream let through (#224).
-      const body = bubble.querySelector?.('div') || bubble;
-      body.dataset.raw = data.reply;
-      body.innerHTML = md(data.reply, { links: true });
+    const { lessonId, step, revision, text, submitted, confidence } = draft;
+    const question = { lessonId, step, ...(revision && { revision }) };
+    // #194: check the claimed step without resending the turn. The next Send still
+    // has to win the server's turn claim if another tab answers in the meantime.
+    const data = await streamLesson({ topicSlug: topic, ...question, recover: true, ...(submitted && { answer: text }) });
+    if (started !== lessonStart) return;
+    if (data.lesson && (data.matched || data.recovery === 'ready' || data.recovery === 'pending')) {
+      $('#lesson-meta').textContent = `${data.lesson.module} — Day ${data.lesson.day}: ${data.lesson.title}`;
     }
-
-    companion(data.done ? null : data.mood); // a finished lesson has its own celebration
-    if (data.done) {
-      lessonActive = false;
-      $('#lesson-input-area').classList.add('hidden');
-      // #159: a lesson that was not recorded is finished, not celebrated as progress.
-      if (data.warning) appendLessonMsg('tutor', `**Lesson finished.** ${data.warning} Choose **Next lesson** to continue.`);
-      else showCelebration();
-    } else {
-      lessonAt = { lessonId: data.lessonId, step: data.step };
-      showOptions(data.options);
-      const progress = `Step ${data.step + 1}/${data.totalSteps}`;
-      $('#lesson-meta').textContent = $('#lesson-meta').textContent.replace(/ — Step.*/, '') + ` — ${progress}`;
+    if ((data.recovery === 'ready' || data.recovery === 'pending') && !$('#lesson-prompt').children.length) {
+      showLessonPrompt(data.reply, data);
+      showLessonStep(data, confidence);
+      setLessonRequestPending(true);
     }
-  } catch (err) {
-    typing.remove();
-    if (current()) companion(null);
-    appendLessonMsg('tutor', `Error: ${err.message}`);
+    if (data.recovery === 'pending') {
+      status.textContent = 'The tutor is still processing this question. Check again in a moment.';
+      return;
+    }
+    if (data.recovery === 'ready') {
+      clearLessonPreview();
+      showAnswerRecovery(null);
+      rememberLessonDraft(topic, { ...question, text, ...lessonRating() }, draft);
+      status.textContent = submitted ? 'Your answer did not go through. You can send it again.' : 'Draft restored.';
+      setLessonRequestPending(false);
+      return;
+    }
+    if (data.matched && (data.recovery === 'advanced' || data.recovery === 'finished')) {
+      applyLessonAnswer(topic, text, data, draft);
+      return;
+    }
+    showAnswerRecovery(draft, true);
+    $('#lesson-input').disabled = false;
+    $('#lesson-input').readOnly = true;
+    status.textContent = 'This question is no longer available. Copy your draft before opening the current lesson.';
+  } catch {
+    if (started === lessonStart) status.textContent = 'Could not check your answer. Your draft is still here. Check again when connected.';
   } finally {
-    input.disabled = false;
-    $('#btn-lesson-answer').disabled = false;
-    input.focus();
+    if (started === lessonStart) button.disabled = false;
   }
+}
+
+// #193: where the student is looking as a reply replaces the question: reading it while it streams,
+// at the question and answer box, or (null) somewhere the new reply should not move them from.
+function readingPlace() {
+  const stage = $('#lesson-stage').getBoundingClientRect?.();
+  if (openView !== 'learn' || !stage || stage.bottom <= 0) return null;
+  const preview = $('#lesson-preview').getBoundingClientRect();
+  return { preview: preview.height && preview.top < window.innerHeight / 2 ? preview.top : null };
+}
+
+// A streamed reply stays under the student's eyes. Otherwise a long one is shown from its first
+// line, not wherever the old scroll position happens to fall in it.
+function keepReadingPlace(place) {
+  if (!place) return;
+  const prompt = $('#lesson-prompt');
+  const { top } = prompt.getBoundingClientRect();
+  if (place.preview !== null) window.scrollBy({ top: top - place.preview, behavior: 'instant' });
+  else if (top < 0) prompt.scrollIntoView({ block: 'start', behavior: 'instant' });
+}
+
+function applyLessonAnswer(topic, answer, data, draft) {
+  const place = readingPlace();
+  const history = $('#lesson-conversation');
+  const previous = $('#lesson-prompt').children[0];
+  if (previous && lessonAt.lessonId === draft.lessonId && lessonAt.step === draft.step) history.appendChild(previous);
+  appendLessonMsg('student', answer, history);
+  $('#lesson-history').classList.remove('hidden');
+  rememberLessonDraft(topic, null, draft);
+  $('#lesson-input').value = '';
+  $('#lesson-status').textContent = '';
+  $('#lesson-note').textContent = '';
+  showAnswerRecovery(null);
+  clearLessonPreview();
+  // The final payload is cleaned of anything the stream let through (#224).
+  showLessonPrompt(data.reply ?? data.message, data); // #284: carries explainer, visual and glossary
+  companion(data.done ? null : data.mood);
+  if (data.done) {
+    lessonActive = false;
+    unfinished.delete(topic);
+    showLessonActivity(null);
+    showLessonAction();
+    $('#lesson-progress').textContent = '';
+    $('#lesson-input-area').classList.add('hidden');
+    showOptions(null);
+    showConfidence(false);
+    if (Array.isArray(data.nextTopics)) {
+      showCourseSuggestions(data.nextTopics, data.reply && data.message);
+      loadProgress().catch(() => {});
+    } else {
+      showCelebration(topic, data.warning);
+    }
+  } else {
+    showLessonStep(data);
+  }
+  setLessonRequestPending(false);
+  keepReadingPlace(place);
+}
+
+async function sendLessonAnswer(text, choice = null) {
+  const input = $('#lesson-input');
+  const answer = text ?? input.value.trim();
+  if (!answer || !activeTopicSlug || !lessonActive || input.disabled || recoveryDraft) return;
+  const status = $('#lesson-status');
+  if (answer.length > TURN_LIMIT) {
+    status.textContent = tooLong(answer);
+    return;
+  }
+
+  setLessonRequestPending(true);
+  companion('thinking');
+  status.textContent = 'Sending answer…';
+  focusLessonPrompt();
+
+  // Keep the draft until the committed reply is known (#364, #194).
+  const topic = activeTopicSlug;
+  const rated = lessonRating();
+  const draft = { ...lessonAt, text: answer, submitted: true, ...rated };
+  rememberLessonDraft(topic, draft);
+  const started = lessonStart;
+  const request = new AbortController();
+  answerRequest = request;
+  const current = () => started === lessonStart;
+  try {
+    const data = await streamLesson({ topicSlug: topic, answer, choice, ...lessonAt, ...rated }, (chunk) => {
+      if (!current()) return;
+      status.textContent = 'Tutor reply in progress…';
+      $('#lesson-preview-status').classList.remove('hidden');
+      appendToBubble($('#lesson-preview'), chunk);
+    }, request.signal);
+    if (!current()) return;
+    if (data.done && !data.lessonId && draft.lessonId) throw new Error('Check the saved lesson to continue.');
+    applyLessonAnswer(topic, answer, data, draft);
+  } catch (err) {
+    if (current()) {
+      companion(null);
+      const partial = $('#lesson-preview').textContent;
+      status.textContent = partial ? 'Tutor reply interrupted. The preview below is incomplete. Check your answer to continue.'
+        : ['Answer interrupted.', err.message, 'Check your answer to continue.'].filter(Boolean).join(' ');
+      showAnswerRecovery(draft);
+    }
+  } finally {
+    if (answerRequest === request) answerRequest = null;
+  }
+  if (current() && request.signal.reason === 'resume lesson') await checkInterruptedAnswer();
 }
 
 // #255: suggested answers for a checking question. A tap sends one as the answer; typing still works.
 function showOptions(options) {
   const box = $('#answer-options');
-  box.replaceChildren(...(options || []).map((text) => {
+  box.replaceChildren(...(options || []).map((text, choice) => {
     const option = document.createElement('button');
     option.type = 'button';
     option.className = 'secondary answer-option';
     option.textContent = text;
     option.addEventListener('click', () => {
       $('#lesson-input').value = text;
-      sendLessonAnswer();
+      return sendLessonAnswer(text, choice);
     });
     return option;
   }));
   box.classList.toggle('hidden', !options?.length);
+  $('#lesson-tip').textContent = COMPANION_TIPS[options?.length ? 'options' : 'lesson'];
 }
 
-function showLessonInput() {
-  $('#lesson-input-area').classList.remove('hidden');
-  $('#lesson-input').focus();
-}
-
-function appendLessonMsg(classes, text) {
+function appendLessonMsg(classes, text, container, { visual, glossary, explainer, resourceFirst, linkResources } = {}) {
   const div = document.createElement('div');
   div.className = `lesson-msg ${classes}`;
-  if (classes.includes('tutor') && !classes.includes('typing')) {
-    div.innerHTML = '<span class="tutor-avatar" aria-hidden="true">✦</span><div>' + md(text, { links: true }) + '</div>';
+  if (classes === 'tutor') {
+    // #284: The verified Sources footer belongs at the bottom of the card when there is one.
+    const sources = explainer && String(text ?? '').match(/(?:^|\n)(> 📚 Sources: [^\n]+)$/);
+    const reply = sources ? text.slice(0, sources.index) : text;
+    div.innerHTML = '<span class="tutor-avatar" aria-hidden="true">✦</span><div>' + md(reply, { links: true, glossary, linkResources }) + '</div>';
+    if (glossary?.length) bindGlossary(div);
+    if (explainer || visual) {
+      const body = div.querySelector('div') || div;
+      if (explainer) appendLessonExplainer(body, explainer, visual, sources?.[1], linkResources);
+      else if (resourceFirst) {
+        const resource = document.createElement('div');
+        appendLessonVisual(resource, visual);
+        body.prepend(resource);
+      } else appendLessonVisual(body, visual);
+    }
   } else {
     div.innerHTML = md(text);
   }
-  $('#lesson-conversation').appendChild(div);
+  container.appendChild(div);
   fitBubbles([div]);
-  $('#lesson-conversation').scrollTop = $('#lesson-conversation').scrollHeight;
-  return div;
 }
 
-function showCompletion(msg) {
-  lessonActive = false;
-  $('#lesson-area').classList.remove('hidden');
-  $('#lesson-meta').textContent = 'Complete';
-  $('#lesson-conversation').innerHTML = '';
-  appendLessonMsg('tutor', msg);
-  $('#lesson-input-area').classList.add('hidden');
-  showCelebration();
+function appendLessonExplainer(container, { paragraph, keyPoints, quote }, visual, sources, linkResources) {
+  const card = document.createElement('section');
+  card.className = 'lesson-explainer';
+  card.innerHTML = `<p>${escapeHTML(paragraph)}</p><ul>${keyPoints.map((point) => `<li>${escapeHTML(point)}</li>`).join('')}</ul>`;
+  if (quote && /^https?:\/\//.test(quote.source.url)) {
+    const { title, url } = quote.source;
+    card.innerHTML += `<figure class="md-quote"><blockquote>${escapeHTML(quote.text)}</blockquote><figcaption><cite><a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer">${escapeHTML(title)}</a></cite></figcaption></figure>`;
+  }
+  if (visual) appendLessonVisual(card, visual);
+  if (sources) {
+    const footer = document.createElement('footer');
+    footer.innerHTML = md(sources, { links: true, linkResources });
+    card.appendChild(footer);
+  }
+  container.appendChild(card);
 }
 
-function showCelebration() {
-  const container = $('#lesson-conversation') || $('#lesson-area');
-  const celebrationDiv = document.createElement('div');
-  celebrationDiv.className = 'lesson-celebration';
-  const say = (streak) => `<strong>Lesson complete.</strong>${streak ? ` ${streak} in a row.` : ''} <span class="dim">Choose <strong>Next lesson</strong> when you are ready for the next one.</span>`;
-  celebrationDiv.innerHTML = say('');
-  container.appendChild(celebrationDiv);
-  container.scrollTop = container.scrollHeight;
-  // #292: and the streak this lesson kept going, once the server has counted it. It never waits for it.
+function appendLessonVisual(container, visual) {
+  if (visual.kind === 'image') appendLessonImage(container, visual);
+  else if (visual.kind === 'scene') {
+    // #287: Only a lesson with a diagram needs the player. A missing player
+    // or a lesson replaced during loading must leave the prompt usable.
+    const slot = document.createComment('lesson scene');
+    container.appendChild(slot);
+    import('./lesson-scene.js').then(({ createLessonScene }) => {
+      if (slot.isConnected) slot.replaceWith(createLessonScene(visual.scene));
+    }).catch(() => slot.remove());
+  } else appendLessonVideo(container, visual);
+}
+
+function appendLessonImage(container, { url, caption, attribution }) {
+  const { artist, license, fileUrl } = attribution || {};
+  if (typeof url !== 'string' || !/^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\//.test(url)
+    || typeof fileUrl !== 'string' || !/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/.test(fileUrl) || !license) return;
+
+  // #285: Caption and Commons credit can contain markup. Insert them as text.
+  const card = document.createElement('figure');
+  card.className = 'lesson-image';
+  const img = document.createElement('img');
+  img.loading = 'lazy';
+  img.alt = caption || 'Lesson illustration';
+  img.src = url;
+  card.appendChild(img);
+
+  const label = document.createElement('figcaption');
+  label.textContent = caption || '';
+  const credit = document.createElement('small');
+  credit.textContent = `Image: ${[artist, license].filter(Boolean).join(', ')}, `;
+  const source = document.createElement('a');
+  source.href = fileUrl;
+  source.target = '_blank';
+  source.rel = 'noopener noreferrer';
+  source.textContent = 'via Wikimedia Commons';
+  credit.appendChild(source);
+  label.appendChild(credit);
+  card.appendChild(label);
+  container.appendChild(card);
+}
+
+function appendLessonVideo(container, { kind, id, start, caption }) {
+  if (kind !== 'video' || typeof id !== 'string' || !/^[\w-]{11}$/.test(id)) return;
+
+  // #286: A local poster keeps third-party requests out of the lesson until the student clicks.
+  const card = document.createElement('figure');
+  card.className = 'lesson-video';
+  const play = document.createElement('button');
+  play.type = 'button';
+  play.className = 'lesson-video-poster';
+  play.textContent = '▶ Load video';
+  play.addEventListener('click', () => {
+    const frame = document.createElement('iframe');
+    frame.className = 'lesson-video-player';
+    frame.title = caption || 'Lesson video';
+    frame.allow = 'encrypted-media; picture-in-picture; fullscreen';
+    frame.referrerPolicy = 'strict-origin-when-cross-origin';
+    const time = Number.isSafeInteger(start) && start >= 0 ? `?start=${start}` : '';
+    frame.src = `https://www.youtube-nocookie.com/embed/${id}${time}`;
+    play.replaceWith(frame);
+    frame.focus();
+  }, { once: true });
+  card.appendChild(play);
+  if (caption) {
+    const label = document.createElement('figcaption');
+    label.textContent = caption;
+    card.appendChild(label);
+  }
+  container.appendChild(card);
+}
+
+function showCourseSuggestions(topics = [], message) {
+  if (!topics.length && !message) return;
+  // #213: the next courses stay beside the closing feedback in the current-question panel.
+  const summary = document.createElement('div');
+  summary.className = 'lesson-celebration';
+  const label = document.createElement('strong');
+  label.textContent = [message, topics.length && 'Continue with'].filter(Boolean).join(' ');
+  summary.appendChild(label);
+  for (const { slug, topic } of topics) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'secondary';
+    button.textContent = topic;
+    button.addEventListener('click', () => {
+      $('#lesson-note').textContent = '';
+      return selectTopic(slug, (message) => { $('#lesson-note').textContent = message; });
+    });
+    summary.appendChild(button);
+  }
+  $('#lesson-prompt').appendChild(summary);
+}
+
+function showCelebration(topic, warning) {
+  const summary = document.createElement('div');
+  summary.className = warning ? 'lesson-finished' : 'lesson-celebration';
+  const status = document.createElement('span');
+  // #159: a lesson that was not recorded is finished, not celebrated as progress.
+  status.innerHTML = warning ? md(`**Lesson finished.** ${warning}`) : '<strong>Lesson complete.</strong>';
+  summary.appendChild(status);
+
+  // #353, #364: the closing feedback and continuation belong together, even if the picker changed.
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'secondary';
+  button.textContent = 'Next lesson';
+  button.addEventListener('click', () => {
+    $('#active-topic').value = topic;
+    return startLesson();
+  });
+  summary.appendChild(button);
+  $('#lesson-prompt').appendChild(summary);
+
+  if (warning) return;
+  // #292: show the streak this lesson kept going once the server has counted it.
   loadProgress().then((data) => {
-    if (!streakText(data?.streak)) return;
-    celebrationDiv.innerHTML = say(streakText(data.streak));
-    container.scrollTop = container.scrollHeight;
+    const streak = streakText(data?.streak);
+    if (streak) status.innerHTML = `<strong>Lesson complete.</strong> ${streak} in a row.`;
   }).catch(() => {});
 }
 
-function showError(msg) {
-  $('#lesson-area').classList.remove('hidden');
-  $('#lesson-meta').textContent = 'Error';
-  $('#lesson-conversation').innerHTML = '';
-  appendLessonMsg('tutor', msg);
-  $('#lesson-input-area').classList.add('hidden');
+// ── Learner record (#211) ───────────────────────────────────
+// Everything is set as text: the correction is the student's own words.
+$('#learner').addEventListener('toggle', () => { if ($('#learner').open) learnerCall(); });
+$('#btn-learner-save').addEventListener('click', () => learnerCall('POST', { note: $('#learner-note').value }, 'Correction saved.'));
+$('#btn-learner-delete').addEventListener('click', () => {
+  if (!confirm('Delete what the tutor has noticed about you, your correction included? Your lessons and progress stay.')) return;
+  return learnerCall('DELETE', undefined, 'Deleted. New lessons start a new record.');
+});
+
+async function learnerCall(method = 'GET', body, said = '') {
+  const status = $('#learner-status');
+  status.textContent = '';
+  try {
+    const res = await fetch('/api/user?learner=1', {
+      method,
+      headers: { 'X-Time-Zone': Intl.DateTimeFormat().resolvedOptions().timeZone, ...(body && { 'Content-Type': 'application/json' }) },
+      ...(body && { body: JSON.stringify(body) }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    // Opening or removing a finding keeps a correction still being typed.
+    showLearner(data, method === 'DELETE' || body?.note !== undefined || !$('#learner-note').value);
+    status.textContent = said;
+  } catch (err) {
+    status.textContent = err.message || 'Could not reach the tutor. Please try again.';
+  }
+}
+
+function showLearner({ lessons, courses, findings, note }, replaceNote) {
+  $('#learner-count').textContent = lessons
+    ? `From ${plural(lessons, 'lesson')} in ${plural(courses, 'course')}.`
+    : 'Nothing yet. Finish a lesson and it will show here.';
+  $('#learner-findings').replaceChildren(...findings.map(({ key, title, lines }) => {
+    const section = document.createElement('section');
+    const heading = document.createElement('h4');
+    heading.textContent = title;
+    const list = document.createElement('ul');
+    for (const line of lines) {
+      const item = document.createElement('li');
+      item.textContent = line;
+      list.appendChild(item);
+    }
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'secondary';
+    remove.textContent = 'This is wrong: remove it';
+    remove.addEventListener('click', () => learnerCall('POST', { forget: key }, `Removed: ${title}.`));
+    section.appendChild(heading);
+    section.appendChild(list);
+    section.appendChild(remove);
+    return section;
+  }));
+  if (replaceNote) $('#learner-note').value = note;
 }
 
 // ── Topics view ─────────────────────────────────────────────
@@ -634,6 +1345,14 @@ function renderTopics(topics) {
   });
 }
 
+const LEAN = { over: ', too sure', under: ', not sure enough' };
+
+// Two short lines: one long one ran over the course name on a phone.
+function calibrationLines(c) {
+  if (!Number.isInteger(c?.match) || !counted(c.count)) return '';
+  return `<span class="topic-calibration">${c.match}% confidence match</span><span class="topic-calibration">${plural(c.count, 'rating')}${LEAN[c.tendency] || ''}</span>`;
+}
+
 function topicCard(t) {
   // A button, so a keyboard reaches every topic; spans, because a button holds only phrasing content.
   // A course's length until it is started, then how far along it is.
@@ -642,6 +1361,8 @@ function topicCard(t) {
   // #292: how a started topic is going lately, once a graded lesson says.
   const accuracy = started && Array.isArray(progressStats.topics) ? progressStats.topics.find((s) => s?.slug === t.slug)?.accuracy : null;
   const level = typeof t.level === 'string' && t.level ? t.level[0].toUpperCase() + t.level.slice(1) : '';
+  // #210: how well confidence matched the scores lately, once the student has rated an answer.
+  const calibration = started && Array.isArray(progressStats.topics) ? calibrationLines(progressStats.topics.find((s) => s?.slug === t.slug)?.calibration) : '';
   const before = !started && Array.isArray(t.prerequisites) && t.prerequisites.length ? `Before you start: ${t.prerequisites.join(', ')}. Rusty on any of these? Ask the tutor as you go.` : ''; // it prepares, never gates (#260)
   return `<button type="button" class="topic-card" data-slug="${escapeHTML(t.slug)}">
     <span class="topic-main">
@@ -649,36 +1370,41 @@ function topicCard(t) {
       ${before ? `<span class="topic-before">${escapeHTML(before)}</span>` : ''}
       ${started ? `<span class="progress-bar"><span class="progress-fill" style="width:${Number(t.percent) || 0}%"></span></span>` : ''}
     </span>
-    <span class="topic-progress">${started ? `${Number(t.completed)} of ${Number(t.total)} lessons` : `${Number(t.total)} lessons`}${Number.isInteger(accuracy) ? `<span class="topic-accuracy">${accuracy}% accuracy</span>` : ''}${level ? `<span class="topic-level">${escapeHTML(level)}</span>` : ''}</span>
+    <span class="topic-progress">${started ? `${Number(t.completed)} of ${Number(t.total)} lessons` : `${Number(t.total)} lessons`}${Number.isInteger(accuracy) ? `<span class="topic-accuracy">${accuracy}% accuracy</span>` : ''}${calibration}${level ? `<span class="topic-level">${escapeHTML(level)}</span>` : ''}</span>
   </button>`;
 }
 
-async function requestTopic(topic, level = 'intermediate') {
+async function requestTopic(topic, { level = 'intermediate', bySlug = false } = {}) {
   const res = await fetch('/api/add-topic', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ topic, level }),
+    body: JSON.stringify({ topic, level, ...(bySlug && { bySlug }) }),
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || `Could not add topic (${res.status}).`);
   return data;
 }
 
-async function selectTopic(slug) {
+async function selectTopic(slug, showError = (message) => { $('#topic-error').textContent = message; }) {
   let mine = newChoice();
   try {
     $('#topic-error').textContent = '';
-    const data = await requestTopic(slug);
+    const data = await requestTopic(slug, { bySlug: true });
     if (mine !== latestChoice) return;
     mine = newChoice(); // the activation needs a snapshot taken after it completed
     if (data.status !== 'existing') watchTopicBuild(slug);
     await loadActiveTopics({ choice: mine });
     if (mine !== latestChoice) return;
     $('#active-topic').value = slug;
+    $('#demo-recap').hidden = true;
     $$('.nav-btn')[0].click();
-    $('#btn-next').focus(); // the list the student chose from is now hidden: land on the next step
+    showLessonAction();
+    // The list the student chose from is now hidden: land on the next step.
+    if ($('#btn-next').classList.contains('hidden')) focusLessonPrompt();
+    else $('#btn-next').focus();
+    return true;
   } catch (err) {
-    if (mine === latestChoice) $('#topic-error').textContent = err.message;
+    if (mine === latestChoice) showError(err.message);
   }
 }
 
@@ -693,7 +1419,7 @@ async function addTopic() {
   try {
     $('#topic-error').textContent = '';
     $('#topic-error').textContent = 'Preparing your starter lessons…';
-    const data = await requestTopic(topic, level);
+    const data = await requestTopic(topic, { level });
     if (mine !== latestChoice) return;
     mine = newChoice(); // don't reuse a Learn refresh that began before this addition
     $('#topic-error').textContent = '';
@@ -721,7 +1447,7 @@ $('#btn-retry-build').addEventListener('click', async () => {
   let mine = newChoice();
   $('#btn-retry-build').disabled = true;
   try {
-    const data = await requestTopic(slug);
+    const data = await requestTopic(slug, { bySlug: true });
     if (mine !== latestChoice) return;
     mine = newChoice();
     await enterNewTopic(data, { choice: mine });
@@ -742,6 +1468,7 @@ async function enterNewTopic(data, { open = 0, choice = open || latestChoice } =
   let outcome = 'building';
   if (data.lessonCount) {
     $('#active-topic').value = data.slug;
+    showLessonAction();
     if (open || !lessonActive) {
       const started = startLesson();
       const startedChoice = latestChoice; // startLesson advances the choice before its first await
@@ -767,7 +1494,7 @@ function watchTopicBuild(slug, waitingForStarter = false, open = false) {
       if (res.status === 404) return;
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Could not read curriculum progress.');
-      const phases = { quick: 'Preparing starter lessons', plan: 'Planning the full course', build: 'Writing the full course', critique: 'Reviewing the full course' };
+      const phases = { quick: 'Preparing starter lessons', plan: 'Planning the full course', build: 'Writing the full course', verify: 'Checking resource links', critique: 'Reviewing the full course' };
       $('#topic-build-status').textContent = data.status === 'ready'
         ? (data.approved ? 'Full curriculum ready.' : 'Full curriculum ready; some review feedback remains.')
         : data.status === 'failed' ? (data.lessonCount ? 'The full curriculum could not finish. Your available lessons are saved.' : 'Starter lessons could not be prepared. Retry to try again.')
@@ -775,7 +1502,7 @@ function watchTopicBuild(slug, waitingForStarter = false, open = false) {
       $('#btn-retry-build').classList.toggle('hidden', data.status !== 'failed');
       if (waitingForStarter && data.lessonCount) {
         waitingForStarter = false;
-        const ready = await requestTopic(slug);
+        const ready = await requestTopic(slug, { bySlug: true });
         if (watchedBuild !== slug) return;
         await loadActiveTopics();
         if (watchedBuild !== slug) return; // another course took over while the topics loaded
@@ -803,20 +1530,22 @@ function watchTopicBuild(slug, waitingForStarter = false, open = false) {
 $('#btn-send').addEventListener('click', sendChat);
 $('#chat-input').addEventListener('input', () => { if ($('#chat-input').value.trim()) companion(null, 'chat'); });
 $('#chat-input').addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && !e.shiftKey) {
+  if (submitsOnEnter(e)) {
     e.preventDefault();
     sendChat();
   }
 });
 
+// #252: keep just the recent successful exchanges in this page's chat.
+let chatHistory = [];
 async function sendChat() {
   const input = $('#chat-input');
   const message = input.value.trim();
   // One message at a time: Enter waits for the reply, as the disabled Send button does (#269).
   if (!message || $('#btn-send').disabled) return;
 
+  companion('chat-thinking', 'chat'); // first: it takes room from the messages, which then scroll past it
   appendChat('user', message);
-  companion('chat-thinking', 'chat');
   input.value = '';
   $('#btn-send').disabled = true;
 
@@ -826,14 +1555,16 @@ async function sendChat() {
     const res = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message }),
+      body: JSON.stringify({ message, history: chatHistory }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
     typing.remove();
     companion(null, 'chat');
     appendChat('assistant', data.reply);
+    chatHistory = [...chatHistory, { role: 'user', content: message }, { role: 'assistant', content: data.reply.slice(0, 4000) }].slice(-12);
     if (data.course) offerCourse(data.course);
+    if (data.lesson) offerLesson(data.lesson);
   } catch (err) {
     typing.remove();
     companion(null, 'chat');
@@ -844,20 +1575,40 @@ async function sendChat() {
   }
 }
 
-// #273: a course the chat offered starts with one tap, through the same add-topic flow as the Topics
-// tab. Nothing starts on its own.
-function offerCourse(course) {
+function chatOfferButton(label) {
   const offer = document.createElement('div');
   offer.className = 'chat-msg course-offer';
   const start = document.createElement('button');
   start.type = 'button';
   start.className = 'secondary course-start';
-  start.textContent = course.slug ? `📚 Start the course: ${course.topic}` : `📚 Build a course on ${course.topic}`;
+  start.textContent = label;
+  offer.appendChild(start);
+  addToChat(offer);
+  return start;
+}
+
+// #193: the chat follows new messages only while the student is at its end, and a reply taller than
+// the box opens at its first line. Their own message always comes into view.
+function addToChat(el, own = false) {
+  const box = $('#chat-messages');
+  const away = box.scrollHeight - box.scrollTop - box.clientHeight >= 40;
+  box.appendChild(el);
+  fitBubbles([el]);
+  if (away && !own) return;
+  const start = el.getBoundingClientRect
+    ? box.scrollTop + el.getBoundingClientRect().top - box.getBoundingClientRect().top : Infinity;
+  box.scrollTop = own ? box.scrollHeight : Math.min(box.scrollHeight, start);
+}
+
+// #273: a course the chat offered starts with one tap, through the same add-topic flow as the Topics
+// tab. Nothing starts on its own.
+function offerCourse(course) {
+  const start = chatOfferButton(course.slug ? `📚 Start the course: ${course.topic}` : `📚 Build a course on ${course.topic}`);
   start.addEventListener('click', async () => {
     start.disabled = true;
     let mine = newChoice(); // from the click, so a later click wins whichever answers first
     try {
-      const added = await requestTopic(course.slug || course.topic);
+      const added = await requestTopic(course.slug || course.topic, { bySlug: Boolean(course.slug) });
       if (mine !== latestChoice) { start.disabled = false; return; }
       mine = newChoice();
       const outcome = await enterNewTopic(added, { open: mine });
@@ -871,9 +1622,27 @@ function offerCourse(course) {
       appendChat('assistant', err.message);
     }
   });
-  offer.appendChild(start);
-  $('#chat-messages').appendChild(offer);
-  $('#chat-messages').scrollTop = $('#chat-messages').scrollHeight;
+}
+
+// #252: refresh enrollment on click so a stale offer cannot open a removed topic.
+function offerLesson({ slug, topic }) {
+  const start = chatOfferButton(`Open Learn: ${topic}`);
+  start.addEventListener('click', async () => {
+    start.disabled = true;
+    const choice = newChoice();
+    try {
+      const active = await loadActiveTopics({ choice });
+      if (choice !== latestChoice) return;
+      if (!active?.includes(slug)) throw new Error('This topic is no longer in your active topics.');
+      $('#active-topic').value = slug;
+      $('.nav-btn[data-view="learn"]').click();
+      await startLesson();
+    } catch (err) {
+      appendChat('assistant', err.message);
+    } finally {
+      start.disabled = false;
+    }
+  });
 }
 
 function appendChat(classes, text) {
@@ -884,9 +1653,12 @@ function appendChat(classes, text) {
   } else {
     div.innerHTML = md(text);
   }
-  $('#chat-messages').appendChild(div);
-  fitBubbles([div]);
-  $('#chat-messages').scrollTop = $('#chat-messages').scrollHeight;
+  // #303: a new reply's star twinkles once; see style.css.
+  if (classes === 'assistant') {
+    div.classList.add('is-new');
+    div.addEventListener('animationend', () => div.classList.remove('is-new'), { once: true });
+  }
+  addToChat(div, classes === 'user');
   return div;
 }
 
@@ -948,7 +1720,7 @@ $('#btn-onboard-browse').addEventListener('click', () => {
   $('#search-topics').focus();
 });
 $('#onboarding-input').addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && !e.shiftKey) {
+  if (submitsOnEnter(e)) {
     e.preventDefault();
     sendOnboard();
   }
@@ -969,6 +1741,11 @@ async function checkOnboarding() {
 // Only over the empty state: a lesson already open (a link, a quick click) keeps the page.
 function showWelcome({ name, courses }) {
   studentName = name;
+  for (const { slug, inFlight } of courses) if (inFlight) unfinished.add(slug);
+  // #193: unless the student chose one, the picker names the course the first card leads with, so
+  // the button beside it continues the same lesson.
+  if (!latestChoice && courses[0]) $('#active-topic').value = courses[0].slug;
+  showLessonAction();
   const title = $('#empty-title');
   if (lessonActive || !title || $('#empty-state').classList.contains('hidden')) return;
   title.textContent = name ? `Welcome back, ${name}.` : 'Welcome back.';
@@ -1066,7 +1843,7 @@ async function sendOnboard() {
     onboardingHistory.push({ role: 'assistant', content: data.reply + offered });
 
     if (data.confirmedTopic) {
-      const topic = await requestTopic(data.confirmedTopic);
+      const topic = await requestTopic(data.confirmedTopic, { bySlug: data.confirmedBySlug });
       await enterNewTopic(topic);
       showTour(); // the student closes it when they have read it
     } else {
@@ -1237,6 +2014,32 @@ async function finishConnect() {
 
 // ── Init ────────────────────────────────────────────────────
 
+function showDemoRecap() {
+  let exchange;
+  try {
+    // #355: consume the draft before displaying it so a reload cannot show it again.
+    const draft = sessionStorage.getItem(DEMO_DRAFT);
+    if (!draft) return false;
+    sessionStorage.removeItem(DEMO_DRAFT);
+    exchange = JSON.parse(draft);
+  } catch { return false; }
+  if (typeof exchange?.answer !== 'string' || !exchange.answer || typeof exchange.reply !== 'string' || !exchange.reply) return false;
+  $('#demo-recap-answer').textContent = exchange.answer;
+  $('#demo-recap-reply').textContent = exchange.reply;
+  $('#demo-recap').hidden = false;
+  $('#demo-recap-title').focus();
+  return true;
+}
+
+$('#btn-demo-continue').addEventListener('click', async () => {
+  const button = $('#btn-demo-continue');
+  button.disabled = true;
+  $('#demo-continue-status').textContent = '';
+  if (await selectTopic('game-theory')) await startLesson();
+  else $('#demo-continue-status').textContent = 'Could not open Game Theory. Please try again.';
+  button.disabled = false;
+});
+
 async function restoreTopicBuild() {
   const active = await loadActiveTopics();
   if (!active) return; // a newer choice owns the picker and its build recovery
@@ -1260,17 +2063,40 @@ async function initializeLearning() {
     if(!refreshed.ok){window.location.replace('/login.html'+window.location.search);return;}
     user = (await refreshed.json().catch(() => ({}))).user; // a returning student arrives here
   }
+  setDraftOwner(workspaceId({ user }));
   if (user?.id?.startsWith('acct-')) $('#btn-delete-account').classList.remove('hidden');
   await finishConnect();
-  await restoreTopicBuild();
-  const topic = new URLSearchParams(window.location.search).get('topic');
-  // A link may only pre-select a ready-made topic; building a custom one must be the student's own click.
-  if (topic && /^[a-z0-9-]{1,80}$/.test(topic)) {
-    const catalog = await fetch('/api/catalog').then((r) => (r.ok ? r.json() : [])).catch(() => []);
-    if (Array.isArray(catalog) && catalog.some((t) => t.slug === topic)) await selectTopic(topic);
+  const params = new URLSearchParams(window.location.search);
+  const topic = params.get('topic');
+  const demoRecap = user?.id && topic === 'game-theory' && params.get('demo') === '1' && showDemoRecap();
+  // #355: onboarding and lesson recovery can start other flows. Give the demo handoff the first view.
+  if (!demoRecap) {
+    await restoreTopicBuild();
+    const picker = $('#active-topic');
+    const drafts = lessonDrafts();
+    const pendingTopic = Array.from(picker.options || []).map((option) => option.value).find((slug) => Object.hasOwn(drafts, slug));
+    if (!topic && !latestChoice && pendingTopic) {
+      if (!Object.hasOwn(drafts, picker.value)) picker.value = pendingTopic;
+      await startLesson();
+    }
+    // A link may only pre-select a ready-made topic; building a custom one must be the student's own click.
+    if (topic && /^[a-z0-9-]{1,80}$/.test(topic)) {
+      const catalog = await fetch('/api/catalog').then((r) => (r.ok ? r.json() : [])).catch(() => []);
+      if (Array.isArray(catalog) && catalog.some((t) => t.slug === topic)) await selectTopic(topic);
+    }
   }
-  localStorage.removeItem('opentutor-pending-topic');
-  checkOnboarding();
+  // A topic link is a one-time choice. Reloads should restore the latest lesson's topic (#323).
+  if (params.has('topic') || params.has('demo')) {
+    params.delete('topic');
+    params.delete('demo');
+    const rest = params.toString();
+    window.history.replaceState(null, '', window.location.pathname + (rest ? `?${rest}` : '') + window.location.hash);
+  }
+  storage.remove('opentutor-pending-topic');
+  // #193: a reload (phones discard background tabs) stays on the tab its history entry names.
+  const view = window.history?.state?.view;
+  if (view && openView === 'learn') showView(view);
+  if (!demoRecap) checkOnboarding();
   loadKeyStatus().catch(() => {});
 }
 initializeLearning().catch(()=>{ $('#empty-state').textContent='Could not load your workspace. Please refresh to try again.'; });

@@ -20,6 +20,8 @@ opentutor/
 │   │   ├── research.js               # 8-source research; the pipeline falls back to it when a caller passes none
 │   │   ├── prompts.js                # Agent prompt builders (no platform assumptions)
 │   │   ├── student-model.js          # Accuracy trends, difficulty adjustment, engagement signals
+│   │   ├── learner-record.js         # What lessons across all topics showed about one student; GET/POST/DELETE /api/user?learner=1 (#211)
+│   │   ├── calibration.js            # Confidence against score (#210), for the student model and the learner record
 │   │   ├── deliberate-practice.js    # DeliberatePractitioner — evaluates teaching, writes directives
 │   │   ├── students.js               # Provisioning registry (#80) — kept in kv, the one store all backends share
 │   │   ├── llm-access.js             # Which key pays: 3-lesson trial, then the student's own OpenRouter key (#132)
@@ -32,6 +34,7 @@ opentutor/
 │   │   ├── openai.js                 # OpenAI-compatible HTTP (native fetch, no SDK dependency)
 │   │   ├── openrouter.js             # OpenRouter (200+ models) — extends OpenAIAdapter
 │   │   ├── ollama.js                 # Local models
+│   │   ├── whisper.js                # Speech-to-text for the bot's voice messages: Groq or OpenAI (#25)
 │   │   └── index.js                  # createAdapter(), createAdapterFromEnv(), createPipelineAdapterFromEnv()
 ├── api/                              # Vercel serverless routes
 │   ├── _lib/init.js                  # Shared store / adapter / skill-file resolution
@@ -49,10 +52,14 @@ opentutor/
 │   ├── generate-teacher-md.js        # Backfills teacher.md across domains
 │   ├── backfill-topic-levels.js      # Rates each shipped topic beginner/intermediate/advanced (#251); one cheap model call per topic
 │   ├── check-resource-links.js       # Removes lesson resources whose shape can't be real (invented YouTube ids, placeholders) from the shipped curricula (#293)
+│   ├── verify-links.js               # Checks the shipped domains' links and removes confirmed-dead ones; .github/workflows/link-audit.yml runs it weekly and opens a PR (#293)
+│   ├── eval-lessons/                 # Lesson-quality eval: 30 lessons × 4 simulated students through lessonTurn, scored by a judge (#297, docs/lesson-eval.md)
 │   ├── bot/                          # Telegram bot adapter
 │   │   ├── index.js                  # Entry point (npm run bot)
 │   │   ├── claude.js                 # LLM wrapper — the same backend factories as the web (#98)
 │   │   ├── router.js                 # Message routing + group member tracking
+│   │   ├── voice.js                  # Voice message → transcript, handled as typed text; never logged (#25)
+│   │   ├── opus-duration.js          # A recording's real length from its Ogg/Opus packets, checked before transcription (#25)
 │   │   ├── commands.js               # Slash commands + session resume from learning.md
 │   │   ├── lesson.js                 # Socratic multi-turn delivery, adaptive length, practice enforcement
 │   │   ├── curriculum.js             # Phase A quick-start + Phase B pipeline delegation to lib/core
@@ -71,11 +78,12 @@ opentutor/
 │   ├── references/                   # HOW to teach (universal)
 │   │   ├── teaching-method.md        # Deliberate practice, levels, difficulty
 │   │   ├── lesson-delivery.md        # Delivery modes, formatting
+│   │   ├── lesson-loop.md            # What a file-based agent reads, decides and writes per lesson (#57)
 │   │   ├── curriculum-format.md      # JSON schemas
 │   │   ├── source-verification.md    # Citation rules
 │   │   └── onboarding.md             # Onboarding flow
 │   ├── templates/domain-template.md  # Domain generation template
-│   └── domains/                      # 293 pre-built topic domains (5–40 lessons, median 27)
+│   └── domains/                      # 293 pre-built topic domains (5–78 lessons, median 27)
 │       └── <topic-slug>/             # Shipped: the five files below
 │           ├── curriculum.json       # Lesson sequence (content only — no completion state)
 │           ├── concept-map.md        # Concept dependencies
@@ -99,7 +107,7 @@ opentutor/
 ├── docs/                             # Deployment, curriculum generation, reviews
 ├── supabase/migrations/              # Postgres schema
 ├── assets/, eval/, factory.md
-├── claude-code/, codex/, claude-web/, hermes/, openclaw/, nanoclaw/, nemoclaw/   # Platform guides
+├── claude-code/, codex/, antigravity/, claude-web/, hermes/, openclaw/, nanoclaw/, nemoclaw/   # Platform guides
 ├── vercel.json, eslint.config.js, vitest.config.js
 └── package.json
 ```
@@ -148,9 +156,11 @@ The retrieval step is dropped when no concept is due for review, so a first less
 
 Mid-lesson branching: steps expand (student says "go deeper") or contract (student nails the diagnostic) dynamically. Student can type "skip" or "move on" at any time (autonomy).
 
-DeliberatePractitioner runs after each lesson (deterministic, no LLM call) and writes enforceable directives to `practice-feedback.md`. The bot's Teacher reads these before the next lesson and follows them; the web planner gets the REVISIT and BLOCK concepts (#146). On both, an open BLOCK starts a review lesson on the blocked concept instead of the next lesson (`reviewLesson` in `lib/core/deliberate-practice.js`); a review is not a completion. The bot releases the BLOCK after any review; the web releases it only on a passed retest (every step graded, none incorrect, correct on average), and after two reviews in a row the next lesson goes ahead. A BLOCK open after the last lesson still gets its reviews before "All lessons completed" (#149).
+DeliberatePractitioner runs after each lesson (deterministic, no LLM call) and writes enforceable directives to `practice-feedback.md`. A student's 1-5 confidence rating (the web's optional control on the application step; on Telegram a number typed with an answer) is logged beside the step score in `learning.md`, which carries the last 20 forward; a concept rated 4-5 and scored under 0.4 gets the first REVISIT (#210). The bot's Teacher reads these before the next lesson and follows them; the web planner gets the REVISIT and BLOCK concepts (#146). On both, an open BLOCK starts a review lesson on the blocked concept instead of the next lesson (`reviewLesson` in `lib/core/deliberate-practice.js`); a review is not a completion. The bot releases the BLOCK after any review; the web releases it only on a passed retest (every step graded, none incorrect, correct on average), and after two reviews in a row the next lesson goes ahead. A BLOCK open after the last lesson still gets its reviews before "All lessons completed" (#149).
 
-`selectMode` also accepts a `pushType` for differentiated scheduled pushes, but no caller passes one today — `scheduler.js` delivers a normal lesson at every slot.
+`completeLesson` also adds each lesson's numbers to the student's learner record (#211): scores by kind of question and lesson mode, engagement, length and confidence ratings, the last 100 lessons, no conversation text and no model call. It accumulates there because `learning.md` holds only the latest lesson. The web planner reads it through `buildStudentModel`; the student sees, corrects and deletes it under Topics. `USER.md` is untouched. Bot lessons are not recorded yet, and nothing extracts life context from conversations.
+
+The scheduler delivers normal lessons. The final slot of the day delivers flashcards when reviews are due (#294).
 
 ## Lesson state
 
@@ -166,6 +176,7 @@ swallowed, and the hosted tutor forgot every lesson it taught:
 | Profile, progress, lesson-in-flight | `workspace/`, SQLite `kv` | Postgres `kv` |
 | Lesson completion | `workspace/tutor/completions.json` | `lessons_completed` |
 | `learning.md`, `practice-feedback.md` | `workspace/tutor/domains/<slug>/` | `domain_files` |
+| Learner record (`learner_record`, #211) | `workspace/tutor/kv.json`, SQLite `kv` | Postgres `kv` |
 | Generated web curricula, assets, build checkpoints | SQLite `kv`, scoped `generated_topic:<slug>` | Postgres `kv`, same scoped key |
 | Legacy/bot generated curricula | `skills/tutor/domains/<slug>/` | `curricula` |
 | The 293 shipped curricula | on disk | on disk — read-only is no obstacle |
@@ -188,7 +199,7 @@ Self-signup accounts (`acct-…`) are the exception: `lib/core/llm-access.js` de
 
 ## Deployment boundaries
 
-Vercel hosts the web UI and web API only. Run Telegram separately with `npm run bot` on an always-on host. Claw and Hermes integrations run in their own agent environments using the portable skill; this repo does not deploy those runtimes to Vercel.
+Vercel hosts the web UI and web API only. The Vercel GitHub integration is connected: a push to `main` deploys to production, and each pushed branch gets a preview, which holds no secrets (#346). A daily cron at `/api/keepalive` makes one Supabase read to lower the risk of a free-tier inactivity pause; Supabase doesn't guarantee that it prevents one. Run Telegram separately with `npm run bot` on an always-on host. Claw and Hermes integrations run in their own agent environments using the portable skill; this repo does not deploy those runtimes to Vercel.
 
 ## Student authentication
 
@@ -204,6 +215,7 @@ npm run host         # The same, for a group: generates the passwords into a pri
 npm run web:test     # Web with isolated test data
 npm test             # vitest unit and integration tests
 npm run lint         # eslint over lib/, scripts/, api/
+npm run eval:lessons # Lesson-quality eval; paid model calls unless --stub or --dry-run (#297)
 ```
 
 ## Research pipeline

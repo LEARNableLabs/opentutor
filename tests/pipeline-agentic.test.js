@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { CurriculumPipeline } from '../lib/core/pipeline.js';
 
 // #122 — the pipeline is a fixed loop: research, plan, build, critique, up to
@@ -80,6 +80,29 @@ describe('mode selection', () => {
 });
 
 describe('agentic mode', () => {
+  it('keeps the next research citation when planning twice after a miss', async () => {
+    const retained = '- **Real Paper** by Ada Smith';
+    const research = `## Papers\n- **Invented Paper** by Ada Smith\n  Its notes\n${retained}`;
+    const adapter = scripted(['plan', 'build', 'critique', 'plan', 'plan', 'finish'].map((action) => ({ action })));
+    const { pipeline, state } = build(adapter, 'agentic');
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+      const { hostname, searchParams } = new URL(url);
+      if (hostname === 'api.semanticscholar.org') {
+        return Response.json({ data: searchParams.get('query') === 'Real Paper'
+          ? [{ title: 'Real Paper', authors: [{ name: 'Ada Smith' }] }] : [] });
+      }
+      if (hostname === 'export.arxiv.org') return new Response('<feed></feed>');
+      if (hostname === 'api.openalex.org') return Response.json({ results: [] });
+      return Response.json({ docs: [] });
+    });
+    try {
+      await pipeline.run('Knot theory', 'knot-theory', 'beginner', research, { verifyCitations: true });
+      expect(state.files['knot-theory/research.md']).toBe(`## Papers\n${retained}`);
+    } finally {
+      fetch.mockRestore();
+    }
+  });
+
   it('follows the orchestrator rather than the fixed sequence', async () => {
     const adapter = scripted([
       { action: 'plan', why: 'no plan yet' },

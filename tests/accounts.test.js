@@ -15,7 +15,7 @@ import {
   cookies,
 } from '../lib/core/accounts.js';
 import { listStudents, decommissionStudent, provisionStudent } from '../lib/core/students.js';
-import { authenticateRequest } from '../api/_lib/auth.js';
+import { authenticateRequest, authFailure } from '../api/_lib/auth.js';
 import { accountHandler } from '../api/account.js';
 import { publicCatalog } from '../lib/core/catalog.js';
 let root, store, client, user;
@@ -73,6 +73,7 @@ beforeEach(() => {
 afterEach(() => {
   store.close();
   fs.rmSync(root, { recursive: true, force: true });
+  vi.useRealTimers();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -95,6 +96,122 @@ it('waits for email confirmation before creating any student data', async () => 
   expect(res.body.message).toContain('Check your email');
   expect(await listStudents(store)).toEqual([]);
 });
+// #314: behind a web server that adds HTTPS, we receive plain HTTP with the public Host, while
+// the browser's Origin says https.
+const proxied = (headers = {}) =>
+  req(
+    { action: 'legacy', credential: 'shared' },
+    { host: 'tutor.example.com', origin: 'https://tutor.example.com', ...headers },
+  );
+const legacyCookie = (res) =>
+  res.headers['Set-Cookie'].filter((c) => c.startsWith('ot_legacy=')).at(-1);
+
+it.each(['https', 'HTTPS', 'https, http'])(
+  'signs in behind a proxy reporting X-Forwarded-Proto: %s, with a Secure cookie (#314)',
+  async (proto) => {
+    vi.stubEnv('OPENTUTOR_PUBLIC_URL', '');
+    const res = await call(proxied({ 'x-forwarded-proto': proto }));
+    expect(res.statusCode).toBe(200);
+    expect(legacyCookie(res)).toMatch(/^ot_legacy=shared;.*; Secure$/);
+  },
+);
+it.each([
+  ['no forwarded header', { 'x-forwarded-proto': undefined }],
+  ['a proxy that reports http', { 'x-forwarded-proto': 'http' }],
+  ['another site', { origin: 'https://evil.test' }],
+  ['the same name on another port', { origin: 'https://tutor.example.com:8443' }],
+  ['an opaque origin', { origin: 'null' }],
+  ['no origin', { origin: undefined }],
+  ['a Host that is not a host', { host: 'evil.test/x', origin: 'https://evil.test/x' }],
+])('refuses a proxied sign-in with %s (#314)', async (_case, headers) => {
+  vi.stubEnv('OPENTUTOR_PUBLIC_URL', '');
+  const res = await call(proxied({ 'x-forwarded-proto': 'https', ...headers }));
+  expect(res.statusCode).toBe(403);
+  expect(res.headers['Set-Cookie']).toBeUndefined();
+});
+it('takes an https OPENTUTOR_PUBLIC_URL without a forwarded header, and sets Secure (#314)', async () => {
+  vi.stubEnv('OPENTUTOR_PUBLIC_URL', 'https://tutor.example.com');
+  const res = await call(proxied({ host: 'localhost:3000' }));
+  expect(res.statusCode).toBe(200);
+  expect(legacyCookie(res)).toContain('; Secure');
+});
+it('marks the password cookie Secure whenever the proxy reports https (#314)', async () => {
+  vi.stubEnv('OPENTUTOR_PUBLIC_URL', '');
+  const res = await call(
+    proxied({ origin: 'http://tutor.example.com', 'x-forwarded-proto': 'https' }),
+  );
+  expect(res.statusCode).toBe(200);
+  expect(legacyCookie(res)).toContain('; Secure');
+});
+it('keeps a pinned OPENTUTOR_PUBLIC_URL pinned, whatever the proxy headers say (#314)', async () => {
+  vi.stubEnv('OPENTUTOR_PUBLIC_URL', 'https://pinned.example.com');
+  expect((await call(proxied({ 'x-forwarded-proto': 'https' }))).statusCode).toBe(403);
+});
+it('leaves a plain HTTP sign-in working, without Secure (#314)', async () => {
+  vi.stubEnv('OPENTUTOR_PUBLIC_URL', '');
+  const res = await call(req({ action: 'legacy', credential: 'shared' }));
+  expect(res.statusCode).toBe(200);
+  expect(legacyCookie(res)).not.toContain('Secure');
+});
+
+const legacy = (credential, ip = '192.0.2.10', headers = {}) => ({
+  ...req({ action: 'legacy', credential }, headers),
+  socket: { remoteAddress: ip },
+});
+
+it('caps concurrent legacy attempts per socket address before checking the credential (#131)', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-10-01T12:01:00Z'));
+  const attempts = await Promise.all(Array.from({ length: 8 }, (_, i) =>
+    call(legacy('invalid', '192.0.2.10', { 'x-forwarded-for': `198.51.100.${i + 1}` })),
+  ));
+  expect(attempts.filter((res) => res.statusCode === 401)).toHaveLength(5);
+  expect(attempts.filter((res) => res.statusCode === 429)).toHaveLength(3);
+
+  const blocked = await call(legacy('shared'));
+  expect(blocked.statusCode).toBe(429);
+  expect(blocked.body).toEqual((await call(legacy('invalid'))).body);
+  expect(blocked.headers['Set-Cookie']).toBeUndefined();
+  expect((await call(legacy('shared', '192.0.2.20'))).statusCode).toBe(200);
+});
+
+it('renews the legacy allowance at the next window and clears older claims (#131)', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-10-01T12:14:59Z'));
+  for (let i = 0; i < 5; i++) expect((await call(legacy('shared'))).statusCode).toBe(200);
+  expect((await call(legacy('shared'))).statusCode).toBe(429);
+
+  vi.setSystemTime(new Date('2026-10-01T12:15:00Z'));
+  expect((await call(legacy('shared'))).statusCode).toBe(200);
+  expect(store.listKV('legacy:ip:')).toHaveLength(6);
+
+  vi.setSystemTime(new Date('2026-10-01T12:30:00Z'));
+  expect((await call(legacy('shared'))).statusCode).toBe(200);
+  expect(store.listKV('legacy:ip:')).toHaveLength(2);
+});
+
+it('uses the Vercel client address when clients share the same platform socket (#131)', async () => {
+  vi.stubEnv('VERCEL', '1');
+  vi.stubEnv('OPENTUTOR_PUBLIC_URL', '');
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-10-01T12:01:00Z'));
+  const signIn = (ip) => call(legacy('shared', '192.0.2.10', {
+    origin: 'https://localhost:3000',
+    'x-forwarded-for': ip,
+  }));
+  for (let i = 0; i < 5; i++) expect((await signIn('198.51.100.1')).statusCode).toBe(200);
+  expect((await signIn('198.51.100.1')).statusCode).toBe(429);
+  expect((await signIn('198.51.100.2')).statusCode).toBe(200);
+});
+
+it('fails legacy sign-in closed when the attempt store is unavailable (#131)', async () => {
+  vi.spyOn(store, 'listKV').mockRejectedValue(new Error('store unavailable'));
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const res = await call(legacy('shared'));
+  expect(res.statusCode).toBe(503);
+  expect(res.headers['Set-Cookie']).toBeUndefined();
+});
+
 it('rejects cross-origin login, refresh, logout, reset and callback before invoking the provider', async () => {
   for (const action of ['login', 'refresh', 'logout', 'reset', 'callback'])
     expect((await call(req({ action }, { origin: 'https://evil.test' }))).statusCode).toBe(403);
@@ -173,14 +290,15 @@ it('treats a Supabase outage on session verification as misconfigured, never as 
   expect(auth.userId).not.toBe(null);
 });
 it('enforces origin on cookie-auth mutations while preserving explicit bearer clients', async () => {
-  expect(
-    (
-      await authenticateRequest(
-        req({}, { cookie: 'ot_legacy=shared', origin: 'https://evil.test' }),
-        async () => store,
-      )
-    ).forbidden,
-  ).toBe(true);
+  // Routes gate on `ok`, so `forbidden` alone would not prove the request is refused (#318).
+  for (const cookie of ['ot_legacy=shared', 'ot_access=valid']) {
+    const refused = await authenticateRequest(
+      req({}, { cookie, origin: 'https://evil.test' }),
+      async () => store,
+    );
+    expect(refused).toMatchObject({ ok: false, forbidden: true });
+    expect(authFailure(refused).status).toBe(403);
+  }
   expect(
     (
       await authenticateRequest(

@@ -260,19 +260,51 @@ input::placeholder {
 }
 
 #topic-select,
-#lesson-input-area,
+.lesson-answer-row {
+  display: flex;
+  flex-wrap: wrap; /* #193: with enlarged text the button takes a second row, and the field stays usable */
+  gap: 8px;
+}
+
 /* #255: suggested answers sit above the answer box, one tap each. */
 #answer-options {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  margin-top: 12px;
+}
+
+/* #210: the optional confidence rating, above the answer it is about. */
+#confidence {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
   margin-bottom: 12px;
+  font-size: 15px;
+  color: var(--text-dim);
+}
+
+#confidence-choices {
+  display: flex;
+  gap: 8px;
+}
+
+.confidence-choice[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .answer-option {
   text-align: left;
   font-weight: 400;
   white-space: normal;
+}
+
+#active-topic,
+#lesson-input {
+  min-width: 0;
 }
 
 #chat-input-area,
@@ -290,7 +322,24 @@ input::placeholder {
   flex: 1;
 }
 
+/* #193: the narrowest a field gets before its button wraps to the next row. */
+#chat-input-area,
+#onboarding-input-area {
+  flex-wrap: wrap;
+}
+
+#active-topic,
+#lesson-input,
+#chat-input,
+#onboarding-input {
+  flex: 1 1 10rem;
+}
+
 /* ── Learn ──────────────────────────────────────────── */
+
+#demo-recap:not([hidden]) ~ :is(#topic-select, #empty-state) {
+  display: none;
+}
 
 #topic-select {
   margin-bottom: 20px;
@@ -409,18 +458,112 @@ input::placeholder {
   }
 }
 
+#lesson-stage {
+  padding: clamp(14px, 4vw, 26px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
 #lesson-meta {
+  font-size: clamp(24px, 4vw, 30px);
+  line-height: 1.15;
+}
+
+#lesson-meta:empty,
+#lesson-progress:empty,
+#lesson-note:empty,
+#lesson-preview:empty {
+  display: none;
+}
+
+#lesson-progress,
+#lesson-status {
+  color: var(--accent);
   font-family: var(--sans);
-  font-size: 13px;
+  font-size: 14px;
+}
+
+#lesson-progress,
+#lesson-status:not(:empty) {
+  margin-top: 8px;
+}
+
+#lesson-note {
+  margin-top: 8px;
+}
+
+#lesson-prompt {
+  margin-top: 16px;
+  scroll-margin: 12px;
+}
+
+#lesson-prompt .lesson-msg {
+  margin-bottom: 12px;
+}
+
+#lesson-prompt .tutor {
+  font-size: 1.12em;
+  line-height: 1.45;
+}
+
+#lesson-preview {
+  position: relative;
+  margin-top: 8px;
+  min-height: 28px; /* #303: room for the mark beside a first line */
+  padding-left: 40px; /* the mark and the gap of a finished reply */
+  font-size: 1.12em; /* #193: set as the finished reply is, so the line being read doesn't move */
+  line-height: 1.45;
   color: var(--text-dim);
-  padding-bottom: 12px;
-  margin-bottom: 22px;
-  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+#lesson-preview::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+#btn-lesson-hint,
+#btn-lesson-skip,
+#btn-lesson-deeper,
+#lesson-help,
+#lesson-history {
+  margin-top: 10px;
+}
+
+#lesson-stage .companion-figure {
+  width: 44px;
+  height: 44px;
+}
+
+#lesson-stage .companion {
+  margin: 8px 0 0;
+}
+
+#lesson-help summary,
+#lesson-history summary,
+.lesson-resources summary {
+  width: fit-content;
+  color: var(--accent);
+  cursor: pointer;
+  font-family: var(--sans);
+  font-size: 14px;
+}
+
+.lesson-resources {
+  margin-bottom: 12px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.lesson-resources ul {
+  margin: 6px 0 0;
+  padding-inline-start: 20px;
 }
 
 /* ── Conversations: lessons, chat, onboarding ───────── */
 
-#lesson-conversation,
 #chat-messages {
   overflow-y: auto;
   padding: 2px;
@@ -428,8 +571,10 @@ input::placeholder {
 }
 
 #lesson-conversation {
-  min-height: 200px;
-  max-height: 58vh;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
 }
 
 #chat-messages {
@@ -447,19 +592,21 @@ input::placeholder {
 #app:has(#view-chat.active) main {
   display: flex;
   flex-direction: column;
-  min-height: 0;
+  /* #193: no min-height: 0 here or on #view-chat, so neither gets shorter than its input and the
+     messages' floor. With less room the page scrolls; before, the account links were drawn over
+     the chat field and took its taps. */
 }
 
 #view-chat {
   flex: 1;
   flex-direction: column;
-  min-height: 0;
 }
 
 #view-chat #chat-messages {
-  flex: 1;
-  min-height: 0;
+  flex: 1 1 0;
+  min-height: 6rem; /* #193 */
   max-height: none;
+  contain: size; /* #193: the messages never count toward the column's height, in any engine */
 }
 
 .lesson-msg,
@@ -482,7 +629,101 @@ input::placeholder {
   min-width: 0;
 }
 
-.tutor-avatar {
+.lesson-msg.tutor > div:has(.lesson-video, .lesson-image, .lesson-scene, .lesson-explainer) {
+  flex: 1;
+}
+
+/* #284: A compact reading block aligned with the tutor reply on narrow screens. */
+.lesson-explainer {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+  white-space: normal;
+}
+
+.lesson-explainer > p { margin: 0; }
+.lesson-explainer > ul { margin: 8px 0 0; }
+.lesson-explainer figure.md-quote blockquote { margin: 0 0 4px; }
+
+.lesson-video,
+.lesson-image,
+.lesson-scene {
+  width: min(100%, 32rem);
+  margin: 12px 0 0;
+}
+
+.lesson-video-poster,
+.lesson-video-player {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: 8px;
+  background: #1e2430;
+  color: #fff;
+}
+
+.lesson-video-poster:hover {
+  background: #2c3546;
+}
+
+.lesson-video figcaption,
+.lesson-image figcaption,
+.lesson-scene figcaption {
+  margin-top: 6px;
+}
+
+.lesson-image img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+
+.lesson-image small { display: block; }
+
+.lesson-scene svg[aria-hidden] {
+  display: block;
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+/* #287: Use lesson theme tokens so diagrams stay legible when the theme changes. */
+.scene-background { fill: var(--surface-2); }
+.scene-grid { stroke: var(--border); }
+.scene-axis { stroke: var(--field); }
+.scene-object {
+  color: var(--accent);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.scene-point { fill: currentColor; }
+.scene-label { fill: var(--text); stroke: none; font: 16px var(--sans); }
+.scene-polygon, .scene-area { fill: currentColor; fill-opacity: 0.18; }
+.scene-highlight { color: var(--error); stroke-width: 4; }
+.scene-label.scene-highlight { fill: var(--error); font-weight: bold; }
+
+.scene-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.scene-controls button {
+  padding: 3px 12px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--field);
+  border-radius: var(--radius-sm);
+}
+.scene-controls button:disabled { opacity: 0.5; cursor: default; }
+
+/* #303: a reply wears the same mark while it streams in (the lesson) or is on its way (the chat). */
+.tutor-avatar,
+#lesson-preview::before,
+.chat-msg.assistant.typing::before {
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
@@ -495,6 +736,12 @@ input::placeholder {
   color: var(--on-accent);
   font-size: 13px;
   line-height: 1;
+}
+
+#lesson-preview::before,
+.chat-msg.assistant.typing::before {
+  content: '✦';
+  content: '✦' / ''; /* decoration: not read aloud, where the browser knows how to say so */
 }
 
 /* The student's replies sit right, as chat bubbles, never as fields. */
@@ -548,6 +795,37 @@ input::placeholder {
   font-weight: 600;
 }
 
+/* Keep the term in the reply's reading flow and the card above nearby content (#328). */
+.lesson-term > button {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.term-card {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(20rem, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 4px 16px #0002;
+  background: var(--surface);
+  color: var(--text);
+  font: 0.875rem/1.4 var(--sans);
+}
+
 .lesson-msg a,
 .chat-msg a {
   color: var(--accent);
@@ -572,13 +850,47 @@ input::placeholder {
   border-radius: 4px;
 }
 
-.lesson-celebration {
-  margin-top: 4px;
+/* #290: Keep wide examples readable inside a narrow reply bubble. */
+:is(.lesson-msg, .chat-msg) pre,
+:is(.lesson-msg, .chat-msg) table {
+  max-width: 100%;
+  overflow-x: auto;
+}
+:is(.lesson-msg, .chat-msg) pre {
+  padding: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+:is(.lesson-msg, .chat-msg) pre code {
+  padding: 0;
+  border: 0;
+}
+:is(.lesson-msg, .chat-msg) table {
+  display: block;
+  border-collapse: collapse;
+}
+:is(.lesson-msg, .chat-msg) :is(th, td) {
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+}
+
+.lesson-celebration,
+.lesson-finished {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
   padding: 14px 18px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-left: 4px solid var(--accent);
   border-radius: 10px;
+}
+
+.lesson-finished {
+  border-left-color: var(--error);
 }
 
 .lesson-celebration strong {
@@ -655,6 +967,7 @@ input::placeholder {
 }
 
 .topic-accuracy,
+.topic-calibration,
 .topic-level {
   display: block;
   margin-top: 2px;
@@ -694,6 +1007,57 @@ input::placeholder {
   max-width: 34em;
   margin-bottom: 16px;
   color: var(--text-dim);
+}
+
+/* ── Learner record (#211) ──────────────────────────── */
+
+#learner {
+  margin: 32px 0;
+}
+
+#learner > summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+
+#learner p,
+#learner section,
+#learner label {
+  display: block;
+  margin-top: 12px;
+}
+
+#learner h4 {
+  font-size: 17px;
+}
+
+#learner ul {
+  margin: 4px 0 8px 20px;
+}
+
+#learner button {
+  font-size: 15px;
+  padding: 5px 12px;
+  white-space: normal;
+}
+
+#learner-note {
+  width: 100%;
+  margin-top: 6px;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--field);
+  border-radius: var(--radius);
+  padding: 10px 13px;
+  font-family: var(--sans);
+  font-size: 16px;
+}
+
+.learner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
 }
 
 /* ── Account bar ────────────────────────────────────── */
@@ -902,6 +1266,23 @@ input::placeholder {
   }
 }
 
+/* #193: a keyboard or a turned phone leaves little height. The dialog keeps the question, the field
+   and Send together; the chat gives the companion's room to the messages. */
+@media (max-height: 500px) {
+  #onboarding-modal h2 {
+    padding-block: 10px 4px;
+    font-size: 22px;
+  }
+
+  #onboarding-chat {
+    min-height: 96px;
+  }
+
+  #view-chat #companion {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .primary,
   .secondary {
@@ -1047,4 +1428,206 @@ input::placeholder {
 @media (max-width: 560px) {
   #onboarding-options { padding: 4px 18px 10px; }
   #onboarding-tour { padding: 12px 18px 18px; }
+}
+
+/* #363: both renderers share the lesson's layout, controls, and captions. */
+#lesson-activity:not(:empty) {
+  margin: 0 0 16px;
+}
+
+.moon-activity {
+  padding: clamp(10px, 3vw, 18px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.moon-activity [hidden] {
+  display: none;
+}
+
+.moon-activity h3 {
+  font-size: 1.25em;
+  line-height: 1.2;
+}
+
+.moon-activity h4 {
+  margin-bottom: 4px;
+}
+
+.moon-views {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 12px;
+  margin: 10px 0;
+}
+
+.moon-views > div {
+  min-width: 0;
+}
+
+.moon-orbit,
+.moon-disk-panel,
+.moon-sequence figure {
+  border-radius: var(--radius-sm);
+  background: #152633;
+  color: #faf6ea;
+}
+
+.moon-orbit canvas,
+.moon-orbit-diagram {
+  display: block;
+  width: 100%;
+  aspect-ratio: 480 / 248;
+}
+
+.moon-disk-panel {
+  display: grid;
+  place-items: center;
+  height: auto;
+  aspect-ratio: 1.55;
+}
+
+.moon-disk {
+  display: block;
+  width: min(100%, 96px);
+}
+
+.moon-legend,
+.moon-phase,
+.moon-sequence figcaption {
+  font: 0.75rem/1.5 var(--sans);
+  margin-top: 5px;
+}
+
+.moon-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+}
+
+.moon-legend span::before {
+  display: inline-block;
+  width: 0.55em;
+  height: 0.55em;
+  margin-right: 0.4em;
+  border-radius: 50%;
+  background: #bb7a00;
+  content: '';
+}
+
+.moon-legend span:nth-child(2)::before { background: #579dbd; }
+.moon-legend span:nth-child(3)::before { background: #8e8b7e; }
+
+.moon-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 14px;
+  margin: 8px 0;
+}
+
+.moon-controls > div {
+  flex: 1 0 min(100%, 200px);
+}
+
+.moon-controls output {
+  float: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.moon-controls input {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  accent-color: var(--accent);
+}
+
+.moon-controls button {
+  min-height: 44px;
+}
+
+.moon-caption:empty {
+  display: none;
+}
+
+.moon-sequence {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+  text-align: center;
+}
+
+.moon-sequence figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px;
+}
+
+.moon-sequence .moon-disk {
+  width: 48px;
+}
+
+@media (max-width: 450px) {
+  .moon-views {
+    grid-template-columns: 1fr;
+  }
+
+  .moon-disk-panel {
+    aspect-ratio: auto;
+    min-height: 96px;
+  }
+}
+
+/* ── The star comes alive (#303) ──────────────────────── */
+/* The companion's keyframes: transform only, so nothing around the star moves. Everything is inside
+   this query, so with reduced motion none of it exists. */
+@media (prefers-reduced-motion: no-preference) {
+  /* The logo: one twinkle as the page loads, a hop on hover, keyboard focus or a tap. The twinkle
+     stays listed during the hop, or taking the hop away would start it again. */
+  .brand .brand-mark { animation: companion-twinkle 0.9s ease-in-out 0.3s 1; }
+  .brand:hover .brand-mark,
+  .brand:focus-visible .brand-mark,
+  .brand:active .brand-mark {
+    animation:
+      companion-twinkle 0.9s ease-in-out 0.3s 1,
+      companion-leap 0.9s cubic-bezier(.3, 1.4, .5, 1) 1;
+  }
+  /* A spin while an answer is "Thinking…", until the reply starts to stream. */
+  #lesson-stage.is-thinking:has(#lesson-preview:empty) #lesson-prompt .tutor-avatar,
+  .chat-msg.assistant.typing::before { animation: companion-spin 3s linear infinite; }
+  /* One twinkle as a reply arrives. The chat's class is removed afterwards, because reopening a
+     tab would otherwise play it again. */
+  #lesson-preview::before,
+  .chat-msg.is-new .tutor-avatar,
+  #onboarding-chat .tutor-avatar { animation: companion-twinkle 0.9s ease-in-out 1; }
+}
+
+/* ── Touch (#193) ─────────────────────────────────────── */
+/* A fingertip needs about 44px. Last, to win over the compact sizes above. */
+@media (pointer: coarse) {
+  .brand,
+  .nav-btn,
+  .primary,
+  .secondary,
+  #active-topic,
+  #new-level,
+  .account-actions button,
+  .companion-dismiss,
+  #learner button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  #lesson-help summary,
+  #lesson-history summary,
+  .lesson-resources summary,
+  #learner > summary {
+    padding-block: 11px;
+  }
+
+  .companion-bubble {
+    align-items: center; /* the words stay level with the taller "Hide" */
+  }
 }

@@ -15,17 +15,40 @@ import { getState } from '../_lib/init.js';
 import { readsJson } from '../_lib/body.js';
 import { checkAdmin, adminFailure } from '../_lib/admin-auth.js';
 import { listStudents, findStudent, provisionStudent, decommissionStudent } from '../../lib/core/students.js';
+import { readCostReport } from '../../lib/core/cost-report.js';
+import { readLearningReport } from '../../lib/core/learning-report.js';
 import { RequestError } from '../../lib/core/errors.js';
 
 const idFrom = (req) => req.query?.id ?? new URL(req.url || '/', 'http://x').searchParams.get('id');
 
-export default readsJson(handler);
+const reportFrom = (req) => req.query?.view ?? new URL(req.url || '/', 'http://x').searchParams.get('view');
+const studentHandler = readsJson(handler);
+export default (req, res) => {
+  const report = reportFrom(req);
+  return ['cost', 'learning'].includes(report) ? handler(req, res, report) : studentHandler(req, res);
+};
 
-async function handler(req, res) {
+async function handler(req, res, report) {
+  if (report) res.setHeader?.('Cache-Control', 'private, no-store');
   const auth = checkAdmin(req);
   if (!auth.ok) {
     const { status, body } = adminFailure(auth);
     return res.status(status).json(body);
+  }
+
+  if (report) {
+    if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
+    try {
+      const readReport = report === 'learning' ? readLearningReport : readCostReport;
+      return res.status(200).json(await readReport(await getState()));
+    } catch {
+      if (report === 'learning') {
+        console.error('[learning-events] Could not read learning report.');
+        return res.status(500).json({ error: 'Could not load learning activity.' });
+      }
+      console.error('[model-calls] Could not read cost report.');
+      return res.status(500).json({ error: 'Could not load model call costs.' });
+    }
   }
 
   try {

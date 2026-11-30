@@ -1,9 +1,11 @@
+import { onboardingProfile, hasProfileContent } from '../lib/core/onboarding-profile.js';
 import { buildOnboardingPrompt } from '../lib/core/prompts.js';
 import { publicCatalog } from '../lib/core/catalog.js';
 import { getState, getAdapter, getSkills } from './_lib/init.js';
 import { readsJson } from './_lib/body.js';
 import { authenticateRequest, authFailure } from './_lib/auth.js';
-import { adapterFor, canCreateTopics, isAccount, trimHistory, turnText, KeyRequired } from '../lib/core/llm-access.js';
+import { adapterFor, canCreateTopics, trimHistory, turnText, KeyRequired } from '../lib/core/llm-access.js';
+import { topicSlug, topicSlugCandidates, sameTopicName, mainTopicTitle } from '../lib/core/topic-slug.js';
 
 export default readsJson(handler);
 
@@ -46,24 +48,27 @@ export async function onboardTurn({ state, skills, getAdapter }, { message, hist
   // but all it can claim this way is a course Browse offers anyway, with no model call to meter.
   const lastAsked = Array.isArray(history) ? history.findLast((turn) => turn?.role === 'assistant') : null;
   const offered = choicesFrom(String(lastAsked?.content ?? '').match(OPTIONS_LINE)?.[1]) || [];
-  const picked = offered.some((o) => o.toLowerCase() === text.toLowerCase()) ? courseFor(text, availableTopics) : null;
+  const readCurriculum = (slug) => state.readCurriculum?.(slug);
+  const picked = offered.some((o) => o.toLowerCase() === text.toLowerCase()) ? await courseFor(text, availableTopics, readCurriculum) : null;
   if (picked) {
     await keepOwnWords(state, [...(Array.isArray(history) ? history : []), { role: 'user', content: text }]);
     const name = titles.get(picked) || picked.replace(/-/g, ' ');
-    return { status: 200, body: { reply: `Good choice: ${name}. Your first lesson is ready.`, confirmedTopic: picked } };
+    return { status: 200, body: { reply: `Good choice: ${name}. Your first lesson is ready.`, confirmedTopic: picked, confirmedBySlug: true } };
   }
   const adapter = await getAdapter();
 
   const user = await state.readUser();
   const customTopics = await canCreateTopics(state);
   const { system, model } = buildOnboardingPrompt(skills, user, { availableTopics, customTopics });
-  const messages = [...(isAccount(state) ? trimHistory(history) : history || []), { role: 'user', content: text }];
+  // History comes from the browser for every student (#322).
+  const messages = [...trimHistory(history), { role: 'user', content: text }];
   const response = await adapter.generate(system, messages, { model });
 
   // A marker's value holds no '<' or '>', so a doubled or broken marker can't smuggle one through;
   // spaces inside the tags are the model's slip, not a reason to show them.
   const named = response.text.match(/<\s*TOPIC\s*>([^<>]*)<\s*\/\s*TOPIC\s*>/i)?.[1].trim() || null;
-  const confirmedTopic = named && (courseFor(named, availableTopics) || (customTopics ? named : null));
+  const courseSlug = named && await courseFor(named, availableTopics, readCurriculum);
+  const confirmedTopic = courseSlug || (customTopics ? named : null);
   let reply = response.text.replace(/<\s*TOPIC\s*>[^<>]*<\s*\/\s*TOPIC\s*>/gi, '').replace(/<\s*\/?\s*TOPIC\s*>/gi, '')
     // #272: a question's choices travel in their own marker. An unclosed one takes its text with it.
     .replace(/<\s*OPTIONS?\s*>[^<>]*/gi, '').replace(/<\s*\/?\s*OPTIONS?\s*>/gi, '').trim();
@@ -78,7 +83,7 @@ export async function onboardTurn({ state, skills, getAdapter }, { message, hist
   if (confirmedTopic) await keepOwnWords(state, [...(Array.isArray(history) ? history : []), { role: 'user', content: text }]);
   // Choices belong to a question; a turn that confirmed, refused or broke a topic marker asks none.
   const options = /<\s*\/?\s*TOPIC\s*>/i.test(response.text) ? null : choicesFrom(response.text.match(OPTIONS_LINE)?.[1]);
-  return { status: 200, body: { reply, confirmedTopic, ...(options && { options }), model: response.model } };
+  return { status: 200, body: { reply, confirmedTopic, ...(courseSlug && { confirmedBySlug: true }), ...(options && { options }), model: response.model } };
 }
 
 // Choices are the marker on the reply's last line, where the prompt puts it. One anywhere else may
@@ -95,19 +100,30 @@ function choicesFrom(offered) {
   return list.length >= 2 ? list : null;
 }
 
-const norm = (text) => text.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 let titles; // shipped course titles by slug; they don't change while the process runs
+const catalogName = (text) => text.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '')
+  .replace(/[^\p{L}\p{N}+#]+/gu, '-').replace(/^-|-$/g, '');
 
 // A course named by its slug, its title ("Night sky photography — astrophotography techniques"),
 // or the part of its title before a dash ("Night sky photography") is that course. Nothing that
 // only starts like one is: "Game Theory Advanced" is not "Game Theory". A slug is looked for first,
 // so a student's own "night-sky-photography" is never taken for another course's title.
-export function courseFor(name, topics) {
+export async function courseFor(name, topics, readCurriculum) {
   titles ||= new Map(publicCatalog().map((course) => [course.slug, course.topic]));
-  const wanted = norm(name);
-  return topics.find((slug) => slug === name || slug === wanted) || topics.find((slug) => {
+  if (topics.includes(name)) {
+    const title = titles.get(name) || (await readCurriculum?.(name))?.topic;
+    // #319: a legacy C++ build at c must not take the name of the plain C course.
+    if (!title || !/[+#]/.test(title) || topicSlug(title) !== name) return name;
+  }
+  // #319: a candidate slug can belong to a different subject, such as C and C++.
+  for (const slug of topicSlugCandidates(name)) {
+    if (!topics.includes(slug)) continue;
+    if (!titles.has(slug) && sameTopicName((await readCurriculum?.(slug))?.topic, name)) return slug;
+  }
+  const wanted = catalogName(name);
+  return topics.find((slug) => {
     const title = titles.get(slug);
-    return Boolean(title) && (norm(title) === wanted || norm(title.split(/\s+[—–-]\s+/)[0]) === wanted);
+    return title && (slug === wanted || catalogName(title) === wanted || catalogName(mainTopicTitle(title)) === wanted);
   }) || null;
 }
 
@@ -116,21 +132,9 @@ export function courseFor(name, topics) {
 async function keepOwnWords(state, messages) {
   try {
     // Read again, not the copy from before the model call: another tab may have saved one since.
-    if (hasContent(await state.readUser())) return; // never overwrite a profile with content
-    const said = messages
-      .filter((m) => m?.role === 'user' && typeof m.content === 'string')
-      .slice(0, 20) // earliest first; the 3,000-character cap below keeps the first few anyway
-      .map((m) => `- ${m.content.replace(/\s+/g, ' ').trim().slice(0, 500)}`);
-    const profile = ['# Student Profile', '', '## In their own words (from onboarding)', ...said].join('\n');
-    // A cut can split an emoji; Postgres JSONB refuses the lone half.
-    await state.writeUser(profile.slice(0, 3000).toWellFormed());
+    if (hasProfileContent(await state.readUser())) return;
+    await state.writeUser(onboardingProfile(messages));
   } catch (err) {
     console.error('[onboard] profile not saved:', err.message);
   }
 }
-
-// The USER.md template is headings, `**Field:**` labels and `_(hints)_`: none of it is content.
-const hasContent = (profile) => /[^\s-]/.test(String(profile ?? '')
-  .replace(/^#.*$/gm, '')
-  .replace(/\*\*[^*\n]*:\*\*/g, '')
-  .replace(/_\([^\n]*?\)_/g, ''));

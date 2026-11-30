@@ -7,6 +7,7 @@ import { BaseChannel } from './base.js';
 import { log } from '../logger.js';
 import { sleep, retry } from '../helpers.js';
 import { normalizeTelegramText, stripTelegramHtml } from '../message.js';
+import { markdownToTelegramHTML } from '../markdown.js';
 
 export class TelegramChannel extends BaseChannel {
   constructor({ token, chatId, mode = 'polling', onUpdate }) {
@@ -66,8 +67,9 @@ export class TelegramChannel extends BaseChannel {
 
   // ── Send methods ──────────────────────────────────────────
 
-  async sendMessage(chatId, text, options = {}) {
-    const normalizedText = normalizeTelegramText(text);
+  async sendMessage(chatId, text, { markdown = false, ...options } = {}) {
+    // #290: The caller opts in per message; current bot replies already contain Telegram HTML.
+    const normalizedText = markdown ? markdownToTelegramHTML(text) : normalizeTelegramText(text);
     const body = {
       chat_id: chatId,
       text: normalizedText,
@@ -155,14 +157,22 @@ export class TelegramChannel extends BaseChannel {
     });
   }
 
+  /** Download address of a file a student sent (#25). It holds the bot token: never log it. */
+  async getFileUrl(fileId) {
+    const file = await this._call('getFile', { file_id: fileId }, { timeoutMs: 10_000 });
+    return `https://api.telegram.org/file/bot${this.token}/${file.file_path}`;
+  }
+
   // ── Internal ──────────────────────────────────────────────
 
-  async _call(method, body = {}) {
+  async _call(method, body = {}, { timeoutMs } = {}) {
     return retry(async () => {
       const res = await fetch(`${this.api}/${method}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
+        // Per attempt; getUpdates long-polls, so only callers that ask get a limit.
+        ...(timeoutMs && { signal: AbortSignal.timeout(timeoutMs) }),
       });
       const data = await res.json();
       if (data.ok) return data.result;

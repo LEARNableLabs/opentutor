@@ -1,406 +1,1245 @@
 {
   "topic": "Seismology — earthquake science",
   "slug": "seismology",
-  "created": "2026-08-21",
-  "student_level": "intermediate",
-  "level": "advanced",
-  "prerequisites": [
-    "calculus (derivatives, integrals)",
-    "basic physics (waves, mechanics)",
-    "linear algebra (vectors, matrices)",
-    "differential equations (optional but helpful)"
-  ],
+  "created": "2026-11-30",
+  "student_level": "advanced",
   "exit_criteria": [
-    "interpret seismograms and identify P-waves, S-waves, and surface waves",
-    "explain how seismic waves reveal Earth's internal structure",
-    "calculate earthquake magnitude and locate epicenters using arrival times",
-    "read and interpret focal mechanism diagrams",
-    "understand seismic hazard assessment and mitigation strategies",
-    "use real seismic data from networks like IRIS and USGS"
+    "Derive the elastic wave equation and express P and S velocities in terms of the elastic moduli",
+    "Compute ray parameters and travel times, and apply Herglotz–Wiechert inversion numerically",
+    "Distinguish geometric spreading from intrinsic attenuation (Q), and correct an amplitude for each",
+    "Explain how tomography, receiver functions and shear-wave splitting infer structure, and judge an image's resolution with a checkerboard test",
+    "Locate an earthquake from arrival times and state its location uncertainty",
+    "Interpret focal mechanisms and moment tensors in terms of fault geometry and slip",
+    "Fit a corner frequency to a source spectrum, and compute stress drop from it",
+    "Relate M0, Mw, ML, mb and Ms; explain magnitude saturation; distinguish magnitude from intensity",
+    "Explain rate-and-state stability (a−b), slow slip and tremor, and Coulomb stress transfer",
+    "Fit Gutenberg–Richter (b-value) and Omori (p-value) laws to a real catalog",
+    "Build a toy PSHA hazard curve, critique PSHA, and distinguish hazard from risk",
+    "Evaluate a published earthquake-prediction claim against probabilistic forecasting (ETAS and operational forecasting)"
   ],
   "lessons": [
     {
       "lesson": 1,
-      "module": "Fundamentals of Seismic Waves",
-      "title": "What makes the ground shake during an earthquake?",
-      "concepts": ["elastic waves", "seismic energy", "wave propagation"],
-      "difficulty": 1,
+      "module": "Elastic Waves and Seismograms",
+      "title": "Why is a seismogram not the ground motion itself, and how does the instrument response hide the truth?",
+      "concepts": [
+        "seismometer as damped oscillator",
+        "instrument response (poles and zeros)",
+        "displacement, velocity, acceleration"
+      ],
+      "difficulty": 2,
       "type": "mini-lesson",
       "resources": [
-        "https://www.iris.edu/hq/inclass/fact-sheet/how_are_earthquakes_recorded",
-        "https://earthquake.usgs.gov/learn/topics/seismology/"
+        "https://www.youtube.com/watch?v=qgPSZRImTuE",
+        "https://www.youtube.com/watch?v=f_NTWU-BozU",
+        "https://iris.edu/hq/sis/resources/seismometers",
+        "https://krischer.github.io/seismo_live_build/html/General%20Seismology/instrument_response.html",
+        "https://docs.obspy.org/"
       ],
       "status": "pending"
     },
     {
       "lesson": 2,
-      "module": "Fundamentals of Seismic Waves",
-      "title": "Why do P-waves arrive before S-waves?",
-      "concepts": ["P-waves", "S-waves", "wave velocity", "particle motion"],
+      "module": "Elastic Waves and Seismograms",
+      "title": "How can rock behave like a spring, and what do stress and strain tensors actually describe?",
+      "concepts": [
+        "stress tensor",
+        "strain tensor",
+        "Hooke's law for isotropic media",
+        "Lamé parameters, bulk and shear moduli"
+      ],
       "difficulty": 2,
       "type": "mini-lesson",
       "resources": [
-        "https://www.iris.edu/hq/inclass/animations/6",
-        "https://www.usgs.gov/programs/earthquake-hazards/science/seismic-waves"
+        "https://www.youtube.com/watch?v=f5liqUk0ZTw",
+        "https://www.youtube.com/watch?v=xjn76OrBZe4",
+        "https://en.wikipedia.org/wiki/Lam%C3%A9_parameters",
+        "https://wiki.seg.org/wiki/Elastic_waves_and_rock_properties",
+        "Aki & Richards, Quantitative Seismology, 2nd ed. (University Science Books, 2002)"
       ],
       "status": "pending"
     },
     {
       "lesson": 3,
-      "module": "Fundamentals of Seismic Waves",
-      "title": "How would you explain the difference between body and surface waves to a friend?",
-      "concepts": ["body waves", "surface waves", "Love waves", "Rayleigh waves"],
-      "difficulty": 2,
-      "type": "teach-back",
+      "module": "Elastic Waves and Seismograms",
+      "title": "Why does one equation of motion split into two kinds of body wave, and why can't S waves cross a liquid?",
+      "concepts": [
+        "elastic wave equation",
+        "Helmholtz decomposition",
+        "P-wave velocity α = √((λ+2μ)/ρ)",
+        "S-wave velocity β = √(μ/ρ)"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
       "resources": [
-        "https://www.iris.edu/hq/inclass/animations",
-        "https://www.mtu.edu/geo/community/seismology/learn/earthquake-measure/wave-types/"
+        "https://www.youtube.com/watch?v=gjRGIpP-Qfw",
+        "https://www.iris.edu/hq/inclass/animation/seismic_wave_motions4_waves_animated",
+        "https://earthobservatory.sg/faq-on-earth-sciences/why-cant-s-waves-travel-through-liquids",
+        "https://www.usgs.gov/media/images/p-wave-and-s-wave-paths-through-earth",
+        "Aki & Richards, Quantitative Seismology, 2nd ed. (University Science Books, 2002)"
       ],
       "status": "pending"
     },
     {
       "lesson": 4,
-      "module": "Fundamentals of Seismic Waves",
-      "title": "What determines how fast seismic waves travel through rock?",
-      "concepts": ["elastic moduli", "density", "wave speed equations", "Poisson's ratio"],
+      "module": "Elastic Waves and Seismograms",
+      "title": "Why do surface waves arrive late but shake hardest, and why do different periods arrive at different times?",
+      "concepts": [
+        "Rayleigh waves",
+        "Love waves",
+        "dispersion (example: in many continental structures, longer-period fundamental-mode group velocity is higher because those periods sample deeper, faster rock; not true for every mode and structure)",
+        "group versus phase velocity"
+      ],
       "difficulty": 3,
       "type": "mini-lesson",
       "resources": [
-        "https://ocw.mit.edu/courses/12-510-introduction-to-seismology-spring-2010/",
-        "https://www.iris.edu/hq/inclass/fact-sheet/seismic_wave_propagation"
+        "https://www.youtube.com/watch?v=ho_ZAJP4-d0",
+        "https://www.youtube.com/watch?v=5yiCA5eAcus",
+        "https://www.iris.edu/hq/inclass/animation/ground_motion_visualization_for_the_042516_m78_nepal_earthquake",
+        "https://www.ldeo.columbia.edu/~ekstrom/Projects/SWP/GDM52/dispersion_maps.html",
+        "Stein & Wysession, An Introduction to Seismology, Earthquakes, and Earth Structure (Blackwell, 2003)",
+        "Lay & Wallace, Modern Global Seismology (Academic Press, 1995)"
       ],
       "status": "pending"
     },
     {
       "lesson": 5,
-      "module": "Fundamentals of Seismic Waves",
-      "title": "Can you identify P and S waves on this real seismogram?",
-      "concepts": ["seismogram reading", "phase identification", "arrival times"],
+      "module": "Elastic Waves and Seismograms",
+      "title": "Is a quake far away quiet because energy spreads out, or because rock eats it?",
+      "concepts": [
+        "geometric spreading (idealized: 1/r for a spherical body-wave front in a uniform whole space, 1/√r for a cylindrical surface-wave front on a flat half-space)",
+        "intrinsic attenuation and quality factor Q",
+        "forward attenuation factor e^(−πft/Q); the correction for loss multiplies by its reciprocal e^(+πft/Q)",
+        "scattering versus intrinsic loss"
+      ],
       "difficulty": 3,
-      "type": "question",
+      "type": "mini-lesson",
       "resources": [
-        "https://www.iris.edu/hq/programs/education_and_outreach/amaseis",
-        "https://ds.iris.edu/ieb/"
+        "https://www.usgs.gov/media/videos/attenuation",
+        "https://www.usgs.gov/news/east-vs-west-coast-earthquakes",
+        "https://wiki.seg.org/wiki/Seismic_attenuation",
+        "https://www.phys.uconn.edu/~cormier/encyclo_geophys_vfc.pdf",
+        "Shearer, Introduction to Seismology (Cambridge University Press)"
       ],
       "status": "pending"
     },
     {
       "lesson": 6,
-      "module": "Fundamentals of Seismic Waves",
-      "title": "What happens when seismic waves hit boundaries between rock layers?",
-      "concepts": ["reflection", "refraction", "Snell's law", "critical refraction"],
+      "module": "Elastic Waves and Seismograms",
+      "title": "Can you take a raw three-component record, remove the instrument response yourself, and find its P and S arrivals?",
+      "concepts": [
+        "instrument response removal (spectral division by poles-and-zeros response with a pre-filter)",
+        "three-component P and S picking",
+        "FDSN web services (EarthScope) and response inventories (optional live path)"
+      ],
       "difficulty": 3,
       "type": "mini-lesson",
       "resources": [
-        "https://www.iris.edu/hq/inclass/animations/seismic_waves_refracting_reflecting",
-        "https://www.eas.slu.edu/eqc/eqc_mt/TUTORIAL/Seismogram/index.html"
+        "https://www.youtube.com/watch?v=PjoLMIsYNzA",
+        "https://seismo-live.github.io/html/ObsPy/07_Basic_Processing_Exercise_solution.html",
+        "https://auspass.edu.au/xwiki/bin/view/Data/FDSN%20Guide/",
+        "https://ds.iris.edu/ds/nodes/dmc/manuals/wilber-3/",
+        "https://docs.obspy.org/",
+        "https://service.earthscope.org/fdsnws/dataselect/docs/1/help/",
+        "https://earthquake.usgs.gov/earthquakes/search/",
+        "https://earthquake.usgs.gov/fdsnws/event/1/"
       ],
       "status": "pending"
     },
     {
       "lesson": 7,
-      "module": "Review: Wave Fundamentals",
-      "title": "Review: Seismic wave types and propagation",
-      "concepts": ["wave types review", "velocity review", "wave propagation review"],
-      "difficulty": 1,
+      "module": "Elastic Waves and Seismograms",
+      "title": "Review: from moduli to wiggles — can you explain every feature of a seismogram?",
+      "concepts": [
+        "elastic wave equation",
+        "P versus S",
+        "surface-wave dispersion",
+        "spreading versus Q",
+        "instrument response"
+      ],
+      "difficulty": 2,
       "type": "review",
       "resources": [
-        "https://www.iris.edu/hq/inclass/animations",
-        "https://www.usgs.gov/programs/earthquake-hazards/science/seismic-waves"
+        "https://www.youtube.com/watch?v=Za_22xo7ZQQ",
+        "https://www.youtube.com/watch?v=3bTI2g-dQ_A",
+        "https://www.iris.edu/hq/inclass/animation/guide_to_reading_a_seismogram_usgs",
+        "https://www.eas.slu.edu/eqc/eqc_cps/TUTORIAL/RESPONSE/index.html",
+        "Stein & Wysession, An Introduction to Seismology, Earthquakes, and Earth Structure (Blackwell, 2003)"
       ],
       "status": "pending"
     },
     {
       "lesson": 8,
-      "module": "Earth's Internal Structure",
-      "title": "How do seismologists know what's inside the Earth without drilling down?",
-      "concepts": ["travel times", "ray paths", "Earth layers", "discontinuities"],
-      "difficulty": 2,
+      "module": "Seeing Inside the Earth",
+      "title": "If a ray keeps the same p all the way down, where does it turn and when does it arrive?",
+      "concepts": [
+        "spherical Snell's law: p = r sin i / v is constant along a ray",
+        "turning point: the local condition r/v = p at the first radius a downgoing ray meets it",
+        "monotonic r/v (increasing with r over the sampled interval) as the assumption of the simple inversion",
+        "forward quadrature for distance Δ(p) and travel time T(p)",
+        "triplication: a steep velocity increase gives three arrivals at one distance even with monotonic r/v"
+      ],
+      "difficulty": 4,
       "type": "mini-lesson",
       "resources": [
-        "https://www.iris.edu/hq/inclass/fact-sheet/earths_interior",
-        "https://www.usgs.gov/media/images/structure-earth"
+        "https://www.youtube.com/watch?v=y5KMNAVhljs",
+        "https://www.geophysik.uni-muenchen.de/~igel/Lectures/Sedi/sedi_ray.pdf",
+        "https://www.ldeo.columbia.edu/~richards/ARhtml/add_to_Sec9.4.html",
+        "Shearer, Introduction to Seismology (Cambridge University Press)",
+        "Aki & Richards, Quantitative Seismology, 2nd ed. (University Science Books, 2002)"
       ],
       "status": "pending"
     },
     {
       "lesson": 9,
-      "module": "Earth's Internal Structure",
-      "title": "Why can't S-waves travel through the outer core?",
-      "concepts": ["S-wave shadow zone", "liquid outer core", "seismic discontinuities"],
-      "difficulty": 3,
-      "type": "question",
+      "module": "Seeing Inside the Earth",
+      "title": "How did seismologists turn travel-time curves into a velocity profile of a planet they could never drill?",
+      "concepts": [
+        "travel-time curves T(Δ) and p = dT/dΔ",
+        "Herglotz–Wiechert inversion",
+        "numerical v(r) recovery"
+      ],
+      "difficulty": 5,
+      "type": "mini-lesson",
       "resources": [
-        "https://www.iris.edu/hq/inclass/animations/13",
-        "https://earthquake.usgs.gov/learn/topics/earth_structure.php"
+        "https://www.youtube.com/watch?v=4MAiSRdfVSw",
+        "https://zamg.ac.at/cms/de/dokumente/geophysik/lernunterlagen/earth-structure-univ.doz.dr.-wolfgang-lenhardt",
+        "Shearer, Introduction to Seismology (Cambridge University Press)",
+        "Aki & Richards, Quantitative Seismology, 2nd ed. (University Science Books, 2002)",
+        "Kennett & Engdahl 1991, Traveltimes for global earthquake location and phase identification, GJI — https://doi.org/10.1111/j.1365-246X.1991.tb06724.x"
       ],
       "status": "pending"
     },
     {
       "lesson": 10,
-      "module": "Earth's Internal Structure",
-      "title": "What are travel-time curves and how do they reveal Earth's structure?",
-      "concepts": ["travel-time curves", "velocity models", "ray tracing", "PREM model"],
+      "module": "Seeing Inside the Earth",
+      "title": "Teach-back: why does p stay constant along a ray, and what breaks Herglotz–Wiechert?",
+      "concepts": [
+        "Snell's law in spherical Earth",
+        "turning points",
+        "low-velocity zones and triplications"
+      ],
       "difficulty": 4,
-      "type": "mini-lesson",
+      "type": "teach-back",
       "resources": [
-        "https://www.iris.edu/hq/inclass/fact-sheet/travel_time_curves",
-        "https://ds.iris.edu/spud/earthmodel"
+        "https://www.youtube.com/watch?v=y5KMNAVhljs",
+        "https://www.youtube.com/watch?v=9tTd8fcDne0",
+        "https://www.ldeo.columbia.edu/~richards/ARhtml/add_to_Sec9.4.html",
+        "Shearer, Introduction to Seismology (Cambridge University Press)",
+        "Kennett & Engdahl 1991, Traveltimes for global earthquake location and phase identification, GJI — https://doi.org/10.1111/j.1365-246X.1991.tb06724.x"
       ],
       "status": "pending"
     },
     {
       "lesson": 11,
-      "module": "Earth's Internal Structure",
-      "title": "How can we image variations in Earth's mantle like a medical CT scan?",
-      "concepts": ["seismic tomography", "velocity anomalies", "mantle plumes", "subduction zones"],
-      "difficulty": 4,
-      "type": "real-world",
+      "module": "Seeing Inside the Earth",
+      "title": "How did a missing band of arrivals reveal a liquid core, and what did Inge Lehmann actually infer in 1936?",
+      "concepts": [
+        "P and S shadow zones",
+        "liquid outer core",
+        "Lehmann's inner core inference",
+        "PREM"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
       "resources": [
-        "https://www.iris.edu/hq/inclass/animations/14",
-        "https://earthquake.usgs.gov/research/structure/crust/"
+        "https://www.youtube.com/watch?v=7eeqzRUg4DU",
+        "https://www.aps.org/apsnews/2023/08/seismologist-lehmann-earth-inner-core",
+        "https://courses.seas.harvard.edu/climate/eli/Courses/EPS281r/Sources/Inner-Core/Lehmann-1988-EOS.pdf",
+        "https://en.wikipedia.org/wiki/Preliminary_reference_Earth_model",
+        "Dziewonski & Anderson 1981, Preliminary reference Earth model, PEPI — https://doi.org/10.1016/0031-9201(81)90046-7",
+        "Lehmann 1936, P′, Publications du Bureau Central Séismologique International A14, 87–115"
       ],
       "status": "pending"
     },
     {
       "lesson": 12,
-      "module": "Earth's Internal Structure",
-      "title": "Which Earth model tool helps you understand how waves travel through different layers?",
-      "concepts": ["interactive modeling", "ray tracing tools", "velocity profiles"],
-      "difficulty": 2,
-      "type": "resource-drop",
+      "module": "Seeing Inside the Earth",
+      "title": "How does the whole Earth ring like a bell, and how did that ringing prove the inner core is solid?",
+      "concepts": [
+        "normal modes",
+        "spheroidal and toroidal modes",
+        "free oscillations after great earthquakes",
+        "inner-core solidity"
+      ],
+      "difficulty": 4,
+      "type": "mini-lesson",
       "resources": [
-        "https://ds.iris.edu/ieb/",
-        "https://www.seis.sc.edu/software/TauP/",
-        "https://ds.iris.edu/ds/products/emc-earthmodels/"
+        "https://www.youtube.com/watch?v=BpVVdCxzjms",
+        "https://www.youtube.com/watch?v=vvsFqsw1f9M",
+        "https://seismo.berkeley.edu/blog/2015/05/22/today-in-earthquake-history-chile-1960.html",
+        "https://www.usgs.gov/publications/revisiting-seismological-discoveries-inner-core",
+        "Dziewonski & Gilbert 1971, Solidity of the inner core of the Earth inferred from normal mode observations, Nature — https://doi.org/10.1038/234465a0",
+        "Lehmann 1936, P′, Publications du Bureau Central Séismologique International A14, 87–115",
+        "Dziewonski & Anderson 1981, Preliminary reference Earth model, PEPI — https://doi.org/10.1016/0031-9201(81)90046-7"
       ],
       "status": "pending"
     },
     {
       "lesson": 13,
-      "module": "Earth's Internal Structure",
-      "title": "What tools can help you trace seismic ray paths through Earth models?",
-      "concepts": ["TauP toolkit", "ray path visualization", "Earth model comparison"],
-      "difficulty": 2,
-      "type": "resource-drop",
+      "module": "Seeing Inside the Earth",
+      "title": "How much of a tomographic image is the Earth and how much is the ray coverage?",
+      "concepts": [
+        "tomography as linear inverse problem",
+        "damping and regularization",
+        "checkerboard resolution test",
+        "ray-path smearing"
+      ],
+      "difficulty": 5,
+      "type": "mini-lesson",
       "resources": [
-        "https://www.seis.sc.edu/software/TauP/",
-        "https://ds.iris.edu/ds/products/taup/",
-        "https://ds.iris.edu/ds/products/emc-earthmodels/"
+        "https://www.youtube.com/watch?v=WakfkG7UHwk",
+        "https://iris.edu/hq/inclass/animation/179",
+        "https://dspace.library.uu.nl/handle/1874/331162",
+        "https://par.nsf.gov/servlets/purl/10215604",
+        "Shearer, Introduction to Seismology (Cambridge University Press)"
       ],
       "status": "pending"
     },
     {
       "lesson": 14,
-      "module": "Review: Waves and Structure",
-      "title": "Review: From wave basics to imaging Earth's interior",
-      "concepts": ["wave types review", "Earth structure review", "travel times review"],
-      "difficulty": 2,
-      "type": "review",
+      "module": "Seeing Inside the Earth",
+      "title": "How can one station see the crust and the 410 and 660 km boundaries beneath it?",
+      "concepts": [
+        "P-to-S converted waves",
+        "receiver function deconvolution",
+        "Moho depth",
+        "410 and 660 km discontinuities"
+      ],
+      "difficulty": 4,
+      "type": "mini-lesson",
       "resources": [
-        "https://www.iris.edu/hq/inclass/animations",
-        "https://earthquake.usgs.gov/learn/topics/"
+        "https://www.youtube.com/watch?v=rDtEsjiIkCA",
+        "https://web.whoi.edu/big/a-brief-history-of-the-wide-receiver-functions",
+        "https://en.wikipedia.org/wiki/Transition_zone_(Earth)",
+        "https://www.eas.slu.edu/eqc/eqc_cps/TUTORIAL/RFTN1/rftntut.html",
+        "Langston 1979, Structure under Mount Rainier, Washington, inferred from teleseismic body waves, JGR — https://doi.org/10.1029/JB084iB09p04749"
       ],
       "status": "pending"
     },
     {
       "lesson": 15,
-      "module": "Earthquake Source Physics",
-      "title": "What actually happens at a fault when an earthquake occurs?",
-      "concepts": ["elastic rebound theory", "fault mechanics", "stick-slip", "stress accumulation"],
-      "difficulty": 2,
+      "module": "Seeing Inside the Earth",
+      "title": "Why does a shear wave split in two, and what does that tell us about how the mantle flows?",
+      "concepts": [
+        "seismic anisotropy",
+        "shear-wave splitting",
+        "fast direction and delay time",
+        "lattice-preferred orientation of olivine"
+      ],
+      "difficulty": 4,
       "type": "mini-lesson",
       "resources": [
-        "https://www.iris.edu/hq/inclass/fact-sheet/plate_tectonics_earthquakes",
-        "https://earthquake.usgs.gov/learn/topics/how_eq_happen.php"
+        "https://www.youtube.com/watch?v=hq4o5_VecjY",
+        "https://en.wikipedia.org/wiki/Shear_wave_splitting",
+        "https://experts.umn.edu/en/publications/inferring-upper-mantle-flow-from-seismic-anisotropy-an-experiment/",
+        "Silver & Chan 1991, Shear wave splitting and subcontinental mantle deformation, JGR — https://doi.org/10.1029/91JB00899",
+        "Long & Silver 2009, Shear wave splitting and mantle anisotropy, Surveys in Geophysics — https://doi.org/10.1007/s10712-009-9075-1"
       ],
       "status": "pending"
     },
     {
       "lesson": 16,
-      "module": "Earthquake Source Physics",
-      "title": "How do we measure how 'big' an earthquake is?",
-      "concepts": ["magnitude scales", "Richter scale", "moment magnitude", "energy release"],
+      "module": "Seeing Inside the Earth",
+      "title": "Review: which tool would you use to image a slab, a Moho, or a flow direction?",
+      "concepts": [
+        "ray parameter and Herglotz–Wiechert",
+        "core structure and normal modes",
+        "tomography resolution",
+        "receiver functions",
+        "shear-wave splitting"
+      ],
       "difficulty": 3,
-      "type": "mini-lesson",
+      "type": "review",
       "resources": [
-        "https://www.usgs.gov/programs/earthquake-hazards/earthquake-magnitude-energy-release-and-shaking-intensity",
-        "https://www.iris.edu/hq/inclass/fact-sheet/measuring_earthquakes"
+        "https://www.youtube.com/watch?v=WakfkG7UHwk",
+        "https://iris.edu/hq/inclass/animation/179",
+        "https://eos.org/?p=136174",
+        "Shearer, Introduction to Seismology (Cambridge University Press)",
+        "Dziewonski & Anderson 1981, Preliminary reference Earth model, PEPI — https://doi.org/10.1016/0031-9201(81)90046-7"
       ],
       "status": "pending"
     },
     {
       "lesson": 17,
-      "module": "Earthquake Source Physics",
-      "title": "Why are there so many small earthquakes but few large ones?",
-      "concepts": ["Gutenberg-Richter law", "earthquake statistics", "power-law distribution", "b-value"],
-      "difficulty": 4,
-      "type": "question",
+      "module": "Locating and Detecting Earthquakes",
+      "title": "How can a few arrival times pin a hypocenter, and why is depth always the hardest coordinate?",
+      "concepts": [
+        "S–P time and distance",
+        "Geiger's method (linearized inversion)",
+        "origin time–depth trade-off",
+        "station geometry"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
       "resources": [
-        "https://earthquake.usgs.gov/research/induced/myths.php",
-        "https://www.iris.edu/hq/inclass/fact-sheet/earthquake_frequency"
+        "https://www.youtube.com/watch?v=UsIn3Czggpg",
+        "https://iris.edu/hq/inclass/software-web-app/eqlocate_app",
+        "https://www.usgs.gov/programs/earthquake-hazards/determining-depth-earthquake",
+        "https://maths.anu.edu.au/files/CMAProcVol31-Kennett.pdf",
+        "Shearer, Introduction to Seismology (Cambridge University Press)"
       ],
       "status": "pending"
     },
     {
       "lesson": 18,
-      "module": "Earthquake Source Physics",
-      "title": "What do beach ball diagrams tell us about how faults move?",
-      "concepts": ["focal mechanisms", "moment tensor", "fault plane solutions", "first motion polarity"],
+      "module": "Locating and Detecting Earthquakes",
+      "title": "What does an earthquake location look like when you map its whole misfit surface instead of one best point?",
+      "concepts": [
+        "nonlinear grid search",
+        "χ² misfit surface and its slices",
+        "approximate joint confidence region (Δχ² cutoff) and its projected coordinate bounds",
+        "how this differs from a normalized grid posterior and from a linearized error ellipsoid"
+      ],
       "difficulty": 4,
       "type": "mini-lesson",
       "resources": [
-        "https://www.iris.edu/hq/inclass/fact-sheet/focalmechanism",
-        "https://earthquake.usgs.gov/research/cmt/",
-        "https://www.usgs.gov/media/images/focal-mechanism-beach-ball"
+        "https://uw-geophysics-edu.github.io/ess-412-512-intro2seismology/notebooks/06a_Earthquake_Location_Practice.html",
+        "https://cuseistut.readthedocs.io/en/latest/abs_loc/index.html",
+        "https://github.com/ut-beg-texnet/NonLinLoc",
+        "https://blogs.ed.ac.uk/curtis/wp-content/uploads/sites/931/2020/12/Lomax_Curtis_Oct-Tree_importance_sampling_EGS_2001-1.pdf",
+        "Lomax, Virieux, Volant & Berge-Thierry 2000, Probabilistic earthquake location in 3D and layered models, in Advances in Seismic Event Location (Kluwer)"
       ],
       "status": "pending"
     },
     {
       "lesson": 19,
-      "module": "Earthquake Source Physics",
-      "title": "Can you interpret focal mechanisms for recent earthquakes?",
-      "concepts": ["mechanism interpretation", "stress field", "tectonic setting"],
+      "module": "Locating and Detecting Earthquakes",
+      "title": "How do machines find millions of earthquakes humans never noticed?",
+      "concepts": [
+        "STA/LTA triggering",
+        "machine-learning phase pickers",
+        "catalog completeness",
+        "false detections"
+      ],
       "difficulty": 3,
-      "type": "real-world",
+      "type": "mini-lesson",
       "resources": [
-        "https://earthquake.usgs.gov/earthquakes/map/",
-        "https://www.globalcmt.org/",
-        "https://ds.iris.edu/spud/momenttensor"
+        "https://www.youtube.com/watch?v=tfsrOLnKTG4",
+        "https://seismolab.caltech.edu/news/scientists-identify-almost-2-million-previously-hidden-earthquakes",
+        "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7415159/",
+        "https://cuseistut.readthedocs.io/en/latest/sta_lta/index.html",
+        "Zhu & Beroza 2019, PhaseNet: a deep-neural-network-based seismic arrival-time picking method, GJI — https://doi.org/10.1093/gji/ggy423",
+        "Allen 1978, Automatic earthquake recognition and timing from single traces, BSSA — https://doi.org/10.1785/BSSA0680051521",
+        "https://docs.obspy.org/"
       ],
       "status": "pending"
     },
     {
       "lesson": 20,
-      "module": "Review: Earthquake Sources",
-      "title": "Review: Fault mechanics and earthquake magnitude",
-      "concepts": ["elastic rebound review", "magnitude scales review", "focal mechanisms review"],
-      "difficulty": 2,
-      "type": "review",
+      "module": "Locating and Detecting Earthquakes",
+      "title": "Can you warn a city before the shaking arrives, and how many seconds can physics buy you?",
+      "concepts": [
+        "earthquake early warning",
+        "P-wave versus S-wave race",
+        "blind zone",
+        "JMA and ShakeAlert systems"
+      ],
+      "difficulty": 3,
+      "type": "resource-drop",
       "resources": [
-        "https://www.iris.edu/hq/inclass/fact-sheet",
-        "https://earthquake.usgs.gov/learn/topics/how_eq_happen.php"
+        "https://www.usgs.gov/programs/earthquake-hazards/science/blind-zone-earthquake-early-warning",
+        "https://www.technologyreview.com/2011/03/11/119454/80-seconds-of-warning-for-tokyo/",
+        "https://seismo.berkeley.edu/~rallen/research/eew/2011tohoku",
+        "Allen & Melgar 2019, Earthquake early warning: advances, scientific challenges, and societal needs, Annu. Rev. Earth Planet. Sci. — https://doi.org/10.1146/annurev-earth-053018-060457",
+        "https://www.jma.go.jp/jma/en/Activities/eew.html",
+        "https://www.shakealert.org/"
       ],
       "status": "pending"
     },
     {
       "lesson": 21,
-      "module": "Seismic Data and Instrumentation",
-      "title": "How does a seismometer actually detect ground motion?",
-      "concepts": ["seismometer design", "inertial sensors", "feedback systems", "frequency response"],
-      "difficulty": 2,
-      "type": "mini-lesson",
+      "module": "Locating and Detecting Earthquakes",
+      "title": "Review: from raw stream to located, warned event — where does each error enter?",
+      "concepts": [
+        "Geiger's method",
+        "probabilistic location",
+        "automatic picking",
+        "early-warning trade-offs"
+      ],
+      "difficulty": 3,
+      "type": "review",
       "resources": [
-        "https://www.iris.edu/hq/inclass/fact-sheet/seismometer",
-        "https://www.usgs.gov/programs/earthquake-hazards/monitoring-ground-shaking"
+        "https://www.youtube.com/watch?v=D_I2zC-_NF4",
+        "https://www.ldeo.columbia.edu/users/menke/talks/eqlocation/eqlocation.pdf",
+        "https://arxiv.org/abs/1803.03211v1",
+        "https://github.com/ut-beg-texnet/NonLinLoc",
+        "Shearer, Introduction to Seismology (Cambridge University Press)"
       ],
       "status": "pending"
     },
     {
       "lesson": 22,
-      "module": "Seismic Data and Instrumentation",
-      "title": "Why do we need global seismic networks?",
-      "concepts": ["seismic networks", "station distribution", "azimuthal coverage", "detection threshold"],
-      "difficulty": 2,
-      "type": "real-world",
+      "module": "The Earthquake Source",
+      "title": "How does a beach ball tell you which way a fault slipped?",
+      "concepts": [
+        "strike, dip and rake",
+        "normal, reverse and strike-slip faults",
+        "first-motion polarities",
+        "nodal-plane ambiguity"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
       "resources": [
-        "https://www.iris.edu/hq/programs/gsn",
-        "https://earthquake.usgs.gov/monitoring/gsn/",
-        "https://ds.iris.edu/gmap/"
+        "https://www.youtube.com/watch?v=MomVOkyDdLo",
+        "https://www.usgs.gov/programs/earthquake-hazards/focal-mechanisms-or-beachballs",
+        "https://www.youtube.com/watch?v=HX3Q5ljpEYQ",
+        "Stein & Wysession, An Introduction to Seismology, Earthquakes, and Earth Structure (Blackwell, 2003)",
+        "Kanamori & Brodsky 2004, The physics of earthquakes, Rep. Prog. Phys. — https://doi.org/10.1088/0034-4885/67/8/R03",
+        "Lay & Wallace, Modern Global Seismology (Academic Press, 1995)"
       ],
       "status": "pending"
     },
     {
       "lesson": 23,
-      "module": "Seismic Data and Instrumentation",
-      "title": "How do seismologists locate earthquake epicenters?",
-      "concepts": ["epicenter location", "triangulation", "arrival time differences", "depth determination"],
-      "difficulty": 3,
+      "module": "The Earthquake Source",
+      "title": "Why is a slipping fault equivalent to two pairs of forces, and what does a 3×3 tensor say about it?",
+      "concepts": [
+        "double-couple equivalent force",
+        "seismic moment tensor",
+        "eigenvector P, T and B axes",
+        "non-double-couple components"
+      ],
+      "difficulty": 5,
       "type": "mini-lesson",
       "resources": [
-        "https://www.iris.edu/hq/inclass/fact-sheet/locating_earthquakes",
-        "https://earthquake.usgs.gov/learn/topics/determining_depth.php"
+        "https://ocw.mit.edu/courses/12-510-introduction-to-seismology-spring-2010/4257bb07282512242970dfa6e98be218_lec18.pdf",
+        "https://globalcmt.org/CMTsearch.html",
+        "https://www.usgs.gov/publications/non-double-couple-earthquakes-1-theory",
+        "https://www.usgs.gov/publications/apparent-non-double-couple-components-artifacts-moment-tensor-inversion",
+        "Jost & Herrmann 1989, A student's guide to and review of moment tensors, Seismological Research Letters — https://doi.org/10.1785/gssrl.60.2.37"
       ],
       "status": "pending"
     },
     {
       "lesson": 24,
-      "module": "Seismic Data and Instrumentation",
-      "title": "What signal processing tricks help us see earthquakes more clearly?",
-      "concepts": ["filtering", "noise reduction", "spectral analysis", "phase picking"],
-      "difficulty": 4,
+      "module": "The Earthquake Source",
+      "title": "Why does seismic moment measure the physical size of an earthquake, and how is Mw built from it?",
+      "concepts": [
+        "seismic moment M0 = μAD",
+        "moment magnitude Mw",
+        "energy and magnitude scaling"
+      ],
+      "difficulty": 3,
       "type": "mini-lesson",
       "resources": [
-        "https://ds.iris.edu/ds/nodes/dmc/tutorials/",
-        "https://www.iris.edu/hq/programs/education_and_outreach/amaseis"
+        "https://www.youtube.com/watch?v=HL3KGK5eqaw",
+        "https://www.youtube.com/watch?v=64Wzr2nFkUU",
+        "https://www.usgs.gov/programs/earthquake-hazards/earthquake-magnitude-energy-release-and-shaking-intensity",
+        "https://en.wikipedia.org/wiki/Moment_magnitude_scale",
+        "Hanks & Kanamori 1979, A moment magnitude scale, JGR — https://doi.org/10.1029/JB084iB05p02348"
       ],
       "status": "pending"
     },
     {
       "lesson": 25,
-      "module": "Seismic Data and Instrumentation",
-      "title": "How can you access and analyze real seismic data from recent earthquakes?",
-      "concepts": ["data access", "IRIS tools", "waveform analysis", "event catalogs"],
+      "module": "The Earthquake Source",
+      "title": "Why are there so many magnitudes, and why is intensity a different quantity altogether?",
+      "concepts": [
+        "local magnitude ML (Wood–Anderson amplitude with a regional distance correction)",
+        "body-wave magnitude mb (about 1 s P waves) and surface-wave magnitude Ms (about 20 s Rayleigh waves)",
+        "measurement band and calibration differences between scales",
+        "intensity versus magnitude"
+      ],
       "difficulty": 3,
-      "type": "resource-drop",
+      "type": "mini-lesson",
       "resources": [
-        "https://ds.iris.edu/wilber3/find_event",
-        "https://service.iris.edu/irisws/",
-        "https://earthquake.usgs.gov/data/comcat/"
+        "https://www.youtube.com/watch?v=xtZYKcOdJp0",
+        "https://www.youtube.com/watch?v=BP7gKXLjqxk",
+        "https://moodle2.units.it/pluginfile.php/818705/mod_resource/content/1/magnitude_7.html",
+        "https://www.usgs.gov/faqs/what-difference-between-magnitude-and-intensity-what-modified-mercalli-intensity-scale",
+        "Bormann & Dewey, The new IASPEI standards for determining magnitudes from digital data and their relation to classical magnitudes, NMSOP-2 Information Sheet IS 3.3 — https://doi.org/10.2312/GFZ.NMSOP-2_IS_3.3",
+        "Kanamori 1983, Magnitude scale and quantification of earthquakes, Tectonophysics — https://doi.org/10.1016/0040-1951(83)90273-1",
+        "Lay & Wallace, Modern Global Seismology (Academic Press, 1995)"
       ],
       "status": "pending"
     },
     {
       "lesson": 26,
-      "module": "Review: Instrumentation and Data",
-      "title": "Review: Seismic networks and data analysis",
-      "concepts": ["seismometer review", "network design review", "location methods review"],
-      "difficulty": 2,
-      "type": "review",
+      "module": "The Earthquake Source",
+      "title": "What does the bend in a source spectrum tell you about the size of the rupture and its stress drop?",
+      "concepts": [
+        "Brune ω⁻² source model",
+        "corner frequency fc",
+        "source radius",
+        "stress drop Δσ",
+        "constant-stress-drop scaling: fc ∝ M0^(−1/3), so amplitude at a fixed frequency above fc ∝ M0^(1/3)"
+      ],
+      "difficulty": 5,
+      "type": "mini-lesson",
       "resources": [
-        "https://www.iris.edu/hq/inclass/fact-sheet",
-        "https://earthquake.usgs.gov/learn/faq/"
+        "https://royalsocietypublishing.org/rsta/article/379/2196/20200131/41184/Resolution-and-uncertainties-in-estimates-of",
+        "https://igppweb.ucsd.edu/~shearer/mahi/PDF/2014/kaneko_circular_2014.pdf",
+        "https://ui.adsabs.harvard.edu/abs/1970JGR....75.4997B/abstract",
+        "https://faculty.sites.iastate.edu/beresnev/files/inline-files/what_we_can_0.pdf",
+        "Brune 1970, Tectonic stress and the spectra of seismic shear waves from earthquakes, JGR — https://doi.org/10.1029/JB075i026p04997"
       ],
       "status": "pending"
     },
     {
       "lesson": 27,
-      "module": "Earthquake Hazards and Applications",
-      "title": "How do scientists predict ground shaking for future earthquakes?",
-      "concepts": ["seismic hazard assessment", "probabilistic hazard", "ground motion prediction", "return periods"],
-      "difficulty": 3,
-      "type": "mini-lesson",
+      "module": "The Earthquake Source",
+      "title": "Teach-back: why do ML, mb and Ms stop keeping pace with Mw for the biggest earthquakes?",
+      "concepts": [
+        "reduced magnitude sensitivity above fc (fixed-frequency amplitude ∝ M0^(1/3) at constant stress drop)",
+        "measurement band versus corner frequency: why short-period mb and ML depart from Mw before 20 s Ms",
+        "theoretical slope change versus empirical plateau",
+        "why Mw does not saturate"
+      ],
+      "difficulty": 4,
+      "type": "teach-back",
       "resources": [
-        "https://earthquake.usgs.gov/hazards/",
-        "https://www.usgs.gov/programs/earthquake-hazards/science/seismic-hazard-maps-and-site-specific-data"
+        "https://www.youtube.com/watch?v=xtZYKcOdJp0",
+        "https://authors.library.caltech.edu/records/rrk02-vn009",
+        "Hanks & Kanamori 1979, A moment magnitude scale, JGR — https://doi.org/10.1029/JB084iB05p02348",
+        "Brune 1970, Tectonic stress and the spectra of seismic shear waves from earthquakes, JGR — https://doi.org/10.1029/JB075i026p04997",
+        "Kanamori 1983, Magnitude scale and quantification of earthquakes, Tectonophysics — https://doi.org/10.1016/0040-1951(83)90273-1"
       ],
       "status": "pending"
     },
     {
       "lesson": 28,
-      "module": "Earthquake Hazards and Applications",
-      "title": "Why does the same earthquake cause different damage in different places?",
-      "concepts": ["site effects", "soil amplification", "liquefaction", "basin resonance"],
+      "module": "The Earthquake Source",
+      "title": "How did Tohoku 2011 slip about 50 m near the trench, and why does rupture direction change the shaking?",
+      "concepts": [
+        "finite-fault slip models",
+        "rupture directivity",
+        "seafloor geodesy",
+        "shallow megathrust slip"
+      ],
       "difficulty": 3,
-      "type": "question",
+      "type": "real-world",
       "resources": [
-        "https://earthquake.usgs.gov/research/structure/3dgeologic/",
-        "https://www.usgs.gov/programs/earthquake-hazards/liquefaction"
+        "https://www.youtube.com/watch?v=3r-JVx8yMpw",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC5241695/",
+        "https://www.jamstec.go.jp/e/about/press_release/20111202",
+        "https://www.usgs.gov/media/videos/shakemovie-computer-simulation-m67-1994-northridge-ca-earthquake",
+        "Fujiwara et al. 2011, The 2011 Tohoku-Oki earthquake: displacement reaching the trench axis, Science — https://doi.org/10.1126/science.1211554",
+        "Sato et al. 2011, Displacement above the hypocenter of the 2011 Tohoku-Oki earthquake, Science — https://doi.org/10.1126/science.1207401"
       ],
       "status": "pending"
     },
     {
       "lesson": 29,
-      "module": "Earthquake Hazards and Applications",
-      "title": "Can we warn people before the shaking starts?",
-      "concepts": ["earthquake early warning", "ShakeAlert", "P-wave detection", "warning time"],
+      "module": "The Earthquake Source",
+      "title": "Review: from beach ball to stress drop — can you describe a quake completely?",
+      "concepts": [
+        "focal mechanisms",
+        "moment tensors",
+        "magnitude scales and saturation",
+        "corner frequency and stress drop",
+        "finite faults"
+      ],
+      "difficulty": 3,
+      "type": "review",
+      "resources": [
+        "https://www.youtube.com/watch?v=5nGRs0GV-sc",
+        "https://ds.iris.edu/ds/nodes/dmc/specialevents/2011/03/11/tohoku-japan-earthquake/",
+        "https://ds.iris.edu/ds/products/sourcetimefunction/",
+        "Kanamori & Brodsky 2004, The physics of earthquakes, Rep. Prog. Phys. — https://doi.org/10.1088/0034-4885/67/8/R03",
+        "Hanks & Kanamori 1979, A moment magnitude scale, JGR — https://doi.org/10.1029/JB084iB05p02348"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 30,
+      "module": "Fault Mechanics and Earthquake Physics",
+      "title": "Why do faults store strain for centuries and then let it go in seconds?",
+      "concepts": [
+        "elastic rebound",
+        "plate motion rates",
+        "interseismic loading",
+        "seismic cycle"
+      ],
       "difficulty": 2,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=RvEGifbengI",
+        "https://www.iris.edu/hq/inclass/animation/subduction_zone_simplified_model_of_elastic_rebound",
+        "https://www.iris.edu/hq/inclass/animation/pacific_northwest_vs_japan_similar_tectonic_settings",
+        "https://www.tectonics.caltech.edu/outreach/animations/LABasin.html",
+        "DeMets, Gordon, Argus & Stein 1990, Current plate motions, GJI — https://doi.org/10.1111/j.1365-246X.1990.tb06579.x"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 31,
+      "module": "Fault Mechanics and Earthquake Physics",
+      "title": "Why does friction drop once a fault starts sliding, and why does that matter for earthquakes?",
+      "concepts": [
+        "static friction",
+        "dynamic friction",
+        "Byerlee's law",
+        "weakening and instability"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
+      "resources": [
+        "https://physicstoday.aip.org/features/the-physics-of-earthquakes",
+        "https://www.youtube.com/watch?v=wnILc3NcAZ8",
+        "https://en.wikipedia.org/wiki/Byerlee%27s_law",
+        "https://www.brown.edu/news/2024-06-05/earthquakes-fault-lines",
+        "Scholz, The Mechanics of Earthquakes and Faulting, 3rd ed. (Cambridge University Press, 2019)"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 32,
+      "module": "Fault Mechanics and Earthquake Physics",
+      "title": "How can friction depend on how fast you slide and how long surfaces have touched?",
+      "concepts": [
+        "rate-and-state friction: direct effect a, evolution effect b, state θ and Dc",
+        "steady-state velocity dependence μss = μ0 + (a−b) ln(V/V0)",
+        "spring-slider stability: critical stiffness kc = σn(b−a)/Dc, unstable only if a−b < 0 and k < kc"
+      ],
+      "difficulty": 5,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=ZDVxB2kgOao",
+        "https://www.eoas.ubc.ca/courses/eosc256/Mar_12_2012_friction.pdf",
+        "https://indico.ictp.it/event/10219/session/57/contribution/141/material/slides/0.pdf",
+        "https://www.arxiv.org/pdf/2411.14660",
+        "Dieterich 1979, Modeling of rock friction: 1. Experimental results and constitutive equations, JGR — https://doi.org/10.1029/JB084iB05p02161",
+        "Ruina 1983, Slip instability and state variable friction laws, JGR — https://doi.org/10.1029/JB088iB12p10359"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 33,
+      "module": "Fault Mechanics and Earthquake Physics",
+      "title": "Teach-back: two faults with the same velocity-weakening friction — why does only one of them produce earthquakes?",
+      "concepts": [
+        "a−b < 0 as necessary, not sufficient, for instability",
+        "stiffness test: k < kc gives stick-slip, k > kc gives stable sliding",
+        "velocity strengthening (a−b > 0): stable for any stiffness"
+      ],
+      "difficulty": 4,
+      "type": "teach-back",
+      "resources": [
+        "https://www.youtube.com/watch?v=wDrJkUVrzv8",
+        "https://www.youtube.com/watch?v=sYaXGlwopiI",
+        "https://physics.wooster.edu/wp-content/uploads/2021/12/JuniorIS_2021_Stern.pdf",
+        "https://arxiv.org/pdf/cond-mat/0702393",
+        "Marone 1998, Laboratory-derived friction laws and their application to seismic faulting, Annu. Rev. Earth Planet. Sci. — https://doi.org/10.1146/annurev.earth.26.1.643",
+        "Ruina 1983, Slip instability and state variable friction laws, JGR — https://doi.org/10.1029/JB088iB12p10359"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 34,
+      "module": "Fault Mechanics and Earthquake Physics",
+      "title": "How can a fault slip for weeks without anyone feeling it?",
+      "concepts": [
+        "slow slip events (geodetic: GNSS displacement over days to weeks)",
+        "tectonic tremor (seismic: weak, emergent signals recorded by seismometers)",
+        "episodic tremor and slip: two observables of one process",
+        "slow slip near the stability boundary k ≈ kc, as distinct from a−b ≈ 0"
+      ],
+      "difficulty": 4,
+      "type": "mini-lesson",
+      "resources": [
+        "https://tectonics.caltech.edu/outreach/animations/SS_Cascadia.html",
+        "https://www.opb.org/news/article/slow-slip-tremors-oregon-washington-california-cascadia-earthquake/",
+        "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4821871/",
+        "Leeman, Saffer, Scuderi & Marone 2016, Laboratory observations of slow earthquakes and the spectrum of tectonic fault slip modes, Nature Communications — https://doi.org/10.1038/ncomms11104",
+        "Obara & Kato 2016, Connecting slow earthquakes to huge earthquakes, Science — https://doi.org/10.1126/science.aaf1512",
+        "Scholz, The Mechanics of Earthquakes and Faulting, 3rd ed. (Cambridge University Press, 2019)"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 35,
+      "module": "Fault Mechanics and Earthquake Physics",
+      "title": "Can one earthquake push its neighbor closer to failure?",
+      "concepts": [
+        "Coulomb failure stress change",
+        "effective friction",
+        "stress shadows",
+        "earthquake triggering"
+      ],
+      "difficulty": 4,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=DFQED5GqYsM",
+        "https://temblor.net/temblor/ridgecrest-earthquake-shut-down-cross-fault-aftershocks-9249/",
+        "https://www.usgs.gov/publications/static-stress-changes-and-triggering-earthquakes",
+        "https://www.youtube.com/watch?v=CDdHPDdPpYE",
+        "King, Stein & Lin 1994, Static stress changes and the triggering of earthquakes, BSSA — https://doi.org/10.1785/BSSA0840030935"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 36,
+      "module": "Fault Mechanics and Earthquake Physics",
+      "title": "Review: loading, friction, stability and triggering — what controls when and how a fault fails?",
+      "concepts": [
+        "elastic rebound",
+        "rate-and-state friction",
+        "a−b stability",
+        "slow slip and tremor",
+        "Coulomb stress transfer"
+      ],
+      "difficulty": 3,
+      "type": "review",
+      "resources": [
+        "https://www.usgs.gov/media/videos/elastic-rebound",
+        "https://eas.caltech.edu/news/greater-insight-into-earthquake-cycles",
+        "https://temblor.net/earthquake-insights/megathrust-earthquakes-impact-surrounding-seismicity-for-centuries-14194/",
+        "Marone 1998, Laboratory-derived friction laws and their application to seismic faulting, Annu. Rev. Earth Planet. Sci. — https://doi.org/10.1146/annurev.earth.26.1.643",
+        "Obara & Kato 2016, Connecting slow earthquakes to huge earthquakes, Science — https://doi.org/10.1126/science.aaf1512"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 37,
+      "module": "Earthquake Statistics and Forecasting",
+      "title": "Why are there about ten times more M5s than M6s, and can you measure that ratio yourself?",
+      "concepts": [
+        "Gutenberg–Richter law",
+        "b-value",
+        "maximum-likelihood estimation (Aki 1965)",
+        "magnitude of completeness"
+      ],
+      "difficulty": 4,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=QEzFquHolWI",
+        "https://seismostats.readthedocs.io/latest/notebooks/manual.html",
+        "https://cris.unibo.it/retrieve/f8f6a0d6-03be-413e-824d-ea23126faf15/125-Tinti_Gasperini_2024.pdf",
+        "https://geo.libretexts.org/Courses/University_of_California_Davis/GEL_056%3A_Introduction_to_Geophysics/Geophysics_is_everywhere_in_geology.../06%3A_Earthquakes/6.05%3A_Earthquake_Scaling_Laws",
+        "Gutenberg & Richter 1944, Frequency of earthquakes in California, BSSA — https://doi.org/10.1785/BSSA0340040185",
+        "https://earthquake.usgs.gov/earthquakes/search/",
+        "https://earthquake.usgs.gov/fdsnws/event/1/",
+        "Aki 1965, Maximum likelihood estimate of b in the formula log N = a − bM and its confidence limits, Bulletin of the Earthquake Research Institute 43, 237–239",
+        "Newman 2005, Power laws, Pareto distributions and Zipf’s law, Contemporary Physics — https://doi.org/10.1080/00107510500052444"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 38,
+      "module": "Earthquake Statistics and Forecasting",
+      "title": "Why do aftershocks fade like 1/t, and what does the p-value tell you?",
+      "concepts": [
+        "Omori–Utsu law",
+        "p-value and c-value",
+        "aftershock rate fitting",
+        "Båth's law"
+      ],
+      "difficulty": 4,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=I1GMKljMc8Y",
+        "https://ds.iris.edu/ds/products/aftershocks",
+        "https://www.jstage.jst.go.jp/article/jpe1952/43/1/43_1_1/_article",
+        "Utsu, Ogata & Matsu'ura 1995, The centenary of the Omori formula for a decay law of aftershock activity, J. Phys. Earth — https://doi.org/10.4294/jpe1952.43.1",
+        "https://earthquake.usgs.gov/earthquakes/search/",
+        "https://earthquake.usgs.gov/fdsnws/event/1/"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 39,
+      "module": "Earthquake Statistics and Forecasting",
+      "title": "Someone claims they can predict big earthquakes months ahead. How would you test them?",
+      "concepts": [
+        "prediction versus forecasting",
+        "testability and base rates",
+        "Parkfield prediction experiment",
+        "claim evaluation criteria"
+      ],
+      "difficulty": 3,
+      "type": "question",
+      "resources": [
+        "https://iris.edu/hq/inclass/animation/take_2__can_earthquakes_be_predicted_part_1",
+        "https://www.usgs.gov/faqs/can-you-predict-earthquakes",
+        "https://pubs.usgs.gov/fs/old.2002/fs049-02/",
+        "https://earthquake.usgs.gov/learn/parkfield/bakunLindh85.html",
+        "Elshin & Tronin 2021, The theoretical and practical foundations of strong earthquake predictability, arXiv — https://arxiv.org/abs/2104.09458",
+        "Bakun et al. 2005, Implications for prediction and hazard assessment from the 2004 Parkfield earthquake, Nature — https://doi.org/10.1038/nature04067",
+        "Geller, Jackson, Kagan & Mulargia 1997, Earthquakes cannot be predicted, Science — https://doi.org/10.1126/science.275.5306.1616",
+        "Schorlemmer et al. 2007, Earthquake likelihood model testing, Seismological Research Letters — https://doi.org/10.1785/gssrl.78.1.17"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 40,
+      "module": "Earthquake Statistics and Forecasting",
+      "title": "If every earthquake can trigger others, how do you forecast the cascade?",
+      "concepts": [
+        "ETAS model",
+        "branching ratio n and expected family size 1 + n + n² + … = 1/(1 − n) for n < 1, averaged over parent magnitudes",
+        "background versus triggered seismicity",
+        "operational earthquake forecasting"
+      ],
+      "difficulty": 5,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=o3QnXhgD7Bw",
+        "https://earthquake.usgs.gov/data/oaf/overview.php",
+        "https://arxiv.org/pdf/physics/0303070",
+        "https://rischi.protezionecivile.gov.it/static/b263aeefdd6803efac719b5a4131b912/ICEF_FinalReport_enpdf.pdf",
+        "Ogata 1988, Statistical models for earthquake occurrences and residual analysis for point processes, JASA — https://doi.org/10.1080/01621459.1988.10478560",
+        "Jordan et al. 2011, Operational earthquake forecasting: state of knowledge and guidelines for utilization, Annals of Geophysics — https://doi.org/10.4401/ag-5350",
+        "Helmstetter & Sornette 2003, Importance of direct and indirect triggered seismicity in the ETAS model of seismicity, Geophysical Research Letters — https://doi.org/10.1029/2003GL017670"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 41,
+      "module": "Earthquake Statistics and Forecasting",
+      "title": "A published alert “predicted” the 2019 Ridgecrest earthquakes. What can its record show against a Poisson null and a clustering forecast?",
+      "concepts": [
+        "auditing an alarm record: pre-registration, declared windows, false alarms, selection of successes",
+        "Poisson null probability for one space–time–magnitude window",
+        "probability gain of a clustering (Reasenberg–Jones) forecast over a Poisson baseline for the same window after a large event",
+        "comparing forecasts needs timestamped probabilities scored over a common window"
+      ],
+      "difficulty": 4,
+      "type": "question",
+      "resources": [
+        "Elshin & Tronin 2021, The theoretical and practical foundations of strong earthquake predictability, arXiv — https://arxiv.org/abs/2104.09458",
+        "https://earthquake.usgs.gov/fdsnws/event/1/",
+        "https://www.usgs.gov/publications/earthquake-hazard-after-a-mainshock-california",
+        "https://earthquake.usgs.gov/data/oaf/overview.php",
+        "Schorlemmer et al. 2007, Earthquake likelihood model testing, Seismological Research Letters — https://doi.org/10.1785/gssrl.78.1.17",
+        "Jordan et al. 2011, Operational earthquake forecasting: state of knowledge and guidelines for utilization, Annals of Geophysics — https://doi.org/10.4401/ag-5350"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 42,
+      "module": "Earthquake Statistics and Forecasting",
+      "title": "How did Oklahoma become one of the most seismically active places in the US?",
+      "concepts": [
+        "induced seismicity",
+        "wastewater injection",
+        "pore-pressure diffusion",
+        "traffic-light protocols"
+      ],
+      "difficulty": 3,
       "type": "real-world",
       "resources": [
-        "https://www.shakealert.org/",
-        "https://earthquake.usgs.gov/research/earlywarning/"
+        "https://www.youtube.com/watch?v=HRzp8nKnDqc",
+        "https://www.usgs.gov/programs/earthquake-hazards/myths-and-misconceptions-about-induced-earthquakes",
+        "https://news.stanford.edu/stories/2016/11/number-manmade-earthquakes-oklahoma-declining-risk-remains-high",
+        "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6158231/",
+        "Ellsworth 2013, Injection-induced earthquakes, Science — https://doi.org/10.1126/science.1225942"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 43,
+      "module": "Earthquake Statistics and Forecasting",
+      "title": "Review: what can statistics say about the next earthquake, and what can't it say?",
+      "concepts": [
+        "Gutenberg–Richter",
+        "Omori–Utsu",
+        "prediction critique",
+        "ETAS",
+        "induced seismicity"
+      ],
+      "difficulty": 3,
+      "type": "review",
+      "resources": [
+        "https://theconversation.com/what-we-can-and-still-cant-predict-about-earthquakes-245456",
+        "https://www.preventionweb.net/es/node/24848",
+        "Newman 2005, Power laws, Pareto distributions and Zipf’s law, Contemporary Physics — https://doi.org/10.1080/00107510500052444",
+        "Jordan et al. 2011, Operational earthquake forecasting: state of knowledge and guidelines for utilization, Annals of Geophysics — https://doi.org/10.4401/ag-5350"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 44,
+      "module": "Ground Motion, Hazard and Risk",
+      "title": "How do engineers predict shaking at a site from a magnitude and a distance?",
+      "concepts": [
+        "ground-motion models",
+        "PGA and spectral acceleration",
+        "aleatory variability (σ)",
+        "Vs30"
+      ],
+      "difficulty": 4,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=J_zW-GUnjwQ",
+        "https://www.youtube.com/watch?v=IUVJXFPg2io",
+        "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7327539/",
+        "Bozorgnia et al. 2014, NGA-West2 research project, Earthquake Spectra — https://doi.org/10.1193/072113EQS209M"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 45,
+      "module": "Ground Motion, Hazard and Risk",
+      "title": "Why did Mexico City suffer so badly in 1985 from an earthquake about 350 km away?",
+      "concepts": [
+        "site amplification",
+        "basin resonance",
+        "soft lake-bed sediments",
+        "impedance contrast"
+      ],
+      "difficulty": 3,
+      "type": "real-world",
+      "resources": [
+        "https://www.youtube.com/watch?v=tVgCiyf7p4Q",
+        "https://earthquakes.berkeley.edu/blog/2008/09/19/mexico-city-1985.html",
+        "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5146958/",
+        "https://arxiv.org/pdf/2510.00390",
+        "Singh, Lermo, Domínguez, Ordaz, Espinosa, Mena & Quaas 1988, The Mexico earthquake of September 19, 1985: a study of amplification of seismic waves in the Valley of Mexico with respect to a hill zone site, Earthquake Spectra 4(4) — https://doi.org/10.1193/1.1585496"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 46,
+      "module": "Ground Motion, Hazard and Risk",
+      "title": "How do you combine every possible earthquake into one probability of exceeding a shaking level?",
+      "concepts": [
+        "probabilistic seismic hazard analysis",
+        "from cumulative G–R rates to magnitude-bin rates: λ(bin) = N(M_lo) − N(M_hi)",
+        "one exceedance term: bin rate × P(PGA > x | M, R) from the ground-motion model",
+        "hazard curve, return period and exceedance probability",
+        "reading a design value off a curve: log–log interpolation or root-solving for a target annual rate"
+      ],
+      "difficulty": 5,
+      "type": "mini-lesson",
+      "resources": [
+        "https://m.youtube.com/watch?v=h2sRVRrxwXs",
+        "https://www.usgs.gov/programs/earthquake-hazards/science/earthquake-hazards-101-basics",
+        "https://www.jackwbaker.com/Publications/Baker_(2015)_Intro_to_PSHA.pdf",
+        "https://www.conservation.ca.gov/cgs/pages/psha/shaking-assessment.aspx",
+        "Cornell 1968, Engineering seismic risk analysis, BSSA — https://doi.org/10.1785/BSSA0580051583",
+        "https://docs.openquake.org/"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 47,
+      "module": "Ground Motion, Hazard and Risk",
+      "title": "Teach-back: build a hazard curve from scratch and explain each term",
+      "concepts": [
+        "annual rate summation over magnitude bins",
+        "toy hazard curve (plot or table)",
+        "reading a design value off the curve: log–log interpolation or root-solving for λ = 1/475"
+      ],
+      "difficulty": 4,
+      "type": "teach-back",
+      "resources": [
+        "https://www.youtube.com/watch?v=OS7_LPNCeYk",
+        "https://www.jackwbaker.com/Publications/Baker_(2008)_Intro_to_PSHA_v1_3.pdf",
+        "https://earthquake.usgs.gov/nshmp/",
+        "Cornell 1968, Engineering seismic risk analysis, BSSA — https://doi.org/10.1785/BSSA0580051583",
+        "https://docs.openquake.org/"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 48,
+      "module": "Ground Motion, Hazard and Risk",
+      "title": "Do hazard maps fail, and is low hazard the same as low risk?",
+      "concepts": [
+        "PSHA critique",
+        "deterministic and scenario hazard",
+        "risk from hazard, exposure and vulnerability (combined over the full hazard curve, not a literal product)",
+        "map testing: comparing exceedance fractions with the stated probability; judging how unusual a count is needs independence or a model of correlated shaking"
+      ],
+      "difficulty": 4,
+      "type": "question",
+      "resources": [
+        "https://sites.northwestern.edu/sethstein/files/2017/05/mapfailure-2ki42h7.pdf",
+        "https://pubs.usgs.gov/publication/70192319",
+        "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5789888/",
+        "https://news.climate.columbia.edu/2010/03/02/why-haiti-suffered-more-than-chile/",
+        "https://www.youtube.com/watch?v=4fk5zwAMR7c",
+        "Stein, Geller & Liu 2012, Why earthquake hazard maps often fail and what to do about it, Tectonophysics — https://doi.org/10.1016/j.tecto.2012.06.047",
+        "Frankel 2013, Comment on “Why earthquake hazard maps often fail and what to do about it” by S. Stein, R. Geller, and M. Liu, Tectonophysics — https://doi.org/10.1016/j.tecto.2012.11.032",
+        "Hanks, Beroza & Toda 2012, Have recent earthquakes exposed flaws in or misunderstandings of probabilistic seismic hazard analysis?, Seismological Research Letters — https://doi.org/10.1785/0220120043",
+        "https://docs.openquake.org/"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 49,
+      "module": "Ground Motion, Hazard and Risk",
+      "title": "How does seafloor slip become a wave that crosses an ocean at jet speed?",
+      "concepts": [
+        "tsunami generation by seafloor uplift",
+        "shallow-water wave speed √(gh)",
+        "shoaling and run-up",
+        "tsunami warning"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=Wx9vPv-T51I",
+        "https://noaa.gov/jetstream/tsunamis/tsunami-propagation",
+        "https://nctr.pmel.noaa.gov/honshu20110311/",
+        "https://sos.noaa.gov/catalog/datasets/japan-tsunami-wave-propagation-march-11-2011/",
+        "https://www.tsunami.gov/",
+        "Levin & Nosov, Physics of Tsunamis, 2nd ed. (Springer, 2016) — https://doi.org/10.1007/978-3-319-24037-4"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 50,
+      "module": "Ground Motion, Hazard and Risk",
+      "title": "Review: from source to site to society — where does the uncertainty pile up?",
+      "concepts": [
+        "ground-motion models",
+        "basin effects",
+        "PSHA",
+        "PSHA critique and risk",
+        "tsunami"
+      ],
+      "difficulty": 3,
+      "type": "review",
+      "resources": [
+        "https://www.youtube.com/watch?v=1em1SzLulag",
+        "https://seismica.library.mcgill.ca/article/download/1866/3826/35542",
+        "https://nhess.copernicus.org/articles/24/1795/2024/",
+        "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5146958/",
+        "Baker, Bradley & Stafford 2021, Seismic Hazard and Risk Analysis (Cambridge University Press)",
+        "Stein, Geller & Liu 2012, Why earthquake hazard maps often fail and what to do about it, Tectonophysics — https://doi.org/10.1016/j.tecto.2012.06.047",
+        "Frankel 2013, Comment on “Why earthquake hazard maps often fail and what to do about it” by S. Stein, R. Geller, and M. Liu, Tectonophysics — https://doi.org/10.1016/j.tecto.2012.11.032",
+        "Hanks, Beroza & Toda 2012, Have recent earthquakes exposed flaws in or misunderstandings of probabilistic seismic hazard analysis?, Seismological Research Letters — https://doi.org/10.1785/0220120043"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 51,
+      "module": "Frontiers and Capstone",
+      "title": "How do you do seismology on Mars, the Sun, and Jupiter?",
+      "concepts": [
+        "InSight marsquakes",
+        "helioseismology and asteroseismology",
+        "giant-planet seismology",
+        "single-station methods"
+      ],
+      "difficulty": 2,
+      "type": "resource-drop",
+      "resources": [
+        "https://www.youtube.com/watch?v=DLBP-5KoSCc",
+        "https://www.jpl.nasa.gov/news/nasa-insight-study-provides-clearest-look-ever-at-martian-core/",
+        "https://www.youtube.com/watch?v=OtU1fY057P0",
+        "https://news.cornell.edu/index%2Ephp/node/281953",
+        "Lognonné et al. 2020, Constraints on the shallow elastic and anelastic structure of Mars from InSight seismic data, Nature Geoscience — https://doi.org/10.1038/s41561-020-0536-y",
+        "Christensen-Dalsgaard 2002, Helioseismology, Reviews of Modern Physics — https://doi.org/10.1103/RevModPhys.74.1073",
+        "Gaulme et al. 2014, Seismology of giant planets, arXiv — https://arxiv.org/abs/1411.1740"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 52,
+      "module": "Frontiers and Capstone",
+      "title": "Capstone A: can you derive P and S speeds from the equation of motion and invert a travel-time slope at a turning point?",
+      "concepts": [
+        "criterion 1: derivation from momentum balance and Hooke's law to the P and S wave equations and speeds",
+        "criterion 2: ray parameter, forward travel time and Herglotz–Wiechert (numerical inversion evidenced by the L9 pass)"
+      ],
+      "difficulty": 4,
+      "type": "review",
+      "resources": [
+        "https://youtube.com/watch?pp=0gcJCdgAo7VqN5tD&v=Y5xbgsPVfsA",
+        "https://www.geophysik.uni-muenchen.de/~igel/Lectures/Sedi/sedi_ray.pdf",
+        "Shearer, Introduction to Seismology (Cambridge University Press)"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 53,
+      "module": "Frontiers and Capstone",
+      "title": "Capstone B: can you undo a wave’s amplitude loss and say what a receiver function, a splitting measurement and a tomographic image really resolve?",
+      "concepts": [
+        "criterion 3: spreading versus attenuation (Q)",
+        "criterion 4: receiver functions, shear-wave splitting, tomography and checkerboard resolution"
+      ],
+      "difficulty": 4,
+      "type": "review",
+      "resources": [
+        "https://wiki.seg.org/wiki/Seismic_attenuation",
+        "https://iris.edu/hq/inclass/animation/179",
+        "Shearer, Introduction to Seismology (Cambridge University Press)"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 54,
+      "module": "Frontiers and Capstone",
+      "title": "Capstone C: can you locate an earthquake from several stations with an error bar and read its fault motion?",
+      "concepts": [
+        "criterion 5: multi-station location and its uncertainty",
+        "criterion 6: focal mechanisms and moment tensors"
+      ],
+      "difficulty": 4,
+      "type": "review",
+      "resources": [
+        "https://www.usgs.gov/programs/earthquake-hazards/determining-depth-earthquake",
+        "https://www.youtube.com/watch?v=5nGRs0GV-sc",
+        "Shearer, Introduction to Seismology (Cambridge University Press)"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 55,
+      "module": "Frontiers and Capstone",
+      "title": "Capstone D: can you read a corner frequency off a spectrum, size the earthquake, and explain which magnitudes stop keeping pace?",
+      "concepts": [
+        "criterion 7: corner-frequency fit from spectral points and stress drop",
+        "criterion 8: M0, Mw, ML, mb and Ms; saturation; intensity"
+      ],
+      "difficulty": 4,
+      "type": "review",
+      "resources": [
+        "https://www.data.jma.go.jp/eqev/data/en/tsunami/LessonsLearned_Improvements_brochure.pdf",
+        "Brune 1970, Tectonic stress and the spectra of seismic shear waves from earthquakes, JGR — https://doi.org/10.1029/JB075i026p04997",
+        "Hanks & Kanamori 1979, A moment magnitude scale, JGR — https://doi.org/10.1029/JB084iB05p02348"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 56,
+      "module": "Frontiers and Capstone",
+      "title": "Capstone E: can you say whether a fault will slip unstably or slowly, what tremor tells you, and read its catalog statistics?",
+      "concepts": [
+        "criterion 9: rate-and-state stability (a−b and k/kc), slow slip versus tremor, Coulomb stress",
+        "criterion 10: G–R and Omori fits (real-catalog fits evidenced by the L37 and L38 passes)"
+      ],
+      "difficulty": 4,
+      "type": "review",
+      "resources": [
+        "Marone 1998, Laboratory-derived friction laws and their application to seismic faulting, Annu. Rev. Earth Planet. Sci. — https://doi.org/10.1146/annurev.earth.26.1.643",
+        "https://www.usgs.gov/publications/static-stress-changes-and-triggering-earthquakes",
+        "https://www.jstage.jst.go.jp/article/jpe1952/43/1/43_1_1/_article"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 57,
+      "module": "Frontiers and Capstone",
+      "title": "Capstone F: can you build a hazard-curve point, say what it cannot tell you about risk, and score a published prediction?",
+      "concepts": [
+        "criterion 11: hazard-curve construction, PSHA critique, hazard versus risk",
+        "criterion 12: a published claim against a Poisson null and a clustering (ETAS-type) forecast (full evaluation evidenced by the L41 pass)"
+      ],
+      "difficulty": 4,
+      "type": "review",
+      "resources": [
+        "https://www.youtube.com/watch?v=MRoCsb9qcyQ",
+        "Cornell 1968, Engineering seismic risk analysis, BSSA — https://doi.org/10.1785/BSSA0580051583",
+        "Elshin & Tronin 2021, The theoretical and practical foundations of strong earthquake predictability, arXiv — https://arxiv.org/abs/2104.09458",
+        "Schorlemmer et al. 2007, Earthquake likelihood model testing, Seismological Research Letters — https://doi.org/10.1785/gssrl.78.1.17"
       ],
       "status": "pending"
     }
-  ]
+  ],
+  "level": "advanced",
+  "prerequisites": [
+    "vector calculus (divergence, curl, Gauss and Stokes theorems)",
+    "ordinary and partial differential equations (separation of variables, wave equation)",
+    "linear algebra (eigenvalues, least squares, matrix inversion)",
+    "Fourier transforms, spectra and convolution (used for instrument response, source spectra and receiver functions)",
+    "basic probability and statistics (distributions, maximum likelihood, the Poisson process)",
+    "university classical mechanics (Newton's laws for continua)",
+    "Python with NumPy, pandas and Matplotlib (for data tasks); ObsPy only for the optional live path in L6"
+  ],
+  "preliminary": false
 }

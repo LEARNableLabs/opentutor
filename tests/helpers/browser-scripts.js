@@ -1,0 +1,16 @@
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import { isTrustedMarkdownLink } from '../../public/markdown-links.js';
+
+// Load the vendored classic scripts in the same order as the learning page.
+// The DOM doubles evaluate app.js in a VM and get its module import in scope.
+export function learnScripts(html, context) {
+  for (const [, src] of html.matchAll(/<script src="(\/vendor\/[^"]+\.js)"><\/script>/g)) {
+    vm.runInContext(readFileSync(new URL(`../../public${src}`, import.meta.url), 'utf8'), context);
+  }
+  context.isTrustedMarkdownLink = isTrustedMarkdownLink;
+}
+
+export function browserSource(source) {
+  return source.replace(/^import \{ isTrustedMarkdownLink \} from '.\/markdown-links\.js';\n/m, '');
+}

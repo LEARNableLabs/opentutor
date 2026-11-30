@@ -2,132 +2,46 @@
 
 ## Approach
 
-Seismology is fundamentally about **inference** — we can't see inside the Earth, so we use waves to probe its structure. This makes it both concrete (we have real seismograms, real earthquakes) and abstract (ray tracing, tomography, inverse problems). At the intermediate level, balance **physical intuition** with **mathematical formalism**. Use animations extensively for wave propagation. Connect every concept to real data — IRIS and USGS provide excellent freely available datasets. Build from waves (observable) → Earth structure (inferred) → earthquake sources (inferred + observable) → applications (societal relevance).
-
-The topic is naturally visual — wave animations, seismograms, focal mechanisms, hazard maps. Use interactive tools whenever possible. Seismology also has immediate real-world relevance (earthquake hazards, early warning, infrastructure) which maintains engagement.
+Seismology is an inverse-problem science: almost everything is inferred from wiggles recorded at the surface. Teach every lesson as a pairing of a physical picture with the governing equation, then ask what the data can and cannot constrain. At this level, expect derivations at difficulty 4–5 and short Python tasks on frozen real or prepared data (NumPy, pandas, Matplotlib; ObsPy only for an optional live path). Scripts run in seconds, but a data lesson with a pick, a fit, a plot and an interpretation takes 15–35 minutes, and the multipart capstones 20–45. Do downloads and installs as untimed setup (budgets in teacher.md, "Pacing"). Contested areas (earthquake prediction in L39, PSHA in L48) are taught as debates in which both sides cite primary literature, and L41 scores one published claim with numbers.
 
 ## Common Misconceptions
 
-1. **"Seismic waves are just sound waves underground"**
-   - **Why:** Both are elastic waves, and the math looks similar
-   - **Correction:** Seismic waves span much lower frequencies (0.001-100 Hz vs 20-20,000 Hz for sound), propagate through solid/liquid Earth with different boundary conditions, and include shear motion (S-waves) which sound waves in fluids lack. Show frequency spectra comparison.
-
-2. **"P-waves and S-waves are different because P goes through liquids and S doesn't"**
-   - **Why:** This is often taught as the key difference, but it's a consequence, not the cause
-   - **Correction:** P-waves are compressional (particle motion parallel to propagation), S-waves are shear (particle motion perpendicular). Liquids cannot sustain shear stress (no rigidity), hence no S-waves. Start with the physics of deformation, then derive the liquid behavior.
-
-3. **"The Richter scale goes from 1 to 10"**
-   - **Why:** Media presentation and confusion with other scales (e.g., Mercalli intensity)
-   - **Correction:** Magnitude is open-ended and logarithmic. Show the equation: M = log₁₀(A/A₀). Emphasize that each unit is 10× amplitude, ~32× energy. The largest recorded earthquakes are ~9.5 (Chile 1960).
-
-4. **"We can predict when the next big earthquake will strike"**
-   - **Why:** Confusion between forecasting (probabilistic, long-term) and prediction (deterministic, short-term)
-   - **Correction:** Seismic hazard assessment gives probabilities over decades. We cannot predict specific events with actionable precision. Explain why: earthquakes are chaotic systems with extreme sensitivity to initial conditions. Early warning ≠ prediction.
-
-5. **"Earthquakes only happen at plate boundaries"**
-   - **Why:** Most do, and plate tectonics is taught as the framework
-   - **Correction:** Intraplate earthquakes occur in continental interiors (New Madrid 1811-1812, Charlevoix, Oklahoma induced seismicity). Discuss stress accumulation in ancient rift zones, postglacial rebound, fluid injection.
-
-6. **"Focal mechanisms show the fault plane directly"**
-   - **Why:** Beach balls look like they're showing the fault orientation
-   - **Correction:** Each focal mechanism has TWO possible fault planes (nodal planes); seismic data alone can't distinguish them. Need additional info: aftershock distribution, geology, fault mapping. Explain the ambiguity explicitly.
-
-7. **"Seismic tomography directly images mantle plumes"**
-   - **Why:** Pretty pictures in textbooks look like CT scans
-   - **Correction:** Tomography maps velocity anomalies, not composition or temperature directly. We infer plumes from slow velocities (hot rock) but resolution is limited (~100 km). Emphasize inverse problem non-uniqueness.
-
-8. **"Bigger magnitude always means worse damage"**
-   - **Why:** Magnitude is the most reported metric
-   - **Correction:** Damage depends on magnitude AND distance, depth, site effects, building codes, population density. A magnitude 7 in San Francisco causes more damage than magnitude 7 in remote Alaska. Teach hazard = f(magnitude, location, vulnerability).
-
-9. **"The epicenter is where the earthquake happens"**
-   - **Why:** Confusion between epicenter (surface projection) and hypocenter/focus (actual rupture location)
-   - **Correction:** Epicenter is the point on the surface directly above the hypocenter. Earthquakes occur at depth (hypocenters range from surface to 700 km). Epicenter is useful for mapping but hypocenter is the physical source.
-
-10. **"Earth's core is solid iron"**
-    - **Why:** Simplified diagrams and confusion between outer and inner core
-    - **Correction:** Outer core is liquid iron-nickel (S-wave shadow proves this). Inner core is solid iron-nickel (higher pressure solidifies it despite high temperature). P-waves reflect off the boundary.
+1. **The Richter scale is the magnitude scale** — students conflate all magnitudes with ML. Correct it by showing that ML, mb and Ms are amplitude measurements at specific periods, while Mw is defined from seismic moment (Hanks & Kanamori 1979). Revisit in L25 and L27.
+2. **Magnitude and intensity are the same** — magnitude describes the source; intensity describes effects at a place. One earthquake has one Mw but many intensities. Use the Mexico City 1985 case (L45).
+3. **Smaller amplitude far away means the rock absorbed it** — students attribute all decay to attenuation. Separate geometric spreading (idealized: 1/r for a spherical body-wave front in a uniform whole space, 1/√r for a cylindrical surface-wave front on a flat half-space) from intrinsic Q, whose forward factor is e^(−πft/Q). Make them correct an amplitude for each separately by multiplying by the reciprocals (L5).
+4. **A tomographic image is a photograph** — colours look like truth. Insist on a checkerboard test and a ray-coverage plot before any interpretation (L13). Smearing along dominant ray directions is the default, not the exception.
+5. **Lehmann proved the inner core is solid** — Lehmann (1936) inferred the existence of an inner core from P-wave arrivals inside the shadow zone. Its solidity was argued later and was confirmed by normal-mode evidence (Dziewonski & Gilbert 1971). Make the distinction in L11 and close it in L12.
+6. **Bigger earthquakes have bigger stress drops** — stress drop is roughly constant across a wide magnitude range; larger events are larger mainly because their ruptures are larger. Use the Brune model (L26).
+7. **Magnitude saturation is an instrument limitation** — it is mainly a source-spectrum effect: a scale loses sensitivity when its measurement frequency is above fc (equivalently, its measurement period is shorter than 1/fc). The measured amplitude then lies on the ω⁻² falloff. At constant stress drop it still grows, but only as about M0^(1/3), so the magnitude rises about half as fast as Mw. As rupture size increases, fc drops past the fixed band, passing the short-period mb and ML bands at smaller sizes than the 20 s Ms band. The observed plateaus are empirical and also reflect measurement windows and rupture duration. Mw uses the low-frequency plateau (M0) (L27).
+8. **Friction is a single coefficient** — rate-and-state friction makes stability depend on the sign of a−b and on the loading stiffness. a−b < 0 is necessary, and instability also needs k < kc = σn(b−a)/Dc (L32–33). The spring-slider model predicts a spectrum of slip speeds, including slow slip (L34), near k ≈ kc; on faults, slow slip is observed geodetically, while tremor is observed seismically.
+9. **Aftershocks are a separate kind of earthquake** — they obey the same physics. The standard ETAS formulation (L40) assumes that background and triggered events share one G–R distribution, and treats every event as a potential parent whose productivity grows with magnitude. Present the shared distribution as a model assumption, not a fact.
+10. **A forecast that fails was wrong; a prediction that hits was right** — evaluate against base rates and probabilistic scoring, not single outcomes (L39, L41, L48).
+11. **Low hazard means low risk** — risk combines hazard, exposure and vulnerability. "Hazard × exposure × vulnerability" is shorthand: losses are computed by combining the whole hazard curve with damage functions for the exposed assets. A moderate-hazard city with vulnerable buildings can carry high risk, but one exceedance rate cannot rank two cities (L48).
 
 ## Level Adjustments
 
-### For Intermediate Level (Target)
+This student has university physics and mathematics, so derive the wave equation from Newton's law and Hooke's law, write the ray-parameter integrals explicitly, and treat tomography and location as least-squares problems with stated covariances. Do not re-teach tensor notation or eigen-decomposition, but check them briefly before L2 and L23. Skip exploration-style reflection processing and full adjoint tomography (concept level only). Treat structural engineering only through the hazard, exposure and vulnerability framework. At difficulty 4–5, ask for one derivation step or one inversion step rather than a whole derivation, and keep each lesson to one assessable skill. Data lessons and capstones need the longer budgets in teacher.md. Teach-backs (L10, L27, L33, L47) consolidate only; they never introduce new material.
 
-- **Mathematical formalism:** Introduce wave equations, but focus on interpretation, not derivation. Show the equations, explain what each term means physically, use them to predict behavior. Don't require students to solve PDEs.
-- **Depth on mechanisms:** Fully explain focal mechanisms and moment tensors — these are standard intermediate material. Use interactive tools to rotate beach balls and explore fault geometries.
-- **Signal processing:** Cover filtering and spectral analysis conceptually. Show Fourier transforms in action but don't require Fourier theory prerequisites.
-- **Tomography:** Explain the inverse problem and non-uniqueness qualitatively. Show checkerboard tests and resolution limits.
-- **Real data emphasis:** Intermediate students should work with actual seismograms, locate real earthquakes, interpret real focal mechanisms. Use IRIS tools extensively.
+## Rabbit Holes
 
-### If Student is More Advanced
+- **Earth as a bell** — after the 2004 Sumatra and 2011 Tohoku earthquakes, normal modes were observable for days to weeks. Drop this in at L12.
+- **Ambient noise** — ocean microseisms, once just noise, are now used to image the crust by cross-correlating stations. Drop it in at L13 or L19.
+- **Mars InSight** — single-station seismology on another planet constrained the Martian crust and core. Save it for L51, or tease it in L14 (receiver functions were used on Mars).
+- **Helioseismology** — the Sun's acoustic oscillations reveal its interior rotation; the mathematics echoes Earth's normal modes. Link L12 to L51.
+- **Nuclear test monitoring** — discriminating explosions from earthquakes using mb versus Ms and moment tensors. Drop it in at L23 or L25.
+- **Power laws everywhere** — the Gutenberg–Richter law shares its form with city sizes and word frequencies (Newman 2005). Drop it in at L37.
+- **Oklahoma's earthquake surge** — a human-made seismic region that rose and fell with injection volumes. Use it at L42.
 
-- Derive wave equations from continuum mechanics
-- Full moment tensor inversions
-- Bayesian earthquake location and uncertainty quantification
-- Source time functions and rupture directivity
-- Full waveform inversion for Earth structure
-- Advanced signal processing: time-frequency analysis, matched filtering
+## References
 
-### If Student is More Beginner
-
-- Skip wave equation math; focus on wave types and travel times
-- Use analogies extensively (Slinky for P-waves, rope for S-waves)
-- Focal mechanisms: just learn to recognize strike-slip vs thrust vs normal, skip first motion polarity
-- Magnitude: just understand logarithmic scale, skip moment tensor connection
-- More animations and visualizations, less math
-- Guided analysis of seismograms with clear instructions
-
-## Difficulty Progression
-
-### Phase 1: Foundations (Lessons 1-6, Difficulty 1-3)
-Start accessible — waves are intuitive if visualized well. Introduce math gradually. Seismogram reading is challenging for first-timers (difficulty 3) because it requires pattern recognition.
-
-### Phase 2: Earth Structure (Lessons 7-12, Difficulty 2-4)
-Peak difficulty is lesson 9 (travel-time curves) — this is the first real inverse problem. Tomography (lesson 10) is conceptually hard but visually engaging. Review after this module.
-
-### Phase 3: Source Physics (Lessons 13-17, Difficulty 2-4)
-Focal mechanisms (lesson 16) are notoriously difficult — difficulty 4 is appropriate. Needs multiple exposures and interactive tools. Precede with solid foundation on stress and fault types.
-
-### Phase 4: Instrumentation (Lessons 18-22, Difficulty 2-4)
-Signal processing (lesson 21) is difficulty 4 — requires both domain knowledge and technical skills. Otherwise moderate difficulty. Hands-on data analysis maintains engagement.
-
-### Phase 5: Applications (Lessons 24-27, Difficulty 2-3)
-Integrative phase — applying everything learned. Moderate difficulty because concepts are familiar, but probabilistic hazard (lesson 24) requires careful explanation. End on practical notes (early warning, real-time data) to emphasize societal value.
-
-## Rabbit Holes (Fascinating Connections)
-
-- **Normal modes and Earth "ringing like a bell"** — after large earthquakes, Earth oscillates in global modes for days. Shows up on seismograms as very low frequencies. Relates to spherical harmonics and spectral decomposition. Drop in after lesson 4 (wave propagation).
-
-- **Inner core super-rotation** — evidence from temporal changes in wave travel times suggests inner core rotates slightly faster than the mantle. Active research area. Drop in after lesson 12 (Earth structure review).
-
-- **Slow earthquakes and tremor** — some faults slip slowly over days/months instead of sudden rupture. Discovered at subduction zones. Challenges elastic rebound paradigm. Drop in after lesson 13 (elastic rebound theory).
-
-- **Induced seismicity** — wastewater injection, hydraulic fracturing, geothermal projects, reservoir impoundment can trigger earthquakes. Oklahoma's seismicity rate increased 1000× from injection. Ethics of anthropogenic hazards. Drop in after lesson 15 (earthquake statistics) or lesson 24 (hazard).
-
-- **Seismology on other planets** — Mars InSight mission detected marsquakes, revealing Mars's interior. Apollo left seismometers on the Moon. How does planetary seismology differ? Drop in after lesson 18 (seismometers).
-
-- **Seismic waves from explosions** — nuclear test detection drove seismic network development during Cold War. Comprehensive Nuclear Test Ban Treaty monitoring. Explosions have different focal mechanisms than earthquakes. Drop in after lesson 16 (focal mechanisms).
-
-- **Seismic hazard and building codes** — how seismology informs earthquake-resistant design. Base isolation, tuned mass dampers. Show videos of shake table tests. Drop in after lesson 25 (site effects).
-
-- **Volcanic seismicity** — earthquakes precede eruptions. Harmonic tremor, long-period events. Magma movement creates unique signatures. Drop in if student shows interest in volcanology.
-
-- **Seismic interferometry** — extract Green's functions from ambient noise. Use traffic, ocean waves as sources. No earthquake needed! Modern technique using cross-correlations. Drop in after lesson 21 (signal processing).
-
-- **Earthquake lights** — rare luminous phenomena during earthquakes. Poorly understood. Possible piezoelectric effects, gas emissions. Controversial but fascinating. Drop in casually; don't oversell.
-
-## When to Adapt
-
-- **If student breezes through wave fundamentals** → Condense lessons 1-3, add advanced wave phenomena (anisotropy, attenuation, anelasticity)
-- **If student struggles with math** → More analogies, animations, qualitative descriptions. Skip equation derivations.
-- **If student is geology-focused** → Emphasize tectonics, Earth structure, source mechanisms. De-emphasize signal processing.
-- **If student is physics/engineering-focused** → Emphasize wave propagation, instrumentation, signal processing. Add more math.
-- **If student wants hazard/applied focus** → Move quickly through fundamentals, expand lessons 24-27, add building codes, risk assessment.
-
-## Resources to Emphasize
-
-- **IRIS Animations** — absolutely essential for wave propagation. Use in every early lesson.
-- **IRIS Earthquake Browser** — for hands-on data analysis. Assign "find an earthquake and interpret it" exercises.
-- **USGS Earthquake Map** — real-time engagement. Daily "check today's earthquakes" habit builds familiarity.
-- **Focal mechanism tools** — use interactive beach ball generators so students can rotate and explore.
-- **TauP toolkit** — for computing travel times and ray paths. Java-based but powerful.
-- **Peter Shearer's textbook** — best intermediate-level resource. Assign chapters to supplement lessons.
+- Aki & Richards, *Quantitative Seismology*, 2nd ed. (University Science Books, 2002)
+- Shearer, *Introduction to Seismology* (Cambridge University Press)
+- Stein & Wysession, *An Introduction to Seismology, Earthquakes, and Earth Structure* (Blackwell, 2003)
+- Scholz, *The Mechanics of Earthquakes and Faulting*, 3rd ed. (Cambridge University Press, 2019)
+- Hanks & Kanamori 1979, JGR — https://doi.org/10.1029/JB084iB05p02348
+- Dziewonski & Gilbert 1971, Nature — https://doi.org/10.1038/234465a0
+- Brune 1970, JGR — https://doi.org/10.1029/JB075i026p04997
+- Newman 2005, Contemporary Physics — https://doi.org/10.1080/00107510500052444
+- Stein, Geller & Liu 2012, Tectonophysics — https://doi.org/10.1016/j.tecto.2012.06.047
+- Frankel 2013, Tectonophysics (comment on Stein, Geller & Liu) — https://doi.org/10.1016/j.tecto.2012.11.032
+- Hanks, Beroza & Toda 2012, Seismological Research Letters — https://doi.org/10.1785/0220120043

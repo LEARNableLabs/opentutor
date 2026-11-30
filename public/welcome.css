@@ -195,6 +195,76 @@ h1 {
 .steps h3 {
   color: var(--green);
 }
+/* #304: the headline's covered phrase. A blurred copy lies over the real words, and a
+   "flashlight" at --x/--y cuts through it: the words are masked in where the copy is masked
+   out. welcome.js adds the classes, so nothing here applies without it. */
+@property --curious-shown {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+@media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .curious.is-covered {
+    --x: -100em; /* the flashlight is away until a pointer arrives */
+    --y: -100em;
+    position: relative;
+    display: flow-root; /* keeps the negative margin below inside: no layout shift */
+    width: fit-content;
+  }
+  /* The same padded box for both layers, so they wrap alike, share --x/--y, and a mask
+     never clips a descender or the blur. */
+  .is-covered > #curious-words,
+  .curious-cover {
+    display: block;
+    padding: 0.25em;
+  }
+  .is-covered > #curious-words {
+    margin: -0.25em;
+    -webkit-mask-image: radial-gradient(circle at var(--x) var(--y), #000 0.5em, rgb(0 0 0 / var(--curious-shown, 0)) 1em);
+    mask-image: radial-gradient(circle at var(--x) var(--y), #000 0.5em, rgb(0 0 0 / var(--curious-shown, 0)) 1em);
+    transition: --curious-shown 0.6s;
+  }
+  .curious-cover {
+    position: absolute;
+    inset: -0.25em;
+    pointer-events: none;
+    filter: blur(0.09em);
+    opacity: 0.65; /* the letters still show through: something is there */
+    -webkit-mask-image: radial-gradient(circle at var(--x) var(--y), transparent 0.5em, #000 1em);
+    mask-image: radial-gradient(circle at var(--x) var(--y), transparent 0.5em, #000 1em);
+    transition: opacity 0.6s;
+  }
+  .curious-cover::before {
+    content: attr(data-text);
+  }
+  .curious-cue {
+    position: absolute;
+    top: 0;
+    left: 100%;
+    font-size: 0.3em;
+    line-height: 1;
+    opacity: 0.45;
+    pointer-events: none;
+    animation: curious-twinkle 1s ease-in-out 0.8s 1; /* once */
+    transition: opacity 0.6s;
+  }
+  .curious-cue::before {
+    content: '✦';
+  }
+  .is-uncovered > #curious-words {
+    --curious-shown: 1;
+  }
+  .is-uncovered > .curious-cover,
+  .is-uncovered > .curious-cue {
+    opacity: 0;
+  }
+  @keyframes curious-twinkle {
+    50% {
+      opacity: 1;
+      transform: scale(1.5) rotate(90deg);
+    }
+  }
+}
 .actions {
   display: flex;
   gap: 26px;
@@ -744,11 +814,70 @@ footer .brand {
     gap: 6px;
   }
 }
+/* ── The star comes alive (#303) ──────────────────────── */
+@media (prefers-reduced-motion: no-preference) {
+  /* The logo: one twinkle as the page loads, a hop on hover, keyboard focus or a tap. The twinkle
+     stays listed during the hop, or taking the hop away would start it again. */
+  .brand .brand-mark {
+    animation: companion-twinkle 0.9s ease-in-out 0.3s 1;
+  }
+  .brand:hover .brand-mark,
+  .brand:focus-visible .brand-mark,
+  .brand:active .brand-mark {
+    animation:
+      companion-twinkle 0.9s ease-in-out 0.3s 1,
+      companion-leap 0.9s cubic-bezier(0.3, 1.4, 0.5, 1) 1;
+  }
+  /* welcome.js adds the class when a sample message scrolls into view. */
+  .conversation.is-seen .tutor-dot {
+    animation: companion-twinkle 0.9s ease-in-out 1;
+  }
+}
+/* The companion's keyframes (style.css, which these pages don't load). */
+@keyframes companion-twinkle {
+  0%,
+  100% {
+    transform: scale(1) rotate(0);
+  }
+  50% {
+    transform: scale(1.12) rotate(8deg);
+  }
+}
+@keyframes companion-leap {
+  0% {
+    transform: translateY(0) rotate(0) scale(1);
+  }
+  45% {
+    transform: translateY(-12px) rotate(180deg) scale(1.25);
+  }
+  100% {
+    transform: translateY(0) rotate(360deg) scale(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
   .button {
     transition: none;
+  }
+}
+
+/* ── Touch (#193): sign-in and choosing a first topic ── */
+@media (pointer: coarse) {
+  .brand,
+  .button {
+    min-height: 44px;
+  }
+  .auth-page .site-header .text-link,
+  .auth-links a,
+  .auth-card a[href='/privacy.html'],
+  .catalog-card .text-link {
+    display: inline-block;
+    padding-block: 13px; /* the shortest of these is an 18px line */
+  }
+  .auth-links p {
+    margin: 2px 0;
   }
 }

@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import fs from 'fs';
-import os from 'os';
 import path from 'path';
 import { lessonTurn } from '../api/lesson.js';
+import { tmpRoot } from './helpers/tmp.js';
 
 // SupabaseStore's methods are async and it has no `.db`. The lesson route used to
 // reach into `state.db` for its KV, so on Supabase the lesson state was never
@@ -29,6 +29,14 @@ function asyncStore(root) {
     // No `.db` — exactly like SupabaseStore.
     async readKV(k) { return kv.get(k) ?? null; },
     async writeKV(k, v) { kv.set(k, v); },
+    async compareAndSetLesson(k, version, next) {
+      const raw = kv.get(k);
+      const current = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      const currentVersion = current == null ? undefined : current.turnVersion ?? null;
+      if (currentVersion !== version) return false;
+      kv.set(k, next);
+      return true;
+    },
     async insertKV(k, v) { if (!kv.has(k)) kv.set(k, v); },
     async deleteKV(k) { kv.delete(k); },
     async readUser() { return ''; },
@@ -49,7 +57,7 @@ function asyncStore(root) {
 let root, ctx;
 
 beforeEach(() => {
-  root = fs.mkdtempSync(path.join(os.tmpdir(), 'ot-async-store-'));
+  root = tmpRoot('ot-async-store-');
   const dir = path.join(root, 'skills', 'tutor', 'domains', 'demo');
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'curriculum.json'), JSON.stringify({
@@ -82,7 +90,7 @@ describe('lesson route on an async, db-less store', () => {
   it('runs a whole lesson through to completion', async () => {
     await lessonTurn(ctx, { topicSlug: 'demo' });
     let last;
-    for (const a of ['a1', 'a2', 'a3', 'a4']) last = await lessonTurn(ctx, { topicSlug: 'demo', answer: a });
+    for (const a of ['a1', 'a2', 'a3']) last = await lessonTurn(ctx, { topicSlug: 'demo', answer: a });
 
     expect(last.body.done).toBe(true);
     expect(ctx.state.getNextLesson('demo').lesson).toBe(2);
@@ -90,9 +98,9 @@ describe('lesson route on an async, db-less store', () => {
 
   it('clears the stored lesson when it finishes', async () => {
     await lessonTurn(ctx, { topicSlug: 'demo' });
-    for (const a of ['a1', 'a2', 'a3', 'a4']) await lessonTurn(ctx, { topicSlug: 'demo', answer: a });
-    // The lesson in flight is gone; what stays is the mark that it completed once (#228).
-    expect([...ctx.state._kv.keys()]).toEqual([expect.stringMatching(/^lesson_done:/)]);
+    for (const a of ['a1', 'a2', 'a3']) await lessonTurn(ctx, { topicSlug: 'demo', answer: a });
+    expect(await ctx.state.readKV('web_lesson:demo')).toEqual({ turnVersion: expect.any(String) });
+    expect([...ctx.state._kv.keys()]).toContainEqual(expect.stringMatching(/^lesson_done:/));
   });
 
   it('still rejects an answer when no lesson is in progress', async () => {

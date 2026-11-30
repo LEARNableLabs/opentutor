@@ -12,18 +12,18 @@ import { createHash } from 'crypto';
 import { generate } from './claude.js';
 import { generateQuickStart } from '../../lib/core/quick-start.js';
 import { PATHS } from './config.js';
-import { updateProgress, writeCurriculum, writeDomainFile, readDomainFile, appendMemory } from './state.js';
+import { updateProgress, writeCurriculum, writeDomainFile, readDomainFile, appendMemory, readUser, coreState } from './state.js';
 import { researchTopic, formatResearchContext, verifyUrls } from '../../lib/core/research.js';
 import { CurriculumPipeline } from '../../lib/core/pipeline.js';
 import { parseFirstJson } from '../../lib/core/json.js';
 import { createPipelineAdapterFromEnv } from '../../lib/adapters/index.js';
-import { TutorState } from '../../lib/core/state.js';
 import { TutorStore } from '../../lib/core/store.js';
+import { topicSlugCandidates, matchesTopicName, matchesStoredTopicName, sameTopicName } from '../../lib/core/topic-slug.js';
+import { RequestError } from '../../lib/core/errors.js';
 import { log } from './logger.js';
 
-const coreState = new TutorState(PATHS.root);
-
 let _store;
+const pendingBuilds = new Map();
 function getStore() {
   if (!_store) {
     try { _store = new TutorStore(PATHS.root); } catch { return null; }
@@ -37,23 +37,46 @@ function getStore() {
  * curriculum so /next works right away. Kicks off full enrichment in background.
  */
 export async function generateAndRegisterTopic(topic, skills, chatId, channel, level) {
-  const slug = slugify(topic);
-  const domainDir = path.join(PATHS.domains, slug);
-
-  // Already exists — register and check for stale research
-  const existingCurriculum = readExistingCurriculum(slug);
-  if (existingCurriculum?.lessons?.length) {
-    registerTopic(slug);
-
-    refreshResearchIfStale(slug, topic).catch((err) => {
-      log.error({ err, slug }, 'research refresh failed');
-    });
-
-    return { slug, intro: null };
+  const candidates = topicSlugCandidates(topic);
+  if (!candidates.length) throw new RequestError('Use letters or digits in the topic name.');
+  // #319: older Telegram courses with no ASCII letters or digits used a different hash.
+  if (!/[a-z0-9]/.test(topic.toLowerCase())) {
+    const oldSlug = `topic-${createHash('sha256').update(topic).digest('hex').slice(0, 12)}`;
+    if (readExistingCurriculum(oldSlug)?.lessons?.length) candidates.unshift(oldSlug);
   }
+  for (const slug of candidates) {
+    const existing = readExistingCurriculum(slug);
+    if (existing?.lessons?.length) {
+      if (!matchesStoredTopicName(existing, topic, slug)) {
+        // Shipped slugs can be shorter than their titles. Bot builds carry a
+        // preliminary flag, and older pipeline output can have a saved plan.
+        if (!sameTopicName(topic, slug) || Object.hasOwn(existing, 'preliminary')
+          || readDomainFile(slug, 'plan.md') != null) continue;
+      }
+      // Asking for a course makes it the one /next teaches (#316).
+      registerTopic(slug, { front: true });
+      refreshResearchIfStale(slug, topic).catch((err) => {
+        log.error({ err, slug }, 'research refresh failed');
+      });
+      return { slug, intro: null };
+    }
+    // #319: another request can claim the slug while the quick curriculum is being generated.
+    const pending = pendingBuilds.get(slug);
+    if (pending) {
+      if (matchesTopicName(pending.topic, topic, slug)) return pending.build;
+      continue;
+    }
+    const build = buildStarterTopic(topic, slug, skills, chatId, channel, level);
+    pendingBuilds.set(slug, { topic, build });
+    try { return await build; }
+    finally { pendingBuilds.delete(slug); }
+  }
+  throw new RequestError('That topic name conflicts with existing courses. Try a more specific name.', 409);
+}
 
+async function buildStarterTopic(topic, slug, skills, chatId, channel, level) {
   const studentLevel = level || detectLevel() || 'intermediate';
-  fs.mkdirSync(domainDir, { recursive: true });
+  fs.mkdirSync(path.join(PATHS.domains, slug), { recursive: true });
 
   const quick = await generateQuickStart({
     adapter: { generate }, skills, topic, slug, level: studentLevel, format: 'telegram',
@@ -77,15 +100,13 @@ export async function generateAndRegisterTopic(topic, skills, chatId, channel, l
  * Runs in the background after Phase A returns.
  * Handles Telegram-specific concerns (notifications) around the core pipeline.
  */
-async function buildCurriculumPipeline(topic, slug, studentLevel, skills, chatId, channel) {
+async function buildCurriculumPipeline(topic, slug, studentLevel, skills, chatId, channel, { store = getStore(), id: jobId = null } = {}) {
   log.info({ topic, slug }, 'pipeline: starting');
 
-  // Track job in SQLite for durable resume
-  const store = getStore();
-  let jobId = null;
+  // Reuse the existing row on restart so a crash never creates another copy of the job (#324).
   if (store) {
     try {
-      jobId = store.enqueueJob('pipeline', { topic, slug, level: studentLevel });
+      jobId ??= store.enqueueJob('pipeline', { topic, slug, level: studentLevel });
       store.startJob(jobId);
     } catch (err) {
       log.warn({ err }, 'pipeline: job tracking failed, continuing without');
@@ -182,6 +203,10 @@ async function buildCurriculumPipeline(topic, slug, studentLevel, skills, chatId
  * If stale, re-runs research APIs and flags curriculum for review.
  */
 async function refreshResearchIfStale(slug, topic) {
+  // Only a topic the pipeline built here has a plan.md; none ship with one. A shipped
+  // research.md is tracked content and must not be rewritten (#316).
+  if (!readDomainFile(slug, 'plan.md')) return;
+
   const existing = readDomainFile(slug, 'research.md');
   if (!existing) return;
 
@@ -226,35 +251,37 @@ async function refreshResearchIfStale(slug, topic) {
   appendMemory(`Research refreshed for ${topic} — ${Math.round(delta * 100)}% content change`);
 }
 
-/**
- * Manually trigger pipeline for an existing topic.
- */
-export async function enrichExistingTopic(slug, skills) {
+export async function enrichExistingTopic(slug, skills, job) {
   const curriculum = readExistingCurriculum(slug);
-  if (!curriculum) throw new Error(`No curriculum found for ${slug}`);
-  const level = detectLevel() || 'intermediate';
-  await buildCurriculumPipeline(curriculum.topic || slug, slug, level, skills, null, null);
+  if (!curriculum) {
+    const err = new Error(`No curriculum found for ${slug}`);
+    job?.store.failJob(job.id, err);
+    throw err;
+  }
+  const level = job?.level || curriculum.student_level || detectLevel() || 'intermediate';
+  const topic = job?.topic || curriculum.requestedTopic || curriculum.topic || slug;
+  await buildCurriculumPipeline(topic, slug, level, skills, null, null, job);
 }
 
 // ── Helpers ────────────────────────────────────────────────
 
-function registerTopic(slug) {
+function registerTopic(slug, { front = false } = {}) {
   updateProgress((p) => {
     if (!p.active_topics) p.active_topics = [];
-    if (!p.active_topics.includes(slug)) {
+    const idx = p.active_topics.indexOf(slug);
+    if (front) {
+      if (idx >= 0) p.active_topics.splice(idx, 1);
+      p.active_topics.unshift(slug);
+    } else if (idx < 0) {
       p.active_topics.push(slug);
     }
   });
 }
 
 function detectLevel() {
-  try {
-    const user = fs.readFileSync(PATHS.user, 'utf-8');
-    const match = user.match(/level[:\s]*(\w[\w\s-]*)/i);
-    return match ? match[1].trim().toLowerCase() : null;
-  } catch {
-    return null;
-  }
+  // Match an explicit field so words like "level of detail" in the student's answers are data (#324).
+  const match = readUser().match(/^(?:Level:|- \*\*Level:\*\*)[ \t]*(beginner|intermediate|advanced)[ \t]*$/im);
+  return match?.[1].toLowerCase() || null;
 }
 
 function readExistingCurriculum(slug) {
@@ -319,16 +346,4 @@ export function parseGeneratedDomain(text, topic, slug) {
   }
 
   throw new Error('Could not parse curriculum from Claude response');
-}
-
-export function slugify(text) {
-  const slug = text
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')
-    .slice(0, 80)
-    .replace(/-$/g, '');
-  if (slug) return slug;
-  const hash = createHash('sha256').update(String(text)).digest('hex').slice(0, 12);
-  return `topic-${hash}`;
 }

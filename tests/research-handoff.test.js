@@ -98,6 +98,29 @@ describe('real research handoff to quick-start generation (#184)', () => {
     expect(result.youtube).toEqual([]);
   });
 
+  it('keeps the sources that finished when one is still running at the quick-start bound (#311)', async () => {
+    // Only the video hosts hang; the other seven sources answer at once.
+    vi.stubGlobal('fetch', vi.fn((input) =>
+      ['vid.puffyan.us', 'invidious.snopyta.org', 'inv.nadeko.net'].includes(new URL(input).hostname)
+        ? new Promise(() => {}) : sourceResponse(input)));
+    const adapter = { generate: vi.fn(async () => ({ text: JSON.stringify({
+      quickCurriculum: Array.from({ length: 5 }, (_, i) => ({ title: `Lesson ${i + 1}` })),
+    }) })) };
+
+    const result = await generateQuickStart({
+      adapter, skills: new Map(), topic: 'Knot theory', slug: 'knot-theory', researchTimeout: 1000,
+    });
+
+    for (const source of [
+      'Arxiv knot invariants', 'Scholar knot survey', 'OpenAlex topology',
+      'Wikipedia knot summary', 'MIT topology course', 'knots/tutorial', 'Reidemeister moves',
+    ]) {
+      expect(adapter.generate.mock.calls[0][0]).toContain(source);
+      expect(result.researchContext).toContain(source);
+    }
+    expect(result.researchContext).not.toContain('Knot video lecture');
+  });
+
   it('returns empty research without throwing when every source is unavailable', async () => {
     vi.stubGlobal('fetch', vi.fn(() => { throw new Error('Offline'); }));
 

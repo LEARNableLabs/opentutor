@@ -24,19 +24,20 @@ NanoClaw will sync the skill into every group's container on next spawn.
 
 ## Step 2 — Copy workspace templates into the group folder
 
-The tutor stores state (progress, curricula, memory) in the group's workspace folder, mounted at `/workspace/group` inside the container.
+The tutor stores state (progress, lesson logs, memory) in the group's workspace folder, mounted at `/workspace/group` inside the container.
 
 Copy the templates into the group you want to be the tutor (usually `main`):
 
 ```bash
 GROUP=main  # change to your group folder name
 
+# The folders first: cp does not create them
+mkdir -p ../nanoclaw/groups/$GROUP/tutor ../nanoclaw/groups/$GROUP/memory
+
 cp workspace/IDENTITY.md  ../nanoclaw/groups/$GROUP/IDENTITY.md
 cp workspace/SOUL.md      ../nanoclaw/groups/$GROUP/SOUL.md
 cp workspace/templates/USER.md      ../nanoclaw/groups/$GROUP/USER.md
 cp workspace/templates/progress.json ../nanoclaw/groups/$GROUP/tutor/progress.json
-mkdir -p ../nanoclaw/groups/$GROUP/tutor/curricula
-mkdir -p ../nanoclaw/groups/$GROUP/memory
 ```
 
 > **Note:** `AGENTS.md` is not copied — NanoClaw uses `CLAUDE.md` in the group folder for the same purpose. Edit the group's `CLAUDE.md` if you want to add tutor-specific boot instructions (see Step 3).
@@ -52,7 +53,7 @@ Edit `USER.md` with the student's name and timezone:
 
 ## Step 3 — (Optional) Update the group's CLAUDE.md
 
-The tutor skill activates automatically when the agent decides it's relevant. If you want the agent to always boot as a tutor (rather than as a general assistant), add this to the top of `groups/<group>/CLAUDE.md`:
+The tutor skill activates automatically when the agent decides it's relevant, and its `SKILL.md` sends the agent to `references/lesson-loop.md` for each lesson. If you want the agent to always boot as a tutor (rather than as a general assistant), or to be told where this group's state lives, add this to the top of `groups/<group>/CLAUDE.md`:
 
 ```markdown
 ## Tutor Mode
@@ -62,7 +63,14 @@ You are a personalized tutor. At the start of every session:
 1. Read your `tutor` skill (SKILL.md) — teaching methodology
 2. Read `USER.md` — who you're teaching
 3. Read `tutor/progress.json` — current learning state
-4. Read `memory/YYYY-MM-DD.md` (today + yesterday) for recent context
+4. Read `memory/YYYY-MM-DD.md` (today + yesterday) for recent context, including any lesson in flight
+
+Run every lesson as the skill's `references/lesson-loop.md` says, with `/workspace/group` as the workspace:
+
+- Before a lesson, read `tutor/domains/<slug>/practice-feedback.md`, then `learning.md` beside it, and `tutor/completions.json`
+- After a lesson, review or skip, record it and rewrite those files; never write into the skill's `domains/` folder
+- "skip" or "move on" ends the lesson; "go deeper" adds an example and a scaffolding question
+- While a lesson is open, note its topic, day, mode, goal, questions, answers and scores in today's memory file. When a message answers a question this session did not ask, read that note and carry on
 
 Never narrate your boot-up. Use these files silently and jump straight into the conversation.
 ```
@@ -105,11 +113,19 @@ Or schedule via the agent's `schedule_task` tool directly:
 
 ```
 schedule_task(
-  prompt: "Read tutor/progress.json. If active_topics is empty, send a short friendly message asking what the student wants to learn — suggest 2-3 interesting options. If active_topics has entries, read the matching curriculum file in tutor/curricula/ and deliver a concise daily lesson with a small exercise. Keep total response under 200 words.",
+  prompt: "Read tutor/progress.json. If active_topics is empty, send a short friendly message asking what the student wants to learn — suggest 2-3 interesting options. If active_topics has entries, take the first topic and start its next lesson as /home/node/.claude/skills/tutor/references/lesson-loop.md says. First read tutor/domains/<topic-slug>/practice-feedback.md and learning.md, tutor/completions.json, and the curriculum at /home/node/.claude/skills/tutor/domains/<topic-slug>/curriculum.json. Send only the opening message, with one question, and note the lesson in flight in memory/YYYY-MM-DD.md so the session that gets the reply can carry on. Keep total response under 200 words.",
   schedule_type: "cron",
   schedule_value: "0 9,13,19 * * *"
 )
 ```
+
+## How lessons run
+
+The method lives in the skill, not in this guide: `SKILL.md`, and `references/lesson-loop.md` for what the agent reads, asks, decides and writes in each lesson.
+
+- A lesson is a Socratic conversation (retrieval → diagnostic → follow-up → application) whose length adapts to the student.
+- A new session resumes from `practice-feedback.md`, `learning.md` and `completions.json`. A lesson opened by a scheduled task is picked up from the note in `memory/`.
+- The student can say `skip` or `move on` to end a lesson, or `go deeper` for an example and a scaffolding question.
 
 ## File layout (running)
 
@@ -120,15 +136,19 @@ schedule_task(
 | `/workspace/group/IDENTITY.md` | `groups/<group>/IDENTITY.md` | Tutor identity |
 | `/workspace/group/SOUL.md` | `groups/<group>/SOUL.md` | Teaching style |
 | `/workspace/group/tutor/progress.json` | `groups/<group>/tutor/progress.json` | Active topics, schedule, history |
-| `/workspace/group/tutor/curricula/` | `groups/<group>/tutor/curricula/` | Per-topic lesson plans |
-| `/workspace/group/memory/` | `groups/<group>/memory/` | Daily session notes |
+| `/home/node/.claude/skills/tutor/domains/<topic>/curriculum.json` | `container/skills/tutor/domains/<topic>/curriculum.json` | Per-topic lesson plans |
+| `/workspace/group/tutor/completions.json` | `groups/<group>/tutor/completions.json` | Which lessons are finished |
+| `/workspace/group/tutor/domains/<topic>/learning.md` | `groups/<group>/tutor/domains/<topic>/learning.md` | Last lesson on a topic, read at resume |
+| `/workspace/group/tutor/domains/<topic>/practice-feedback.md` | `groups/<group>/tutor/domains/<topic>/practice-feedback.md` | Directives for the next lesson |
+| `/workspace/group/memory/` | `groups/<group>/memory/` | Daily session notes, and any lesson in flight |
 
 ## Updating the skill
 
 When a new version of opentutor is released:
 
 ```bash
-cp -r skills/tutor ../nanoclaw/container/skills/tutor
+# `/.` copies over the installed folder; without it cp nests a second copy inside
+cp -r skills/tutor/. ../nanoclaw/container/skills/tutor/
 ```
 
 The updated skill will be picked up on the next container spawn — no restart needed.

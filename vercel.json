@@ -14,6 +14,10 @@
       "maxDuration": 60,
       "includeFiles": "skills/tutor/domains/*/curriculum.json"
     },
+    "api/lesson.js": {
+      "maxDuration": 60,
+      "includeFiles": "skills/tutor/domains/*/curriculum.json"
+    },
     "api/**/*.js": {
       "maxDuration": 60
     }
@@ -28,8 +32,18 @@
       "destination": "/api/catalog?via=demo"
     },
     {
+      "source": "/api/keepalive",
+      "destination": "/api/catalog?via=keepalive"
+    },
+    {
       "source": "/api/:path*",
       "destination": "/api/:path*"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/keepalive",
+      "schedule": "17 9 * * *"
     }
   ],
   "regions": [
@@ -57,5 +71,11 @@
         }
       ]
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "main": true,
+      "*": false
+    }
+  }
 }

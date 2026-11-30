@@ -21,12 +21,15 @@ import { TutorStore } from '../../lib/core/store.js';
 import { addTopic } from '../../lib/core/topic-service.js';
 import { readTopicBuild, buildSummary, listTopicBuilds } from '../../lib/core/topic-builds.js';
 import { startLocalBuildWorker } from '../../lib/core/local-build-worker.js';
+import { readCostReport } from '../../lib/core/cost-report.js';
+import { readLearningReport } from '../../lib/core/learning-report.js';
 import { progressView } from '../../lib/core/progress-stats.js';
 import { lessonTurn } from '../../api/lesson.js';
 import { chatTurn } from '../../api/chat.js';
 import { onboardTurn } from '../../api/onboard.js';
 import { authenticateRequest, authFailure } from '../../api/_lib/auth.js';
 import { userView } from '../../lib/core/welcome.js';
+import { learnerRequest } from '../../lib/core/learner-record.js';
 import { dailyGreeting } from '../../lib/core/greeting.js';
 import { checkAdmin, adminFailure } from '../../api/_lib/admin-auth.js';
 import { listStudents, findStudent, provisionStudent, decommissionStudent } from '../../lib/core/students.js';
@@ -93,7 +96,14 @@ const SECURITY_HEADERS = {
 
 const server = http.createServer(async (req, res) => {
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) res.setHeader(name, value);
-  const url = new URL(req.url, `http://${HOST}:${PORT}`);
+  // #313: Node accepts targets that URL() rejects ('//', 'http://'). Thrown here,
+  // in an async handler, that ended the process for every user.
+  let url;
+  try { url = new URL(req.url, `http://${HOST}:${PORT}`); }
+  catch {
+    res.writeHead(400, { 'Content-Type': 'text/plain' });
+    return res.end('Bad request');
+  }
 
   // API routes
   if (url.pathname.startsWith('/api/')) {
@@ -134,6 +144,23 @@ async function handleAdmin(req, res, url) {
   if (url.pathname !== '/api/admin/students') {
     res.writeHead(404);
     return res.end(JSON.stringify({ error: 'Unknown admin endpoint' }));
+  }
+
+  const report = url.searchParams.get('view');
+  if (['cost', 'learning'].includes(report)) {
+    res.setHeader('Cache-Control', 'private, no-store');
+    if (req.method !== 'GET') return fail(res, 405, 'Method not allowed');
+    try {
+      const readReport = report === 'learning' ? readLearningReport : readCostReport;
+      return json(res, await readReport(state));
+    } catch {
+      if (report === 'learning') {
+        console.error('[learning-events] Could not read learning report.');
+        return fail(res, 500, 'Could not load learning activity.');
+      }
+      console.error('[model-calls] Could not read cost report.');
+      return fail(res, 500, 'Could not load model call costs.');
+    }
   }
 
   const id = url.searchParams.get('id');
@@ -271,7 +298,7 @@ async function handleStudentAPI(req, res, url, state, account) {
     // GET /api/progress — the streak and each active topic's numbers, as the Vercel route answers them,
     // failures included (#292).
     if (req.method === 'GET' && url.pathname === '/api/progress') {
-      try { return json(res, await progressView(state)); }
+      try { return json(res, await progressView(state, req.headers['x-time-zone'])); } // #310
       catch (err) {
         console.error('[progress]', err.message); // database error text stays in the log (#144)
         return fail(res, 500, 'Could not load your progress.');
@@ -289,8 +316,7 @@ async function handleStudentAPI(req, res, url, state, account) {
       }
       const wantsStream = (req.headers.accept || '').includes('text/event-stream');
       // Resolved only when the turn needs the model: resuming a lesson never meets the trial check (#159).
-      const use = payload.answer != null ? 'lesson-continue' : 'lesson-start';
-      const ctx = { state, skills, getAdapter: () => adapterFor({ state, use, host: () => chatAdapter }) };
+      const ctx = { state, skills, getAdapter: (use) => adapterFor({ state, use, host: () => chatAdapter }) };
 
       if (!wantsStream) {
         const { status, body } = await lessonTurn(ctx, payload);
@@ -318,6 +344,15 @@ async function handleStudentAPI(req, res, url, state, account) {
         send('error', err instanceof KeyRequired ? err.body : { error: 'The tutor is unavailable right now. Please try again.' });
       }
       return res.end();
+    }
+
+    // GET, POST, DELETE /api/user?learner=1 — the learner record (#211), as the Vercel route
+    // answers it. Ahead of the profile routes, which would save a correction over USER.md.
+    if (url.pathname === '/api/user' && url.searchParams.has('learner')) {
+      const body = req.method === 'POST' ? await readJson(req, res) : undefined;
+      const answer = await learnerRequest(state, { method: req.method, body, timeZone: req.headers['x-time-zone'] });
+      res.writeHead(answer.status);
+      return res.end(JSON.stringify(answer.body));
     }
 
     // GET /api/user — get student profile
