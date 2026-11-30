@@ -32,6 +32,7 @@ export default defineConfig({
       OPENTUTOR_PORT: '',
       OPENTUTOR_PUBLIC_URL: '',
       OPENTUTOR_TRIAL_CALLS_PER_DAY: '',
+      OPENTUTOR_VISUALS: '',
       SCHEDULE_TIMES: '',
       SCHEDULE_TZ: '',
       SUPABASE_SECRET_KEY: '',

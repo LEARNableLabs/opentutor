@@ -1085,7 +1085,15 @@ function appendLessonExplainer(container, { paragraph, keyPoints, quote }, visua
 
 function appendLessonVisual(container, visual) {
   if (visual.kind === 'image') appendLessonImage(container, visual);
-  else appendLessonVideo(container, visual);
+  else if (visual.kind === 'scene') {
+    // #287: Only a lesson with a diagram needs the player. A missing player
+    // or a lesson replaced during loading must leave the prompt usable.
+    const slot = document.createComment('lesson scene');
+    container.appendChild(slot);
+    import('./lesson-scene.js').then(({ createLessonScene }) => {
+      if (slot.isConnected) slot.replaceWith(createLessonScene(visual.scene));
+    }).catch(() => slot.remove());
+  } else appendLessonVideo(container, visual);
 }
 
 function appendLessonImage(container, { url, caption, attribution }) {

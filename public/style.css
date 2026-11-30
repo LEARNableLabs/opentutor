@@ -617,7 +617,7 @@ input::placeholder {
   min-width: 0;
 }
 
-.lesson-msg.tutor > div:has(.lesson-video, .lesson-image, .lesson-explainer) {
+.lesson-msg.tutor > div:has(.lesson-video, .lesson-image, .lesson-scene, .lesson-explainer) {
   flex: 1;
 }
 
@@ -636,7 +636,8 @@ input::placeholder {
 .lesson-explainer figure.md-quote blockquote { margin: 0 0 4px; }
 
 .lesson-video,
-.lesson-image {
+.lesson-image,
+.lesson-scene {
   width: min(100%, 32rem);
   margin: 12px 0 0;
 }
@@ -657,7 +658,8 @@ input::placeholder {
 }
 
 .lesson-video figcaption,
-.lesson-image figcaption {
+.lesson-image figcaption,
+.lesson-scene figcaption {
   margin-top: 6px;
 }
 
@@ -669,6 +671,42 @@ input::placeholder {
 }
 
 .lesson-image small { display: block; }
+
+.lesson-scene svg[aria-hidden] {
+  display: block;
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+/* #287: Use lesson theme tokens so diagrams stay legible when the theme changes. */
+.scene-background { fill: var(--surface-2); }
+.scene-grid { stroke: var(--border); }
+.scene-axis { stroke: var(--field); }
+.scene-object {
+  color: var(--accent);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.scene-point { fill: currentColor; }
+.scene-label { fill: var(--text); stroke: none; font: 16px var(--sans); }
+.scene-polygon, .scene-area { fill: currentColor; fill-opacity: 0.18; }
+.scene-highlight { color: var(--error); stroke-width: 4; }
+.scene-label.scene-highlight { fill: var(--error); font-weight: bold; }
+
+.scene-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.scene-controls button {
+  padding: 3px 12px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--field);
+  border-radius: var(--radius-sm);
+}
+.scene-controls button:disabled { opacity: 0.5; cursor: default; }
 
 /* #303: a reply wears the same mark while it streams in (the lesson) or is on its way (the chat). */
 .tutor-avatar,
