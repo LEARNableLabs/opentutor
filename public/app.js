@@ -944,7 +944,7 @@ function watchTopicBuild(slug, waitingForStarter = false, open = false) {
       if (res.status === 404) return;
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Could not read curriculum progress.');
-      const phases = { quick: 'Preparing starter lessons', plan: 'Planning the full course', build: 'Writing the full course', critique: 'Reviewing the full course' };
+      const phases = { quick: 'Preparing starter lessons', plan: 'Planning the full course', build: 'Writing the full course', verify: 'Checking resource links', critique: 'Reviewing the full course' };
       $('#topic-build-status').textContent = data.status === 'ready'
         ? (data.approved ? 'Full curriculum ready.' : 'Full curriculum ready; some review feedback remains.')
         : data.status === 'failed' ? (data.lessonCount ? 'The full curriculum could not finish. Your available lessons are saved.' : 'Starter lessons could not be prepared. Retry to try again.')
