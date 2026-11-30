@@ -18,7 +18,7 @@ import { CurriculumPipeline } from '../../lib/core/pipeline.js';
 import { parseFirstJson } from '../../lib/core/json.js';
 import { createPipelineAdapterFromEnv } from '../../lib/adapters/index.js';
 import { TutorStore } from '../../lib/core/store.js';
-import { topicSlugCandidates, matchesTopicName, mainTopicTitle, sameTopicName } from '../../lib/core/topic-slug.js';
+import { topicSlugCandidates, matchesTopicName, matchesStoredTopicName, sameTopicName } from '../../lib/core/topic-slug.js';
 import { RequestError } from '../../lib/core/errors.js';
 import { log } from './logger.js';
 
@@ -47,8 +47,7 @@ export async function generateAndRegisterTopic(topic, skills, chatId, channel, l
   for (const slug of candidates) {
     const existing = readExistingCurriculum(slug);
     if (existing?.lessons?.length) {
-      if (typeof existing.topic === 'string' && !matchesTopicName(existing.topic, topic, slug)
-        && !matchesTopicName(mainTopicTitle(existing.topic), topic, slug)) {
+      if (!matchesStoredTopicName(existing, topic, slug)) {
         // Shipped slugs can be shorter than their titles. Bot builds carry a
         // preliminary flag, and older pipeline output can have a saved plan.
         if (!sameTopicName(topic, slug) || Object.hasOwn(existing, 'preliminary')
@@ -260,7 +259,8 @@ export async function enrichExistingTopic(slug, skills, job) {
     throw err;
   }
   const level = job?.level || curriculum.student_level || detectLevel() || 'intermediate';
-  await buildCurriculumPipeline(curriculum.topic || slug, slug, level, skills, null, null, job);
+  const topic = job?.topic || curriculum.requestedTopic || curriculum.topic || slug;
+  await buildCurriculumPipeline(topic, slug, level, skills, null, null, job);
 }
 
 // ── Helpers ────────────────────────────────────────────────

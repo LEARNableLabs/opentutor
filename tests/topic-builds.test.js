@@ -177,6 +177,39 @@ it('keeps accepting the slug when it spells the stored course title (#319)', asy
   expect(beforeBuild).not.toHaveBeenCalled();
 });
 
+it('opens a shipped course by its shorter slug without requesting a model', async () => {
+  const slug = 'error-correcting-codes';
+  state.writeCurriculum(slug, { topic: 'Error Correcting Codes: Foundations', lessons: [{ title: 'Start' }] });
+  const beforeBuild = vi.fn();
+  expect(await prepareTopicBuild(state, { topic: slug }, { beforeBuild }))
+    .toEqual({ existing: { slug, status: 'existing', lessonCount: 1 } });
+  expect(beforeBuild).not.toHaveBeenCalled();
+});
+
+it.each(['starter', 'finished', 'saved plan'])('keeps bare slug collisions distinct for a legacy %s course', async (kind) => {
+  const slug = 'python';
+  const curriculum = { topic: 'Python!', lessons: [{ title: 'Start' }] };
+  if (kind === 'saved plan') state.writeDomainFile(slug, 'plan.md', '# Plan');
+  else curriculum.preliminary = kind === 'starter';
+  state.writeCurriculum(slug, curriculum);
+
+  expect((await prepareTopicBuild(state, { topic: slug })).doc.slug).toMatch(/^python-[a-f0-9]{8}$/);
+  expect((await prepareTopicBuild(state, { topic: slug, bySlug: true })).existing.slug).toBe(slug);
+});
+
+it.each([' ', '\t\n', '\u00a0'])('reuses shipped courses with internal whitespace %j', async (space) => {
+  state.writeCurriculum('game-theory', { topic: 'Game Theory', lessons: [{ title: 'Start' }] });
+  const beforeBuild = vi.fn();
+  expect(await prepareTopicBuild(state, { topic: `Game ${space}Theory` }, { beforeBuild }))
+    .toEqual({ existing: { slug: 'game-theory', status: 'existing', lessonCount: 1 } });
+  expect(beforeBuild).not.toHaveBeenCalled();
+});
+
+it('reuses the same hash for non-Latin topics with different spacing', async () => {
+  const { doc } = await prepareTopicBuild(state, { topic: 'Линейная алгебра' });
+  expect((await prepareTopicBuild(state, { topic: 'Линейная  алгебра' })).doc.id).toBe(doc.id);
+});
+
 it('gives C, C++ and C# separate builds and reopens by name or chosen slug (#319)', async () => {
   const { doc: c } = await prepareTopicBuild(state, { topic: 'C' });
   const { doc: cpp } = await prepareTopicBuild(state, { topic: 'C++' });
