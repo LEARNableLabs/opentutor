@@ -279,6 +279,12 @@ describe('Telegram retrieval turns (#324)', () => {
   });
 
   it.each(['go deeper', 'explain more'])('opens scaffolding without grading "%s"', async (control) => {
+    generate.mockImplementationOnce(async (_system, messages) => {
+      // The Messages API requires a conversation even when the opening question left history empty.
+      if (!messages.length) throw new Error('Messages API rejected an empty conversation');
+      return { text: 'Think of alpha as a foundation. What rests on it?' };
+    });
+
     await answer(chatId, control);
     const active = getActiveLesson(chatId);
 
@@ -287,5 +293,7 @@ describe('Telegram retrieval turns (#324)', () => {
     expect.soft(active.assessments).toEqual([]);
     expect.soft(recordReview).not.toHaveBeenCalled();
     expect(generate).toHaveBeenCalledOnce();
+    expect(generate.mock.lastCall[1]).toEqual([{ role: 'user', content: control }]);
+    expect(channel.sendMessage).toHaveBeenCalledExactlyOnceWith(chatId, 'Think of alpha as a foundation. What rests on it?');
   });
 });

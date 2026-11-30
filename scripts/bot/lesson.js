@@ -357,7 +357,8 @@ export async function handleLessonAnswer(text, chatId, channel) {
       `Current step: ${stepName}`,
       untrustedData('lesson-plan', JSON.stringify(active.plan), 8_000),
     ].join('\n\n');
-    const response = await generate(prompt, active.history, { model: 'cheap', outputMode: 'student' });
+    const messages = [...active.history, { role: 'user', content: text }];
+    const response = await generate(prompt, messages, { model: 'cheap', outputMode: 'student' });
     const { visible } = parseAssessment(response.text);
     if (activeLessons[chatId] !== active) return true;
     await channel.sendMessage(chatId, visible);
