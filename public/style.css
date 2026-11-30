@@ -782,6 +782,31 @@ input::placeholder {
   border-radius: 4px;
 }
 
+/* #290: Keep wide examples readable inside a narrow reply bubble. */
+:is(.lesson-msg, .chat-msg) pre,
+:is(.lesson-msg, .chat-msg) table {
+  max-width: 100%;
+  overflow-x: auto;
+}
+:is(.lesson-msg, .chat-msg) pre {
+  padding: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+:is(.lesson-msg, .chat-msg) pre code {
+  padding: 0;
+  border: 0;
+}
+:is(.lesson-msg, .chat-msg) table {
+  display: block;
+  border-collapse: collapse;
+}
+:is(.lesson-msg, .chat-msg) :is(th, td) {
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+}
+
 .lesson-celebration,
 .lesson-finished {
   display: flex;

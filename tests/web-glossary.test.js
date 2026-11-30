@@ -1,12 +1,20 @@
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { learnScripts } from './helpers/browser-scripts.js';
 import { expect, it, vi } from 'vitest';
 
 // The browser script is loaded directly by learn.html, so exercise its actual renderer.
 const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
 const renderer = app.slice(app.indexOf('// ── Markdown rendering'), app.indexOf('// ── Navigation'));
 const escapeHTML = app.match(/^function escapeHTML\(.*$/m)[0];
-const md = vm.runInNewContext(`${renderer}\n${escapeHTML}\nmd`);
+const html = readFileSync(new URL('../public/learn.html', import.meta.url), 'utf8');
+function glossaryContext(globals = {}) {
+  const context = vm.createContext(globals);
+  context.window = context;
+  learnScripts(html, context);
+  return vm.runInContext(`${renderer}\n${escapeHTML}\n({ md, bindGlossary })`, context);
+}
+const { md } = glossaryContext();
 
 it('marks each glossary term once, skipping code, links, and overlapping terms (#328)', () => {
   const glossary = [
@@ -39,9 +47,9 @@ it('renders HTML in glossary labels and definitions as escaped text (#328)', () 
 });
 
 it('opens a term card on focus and uses a light-dismissible popover for Escape (#328)', () => {
-  const { md, bindGlossary } = vm.runInNewContext(`${renderer}\n${escapeHTML}\n({ md, bindGlossary })`, {
+  const { md, bindGlossary } = glossaryContext({
     document: { documentElement: { clientWidth: 640 } },
-    window: { innerHeight: 480 },
+    innerHeight: 480,
   });
   const html = md('alpha', { glossary: [{ term: 'alpha', plain: 'The first letter.' }] });
   // An auto popover gets Escape and outside-tap dismissal from the browser.

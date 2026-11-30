@@ -16,7 +16,7 @@ import { buildLessonPlanPrompt, buildSocraticResponsePrompt, untrustedData } fro
 import { parseFirstJson } from '../../lib/core/json.js';
 import { keepVerifiedGlossary, lessonLinks } from '../../lib/core/links.js';
 import { parseAssessment } from '../../lib/core/assessment.js';
-import { lessonResultMark, stepScores, carryRatings } from '../../lib/core/lesson-completion.js';
+import { lessonResultMark, stepScores, carryRatings, carryQuizScores } from '../../lib/core/lesson-completion.js';
 import { buildStudentModel, formatStudentModel, formatConfidence, isConfidence } from '../../lib/core/student-model.js';
 import { lessonVideoResources, videoIsAvailable } from '../../lib/core/lesson-video.js';
 import { selectLessonVisual } from '../../lib/core/lesson-visual.js';
@@ -568,9 +568,10 @@ function writeLearningLog(topicSlug, lesson, active, grade) {
 
   const studentMessages = active.history.filter((m) => m.role === 'user');
   const exerciseHistory = completed.map((l) => lessonResultMark(l.engagement)).filter(Boolean).slice(-5).join(' ');
-  const ratings = carryRatings(readDomainFile(topicSlug, 'learning.md'), {
-    session: active, lesson, grade, outcome: retestOutcome(active, { passedReview: true }),
-  });
+  const previousLog = readDomainFile(topicSlug, 'learning.md');
+  const completion = { session: active, lesson, grade, outcome: retestOutcome(active, { passedReview: true }) };
+  const ratings = carryRatings(previousLog, completion);
+  const quizScores = carryQuizScores(previousLog, completion);
 
   const lines = [
     `# Learning Log: ${curriculum.topic || topicSlug}`,
@@ -598,6 +599,7 @@ function writeLearningLog(topicSlug, lesson, active, grade) {
     active.plan?.goal ? `Goal was: ${active.plan.goal}` : '',
     engagement === 'minimal' || engagement === 'brief' ? 'Student gave short answers — try more engaging hooks next time.' : '',
     ...formatConfidence(ratings),
+    ...quizScores,
   ].filter(Boolean);
 
   writeDomainFile(topicSlug, 'learning.md', lines.join('\n'));

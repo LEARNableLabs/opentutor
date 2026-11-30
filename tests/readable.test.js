@@ -130,8 +130,10 @@ function demoLesson({ diagnostic = 'Why?', feedback = null, resources = [RESOURC
 it('lets a lesson link its own resources and nothing invented', async () => {
   const { kv, prompts, ctx } = demoLesson({ diagnostic: 'Read [this post](https://invented.example/p) first. Why?' });
   const start = await lessonTurn(ctx, { topicSlug: 'demo' });
+  expect(start.body.linkResources).toEqual([RESOURCE]); // #290: the renderer uses the server's lesson allowlist
   expect(start.body.reply).toContain('Read this post first.'); // the planner's invented link is unlinked too
   const next = await lessonTurn(ctx, { topicSlug: 'demo', answer: 'because', lessonId: start.body.lessonId, step: start.body.step });
+  expect(next.body.linkResources).toEqual([RESOURCE]);
   expect(next.body.reply).toBe(`Good. See [the notes](${RESOURCE}) and my blog.\n\n${PLAN.followUp}`);
   expect(prompts.at(-1)).toContain(RESOURCE); // the reply prompt was given the lesson's resources
 
@@ -141,7 +143,20 @@ it('lets a lesson link its own resources and nothing invented', async () => {
     if (lesson?.id === start.body.lessonId) kv.set(k, typeof v === 'string' ? JSON.stringify({ ...lesson, reply: 'Old [phish](https://evil.example/p).' }) : { ...lesson, reply: 'Old [phish](https://evil.example/p).' });
   }
   const resumed = await lessonTurn(ctx, { topicSlug: 'demo' });
-  expect(resumed.body).toMatchObject({ resumed: true, reply: 'Old phish.' });
+  expect(resumed.body).toMatchObject({ resumed: true, reply: 'Old phish.', linkResources: [RESOURCE] });
+});
+
+it('recovers lesson resource links from a completion receipt written before #290', async () => {
+  const { ctx, kv } = demoLesson();
+  const { body: opened } = await lessonTurn(ctx, { topicSlug: 'demo' });
+  const turn = { topicSlug: 'demo', lessonId: opened.lessonId, answer: 'because' };
+  for (let step = 0; step < opened.totalSteps; step++) await lessonTurn(ctx, { ...turn, step });
+
+  const receipt = kv.get(`lesson_done:${opened.lessonId}`);
+  expect(receipt.result.reply).toContain(`[the notes](${RESOURCE})`);
+  delete receipt.result.linkResources;
+  const recovered = await lessonTurn(ctx, { ...turn, step: opened.totalSteps - 1, recover: true });
+  expect(recovered.body).toMatchObject({ recovery: 'finished', matched: true, linkResources: [RESOURCE] });
 });
 
 it('asks the existing planner for a glossary on web and Telegram (#328)', () => {

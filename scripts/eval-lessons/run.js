@@ -46,7 +46,7 @@ export function checkoutTree(ref, scratch) {
   const archive = `${dir}.tar`;
   // public/lessons holds scripts the lesson route shares with the browser (#363); older refs lack it.
   const exists = (item) => { try { git('cat-file', '-e', `${sha}:${item}`); return true; } catch { return false; } };
-  const items = ['package.json', 'api', 'lib', 'skills/tutor', 'workspace/templates', 'public/lessons'].filter(exists);
+  const items = ['package.json', 'api', 'lib', 'skills/tutor', 'workspace/templates', 'public/lessons', 'public/markdown-links.js'].filter(exists);
   git('archive', '--format=tar', `--output=${archive}`, sha, '--', ...items);
   execFileSync('tar', ['-xf', archive, '-C', dir]);
   fs.rmSync(archive);

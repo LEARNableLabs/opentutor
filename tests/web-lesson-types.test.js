@@ -3,6 +3,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { TutorStore } from '../lib/core/store.js';
+import { buildStudentModel } from '../lib/core/student-model.js';
+import { parseRetested } from '../lib/core/deliberate-practice.js';
+import { completeLesson } from '../lib/core/lesson-completion.js';
 import { lessonTurn } from '../api/lesson.js';
 
 const article = 'https://ocw.mit.edu/alpha';
@@ -143,4 +146,40 @@ it('grades the module quiz per concept and completes the curriculum lesson (#289
   }
   expect(state.readCurriculum('demo').lessons[0].status).toBe('completed');
   expect(state.readDomainFile('demo', 'learning.md')).toContain('alpha=0.8, beta=0.8, gamma=0.8');
+});
+
+it.each([
+  { concepts: ['alpha'] },
+  { concepts: ['alpha', 'beta', 'gamma', 'untested'] },
+])('keeps module quiz evidence when the quiz lesson lists $concepts', async ({ concepts }) => {
+  state.writeCurriculum('demo', { topic: 'Demo', lessons: [
+    { day: 1, title: 'Module quiz', module: 'Basics', concepts, type: 'review' },
+    ...[2, 3, 4].map((day) => ({ day, title: 'Next lesson', module: 'Later', concepts: [`other ${day}`] })),
+    { day: 5, title: 'More on beta and gamma', module: 'Basics', concepts: ['beta', 'gamma'] },
+  ] });
+  const { lessonId } = (await turn()).body;
+  for (const [step, score] of [1, 1, 0.1].entries()) {
+    generate.mockResolvedValueOnce({ text: `<assessment>{"score":${score}}</assessment>Feedback.` });
+    expect((await turn({ lessonId, step, answer: 'My answer' })).body.done).toBe(step === 2);
+  }
+
+  const curriculum = state.readCurriculum('demo');
+  const learning = state.readDomainFile('demo', 'learning.md');
+  const practice = state.readDomainFile('demo', 'practice-feedback.md');
+  expect(curriculum.lessons[0]).toMatchObject({ status: 'completed', engagement: 'correct' });
+  expect(learning).toContain('alpha=1, beta=1, gamma=0.1');
+  expect(buildStudentModel(learning, curriculum, null, parseRetested(practice)).concepts).toEqual({
+    solid: ['alpha', 'beta'], shaky: ['gamma'],
+  });
+  expect(practice).toContain('- Shaky: gamma');
+
+  for (const lesson of curriculum.lessons.slice(1, 4)) {
+    await completeLesson({ state, topicSlug: 'demo', lesson, session: { assessments: [{ score: 1 }] } });
+  }
+  const laterPractice = state.readDomainFile('demo', 'practice-feedback.md');
+  expect(laterPractice).toContain('- Shaky: gamma');
+  expect(laterPractice).toContain('**REVISIT** [high]: gamma');
+
+  await completeLesson({ state, topicSlug: 'demo', lesson: curriculum.lessons[4], session: { assessments: [{ score: 1 }] } });
+  expect(state.readDomainFile('demo', 'practice-feedback.md')).not.toContain('- Shaky: gamma');
 });

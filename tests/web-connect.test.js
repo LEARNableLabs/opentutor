@@ -1,6 +1,7 @@
 import { it, expect, vi } from 'vitest';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { browserSource, learnScripts } from './helpers/browser-scripts.js';
 
 // Runs the real frontend against a DOM double. `window` is the global, as in a
 // browser, so app.js's fetch wrapper is the fetch every call goes through.
@@ -23,6 +24,7 @@ function frontend(route, search = '', options = {}) {
       dispatch(name, event = { preventDefault() {} }) { return listeners.get(name)?.(event); },
       focus() { focused = this; },
       appendChild(child) { child.parent = this; this.children.push(child); },
+      prepend(child) { child.parent = this; this.children.unshift(child); },
       replaceWith(other) { this.parent.children[this.parent.children.indexOf(this)] = other; },
       replaceChildren(...nodes) { this.children = nodes; }, remove() {}, querySelector() { return null; }, querySelectorAll() { return []; },
       matches: () => false, // no layout in a double, so no chat bubble to fit (#305)
@@ -61,9 +63,8 @@ function frontend(route, search = '', options = {}) {
     },
   });
   context.window = context;
-  const katexScript = html.match(/<script src="(\/vendor\/katex\/katex\.min\.js)"><\/script>/)?.[1];
-  if (katexScript) vm.runInContext(fs.readFileSync(new URL(`../public${katexScript}`, import.meta.url), 'utf8'), context);
-  vm.runInContext(source, context);
+  learnScripts(html, context);
+  vm.runInContext(browserSource(source), context);
   // Timers wait until a test runs them, as a browser runs them after the current task.
   return { $, calls, context, focused: () => focused, runTimers: () => timers.splice(0).forEach((fn) => fn()) };
 }
@@ -2355,4 +2356,60 @@ it.each([false, true])('renders literal Wikimedia caption and credit text with t
   expect(credit.textContent).toBe('Image: <b>Artist</b> & others, <i>CC BY 4.0</i>, ');
   expect(credit.innerHTML).toBe('');
   expect(credit.children[0]).toMatchObject({ href: visual.attribution.fileUrl, textContent: 'via Wikimedia Commons' });
+});
+
+it('keeps fenced code literal and renders nested lists and tables (#290)', () => {
+  const { context } = frontend(() => null);
+  const code = '~~~js\n**literal** <tag>\n~~~';
+  expect(context.md(code)).toBe('<pre><code class="language-js">**literal** &lt;tag&gt;\n</code></pre>');
+  expect(context.md('- Parent\n  - Child')).toBe('<ul><li>Parent<ul><li>Child</li></ul></li></ul>');
+  expect(context.md('| A | B |\n| --- | --- |\n| 1 | 2 |')).toMatch(/<table>[\s\S]*<td>2<\/td>[\s\S]*<\/table>/);
+});
+
+it('applies the lesson link allowlist to parsed links (#290)', () => {
+  const { context } = frontend(() => null);
+  const resource = 'https://ocw.mit.edu/notes.pdf';
+  expect(context.md(`[Notes](${resource})`, { links: true, linkResources: [resource] })).toContain(`href="${resource}"`);
+  expect(context.md('[Other](https://unlisted.invalid/notes.pdf)', { links: true })).toBe('Other');
+  expect(context.md('[Other][ref]\n\n[ref]: https://unlisted.invalid/notes.pdf', { links: true })).toBe('Other');
+  expect(context.md('<https://unlisted.invalid/notes.pdf>', { links: true })).not.toContain('<a ');
+  expect(context.md('<img src="https://unlisted.invalid/track"> ![Alt](https://unlisted.invalid/track)', { links: true }))
+    .toBe('&lt;img src=&quot;https://unlisted.invalid/track&quot;&gt; Alt');
+});
+
+it('prepends the resource player and renders the question with its lesson links (#289, #290)', async () => {
+  const [, opened] = lessonReply('alpha');
+  const resource = 'https://ocw.mit.edu/notes.pdf';
+  const view = {
+    ...opened,
+    reply: `**What evidence** supports the [notes](${resource}) and [this claim](https://unlisted.invalid/)?`,
+    linkResources: [resource],
+    resourceFirst: true,
+    visual: { kind: 'video', id: 'aircAruvnKk' },
+  };
+  const f = frontend((url) => url === '/api/lesson' ? [200, view] : null);
+  await settle();
+  f.$('#active-topic').value = 'alpha';
+  await f.$('#btn-next').click();
+  const [bubble] = f.$('#lesson-prompt').children;
+  expect(bubble.children[0].children[0].className).toBe('lesson-video');
+  expect(bubble.innerHTML).toContain('<strong>What evidence</strong>');
+  expect(bubble.innerHTML).toContain(`href="${resource}"`);
+  expect(bubble.innerHTML).not.toContain('unlisted.invalid');
+});
+
+it('keeps a streamed fence literal until its closing line arrives (#290)', () => {
+  const { context } = frontend(() => null);
+  const body = context.document.createElement();
+  context.appendToBubble(body, '~~~js\n**literal** <tag>');
+  expect(body.innerHTML).toBe('~~~js<br>**literal** &lt;tag&gt;');
+  context.appendToBubble(body, '\n~~~');
+  expect(body.innerHTML).toBe('<pre><code class="language-js">**literal** &lt;tag&gt;\n</code></pre>');
+});
+
+it('keeps display math across blank lines and TeX inside fenced code literal (#290)', () => {
+  const { context } = frontend(() => null);
+  const html = context.md('Before\n\\[\nx\n\n+y\n\\]\n\n~~~text\n\\(a*b*c\\)\n~~~');
+  expect(html).toContain('<span class="katex-display">');
+  expect(html).toContain('<pre><code class="language-text">\\(a*b*c\\)\n</code></pre>');
 });

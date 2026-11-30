@@ -490,8 +490,12 @@ it.each([
   expect(channel.sendMessage.mock.lastCall[1]).toContain(plan[steps[0]]);
   if (type === 'resource-drop') expect(channel.sendMessage.mock.calls[0][1]).toBe(resourceUrl);
   if (type === 'review') {
+    for (const score of [1, 1, 0.1]) {
+      generate.mockResolvedValueOnce({ text: `<assessment>{"score":${score}}</assessment>Feedback.` });
+    }
     await answer(289, 'First answer', 'Second answer', 'Third answer');
-    expect(readLearningLog()).toContain('alpha=0.8, beta=0.8, gamma=0.8');
+    expect(readLearningLog()).toContain('alpha=1, beta=1, gamma=0.1');
+    expect(fs.readFileSync(path.join(runtimeDir, 'practice-feedback.md'), 'utf8')).toContain('- Shaky: gamma');
   }
 });
 
