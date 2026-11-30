@@ -6,6 +6,7 @@ import { TutorStore } from '../lib/core/store.js';
 import { prepareTopicBuild, readTopicBuild, runTopicBuildStep, BuildBusyError } from '../lib/core/topic-builds.js';
 import { addTopic } from '../lib/core/topic-service.js';
 import { generateQuickStart } from '../lib/core/quick-start.js';
+import { DOMAIN_FILES_FORMAT } from '../lib/core/prompts.js';
 let root,state;
 const starter = (topic='Knots')=>({topic,lessons:Array.from({length:5},(_,i)=>({day:i+1,lesson:i+1,title:`Starter ${i+1}`,concepts:['loops'],status:'pending'}))});
 const quickStart=async()=>({curriculum:starter(),intro:'Welcome',researchContext:'Verified sources'});
@@ -33,6 +34,56 @@ it('checkpoints across restart, publishes domain assets, and preserves starter c
   expect(state.readDomainFile('knots','teacher.md')).toBe('Teacher');
   expect(state.readDomainFile('knots','research.md')).toBe('Verified sources');
   expect(fs.existsSync(path.join(root,'skills/tutor/domains/knots'))).toBe(false);
+});
+
+it('keeps student-entered topic text out of missing domain content diagnostics', async () => {
+  const { doc } = await prepareTopicBuild(state, { topic: 'Knots; password=ReviewOnly!Sentinel' });
+  const build = await step(await step(doc));
+  const model = { generate: async (...args) => args[1][0].content.startsWith('Generate')
+    ? { text: JSON.stringify(DOMAIN_FILES_FORMAT) }
+    : adapter.generate(...args) };
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    const error = await step(build, { adapter: model }).catch((err) => err);
+    const diagnostics = log.mock.calls.flat().join(' ');
+    expect(error.message).not.toMatch(/reviewonly[!-]sentinel/i);
+    expect(error.message).toBe('no valid resources or teacher config in build output');
+    expect(diagnostics).toContain(error.message);
+    expect(diagnostics).not.toMatch(/reviewonly[!-]sentinel/i);
+  } finally {
+    log.mockRestore();
+  }
+});
+
+it('recovers domain files before the hosted build deadline alongside a slow curriculum', async () => {
+  const { doc } = await prepareTopicBuild(state, { topic: 'Knots' });
+  const build = await step(await step(doc));
+  const model = { generate: vi.fn(async (...args) => {
+    const task = args[1][0].content;
+    if (task.startsWith('Build')) await new Promise((resolve) => setTimeout(resolve, 230_000));
+    if (task.startsWith('Generate')) {
+      if (!task.includes('Your last reply')) {
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        return { text: JSON.stringify(DOMAIN_FILES_FORMAT) };
+      }
+      await new Promise((resolve) => setTimeout(resolve, 60_000));
+    }
+    return adapter.generate(...args);
+  }) };
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+  try {
+    const pending = step(build, { adapter: model });
+    await Promise.all([
+      vi.advanceTimersByTimeAsync(270_000),
+      expect(pending).resolves.toMatchObject({
+        phase: 'critique', attempts: 0, draft: { files: { 'resources.md': 'Resources', 'teacher.md': 'Teacher' } },
+      }),
+    ]);
+    const retry = model.generate.mock.calls.find(([, messages]) => messages[0].content.includes('Your last reply'));
+    expect(retry?.[2].timeout).toBe(239_000);
+  } finally {
+    vi.useRealTimers();
+  }
 });
 it('researches at the plan step when quick start came back with nothing, and keeps the result (#311)',async()=>{
   const research=vi.fn(async()=>'Late knot sources');
@@ -152,4 +203,89 @@ it('fails a build at once, with the reason, when its student may no longer build
   });
   expect(after.status).toBe('failed');
   expect(after.error).toMatch(/connect your account again/i);
+});
+
+it.each([
+  ['日本語', 't-c12140a0'],
+  ['Математика', 't-eedcb9aa'],
+])('stores and reopens a non-ASCII topic by name (#319): %s', async (topic, slug) => {
+  const { doc } = await prepareTopicBuild(state, { topic });
+  expect(doc).toMatchObject({ slug, topic });
+  expect((await prepareTopicBuild(state, { topic: ` ${topic.toUpperCase()} ` })).doc.id).toBe(doc.id);
+});
+
+it('keeps the original slug for an existing accented build (#319)', async () => {
+  const { doc } = await prepareTopicBuild(state, { topic: 'Café culture' });
+  expect(doc.slug).toBe('caf-culture');
+  expect((await prepareTopicBuild(state, { topic: 'CAFÉ CULTURE' })).doc.id).toBe(doc.id);
+});
+
+it('keeps accepting the slug when it spells the stored course title (#319)', async () => {
+  state.writeCurriculum('game-theory', { topic: 'Game Theory', lessons: [{ title: 'Start' }] });
+  const beforeBuild = vi.fn();
+  const { existing } = await prepareTopicBuild(state, { topic: 'game-theory' }, { beforeBuild });
+  expect(existing).toMatchObject({ slug: 'game-theory', status: 'existing' });
+  expect(beforeBuild).not.toHaveBeenCalled();
+});
+
+it('opens a shipped course by its shorter slug without requesting a model', async () => {
+  const slug = 'error-correcting-codes';
+  state.writeCurriculum(slug, { topic: 'Error Correcting Codes: Foundations', lessons: [{ title: 'Start' }] });
+  const beforeBuild = vi.fn();
+  expect(await prepareTopicBuild(state, { topic: slug }, { beforeBuild }))
+    .toEqual({ existing: { slug, status: 'existing', lessonCount: 1 } });
+  expect(beforeBuild).not.toHaveBeenCalled();
+});
+
+it.each(['starter', 'finished', 'saved plan'])('keeps bare slug collisions distinct for a legacy %s course', async (kind) => {
+  const slug = 'python';
+  const curriculum = { topic: 'Python!', lessons: [{ title: 'Start' }] };
+  if (kind === 'saved plan') state.writeDomainFile(slug, 'plan.md', '# Plan');
+  else curriculum.preliminary = kind === 'starter';
+  state.writeCurriculum(slug, curriculum);
+
+  expect((await prepareTopicBuild(state, { topic: slug })).doc.slug).toMatch(/^python-[a-f0-9]{8}$/);
+  expect((await prepareTopicBuild(state, { topic: slug, bySlug: true })).existing.slug).toBe(slug);
+});
+
+it.each([' ', '\t\n', '\u00a0'])('reuses shipped courses with internal whitespace %j', async (space) => {
+  state.writeCurriculum('game-theory', { topic: 'Game Theory', lessons: [{ title: 'Start' }] });
+  const beforeBuild = vi.fn();
+  expect(await prepareTopicBuild(state, { topic: `Game ${space}Theory` }, { beforeBuild }))
+    .toEqual({ existing: { slug: 'game-theory', status: 'existing', lessonCount: 1 } });
+  expect(beforeBuild).not.toHaveBeenCalled();
+});
+
+it('reuses the same hash for non-Latin topics with different spacing', async () => {
+  const { doc } = await prepareTopicBuild(state, { topic: 'Линейная алгебра' });
+  expect((await prepareTopicBuild(state, { topic: 'Линейная  алгебра' })).doc.id).toBe(doc.id);
+});
+
+it('gives C, C++ and C# separate builds and reopens by name or chosen slug (#319)', async () => {
+  const { doc: c } = await prepareTopicBuild(state, { topic: 'C' });
+  const { doc: cpp } = await prepareTopicBuild(state, { topic: 'C++' });
+  const { doc: sharp } = await prepareTopicBuild(state, { topic: 'C#' });
+  expect([c.slug, cpp.slug, sharp.slug]).toEqual(['c', 'c-plus-plus', 'c-sharp']);
+  expect((await prepareTopicBuild(state, { topic: 'c++' })).doc.id).toBe(cpp.id);
+  expect((await prepareTopicBuild(state, { topic: cpp.slug, bySlug: true })).doc.id).toBe(cpp.id);
+});
+
+it('adds a hash when both readable slugs are occupied (#319)', async () => {
+  const lessons = [{ lesson: 1, title: 'Start' }];
+  state.writeCurriculum('c', { topic: 'C', lessons });
+  state.writeCurriculum('c-plus-plus', { topic: 'C plus plus', lessons });
+  const { doc } = await prepareTopicBuild(state, { topic: 'C++' });
+  expect(doc.slug).toMatch(/^c-plus-plus-[a-f0-9]{8}$/);
+  expect((await prepareTopicBuild(state, { topic: 'C++' })).doc.id).toBe(doc.id);
+  expect((await prepareTopicBuild(state, { topic: 'c-plus-plus', bySlug: true })).existing.slug).toBe('c-plus-plus');
+});
+
+it('checks the winning document when different names claim the same slug concurrently (#319)', async () => {
+  const [python, other] = await Promise.all([
+    prepareTopicBuild(state, { topic: 'Python' }),
+    prepareTopicBuild(state, { topic: 'Python!' }),
+  ]);
+  expect(python.doc.topic).toBe('Python');
+  expect(other.doc.topic).toBe('Python!');
+  expect(other.doc.slug).not.toBe(python.doc.slug);
 });

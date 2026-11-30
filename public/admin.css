@@ -148,3 +148,14 @@
   .admin-topics li { grid-template-columns: 1fr auto; }
   .admin-bar { display: none; }
 }
+
+.admin-cost { margin-top: 1.5rem; }
+.admin-cost dt { font-weight: 600; }
+.admin-cost dd { margin: 0 0 0.75rem; }
+.admin-cost-table { overflow-x: auto; margin-bottom: 1rem; }
+.admin-cost-table table { width: 100%; border-collapse: collapse; }
+.admin-cost-table caption { text-align: left; font-weight: 600; padding: 0.5rem 0; }
+.admin-cost-table th,
+.admin-cost-table td { padding: 0.4rem 0.6rem; text-align: right; white-space: nowrap; }
+.admin-cost-table th:first-child { text-align: left; }
+.admin-cost-table td { font-variant-numeric: tabular-nums; }

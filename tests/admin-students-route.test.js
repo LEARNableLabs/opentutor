@@ -183,3 +183,19 @@ describe('unsupported methods', () => {
     expect((await call({ method: 'PUT', headers: ADMIN })).statusCode).toBe(405);
   });
 });
+
+
+it('serves aggregate model costs only to admins (#298)', async () => {
+  store.readModelCalls = vi.fn(async () => [{
+    called_at: new Date().toISOString(), purpose: 'demo', model: 'gpt-4o-mini',
+    payer: 'deployment', input_tokens: 1_000_000, output_tokens: 0,
+  }]);
+  const query = { view: 'cost' };
+  expect((await call({ method: 'GET', query, headers: { authorization: 'Bearer student-secret' } })).statusCode).toBe(401);
+  expect((await call({ method: 'POST', query, headers: ADMIN })).statusCode).toBe(405);
+  expect(store.readModelCalls).not.toHaveBeenCalled();
+  expect(await call({ method: 'GET', query, headers: ADMIN })).toMatchObject({
+    statusCode: 200,
+    body: { byPurpose: [{ label: 'demo', calls: 1, estimatedUsd: 0.15 }] },
+  });
+});

@@ -45,7 +45,7 @@ it.each([undefined,null,{}, {topic:42},{topic:''},{topic:'   '},{topic:'!!!'},{t
   expect((await call(body)).statusCode).toBe(400);expect(getState).not.toHaveBeenCalled();
 });
 // #144 — a validation error is shown by where it was thrown, never by what its text says.
-it.each([[{topic:''},'A topic name of 1–300 characters is required.'],[{topic:'!!!'},'Invalid topic slug'],[{topic:'Math',level:'nope'},'Invalid level']])('answers a validation error with its own text: %j',async(body,error)=>{
+it.each([[{topic:''},'A topic name of 1–300 characters is required.'],[{topic:'!!!'},'Use letters or digits in the topic name.'],[{topic:'Math',level:'nope'},'Invalid level']])('answers a validation error with its own text: %j',async(body,error)=>{
   expect(await call(body)).toMatchObject({statusCode:400,body:{error}});
 });
 it.each(['Invalid level of service','column "topic name" does not exist','Invalid topic slug index'])('answers any other error with the generic 503, however it reads: %s',async(text)=>{
@@ -56,4 +56,10 @@ it.each(['Invalid level of service','column "topic name" does not exist','Invali
 it('rejects unauthenticated and unsupported requests',async()=>{
   expect((await call({topic:'Math'},{headers:{}})).statusCode).toBe(401);
   expect((await call({},{method:'GET'})).statusCode).toBe(405);expect(getState).not.toHaveBeenCalled();
+});
+
+it('does not generate a course for a stale selection by slug (#319)', async () => {
+  expect(await call({ topic: 'missing', bySlug: true })).toMatchObject({ statusCode: 404, body: { error: 'No course found for that slug.' } });
+  expect(enqueue).not.toHaveBeenCalled();
+  expect(getPipelineAdapter).not.toHaveBeenCalled();
 });

@@ -21,6 +21,7 @@ import { TutorStore } from '../../lib/core/store.js';
 import { addTopic } from '../../lib/core/topic-service.js';
 import { readTopicBuild, buildSummary, listTopicBuilds } from '../../lib/core/topic-builds.js';
 import { startLocalBuildWorker } from '../../lib/core/local-build-worker.js';
+import { readCostReport } from '../../lib/core/cost-report.js';
 import { progressView } from '../../lib/core/progress-stats.js';
 import { lessonTurn } from '../../api/lesson.js';
 import { chatTurn } from '../../api/chat.js';
@@ -141,6 +142,16 @@ async function handleAdmin(req, res, url) {
   if (url.pathname !== '/api/admin/students') {
     res.writeHead(404);
     return res.end(JSON.stringify({ error: 'Unknown admin endpoint' }));
+  }
+
+  if (url.searchParams.get('view') === 'cost') {
+    if (req.method !== 'GET') return fail(res, 405, 'Method not allowed');
+    try {
+      return json(res, await readCostReport(state));
+    } catch {
+      console.error('[model-calls] Could not read cost report.');
+      return fail(res, 500, 'Could not load model call costs.');
+    }
   }
 
   const id = url.searchParams.get('id');

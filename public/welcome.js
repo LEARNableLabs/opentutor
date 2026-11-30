@@ -95,7 +95,7 @@ fetch('/api/account')
         link.textContent = 'Continue learning';
       }
       const demo = document.querySelector('#demo-signup'); // continues the example's topic
-      demo.href = learnLink(new URLSearchParams(demo.href.split('?')[1]).get('topic'));
+      demo.href = `${learnLink('game-theory')}&demo=1`;
       demo.textContent = 'Continue this lesson';
       document.querySelector('#login-link').hidden = true;
       if (topics.length) render();
@@ -109,6 +109,8 @@ const demoForm = document.querySelector('#demo-form'),
   demoAnswer = document.querySelector('#demo-answer'),
   demoThread = document.querySelector('#demo-thread'),
   demoNext = document.querySelector('#demo-next'),
+  demoSignup = document.querySelector('#demo-signup'),
+  DEMO_DRAFT = 'opentutor-demo-exchange',
   DEMO_USED = 'opentutor-demo-used';
 function demoUsed() {
   try {
@@ -132,8 +134,11 @@ function tutorSays(text) {
   return line;
 }
 document.querySelector('#demo-sample').hidden = true;
-if (demoUsed()) demoNext.hidden = false;
-else demoForm.hidden = false;
+let savedDemo = false;
+try { savedDemo = !!sessionStorage.getItem(DEMO_DRAFT); } catch { /* the demo can still run */ }
+if (savedDemo) demoSignup.textContent = 'Save my progress and continue';
+demoNext.hidden = !(savedDemo || demoUsed());
+demoForm.hidden = !demoNext.hidden;
 demoForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   const answer = demoAnswer.value.trim();
@@ -157,6 +162,11 @@ demoForm.addEventListener('submit', async (event) => {
       const data = await res.json();
       if (res.ok && typeof data.reply === 'string') {
         text = data.reply;
+        // #355: keep both messages in this tab so signup never has to send them back.
+        try {
+          sessionStorage.setItem(DEMO_DRAFT, JSON.stringify({ answer, reply: text }));
+          if (!signedIn) demoSignup.textContent = 'Save my progress and continue';
+        } catch { /* signup can still open Game Theory */ }
         try {
           localStorage.setItem(DEMO_USED, '1');
         } catch {
