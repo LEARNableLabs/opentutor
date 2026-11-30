@@ -12,6 +12,7 @@ import { isGroupChat, addGroupMember, appendMemory, findReviewCard } from './sta
 import { recordReview } from './spaced-repetition.js';
 import { runWithReqId, log } from './logger.js';
 import { readVoice } from './voice.js';
+import { isScopedLessonChat, usesSharedLessons } from './shared-lesson-state.js';
 
 export async function route(update, channel, skills) {
   return runWithReqId(async () => {
@@ -21,7 +22,8 @@ export async function route(update, channel, skills) {
       // A handler blew up mid-conversation. Tell the student something rather than
       // going silent, but never surface the error itself.
       const chatId = update.message?.chat?.id || update.callback_query?.message?.chat?.id;
-      log.error({ err, chat_id: chatId }, 'handler failed');
+      if (usesSharedLessons(chatId)) log.error({ chat_id: chatId }, 'shared lesson routing failed');
+      else log.error({ err, chat_id: chatId }, 'handler failed');
       if (chatId) {
         try {
           await channel.sendMessage(chatId, "Something went wrong on my end — nothing you did. Send that again, or type /next to pick up where we left off.");
@@ -66,6 +68,8 @@ async function dispatch(update, channel, skills) {
 
   const chatId = message.chat.id;
   const userId = message.from?.id;
+  const sharedLessons = usesSharedLessons(chatId);
+  if (sharedLessons && userId !== chatId) return;
   // A voice message becomes its transcript, then goes where typed text goes (#25).
   const text = message.text?.trim() ?? await readVoice(message.voice, chatId, channel);
   if (!text) return;
@@ -82,7 +86,11 @@ async function dispatch(update, channel, skills) {
   }
 
   // Active Socratic lesson — route free-text answers to lesson handler
-  if (getActiveLesson(chatId)) {
+  if (sharedLessons) {
+    if (await handleLessonAnswer(text, chatId, channel)) return;
+    // #295: The pilot's other bot flows still use the installation's files.
+    if (isScopedLessonChat(chatId)) return channel.sendMessage(chatId, 'Type /next followed by a topic slug to start a lesson.');
+  } else if (getActiveLesson(chatId)) {
     return handleLessonAnswer(text, chatId, channel);
   }
 

@@ -94,3 +94,51 @@ it('appends and erases #299 events through scoped Supabase requests', async () =
   expect(await alice.readLearningEvents()).toEqual([]);
   expect(await bob.readLearningEvents()).toHaveLength(1);
 });
+
+it('replays a partially imported Telegram workspace without replacing a live profile or completion', async () => {
+  const marker = 'bot_lesson_files_v1';
+  const rows = {
+    kv: new Map([['user_profile', { value: 'Current profile' }]]),
+    lessons_completed: new Map([['alpha:1', { date: '2025-07-01', engagement: 'correct' }]]),
+    domain_files: new Map(),
+  };
+  let fail = true;
+  const client = createClient('https://test.supabase.co', 'test-key', {
+    auth: { persistSession: false },
+    global: { fetch: async (url, options) => {
+      const { pathname, searchParams } = new URL(url);
+      const table = pathname.split('/').at(-1);
+      if (options.method === 'GET') {
+        expect(searchParams.get('user_id')).toBe('eq.telegram-33');
+        const row = rows.kv.get(searchParams.get('key').slice(3));
+        return Response.json(row ? [row] : []);
+      }
+      expect(options.headers.get('prefer')).toContain('resolution=ignore-duplicates');
+      const data = JSON.parse(options.body);
+      for (const row of [data].flat()) {
+        expect(row.user_id).toBe('telegram-33');
+        if (table === 'domain_files' && fail) {
+          fail = false;
+          return Response.json({ message: 'file write failed' }, { status: 500 });
+        }
+        const key = row.key ?? `${row.slug}:${row.day ?? row.filename}`;
+        if (!rows[table].has(key)) rows[table].set(key, row);
+      }
+      return new Response(null, { status: 204 });
+    } },
+  });
+  const state = new SupabaseStore(process.cwd(), { client, userId: 'telegram-33' });
+  const source = {
+    profile: 'Legacy profile', progress: { history: [] },
+    completions: { alpha: { 1: { date: '2025-01-01' }, 2: { date: '2025-01-02', engagement: 'partial' } } },
+    files: [{ slug: 'alpha', filename: 'learning.md', content: 'Legacy log' }],
+  };
+  await expect(state.importBotLessonState(marker, source)).rejects.toMatchObject({ message: 'file write failed' });
+  expect(rows.kv.has(marker)).toBe(false);
+  await state.importBotLessonState(marker, source);
+  expect(rows.kv.get(marker).value).toBe('1');
+  expect(rows.kv.get('user_profile').value).toBe('Current profile');
+  expect(rows.lessons_completed.get('alpha:1').date).toBe('2025-07-01');
+  expect(rows.lessons_completed.get('alpha:2').date).toBe('2025-01-02');
+  expect(rows.domain_files.get('alpha:learning.md').content).toBe('Legacy log');
+});
