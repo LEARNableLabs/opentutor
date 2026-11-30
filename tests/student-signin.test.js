@@ -113,6 +113,19 @@ describe('two students on the same lesson', () => {
   });
 });
 
+// #314: the same check guards cookie-authenticated writes, so a proxied lesson needs it too.
+it('accepts a cookie write through an HTTPS proxy only when the proxy says it was https', async () => {
+  vi.stubEnv('VERCEL', '');
+  vi.stubEnv('OPENTUTOR_PUBLIC_URL', '');
+  const write = (headers) => authenticateRequest({
+    method: 'POST',
+    headers: { host: 'tutor.example.com', origin: 'https://tutor.example.com', cookie: 'ot_legacy=shared-password', ...headers },
+  }, () => store);
+  expect(await write({ 'x-forwarded-proto': 'https' })).toMatchObject({ ok: true, userId: null });
+  expect(await write({})).toMatchObject({ ok: false, forbidden: true });
+  expect(await write({ 'x-forwarded-proto': 'https', origin: 'https://evil.test' })).toMatchObject({ ok: false, forbidden: true });
+});
+
 it('preserves existing shared passwords even if they use the student-token prefix', async () => {
   vi.stubEnv('OPENTUTOR_PASSWORD', 'otst_existing-shared-password');
   const getRoot = vi.fn();

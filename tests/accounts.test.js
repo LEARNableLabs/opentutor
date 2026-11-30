@@ -95,6 +95,63 @@ it('waits for email confirmation before creating any student data', async () => 
   expect(res.body.message).toContain('Check your email');
   expect(await listStudents(store)).toEqual([]);
 });
+// #314: behind a web server that adds HTTPS, we receive plain HTTP with the public Host, while
+// the browser's Origin says https.
+const proxied = (headers = {}) =>
+  req(
+    { action: 'legacy', credential: 'shared' },
+    { host: 'tutor.example.com', origin: 'https://tutor.example.com', ...headers },
+  );
+const legacyCookie = (res) =>
+  res.headers['Set-Cookie'].filter((c) => c.startsWith('ot_legacy=')).at(-1);
+
+it.each(['https', 'HTTPS', 'https, http'])(
+  'signs in behind a proxy reporting X-Forwarded-Proto: %s, with a Secure cookie (#314)',
+  async (proto) => {
+    vi.stubEnv('OPENTUTOR_PUBLIC_URL', '');
+    const res = await call(proxied({ 'x-forwarded-proto': proto }));
+    expect(res.statusCode).toBe(200);
+    expect(legacyCookie(res)).toMatch(/^ot_legacy=shared;.*; Secure$/);
+  },
+);
+it.each([
+  ['no forwarded header', { 'x-forwarded-proto': undefined }],
+  ['a proxy that reports http', { 'x-forwarded-proto': 'http' }],
+  ['another site', { origin: 'https://evil.test' }],
+  ['the same name on another port', { origin: 'https://tutor.example.com:8443' }],
+  ['an opaque origin', { origin: 'null' }],
+  ['no origin', { origin: undefined }],
+  ['a Host that is not a host', { host: 'evil.test/x', origin: 'https://evil.test/x' }],
+])('refuses a proxied sign-in with %s (#314)', async (_case, headers) => {
+  vi.stubEnv('OPENTUTOR_PUBLIC_URL', '');
+  const res = await call(proxied({ 'x-forwarded-proto': 'https', ...headers }));
+  expect(res.statusCode).toBe(403);
+  expect(res.headers['Set-Cookie']).toBeUndefined();
+});
+it('takes an https OPENTUTOR_PUBLIC_URL without a forwarded header, and sets Secure (#314)', async () => {
+  vi.stubEnv('OPENTUTOR_PUBLIC_URL', 'https://tutor.example.com');
+  const res = await call(proxied({ host: 'localhost:3000' }));
+  expect(res.statusCode).toBe(200);
+  expect(legacyCookie(res)).toContain('; Secure');
+});
+it('marks the password cookie Secure whenever the proxy reports https (#314)', async () => {
+  vi.stubEnv('OPENTUTOR_PUBLIC_URL', '');
+  const res = await call(
+    proxied({ origin: 'http://tutor.example.com', 'x-forwarded-proto': 'https' }),
+  );
+  expect(res.statusCode).toBe(200);
+  expect(legacyCookie(res)).toContain('; Secure');
+});
+it('keeps a pinned OPENTUTOR_PUBLIC_URL pinned, whatever the proxy headers say (#314)', async () => {
+  vi.stubEnv('OPENTUTOR_PUBLIC_URL', 'https://pinned.example.com');
+  expect((await call(proxied({ 'x-forwarded-proto': 'https' }))).statusCode).toBe(403);
+});
+it('leaves a plain HTTP sign-in working, without Secure (#314)', async () => {
+  vi.stubEnv('OPENTUTOR_PUBLIC_URL', '');
+  const res = await call(req({ action: 'legacy', credential: 'shared' }));
+  expect(res.statusCode).toBe(200);
+  expect(legacyCookie(res)).not.toContain('Secure');
+});
 it('rejects cross-origin login, refresh, logout, reset and callback before invoking the provider', async () => {
   for (const action of ['login', 'refresh', 'logout', 'reset', 'callback'])
     expect((await call(req({ action }, { origin: 'https://evil.test' }))).statusCode).toBe(403);

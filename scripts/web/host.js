@@ -99,5 +99,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   console.log(process.env.OPENTUTOR_HOST
     ? `Listening on ${process.env.OPENTUTOR_HOST}: plain HTTP unless something in front adds HTTPS.`
     : 'Listening on this computer only. Others reach it through a web server in front, such as Caddy or nginx, which also adds HTTPS. OPENTUTOR_HOST=0.0.0.0 serves plain HTTP to your network instead.');
+  // Behind that web server, sign-in links and origin checks need the public address (#314).
+  if (!process.env.OPENTUTOR_PUBLIC_URL) {
+    console.log(`Behind a web server that adds HTTPS, set OPENTUTOR_PUBLIC_URL in ${file} to the public address, such as https://tutor.example.com.`);
+  }
   await import('./server.js');
 }
