@@ -150,7 +150,7 @@ Mid-lesson branching: steps expand (student says "go deeper") or contract (stude
 
 DeliberatePractitioner runs after each lesson (deterministic, no LLM call) and writes enforceable directives to `practice-feedback.md`. The bot's Teacher reads these before the next lesson and follows them; the web planner gets the REVISIT and BLOCK concepts (#146). On both, an open BLOCK starts a review lesson on the blocked concept instead of the next lesson (`reviewLesson` in `lib/core/deliberate-practice.js`); a review is not a completion. The bot releases the BLOCK after any review; the web releases it only on a passed retest (every step graded, none incorrect, correct on average), and after two reviews in a row the next lesson goes ahead. A BLOCK open after the last lesson still gets its reviews before "All lessons completed" (#149).
 
-`selectMode` also accepts a `pushType` for differentiated scheduled pushes, but no caller passes one today — `scheduler.js` delivers a normal lesson at every slot.
+The scheduler delivers normal lessons. The final slot of the day delivers flashcards when reviews are due (#294).
 
 ## Lesson state
 
