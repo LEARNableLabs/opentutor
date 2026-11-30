@@ -48,9 +48,9 @@ describe('splitStructuredMessage', () => {
   it('builds tappable number buttons for one unambiguous list', () => {
     expect(buildNumberChoiceButtons('Choose one:\n1. First\n2. Second\n3. Third')).toEqual([
       [
-        { text: '1', callback_data: 'ot_1' },
-        { text: '2', callback_data: 'ot_2' },
-        { text: '3', callback_data: 'ot_3' },
+        { text: '1', callback_data: expect.stringMatching(/^ot_[a-f0-9]{8}_1$/) },
+        { text: '2', callback_data: expect.stringMatching(/^ot_[a-f0-9]{8}_2$/) },
+        { text: '3', callback_data: expect.stringMatching(/^ot_[a-f0-9]{8}_3$/) },
       ],
     ]);
   });

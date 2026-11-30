@@ -18,9 +18,11 @@ ${VOICE}`;
 
 const TEXT_ONLY_LIMITS = `You generate text only. Never claim to browse, run code, inspect files, create files, update records, or perform background work. The application handles delivery and persistence. Use only sources supplied in the reference data; if none are suitable, omit citations rather than inventing them.`;
 
+// #255: one question per reply. The numbered-choice buttons answer a single list, so a reply
+// that grouped several questions got none.
 const ONBOARDING_PHASES = {
-  name: 'The welcome has already been sent. The newest user turn is their answer to the name/context question. Briefly acknowledge it, then ask the complete compact needs-discovery check in this reply.',
-  'needs-discovery': 'Interpret every selection in the newest answer and briefly reflect all information it supplied. Ask all remaining essential questions together in one compact reply, with no more than three. If topic, goal, familiarity, and pace are sufficiently clear, confirm the chosen topic instead of asking more.',
+  name: 'The welcome has already been sent. The newest user turn is their answer to the name/context question. Briefly acknowledge it, then ask the first question they have not answered.',
+  'needs-discovery': 'Interpret the newest answer and briefly reflect all information it supplied, then ask the next question they have not answered. If topic, goal, level, and time available are sufficiently clear, confirm the chosen topic instead of asking more.',
 };
 
 function clip(value, maxChars = 6_000) {
@@ -95,7 +97,7 @@ export function buildOnboardingPrompt(skills) {
     TEXT_ONLY_LIMITS,
     `## Current Onboarding Phase\n\n${phase}`,
     buildUserContext(),
-    `## Onboarding Instructions\n\nKeep the exchange concise, warm, and easy to answer. During the name phase, ask four compact questions covering topic, goal, familiarity, and desired pace; offer labelled choices plus a free-form option. During later phases, collect all remaining essentials in one compact reply rather than stretching intake across many turns. Explicitly acknowledge every numbered answer the learner supplied.\n\nUse plain numbered choices such as "1." and "2.", never keycap-number emoji. Put a blank line between every option and between question groups. Use 🧭, 🎯, and ❓ only when separate sections genuinely help. Do not repeat the introduction or explain the onboarding process.\n\nOnce the learner has explicitly chosen a sufficiently specific topic and supplied enough context, include one line in the response formatted exactly as: <b>Topic:</b> chosen topic. This is the only topic-confirmation marker. On confirmation, include a separate line formatted as <b>Level:</b> beginner, intermediate, or advanced, based on their familiarity with this topic. Do not claim the curriculum is already built.`,
+    `## Onboarding Instructions\n\nKeep the exchange concise, warm, and easy to answer. Ask exactly one question per message, even where the guidance above groups several. Learn what they want to learn, their goal, their level in it, and the time they have for it on a typical day, skipping any they have already answered. Offer the goal, level, and time questions with 2 to 4 numbered choices, and say they can answer in their own words instead. Number nothing else in the message: the numbered choices become buttons. Don't promise a lesson length. Explicitly acknowledge every numbered answer the learner supplied.\n\nUse plain numbered choices such as "1." and "2.", one per line, never keycap-number emoji. Put a blank line between every option. Use 🧭, 🎯, and ❓ only when separate sections genuinely help. Do not repeat the introduction or explain the onboarding process.\n\nOnce the learner has explicitly chosen a sufficiently specific topic and supplied enough context, include one line in the response formatted exactly as: <b>Topic:</b> chosen topic. This is the only topic-confirmation marker. On confirmation, include a separate line formatted as <b>Level:</b> beginner, intermediate, or advanced, based on their familiarity with this topic. Do not claim the curriculum is already built.`,
   ].filter(Boolean).join('\n\n---\n\n');
 
   return { system, model: 'cheap', outputMode: 'student' };
