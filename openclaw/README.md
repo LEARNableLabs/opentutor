@@ -23,7 +23,7 @@ openclaw/
   cron/jobs.template.json         # scheduled lesson delivery template
 ```
 
-At runtime the agent keeps its state in the workspace: `tutor/progress.json` (active topics, schedule, history), `tutor/completions.json` (finished lessons) and `memory/` (daily session notes).
+At runtime the agent keeps its state in the workspace: `tutor/progress.json` (active topics, schedule, history), `tutor/completions.json` (finished lessons), each topic's `learning.md` and `practice-feedback.md` under `tutor/domains/<topic-slug>/`, and `memory/` (daily session notes).
 
 ## Prerequisites
 
@@ -213,12 +213,26 @@ The gateway watches `jobs.json` for changes — no restart needed after editing.
 | `~/.openclaw/workspaces/tutor/tutor/progress.json`          | Active topics, schedule, lesson history          |
 | `~/.openclaw/skills/tutor/domains/<topic>/curriculum.json`  | Per-topic lesson plan (ready-made or built)      |
 | `~/.openclaw/workspaces/tutor/tutor/completions.json`       | Which lessons are finished                       |
-| `~/.openclaw/workspaces/tutor/memory/YYYY-MM-DD.md`         | Daily session notes                              |
+| `~/.openclaw/workspaces/tutor/tutor/domains/<topic>/learning.md` | Last lesson on a topic, read at resume      |
+| `~/.openclaw/workspaces/tutor/tutor/domains/<topic>/practice-feedback.md` | Directives for the next lesson     |
+| `~/.openclaw/workspaces/tutor/memory/YYYY-MM-DD.md`         | Daily session notes, and any lesson in flight    |
 | `~/.openclaw/workspaces/tutor/MEMORY.md`                    | Curated long-term memory (created over time)     |
 | `~/.openclaw/agents/tutor/sessions/`                        | Conversation history per channel session         |
 | `~/.openclaw/cron/jobs.json`                                | Scheduled delivery jobs                          |
 
 Progress, curricula, and memory are **shared across channels** — a lesson completed on Slack is marked done for Telegram too.
+
+---
+
+## How lessons run
+
+The method lives in the installed skill, not in this guide: `SKILL.md`, and `references/lesson-loop.md` for what the agent reads, asks, decides and writes in each lesson. The workspace `AGENTS.md` sends the agent there.
+
+- A lesson is a Socratic conversation (retrieval → diagnostic → follow-up → application) whose length adapts to the student.
+- A new session resumes from `practice-feedback.md`, `learning.md` and `completions.json`. A lesson opened by a cron run is picked up from the note in `memory/`.
+- The student can say `skip` or `go deeper` at any point.
+
+Upgrading an existing install: copy `skills/tutor/.` over the installed skill again, then compare your workspace `AGENTS.md` and `~/.openclaw/cron/jobs.json` with the current `workspace/AGENTS.md` and cron template. Neither is overwritten for you by `node scripts/setup.js`.
 
 ---
 
@@ -230,7 +244,8 @@ The bot responds to natural language. Key phrases from the skill:
 | ------------------ | ----------------------------------------- |
 | `next lesson`      | Deliver the next lesson now               |
 | `quiz me`          | Ad-hoc review of recent material          |
-| `skip`             | Mark current lesson done, move on         |
+| `skip` / `move on` | End the current lesson, record it, move on |
+| `go deeper`        | Add an example and a scaffolding question |
 | `I'm stuck on X`   | Deep dive into that concept               |
 | `show my progress` | Summary of where you are                  |
 | `add topic: X`     | Start a new curriculum                    |

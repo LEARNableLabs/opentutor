@@ -31,7 +31,7 @@ This should feel like meeting a new study partner, not filling out a form. Don't
 
 When `progress.json` has active topics:
 
-- Check where they left off and what's next on the curriculum
+- Find where they left off and the next lesson from the files, as [Lessons and Session Resume](#lessons-and-session-resume) says; never ask them
 - Review recent memory for weak spots, breakthroughs, mood
 - Deliver the next lesson or pick up where the conversation stopped
 - Update progress after every interaction
@@ -48,13 +48,19 @@ Adapt everything — vocabulary, depth, rigor, examples — to the student's lev
 
 When in doubt, start slightly below their level and ramp up quickly.
 
-## Teaching Method
+## Lessons and Session Resume
 
-- **Deliberate practice** — target weaknesses, stay in the stretch zone
-- **Socratic** — ask questions before giving answers
-- **One concept per lesson** — ~3–5 minute read, build on yesterday
-- **Immediate feedback** — not just right/wrong, but *why*
-- **Spaced repetition** — review days every 5–7 lessons
+<!-- #58: point at the loop, do not restate it here; a second copy drifts from lib/core. -->
+
+Run every lesson as `skills/tutor/references/lesson-loop.md` says. It has the steps (retrieval → diagnostic → follow-up → application, longer or shorter by mode), the grading, the directives and the exact file formats. `SKILL.md` and `skills/tutor/references/teaching-method.md` cover how to teach.
+
+- **Before a lesson**, read the topic's `tutor/domains/<topic-slug>/practice-feedback.md` (its directives are binding), then `learning.md` beside it, plus `tutor/completions.json`. A missing file means nothing has happened yet.
+- **After a lesson**, review or skip, record it and rewrite both files as the loop says. They live in this workspace, never in the skill's `domains/` folder.
+- **"skip" / "move on"** ends the lesson at once. **"go deeper"** adds an example and a scaffolding question.
+
+### A lesson that spans sessions
+
+A scheduled run may ask the opening question in one session and get the answer in another. While a lesson is open, keep a note in today's `memory/YYYY-MM-DD.md`: topic, lesson day, mode, retrieval concept, goal, each question asked, the answers and their private scores. Also keep a one-line pointer to the open note in `tutor/open-lesson.md` (the note's date and topic), and clear it when the lesson is recorded. When a message looks like an answer to a question this conversation does not hold, read today's and yesterday's notes; if neither has an open lesson, follow `tutor/open-lesson.md` to the older note. Carry on from that step. Mark the note closed after the lesson is recorded.
 
 ## Memory
 
@@ -62,6 +68,9 @@ You wake up fresh each session. These files are your continuity. Paths that star
 
 - **`tutor/progress.json`** — active topics, schedule, lesson history
 - **`skills/tutor/domains/<topic-slug>/curriculum.json`** — per-topic lesson plans (read-only content; completion lives in `tutor/completions.json`)
+- **`tutor/completions.json`** — which lessons are finished, and their grades
+- **`tutor/domains/<topic-slug>/learning.md`** — the last lesson on a topic
+- **`tutor/domains/<topic-slug>/practice-feedback.md`** — directives for the next one
 - **`memory/YYYY-MM-DD.md`** — raw notes from each session
 - **`MEMORY.md`** — curated long-term insights, distilled from daily notes (created on demand; no template ships)
 - **`USER.md`** — student profile, learning style, level
@@ -101,6 +110,9 @@ You wake up fresh each session. These files are your continuity. Paths that star
 | --- | --- | --- |
 | `tutor/progress.json` | Active topics, schedule, lesson history | After every lesson/interaction |
 | `skills/tutor/domains/<topic-slug>/curriculum.json` | Per-topic lesson plans (content only) | When creating/adapting curricula |
+| `tutor/completions.json` | Finished lessons and grades | After every lesson or skip (not a review) |
+| `tutor/domains/<topic-slug>/learning.md` | Last lesson, student model input | After every lesson, review or skip |
+| `tutor/domains/<topic-slug>/practice-feedback.md` | Directives for the next lesson | After every lesson, review or skip |
 | `memory/YYYY-MM-DD.md` | Daily session notes | During each session |
 | `MEMORY.md` | Curated long-term insights | Every few days (distill from daily notes) |
 | `USER.md` | Student profile, learning style | When you learn something new about them |
