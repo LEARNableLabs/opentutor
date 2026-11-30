@@ -3,7 +3,8 @@
  *
  * POST { topicSlug }          → starts lesson, returns first question; with one in
  *                                progress, returns where it stands (`resumed: true`)
- * POST { topicSlug, answer }  → continues lesson, returns next step
+ * POST { topicSlug, answer }  → continues lesson, returns next step; where the response said
+ *                                `askConfidence`, may add `confidence`, 1 to 5 (#210)
  * POST { topicSlug, lessonId, step, hint: true } → gives a clue for the current step
  *
  * Active lesson state stored in KV (SQLite or Supabase).
@@ -16,7 +17,7 @@ import { readsJson } from './_lib/body.js';
 import { authenticateRequest, authFailure } from './_lib/auth.js';
 import { adapterFor, turnText, KeyRequired } from '../lib/core/llm-access.js';
 import { buildLessonPlanPrompt, buildSocraticResponsePrompt } from '../lib/core/prompts.js';
-import { buildStudentModel, formatStudentModel } from '../lib/core/student-model.js';
+import { buildStudentModel, formatStudentModel, isConfidence } from '../lib/core/student-model.js';
 import { completeLesson } from '../lib/core/lesson-completion.js';
 import { suggestedAnswers, settleOptions } from '../lib/core/answer-options.js';
 import { parseDirectives, parseRetested, reviewLesson, namesConcept } from '../lib/core/deliberate-practice.js';
@@ -89,7 +90,7 @@ async function handler(req, res) {
  * (scripts/web/server.js) so the two cannot drift apart again.
  * `getAdapter` is called only for a model call, the way onboardTurn does it.
  */
-export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, answer, lessonId, step: at, hint }, { onToken } = {}) {
+export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, answer, lessonId, step: at, hint, confidence }, { onToken } = {}) {
   // The grading block streams first, so it is filtered before the student sees anything.
   const sources = onToken ? sourceFilter(onToken) : null;
   const stream = sources ? { onToken: assessmentFilter(sources) } : {};
@@ -99,6 +100,10 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   const wantsHint = hint === true;
   if (wantsHint && answer != null) {
     return { status: 400, body: { error: 'Ask for a hint separately from submitting an answer.' } };
+  }
+
+  if (confidence != null && !isConfidence(confidence)) {
+    return { status: 400, body: { error: 'Confidence must be a whole number from 1 to 5.' } };
   }
 
   // One record per topic: the lesson in flight, if any, and the reviews an open BLOCK has had
@@ -214,7 +219,12 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       // A reply that was nothing but a broken grade still says something, never an empty bubble.
       // Only links a student can trust stay links: the lesson's resources, Wikipedia, a YouTube search (#271).
       const reply = keepTrustedLinks(await keepVerifiedSources(visible, active.resources), active.resources) || (final ? "Thanks, noted. That's the end of this lesson." : "Thanks, noted. Let's keep going.");
-      if (assessment) active.assessments = [...(active.assessments || []), { step: stepName, ...assessment }];
+      // #210: the rating is the student's own, sent with the application answer, before any feedback
+      // on it. A "confidence" the model put in its grade is not theirs, so it is replaced.
+      if (assessment) {
+        const rated = stepName === 'application' ? confidence ?? undefined : undefined;
+        active.assessments = [...(active.assessments || []), { step: stepName, ...assessment, confidence: rated }];
+      }
       // The companion's moment (#263): a clearly right answer, or a second miss in a row. The grade itself
       // stays hidden; a reply without one says nothing and leaves the run of misses as it was.
       let mood;
@@ -272,6 +282,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
           lessonId: active.id,
           ...glossaryForReply(active.plan),
           ...(!done && suggested(active.plan, steps[active.step])),
+          ...(!done && confidenceAsk(steps[active.step])),
           ...(mood && { mood }),
           // Telling a student "done" for work that was not recorded is worse than
           // telling them it did not save. They can at least decide what to do.
@@ -296,7 +307,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     // Saved new replies were already verified. Legacy replies lose an unverified footer
     // without a network request or a write that could race with a progressing lesson.
     const reply = keepTrustedLinks(active.sourcesVerified === true ? shown : withoutSources(shown), active.resources);
-    return { status: 200, body: { reply, step: active.step, totalSteps: steps.length, done: false, lesson: active.lesson, lessonId: active.id, resumed: true, ...(active.step === 0 && active.visual && { visual: active.visual }), ...glossaryForReply(active.plan), ...suggested(active.plan, steps[active.step]) } };
+    return { status: 200, body: { reply, step: active.step, totalSteps: steps.length, done: false, lesson: active.lesson, lessonId: active.id, resumed: true, ...(active.step === 0 && active.visual && { visual: active.visual }), ...glossaryForReply(active.plan), ...suggested(active.plan, steps[active.step]), ...confidenceAsk(steps[active.step]) } };
   }
 
   // ── Start new lesson ──────────────────────────────────────
@@ -481,6 +492,10 @@ function suggested(plan, step) {
   const options = suggestedAnswers(plan, step);
   return options ? { options } : {};
 }
+
+// #210: confidence is rated beside the application answer, a control of its own rather than a
+// second question from the tutor (#352).
+const confidenceAsk = (step) => (step === 'application' ? { askConfidence: true } : {});
 
 const withGoal = (plan, question) => (plan.goal ? `**Goal:** ${plan.goal}\n\n` : '') + question;
 
