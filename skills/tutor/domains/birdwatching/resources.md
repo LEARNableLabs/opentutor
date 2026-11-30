@@ -280,7 +280,7 @@
   - https://www.birds.cornell.edu/home/seven-simple-actions/
 
 - **Policy advocacy** — Migratory Bird Treaty Act, habitat protection
-  - Audubon Advocacy:
+  - Audubon Advocacy
 
 ---
 

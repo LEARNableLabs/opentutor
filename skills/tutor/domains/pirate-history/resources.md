@@ -46,7 +46,6 @@
   - Deep dive into maritime technology and combat methods
   - Primary source-heavy
   - Level: Advanced
-  - Archive.org:
 
 - **Colin Woodard — "The Republic of Pirates" (2007)**
   - Focuses on Nassau period and Woodes Rogers

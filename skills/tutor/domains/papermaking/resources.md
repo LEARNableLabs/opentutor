@@ -33,7 +33,6 @@
 - **TAPPI (Technical Association of the Pulp and Paper Industry)**
   - Industry standards, fiber science papers, testing methods
   - More technical than needed for beginners, but excellent reference for chemistry and engineering
-  - Free resources at
   - Student membership available for deeper access
 
 - **Helen Hiebert Studio — Online Courses**
@@ -70,7 +69,6 @@
 - **Carriage House Paper — Workshop Demos**
   - Short clips demonstrating specific techniques (beating, lamination, inclusions)
   - Professionally shot, high production value
-  paper
 
 - **Japanese Papermaking (NHK Documentary)**
   - Beautiful cinematography of traditional washi production in Japan
@@ -89,7 +87,6 @@
 - **Fiber Comparison Database (Carriage House Paper)**
   - Interactive tool comparing properties of common fibers
   - Shows fiber length, strength, flexibility, and recommended uses
-  paper.com/fiber-database
 
 - **Beating Time Calculator (Twinrocker)**
   - Estimates beating duration based on fiber type, quantity, and target properties
@@ -164,7 +161,6 @@
   - Extensive fiber selection (kozo, abaca, cotton, flax, hemp, gampi)
   - Equipment from beginner to professional grade
   - Workshops and online classes
-  paper.com
 
 - **Twinrocker Handmade Paper (Brookston, IN)**
   - Artist-founded supplier with deep teaching experience

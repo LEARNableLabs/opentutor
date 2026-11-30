@@ -29,7 +29,6 @@
 ### Videos and Lectures
 
 - **"Lichen: The Remarkable Organism That Made Life on Land Possible"** (PBS Eons) — 10-minute animated overview of lichen evolution and ecology. Great hook for Lesson 1.
-  (check YouTube for PBS Eons lichens)
 
 - **"The Hidden Kingdom of Fungi" (BBC/PBS)** — Episode 2 features lichen symbiosis with high-quality cinematography. Use clips for Lessons 2-3.
 

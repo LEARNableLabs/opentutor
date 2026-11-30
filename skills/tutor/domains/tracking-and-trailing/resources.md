@@ -17,12 +17,10 @@
 - **"Peterson Field Guide to Animal Tracks" by Olaus Murie & Mark Elbroch** (3rd edition, 2005)
   - Covers: Classic illustrated guide, track patterns, scat, sign
   - Why it's good: Portable field reference, excellent illustrations, time-tested accuracy
-  - URL:
 
 - **"The Art of Tracking: The Origin of Science" by Louis Liebenberg** (1990, David Philip Publishers)
   - Covers: Tracking methodology, cognitive aspects, evolutionary theory, San bushmen tracking culture
   - Why it's good: Philosophical and methodological depth; reframes tracking as scientific reasoning
-  - URL:
 
 ### Academic & Technical Resources
 
@@ -30,7 +28,6 @@
   - Connects sign to behavior ecology; essential for interpreting what tracks mean, not just what they are
 
 - **Track and Sign Journals** — CyberTracker and Tracker Certification publish ongoing research, case studies, and technique refinements
-  - URL:
 
 ## Supplementary Resources (for engagement)
 
@@ -171,7 +168,6 @@
 ### Tracking → Non-Invasive Wildlife Monitoring
 - Modern ecology relies on sign surveys (track plates, scat transects, hair snares) because direct observation is often impossible
 - Resource: "Noninvasive Survey Methods for Carnivores" (USDA Forest Service, free PDF)
-- URL:
 - When to drop in: Lesson 13 (scat as data), 17 (incidental sign for science)
 
 ### Tracking → Citizen Science
@@ -201,7 +197,6 @@
 ## Tools & Equipment
 
 - **Tracking stick** — adjustable measuring tool for stride/straddle
-  - DIY instructions:
 
 - **Field journal** — waterproof notebook (Rite in the Rain brand)
 
@@ -210,7 +205,6 @@
 - **Measuring tape** — flexible fabric or metal, 150cm minimum
 
 - **Plaster or dental stone** — for making track casts
-  - Guide:
 
 - **Hand lens (10x magnification)** — for examining scat content, hair
 

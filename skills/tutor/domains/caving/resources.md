@@ -2,7 +2,7 @@
 
 ## Primary Sources (for lesson content)
 
-- **On Rope: North American Vertical Rope Techniques** (NSS) — The definitive SRT manual. Multiple editions available through NSS bookstore. Covers everything from basic knots to complex rigging. At intermediate level, focus on chapters 5-9 (ascending/descending systems and changeovers). Available at
+- **On Rope: North American Vertical Rope Techniques** (NSS) — The definitive SRT manual. Multiple editions available through NSS bookstore. Covers everything from basic knots to complex rigging. At intermediate level, focus on chapters 5-9 (ascending/descending systems and changeovers).
 
 - **Vertical Caving** (NSS Vertical Section publications) — Technical articles, rigging guides, and technique refinements published by the NSS Vertical Section. More advanced and specialized than On Rope. https://caves.org/section/vertical/
 

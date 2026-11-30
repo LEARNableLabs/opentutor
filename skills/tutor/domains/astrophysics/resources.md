@@ -23,7 +23,6 @@
 
 ### MIT OpenCourseWare
 - **8.902 Astrophysics II: Stellar Physics** — Complete course materials including lecture notes, problem sets, and exams. Excellent match for intermediate level.
-  - Course page
 
 ### University Lecture Notes
 - **Princeton Astrophysics (Gerry Garmany & James Gunn)** — Comprehensive lecture notes on stellar structure and evolution from Princeton's graduate astrophysics course.

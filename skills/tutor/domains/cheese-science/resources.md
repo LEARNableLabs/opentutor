@@ -91,7 +91,7 @@
 
 ## Unexpected Connections (for wild cards)
 
-- **Cheese and archaeology** — Ancient proteins preserved in pottery:
+- **Cheese and archaeology** — Ancient proteins preserved in pottery
 - **Cheese microbiomes as model ecosystems** — Wolfe lab publications on community assembly
 - **Cheese terroir and climate change** — Studies on how warming affects milk composition and cave conditions
 - **Cheese waste valorization** — Using whey and cheese byproducts for bioactive compounds, bioplastics

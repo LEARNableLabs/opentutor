@@ -138,25 +138,20 @@
 ### Biomimicry in Structures
 
 - **The Gherkin (30 St Mary Axe, London)** — diagrid structure inspired by sea sponges' skeletal geometry. Uses 50% less steel than conventional bracing.
-  - Resource:
 
 - **Eden Project Biomes** — lightweight geodesic domes based on soap bubble geometry and pollen grain structures.
-  - Resource:
 
 - **Eastgate Centre (Harare, Zimbabwe)** — natural ventilation system based on termite mound airflow. Not structural per se, but shows nature-inspired engineering.
-  - Resource:
 
 ### Music & Structures
 
 - **Resonance phenomena** — bridges and buildings can act like musical instruments. The Millennium Bridge in London vibrated laterally when pedestrians' footsteps synchronized.
-  - Resource:
 
 - **Singing cables** — cable-stayed bridges sometimes produce eerie tones when wind flows over cables (Rama VIII Bridge in Bangkok, Auckland Harbour Bridge).
 
 ### Art & Structural Form
 
 - **Frei Otto's tensile structures** — German architect-engineer who pioneered lightweight membrane structures. His hanging chain models found optimal compression forms (inverted = tension structures).
-  - Resource:
 
 - **Antonio Gaudí's funicular models** — Gaudí used weighted strings to find optimal arch shapes for the Sagrada Família. Pure geometry derived from physical forces.
   - Resource: https://calatravasantiago.wordpress.com/2011/04/05/gaudi-and-his-use-of-catenary-curve/

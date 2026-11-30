@@ -99,7 +99,6 @@
 - **Internet Encyclopedia of Philosophy**
   - Similar to SEP but often more accessible. Good for quick overviews.
   - https://iep.utm.edu/
-  - Philosophy of Science section:
 
 - **PhilPapers: Philosophy of Science**
   - Research database. Search for papers on specific topics. Many open access.

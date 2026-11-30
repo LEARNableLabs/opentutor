@@ -8,7 +8,6 @@
   - Premier beginner-to-intermediate guide; covers naked-eye through telescope observing
   - Includes monthly star charts, equipment recommendations, observing techniques
   - Perfect match for intermediate level — accessible but not dumbed down
-  - Publisher link
 
 - **Turn Left at Orion** by Guy Consolmagno and Dan M. Davis
   - Essential observing guide for small telescopes (binoculars through 6-8" scopes)
@@ -19,7 +18,6 @@
 - **The Backyard Astronomer's Guide** by Terence Dickinson and Alan Dyer
   - Comprehensive intermediate reference covering equipment, techniques, and astrophotography
   - Excellent technical depth on optics, mounts, collimation, alignment
-  - Publisher link
 
 - **Star Ware** by Philip Harrington
   - Detailed telescope and equipment buying guide
@@ -67,7 +65,6 @@
 
 - **Sky & Telescope YouTube Channel**
   - Observing guides, astronomy news, equipment reviews
-  - Channel link
 
 - **AstronomyCast** (podcast)
   - Long-running astronomy podcast by Dr. Pamela Gay and Fraser Cain

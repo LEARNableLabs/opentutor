@@ -77,8 +77,8 @@
   - Search: "sign language linguistics lecture"
 
 - **TEDx Talks on Sign Languages**
-  — "The Linguistics of Sign Language" by Carol Padden
-  — Various talks on Deaf culture and linguistics
+  - "The Linguistics of Sign Language" by Carol Padden
+  - Various talks on Deaf culture and linguistics
 
 - **Sign Language Phonology Demonstrations**
 

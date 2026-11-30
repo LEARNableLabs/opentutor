@@ -3,7 +3,7 @@
 ## Primary Sources (for lesson content)
 
 ### Books
-- **Good Flag, Bad Flag** (NAVA, 2006) — the 24-page pamphlet that codified modern flag design principles. Essential reading, available free at
+- **Good Flag, Bad Flag** (NAVA, 2006) — the 24-page pamphlet that codified modern flag design principles. Essential reading, available free.
 - **The Art of the Flag** by Whitney Smith — comprehensive introduction to vexillology by the discipline's founder
 - **Flags Through the Ages and Across the World** by Whitney Smith — visual encyclopedia with historical context
 - **A Flag Worth Dying For** by Tim Marshall — geopolitics and flag symbolism, engaging narrative style

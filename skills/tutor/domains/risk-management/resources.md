@@ -8,7 +8,6 @@
   - Comprehensive coverage of loss distributions, frequency models, and aggregate losses
   - Standard reference for SOA exams
   - Excellent for lessons 12-19, 21-23
-  - Wiley page
 
 - **Actuarial Mathematics for Life Contingent Risks** (Dickson, Hardy, Waters)
   - Modern treatment of life insurance mathematics
@@ -29,7 +28,6 @@
 - **Foundations of Casualty Actuarial Science** (CAS)
   - Free online textbook from Casualty Actuarial Society
   - Comprehensive, exam-focused
-  - CAS website
 
 ### Course Materials
 

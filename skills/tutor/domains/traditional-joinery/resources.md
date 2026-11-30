@@ -11,12 +11,10 @@
 - **"The Art of Japanese Joinery"** by Kiyosi Seike
   - Definitive catalog of Japanese joints with diagrams and applications
   - Best for: understanding Japanese tradition philosophy and joint diversity (Lessons 11-16)
-  - Available:
 
 - **"Taunton's Complete Illustrated Guide to Joinery"** by Gary Rogowski
   - Western joinery reference with clear diagrams, wood movement considerations
   - Best for: comprehensive overview and joint selection guidance (all modules)
-  - Available:
 
 - **"With the Grain: A Craftsman's Guide to Understanding Wood"** by Christian Becksvoort
   - Essential for wood movement and grain orientation concepts

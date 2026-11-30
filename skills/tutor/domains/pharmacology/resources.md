@@ -186,11 +186,9 @@
 
 - **Economics: Patent cliffs and generic competition**
   - Why drug prices drop after patent expiry; pharmaceutical business models
-  - **Resource:**
 
 - **Evolution: Antibiotic resistance as natural selection in real-time**
   - Fastest observable evolution; implications for drug design
-  - **Resource:**
 
 - **Chemistry: Chirality and enantiomers in drug action**
   - Thalidomide disaster, ibuprofen (one active enantiomer), why stereochemistry matters

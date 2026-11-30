@@ -222,8 +222,6 @@
 
 - **GitHub: Illusion Code Repositories**
   - Search "optical illusions python" or "peripheral drift illusion"
-  - Example:  (interactive JavaScript)
-  - Example:  (Kitaoka's illusion code)
 
 ### Books for Deeper Dives
 

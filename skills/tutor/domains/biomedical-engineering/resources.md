@@ -145,7 +145,6 @@
   - Lab: https://www.sralab.org/researchers/levi-hargrove-phd
 
 - **Helen Huang** (NC State/UNC) — neural interfaces for prosthetic control, sensory feedback
-  - Lab:
 
 - **Dustin Tyler** (Case Western) — peripheral nerve interfaces, sensory restoration
   - Lab: https://engineering.case.edu/ebme/tyler

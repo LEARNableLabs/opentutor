@@ -5,11 +5,11 @@
 ### Textbooks
 
 **Intermediate Level (Primary):**
-- **Griffiths, "Introduction to Electrodynamics" (4th ed.)** — The gold standard for intermediate classical EM. Clear explanations, excellent problems, perfect balance of rigor and intuition. Covers Maxwell's equations through radiation. Publisher
+- **Griffiths, "Introduction to Electrodynamics" (4th ed.)** — The gold standard for intermediate classical EM. Clear explanations, excellent problems, perfect balance of rigor and intuition. Covers Maxwell's equations through radiation.
 
-- **Purcell & Morin, "Electricity and Magnetism" (3rd ed.)** — Beautiful treatment emphasizing special relativity. More conceptual than Griffiths. Excellent for understanding field transformations. Publisher
+- **Purcell & Morin, "Electricity and Magnetism" (3rd ed.)** — Beautiful treatment emphasizing special relativity. More conceptual than Griffiths. Excellent for understanding field transformations.
 
-- **Zangwill, "Modern Electrodynamics"** — Comprehensive modern treatment. More advanced than Griffiths but excellent reference. Strong on applications and numerical methods. Publisher
+- **Zangwill, "Modern Electrodynamics"** — Comprehensive modern treatment. More advanced than Griffiths but excellent reference. Strong on applications and numerical methods.
 
 **Wave Optics & Photonics:**
 - **Saleh & Teich, "Fundamentals of Photonics" (2nd ed.)** — Comprehensive photonics from wave optics through quantum. Covers fibers, lasers, nonlinear optics, photonic crystals. Excellent diagrams. [Wiley](https://www.wiley.com/en-us/Fundamentals+of+Photonics%2C+3rd+Edition-p-9781119506874)
@@ -135,8 +135,8 @@
 ### Modern Researchers & Educators
 
 **Photonics & Metamaterials:**
-- **John Pendry** (Imperial College London) — Metamaterials, perfect lens, cloaking. Google Scholar
-- **Eli Yablonovitch** (UC Berkeley) — Photonic crystals pioneer. Google Scholar
+- **John Pendry** (Imperial College London) — Metamaterials, perfect lens, cloaking.
+- **Eli Yablonovitch** (UC Berkeley) — Photonic crystals pioneer.
 - **Marin Soljačić** (MIT) — Photonic crystals, wireless power transfer, nonlinear optics. [MIT](http://www.rle.mit.edu/marin/)
 
 **Quantum Optics:**

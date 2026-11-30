@@ -56,7 +56,7 @@
 
 - **Lorena Barba's CFD Python**: 12 steps to Navier-Stokes — [https://github.com/barbagroup/CFDPython](https://github.com/barbagroup/CFDPython) — Jupyter notebooks building up from simple diffusion to full Navier-Stokes. Python-based, excellent for learning both physics and numerics.
 
-- **Philip Mocz's fluid dynamics notebooks**:  — Concise Python implementations of various fluid solvers.
+- **Philip Mocz's fluid dynamics notebooks** — Concise Python implementations of various fluid solvers.
 
 - **Online Navier-Stokes solvers**: Search for "2D Navier-Stokes solver online" for interactive browser-based demonstrations.
 

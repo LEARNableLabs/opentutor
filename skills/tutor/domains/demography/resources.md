@@ -198,7 +198,7 @@
 
 ### Demography + Economics
 - **Demographic dividend** — East Asian growth driven by age structure
-  - David Bloom et al. work:
+  - David Bloom et al. work
 
 ### Demography + Climate
 - **Population scenarios in IPCC models** — SSPs (Shared Socioeconomic Pathways)

@@ -113,7 +113,6 @@
 
 - **GitHub: Fiber Optic Simulations**
   - Search for "fiber optic simulation python" or "SSMF dispersion matlab"
-  - Example:  (Python-based fiber propagation)
 
 - **GitHub: OptiCommPy**
   - Open-source Python library for simulating optical communications systems
@@ -227,7 +226,6 @@
 
 - **Link budget calculators**
   - Online tools: search "fiber optic link budget calculator"
-  - Example:
 
 - **BER testers and analyzers**
   - Keysight, Anritsu, EXFO — learn what industry measures

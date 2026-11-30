@@ -43,8 +43,6 @@
 - **Fermilab** (YouTube channel) — "Dr. Don Lincoln" explains particle physics concepts clearly. Topics on Higgs, quarks, antimatter, symmetries. https://www.youtube.com/user/fermilab
 
 - **ATLAS and CMS experiment channels** — Real footage of LHC experiments, Higgs discovery announcement, detector construction. Makes the physics tangible. 
-  - ATLAS:
-  - CMS:
 
 - **Sixty Symbols** (Nottingham University) — Physics professors explain concepts on camera. Informal, accessible, good for alternative explanations. https://www.youtube.com/user/sixtysymbols
 

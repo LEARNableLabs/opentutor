@@ -95,7 +95,7 @@
 
 - **American Society for Microbiology (ASM)** — leading professional organization, excellent educational resources
   - https://asm.org/
-  - ASM MicrobeLibrary:
+  - ASM MicrobeLibrary
 
 - **Society for General Microbiology (SGM/Microbiology Society)** — UK-based, excellent outreach
   - https://microbiologyonline.org/

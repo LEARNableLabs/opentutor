@@ -95,7 +95,6 @@
 
 ### State Regulations
 - **State Wildlife Agency Contacts** — Each state has different regulations for game animals, furbearers, and commercial taxidermy. Check state-specific rules.
-  - Find via:
 
 ## People & Practitioners to Follow
 

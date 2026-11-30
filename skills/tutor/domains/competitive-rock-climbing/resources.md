@@ -181,7 +181,6 @@
 
 - **Jonathan Siegrist** — Elite sport climber, shares training insights and mental approach
   - Instagram: https://www.instagram.com/jondoessickthings
-  - Blog:
 
 - **Sasha DiGiulian** — Competition climber, route reading and mental training insights
   - Website: https://www.sashadigiulian.com
@@ -189,7 +188,6 @@
 
 - **Eva López-Rivera** — Researcher and coach, finger strength and periodization expert
   - Research: Search "Eva López climbing research"
-  - Blog:  (if available)
 
 ### Sport Scientists
 

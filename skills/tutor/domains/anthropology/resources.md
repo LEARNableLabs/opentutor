@@ -20,11 +20,9 @@
 
 - **Evans-Pritchard, E.E. *The Nuer* (1940)** — Foundational study of segmentary lineage system. Case study for lessons 4, 7.
   - Oxford University Press
-  - Available:
 
 - **Malinowski, Bronislaw. *Argonauts of the Western Pacific* (1922)** — Classic Trobriand ethnography. Kula ring, matrilineal kinship, exchange.
   - Routledge
-  - Available:
 
 - **Turner, Victor. *The Ritual Process: Structure and Anti-Structure* (1969)** — Essential for lessons 11-12 on liminality and communitas.
   - Aldine Transaction

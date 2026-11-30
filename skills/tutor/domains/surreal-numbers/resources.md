@@ -46,7 +46,7 @@
 
 - **Python implementations** — Search GitHub for "surreal numbers python" for educational implementations. Useful for building intuition through coding.
 
-- **David Moews' surreal number calculator** — Historical implementation with detailed documentation.  (archived materials)
+- **David Moews' surreal number calculator** — Historical implementation with detailed documentation.
 
 ## Papers and Academic Resources
 

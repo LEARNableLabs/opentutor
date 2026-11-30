@@ -112,7 +112,7 @@
   - Use for US system baseline (Lessons 1, 11, 22)
 
 - **Harvard Law School: Comparative Constitutional Law** (Various)
-  - Harvard Law Library research guides:
+  - Harvard Law Library research guides
   - Not full courses but excellent resource lists
 
 - **Coursera: Constitutional Law (Penn Law)**
@@ -171,7 +171,7 @@
 
 - **Oral Arguments (Various Courts)**
   - US Supreme Court: https://www.oyez.org/
-  - UK Supreme Court hearings:
+  - UK Supreme Court hearings
   - Live-streaming when in session
 
 ## Deep Dives (Advanced Readings)

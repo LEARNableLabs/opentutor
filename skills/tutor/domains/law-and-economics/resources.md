@@ -48,17 +48,17 @@
 
 - **Khan Academy — Microeconomics** — Review of foundational concepts (externalities, Pareto efficiency, game theory). [Link](https://www.khanacademy.org/economics-finance-domain/microeconomics)
 
-- **MIT OpenCourseWare — 14.03 Microeconomic Theory and Public Policy** — Includes applications to law. Lecture notes and problem sets. Link
+- **MIT OpenCourseWare — 14.03 Microeconomic Theory and Public Policy** — Includes applications to law. Lecture notes and problem sets.
 
 - **Coursera — Microeconomics Principles (University of Illinois)** — Covers foundational micro concepts with some law applications. [Link](https://www.coursera.org/learn/microeconomics)
 
 ### University Programs & Centers
 
-- **Coase-Sandor Institute for Law and Economics (University of Chicago)** — Birthplace of law and economics. Working papers, events, podcast. Link
+- **Coase-Sandor Institute for Law and Economics (University of Chicago)** — Birthplace of law and economics. Working papers, events, podcast.
 
 - **Harvard Law School Program on Corporate Governance** — Research and commentary on corporate law and economics. [Link](https://corpgov.law.harvard.edu/)
 
-- **Yale Law School Center for the Study of Corporate Law** — Corporate governance, securities regulation, M&A. Link
+- **Yale Law School Center for the Study of Corporate Law** — Corporate governance, securities regulation, M&A.
 
 - **NYU Law and Economics** — Research center with working papers and conferences. [Link](https://www.law.nyu.edu/centers/laweconomics)
 
@@ -90,7 +90,7 @@
 
 ### Code & Data
 
-- **NBER Law and Economics Program** — Working papers, datasets, replication code. Link
+- **NBER Law and Economics Program** — Working papers, datasets, replication code.
 
 - **Harvard Dataverse — Law and Economics Datasets** — Empirical data on tort reforms, crime, litigation. [Link](https://dataverse.harvard.edu/)
 
@@ -117,7 +117,7 @@
 
 - **European Association of Law and Economics (EALE)** — European perspective, annual conference. [Link](https://www.eale.nl/)
 
-- **Canadian Law and Economics Association (CLEA)** — Canadian research and policy. Link
+- **Canadian Law and Economics Association (CLEA)** — Canadian research and policy.
 
 ## Unexpected Connections (Rabbit Holes)
 

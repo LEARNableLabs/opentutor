@@ -81,7 +81,7 @@
 - **OECD Competition Assessment Toolkit** — [https://www.oecd.org/competition/toolkit/](https://www.oecd.org/competition/toolkit/)  
   Framework for identifying regulatory barriers to competition. Interactive guides and checklists.
 
-- **Merger Simulation Tools** — Academic repositories (e.g., GitHub) have R and Python packages for upward pricing pressure (UPP) and compensating marginal cost reduction (CMCR) calculations. Example: []() (note: third-party, verify before use).
+- **Merger Simulation Tools** — Academic repositories (e.g., GitHub) have R and Python packages for upward pricing pressure (UPP) and compensating marginal cost reduction (CMCR) calculations.
 
 - **Case Study Databases** — Stanford, NYU, and Columbia law schools maintain competition law case databases with teaching notes. Check university library access.
 
@@ -208,7 +208,6 @@
 - Debate over whether antitrust should pursue distributional goals (neo-Brandeisian view)
 - Market power and wage stagnation linkage
 - "Common ownership" hypothesis (BlackRock/Vanguard passive investing reduces competition)
-- Resources:
 
 ### Antitrust and Behavioral Economics
 

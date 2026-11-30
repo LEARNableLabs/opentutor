@@ -72,7 +72,6 @@
 - **DoITPoMS** (University of Cambridge) — Teaching and learning packages
   - https://www.doitpoms.ac.uk/
   - Crystallography: https://www.doitpoms.ac.uk/tlplib/crystallography3/
-  - Magnetism:
   - Semiconductors: https://www.doitpoms.ac.uk/tlplib/semiconductors/
   - Superconductivity: https://www.doitpoms.ac.uk/tlplib/superconductivity/
   - Excellent interactive modules with quizzes

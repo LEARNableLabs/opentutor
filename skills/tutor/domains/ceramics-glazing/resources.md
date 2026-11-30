@@ -17,7 +17,6 @@
 - **"Understanding Glazes"** by Richard Eppler & Douglas Mimi Obstler
   - **Coverage**: Deep dive into oxide chemistry, phase diagrams, and glaze calculation
   - **Why it's good**: Most technical of the standard texts; perfect for intermediate students ready for rigor; excellent on eutectic systems
-  - **URL**:
 
 - **"Glazes and Glass Coatings"** by Richard Eppler & Douglas Knovel
   - **Coverage**: Industrial perspective on glaze chemistry, including commercial applications

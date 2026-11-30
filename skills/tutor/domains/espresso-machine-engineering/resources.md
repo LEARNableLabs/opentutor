@@ -3,7 +3,7 @@
 ## Primary Sources (for lesson content)
 
 ### Books and Guides
-- **"The Physics of Filter Coffee" by Jonathan Gagné** (Coffee ad Astra) — while focused on filter, the extraction science and fluid dynamics apply to espresso. Available at
+- **"The Physics of Filter Coffee" by Jonathan Gagné** (Coffee ad Astra) — while focused on filter, the extraction science and fluid dynamics apply to espresso.
 - **"The Professional Barista's Handbook" by Scott Rao** — covers espresso fundamentals, extraction theory, and workflow optimization. Industry standard reference.
 - **"Everything but Espresso" by Scott Rao** — coffee science fundamentals including grinding, water, and extraction chemistry
 - **SCA Coffee Brewing Handbook** — Specialty Coffee Association's official guide to brewing science and standards.

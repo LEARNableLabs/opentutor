@@ -5,7 +5,7 @@
 ### Textbooks and Treatises
 
 - **Cybersecurity Law (2nd ed, 2020)** by Jeff Kosseff — Comprehensive, accessible overview for technical and legal audiences. Covers CFAA, breach notification, privacy, surveillance. Excellent for intermediate students.
-  - Publisher: Wiley ()
+  - Publisher: Wiley
 
 - **Information Privacy Law (7th ed, 2021)** by Daniel Solove & Paul Schwartz — Standard privacy law casebook. Detailed but readable. Strong on constitutional foundations and comparative approaches.
   - Publisher: Wolters Kluwer

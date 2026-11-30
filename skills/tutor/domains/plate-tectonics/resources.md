@@ -45,7 +45,6 @@
 
 - **EarthByte Portal** — Web-based viewer for plate reconstructions, seafloor age grids, topography evolution
   - https://portal.earthbyte.org/
-  - Interactive globe:
 
 ### Real-time data
 - **UNAVCO GPS Velocity Viewer** — Visualize real-time and campaign GPS velocities globally
@@ -112,7 +111,6 @@
 ### Jupyter notebooks
 - **Geodynamic Modeling Examples** — Community-contributed notebooks for thermal models, convection, plate motion calculations
 
-  (various modeling scripts)
 
 ### Data access tools
 - **ObsPy** — Python framework for seismology, access to waveform data

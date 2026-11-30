@@ -14,9 +14,9 @@
 
 ### Online Courses & Platforms
 
-- **Delphi Glass Resource Center** () — Free tutorials, technique videos, and buying guides. Intermediate-friendly and professionally produced.
+- **Delphi Glass Resource Center** — Free tutorials, technique videos, and buying guides. Intermediate-friendly and professionally produced.
 
-- **Craftsy/Bluprint Stained Glass Courses** () — Structured video courses on both techniques. Subscription-based but high production quality.
+- **Craftsy/Bluprint Stained Glass Courses** — Structured video courses on both techniques. Subscription-based but high production quality.
 
 - **Anything in Stained Glass** (https://www.anythinginstainedglass.com) — Educational site with technique library, pattern vault, and project walkthroughs.
 
@@ -41,12 +41,12 @@
 - **Glass Pattern Source** (https://www.glasspatterns.com) — Downloadable patterns at multiple skill levels, useful for practice projects
 
 - **Stained Glass Design Software**:
-  - **Glass Eye 2000** () — Professional CAD for glass artists, free trial available
+  - **Glass Eye 2000** — Professional CAD for glass artists, free trial available
   - **Stained Glass Pattern Maker** (free, web-based) — Simple pattern creation tool
 
 - **Color Selection Tools**:
-  - Spectrum Glass color library () — Browse glass colors with transmitted light samples
-  - Bullseye Glass color explorer () — Interactive color compatibility and transmission data
+  - Spectrum Glass color library — Browse glass colors with transmitted light samples
+  - Bullseye Glass color explorer — Interactive color compatibility and transmission data
 
 ### Museums & Galleries (Virtual Tours)
 

@@ -10,7 +10,7 @@
 - **Bruno Latour - *Reassembling the Social*** (Oxford, 2005) — ANT manifesto. Dense but essential for lessons 7-8. [Oxford UP](https://global.oup.com/academic/product/reassembling-the-social-9780199256044)
 
 **Contemporary Works:**
-- **Shoshana Zuboff - *The Age of Surveillance Capitalism*** (PublicAffairs, 2019) — Core for lesson 21. Website
+- **Shoshana Zuboff - *The Age of Surveillance Capitalism*** (PublicAffairs, 2019) — Core for lesson 21.
 - **Ruha Benjamin - *Race After Technology*** (Polity, 2019) — Essential for lesson 22. [Website](https://www.ruhabenjamin.com/race-after-technology)
 - **Nick Srnicek - *Platform Capitalism*** (Polity, 2016) — Short, sharp analysis for lesson 23. [Wiley](https://www.wiley.com/en-us/Platform+Capitalism-p-9781509504862)
 - **Sasha Costanza-Chock - *Design Justice*** (MIT Press, 2020) — Participatory design framework for lesson 25. [MIT Press](https://mitpress.mit.edu/9780262043458/design-justice/)
@@ -36,7 +36,7 @@
 - **Langdon Winner lectures** — Search YouTube for "Langdon Winner technology politics" — multiple talks available
 - **Ruha Benjamin talks** — [TED Talk on Race After Technology](https://www.youtube.com/results?search_query=ruha+benjamin+race+after+technology)
 - **Shoshana Zuboff on Surveillance Capitalism** — [YouTube search](https://www.youtube.com/results?search_query=shoshana+zuboff+surveillance+capitalism)
-- **SCOT Bicycle Case Explained** — Multiple educational videos on YouTube: Example
+- **SCOT Bicycle Case Explained** — Multiple educational videos on YouTube
 - **Actor-Network Theory Intro** — [YouTube educational videos](https://www.youtube.com/results?search_query=actor+network+theory+introduction)
 
 ## Journals & Ongoing Scholarship

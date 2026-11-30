@@ -108,7 +108,6 @@
   - https://ads.atmosphere.copernicus.eu/
 
 - **PyCAM-chem** — Python interface for Community Atmosphere Model chemistry.
-  (check NCAR repositories)
 
 - **Open-source chemical mechanisms** — MCM (Master Chemical Mechanism), SAPRC, etc.
   - http://mcm.leeds.ac.uk/MCM/

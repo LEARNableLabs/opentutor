@@ -50,7 +50,6 @@
   - [https://www.youtube.com/@Biblaridion](https://www.youtube.com/@Biblaridion)
 
 - **David J. Peterson** — creator of Dothraki and High Valyrian posts occasional videos about language creation and linguistics.
-  - Personal channel:
 
 - **Langfocus** — general linguistics channel with episodes on Esperanto, Interlingua, and other conlangs. Accessible, well-researched.
   - [https://www.youtube.com/@Langfocus](https://www.youtube.com/@Langfocus)
@@ -73,8 +72,6 @@
 ### Interactive Tools
 
 - **Zompist.com Language Generator Tools** — phonology generator, word generator, morphology tools. Free, browser-based, excellent for hands-on learning.
-  - Phonology generator:
-  - Morphology tool:
 
 - **Vulgarlang** — commercial tool for generating naturalistic conlangs with historical evolution. Great for seeing linguistic change in action.
   - [https://www.vulgarlang.com](https://www.vulgarlang.com)

@@ -15,7 +15,6 @@
 
 ### Primary Texts (for advanced students)
 - **Ferdinand de Saussure, *Course in General Linguistics*** — foundational text for dyadic model, langue/parole, synchronic/diachronic.
-  - Stanford Encyclopedia:
 
 - **Charles Sanders Peirce, *Collected Papers*** — especially volumes 2 (elements of logic) and 5 (pragmatism). Dense but rewarding.
   - Stanford Encyclopedia: https://plato.stanford.edu/entries/peirce-semiotics/

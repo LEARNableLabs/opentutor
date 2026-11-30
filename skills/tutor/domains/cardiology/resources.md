@@ -70,7 +70,6 @@
 
 - **Stanford Medcast — Cardiovascular Physiology Lectures**
   - University-level lectures, more formal but comprehensive
-  - []()
 
 ### Interactive Tools & Simulations
 

@@ -339,7 +339,6 @@
 
 - **Jeff Speck** — Walkable cities, urban design
   - Author of "Walkable City"
-  - Website
 
 - **Janette Sadik-Khan** — Former NYC Transportation Commissioner
   - Led Times Square pedestrianization

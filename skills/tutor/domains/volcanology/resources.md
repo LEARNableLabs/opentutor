@@ -174,7 +174,7 @@
   - Downloadable datasets for deformation, gas emissions, seismicity
 
 
-- **LavaPy** ()
+- **LavaPy**
   - Lava flow simulations in Python
   - Educational-level implementation
 

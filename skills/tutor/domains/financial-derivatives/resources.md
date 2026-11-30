@@ -39,7 +39,6 @@
   - Level: Intermediate to advanced
   - Format: Lecture notes, assignments, readings
   - Best for: Lessons 6-26 (entire curriculum)
-  - URL:
 
 - **Coursera: Financial Engineering and Risk Management (Columbia)**
   - Instructors: Martin Haugh, Garud Iyengar
@@ -52,7 +51,6 @@
   - Coverage: Options, futures, swaps, risk management
   - Level: Intermediate
   - Best for: Practical applications, real-world examples
-  - URL:
 
 ## Supplementary Resources
 
@@ -111,7 +109,6 @@
   - Interactive tool to explore delta, gamma, theta, vega, rho
   - Visualize how Greeks change with inputs
   - Best for: Lessons 20-21 (Greeks)
-  - URL:
 
 - **Black-Scholes Calculator (multiple implementations)**
   - Online calculators for option pricing

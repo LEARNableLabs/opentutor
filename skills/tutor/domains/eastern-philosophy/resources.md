@@ -45,22 +45,22 @@
 ## Academic & Reference
 
 ### Stanford Encyclopedia of Philosophy (Comprehensive, Peer-Reviewed)
-- **Vedanta**:
+- **Vedanta**
 - **Laozi**: https://plato.stanford.edu/entries/laozi/
 - **Zhuangzi**: https://plato.stanford.edu/entries/zhuangzi/
 - **Japanese Zen**: https://plato.stanford.edu/entries/japanese-zen/
 - **Buddha**: https://plato.stanford.edu/entries/buddha/
-- **Consciousness in Indian Philosophy**:
-- **Comparative Philosophy**:
+- **Consciousness in Indian Philosophy**
+- **Comparative Philosophy**
 - **Mysticism**: https://plato.stanford.edu/entries/mysticism/
 
 ### Internet Encyclopedia of Philosophy (Accessible Introductions)
 - **Advaita Vedanta**: https://iep.utm.edu/adv-veda/
-- **Taoism**:
+- **Taoism**
 - **Zen Buddhism**: https://iep.utm.edu/zen/
-- **Eastern Philosophy**:
+- **Eastern Philosophy**
 - **Yin and Yang**: https://iep.utm.edu/yinyang/
-- **Ramana Maharshi**:
+- **Ramana Maharshi**
 
 ### Textbooks & Scholarly Overviews
 - **Huston Smith**, *The World's Religions*

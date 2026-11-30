@@ -46,7 +46,7 @@
 
 - **PubMed** — Search "sourdough microbiome", "Lactobacillus fermentation", or "sourdough biochemistry" for primary literature. Filter for free full-text and reviews. [https://pubmed.ncbi.nlm.nih.gov](https://pubmed.ncbi.nlm.nih.gov)
 
-- **FoodCROP (Fermented Foods Database)** — Curated database of fermented food microbiomes, including sourdough. Useful for species comparisons.  (Note: URL may have changed; search "fermented foods database")
+- **FoodCROP (Fermented Foods Database)** — Curated database of fermented food microbiomes, including sourdough. Useful for species comparisons. (Note: search "fermented foods database")
 
 ### Code & Computational Resources
 

@@ -113,7 +113,6 @@
   - Calculate peroxide value, free fatty acid %, quality indices
   - Intermediate coding; requires basic Python
   - Best for: chemistry module practice problems
-  (example repo)
 
 - **Sensory Analysis Statistical Tools**
   - R scripts for calculating median panel scores, statistical significance
@@ -134,7 +133,7 @@
 
 #### Wine and Olive Oil Parallels
 - Both use terroir concepts, varietal character, professional tasting panels
-- Wine Folly's comparison:
+- Wine Folly's comparison
 - Best for: terroir lesson (Lesson 6), sensory methodology (Lesson 16)
 
 #### Oleocanthal and Ibuprofen

@@ -103,10 +103,6 @@
 - **Master Organic Chemistry (James Ashenhurst)**
   - Outstanding blog with mechanism walkthroughs, reaction summaries, study guides, and practice problems.
   - https://www.masterorganicchemistry.com/
-  - Key posts:
-
-
-
 
 - **Chemistry LibreTexts**
   - Crowd-sourced open textbooks. Comprehensive, well-organized, free.
@@ -202,7 +198,6 @@
   - https://www.ncbi.nlm.nih.gov/books/NBK22586/ (NCBI Bookshelf)
 
 - **Drug mechanisms** — How do antibiotics work? Beta-lactams (penicillin) inhibit cell wall synthesis via acyl-enzyme intermediate (nucleophilic acyl substitution)
-  - Resource:  (mechanism of aspirin)
 
 ### Materials Science
 
@@ -214,7 +209,6 @@
 ### Environmental Chemistry
 
 - **Atmospheric chemistry** — Ozone depletion by CFCs (radical chain mechanisms), smog formation (radical reactions)
-  - Resource:  (radical polymerization and atmospheric radicals)
 
 ### History of Science
 
