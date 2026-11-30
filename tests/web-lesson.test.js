@@ -602,17 +602,32 @@ it('returns the curated opening video alongside the Moon phases scene on start a
   expect(fetch).toHaveBeenCalledTimes(1);
 });
 
-it("keeps the planner's glossary in the Moon phases scene plan (#397, #328)", async () => {
+it("keeps the planner's glossary and explainer in the Moon phases scene plan (#363, #328, #284)", async () => {
   const topicSlug = 'archaeoastronomy';
   const shipped = new URL('../skills/tutor/domains/archaeoastronomy/curriculum.json', import.meta.url);
   state.writeCurriculum(topicSlug, JSON.parse(fs.readFileSync(shipped, 'utf8')));
   state.markLessonComplete(topicSlug, 1);
   const glossary = [{ term: 'Moon', plain: 'Earth’s natural satellite.' }];
-  adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, glossary }) });
+  const explainer = {
+    paragraph: 'The Sun lights half of the Moon. The visible share of that lit half changes as the Moon orbits Earth.',
+    keyPoints: ['Sunlight illuminates one hemisphere.', 'The Moon orbits Earth.', 'Phases depend on viewing angle.'],
+  };
+  adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, glossary, explainer }) });
 
   const start = await lessonTurn(ctx, { topicSlug });
-  expect(start.body).toMatchObject({ scene: { id: 'moon-phases' }, glossary });
-  expect((await lessonTurn(ctx, { topicSlug })).body.glossary).toEqual(glossary);
+  expect(start.body).toMatchObject({ scene: { id: 'moon-phases', stage: 'diagnostic' }, glossary });
+  expect(start.body.explainer).toBeUndefined();
+
+  const footer = '> 📚 Sources: [NASA](https://eclipse.gsfc.nasa.gov/SEhelp/moonorbit.html)';
+  adapter.generate.mockResolvedValueOnce({ text: `Half lit is the right prediction.\n${footer}` });
+  const { body } = await lessonTurn(ctx, { topicSlug, answer: 'Half lit' });
+  expect(body).toMatchObject({ scene: { id: 'moon-phases', stage: 'followUp' }, glossary, explainer });
+  expect(body.reply).toMatch(/^Half lit is the right prediction\.\n\nExplain/);
+  expect(body.reply.endsWith(footer)).toBe(true);
+  expect(adapter.generate.mock.calls.at(-1)[0]).toContain('card supplies the explanation');
+  expect(adapter.generate.mock.calls.at(-1)[0]).toContain('web lesson presents the next question');
+  expect((await lessonTurn(ctx, { topicSlug })).body).toEqual({ ...body, resumed: true });
+  expect(adapter.generate).toHaveBeenCalledTimes(2);
 });
 
 it('only attaches the scene to the marked lesson', async () => {
@@ -711,4 +726,145 @@ describe('after a web course ends (#213)', () => {
     await lessonTurn(ctx, { topicSlug: 'bread', answer: 'Routing forwards packets between networks.' });
     expect(graded()).toEqual(['retrieval']);
   });
+});
+
+// #284: the card belongs to the reply to the diagnostic, regardless of a retrieval warmup.
+const EXPLAINER = {
+  paragraph: 'A stable choice survives a one-player switch.',
+  keyPoints: ['Other choices stay fixed.', 'Each payoff matters.', 'Stability applies to every player.'],
+};
+
+it.each([null, PLAN.retrieval])('shows the planned explainer once after the diagnostic (retrieval %s)', async (retrieval) => {
+  adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, retrieval, explainer: EXPLAINER }) });
+  const start = () => lessonTurn(ctx, { topicSlug: 'demo' });
+  const answer = () => lessonTurn(ctx, { topicSlug: 'demo', answer: 'One player could switch.' });
+  expect((await start()).body.explainer).toBeUndefined();
+  if (retrieval) expect((await answer()).body.explainer).toBeUndefined();
+
+  const { body } = await answer();
+  expect(body.explainer).toEqual(EXPLAINER);
+  const [system, history, options] = adapter.generate.mock.calls.at(-1);
+  expect(system).toContain('card supplies the explanation');
+  expect(system).toContain('only answerable prompt');
+  expect(history.findLast(({ role }) => role === 'user').content).toBe('One player could switch.');
+  expect(options.model).toBe('cheap');
+  expect((await start()).body).toMatchObject({ explainer: EXPLAINER, resumed: true, step: body.step });
+  expect(adapter.generate).toHaveBeenCalledTimes(retrieval ? 3 : 2);
+  expect((await answer()).body.explainer).toBeUndefined();
+  expect((await start()).body.explainer).toBeUndefined();
+});
+
+it.each([
+  undefined,
+  { ...EXPLAINER, paragraph: 'word '.repeat(81) },
+  { ...EXPLAINER, paragraph: 'x'.repeat(801) },
+  { ...EXPLAINER, keyPoints: ['One point'] },
+  { ...EXPLAINER, keyPoints: Array(6).fill('Point') },
+  { ...EXPLAINER, keyPoints: ['First', 'Second', 'x'.repeat(161)] },
+])('keeps the normal diagnostic reply when the explainer is missing or invalid (%#)', async (explainer) => {
+  adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, retrieval: null, explainer }) });
+  await lessonTurn(ctx, { topicSlug: 'demo' });
+  const { body } = await lessonTurn(ctx, { topicSlug: 'demo', answer: 'My answer.' });
+  expect(body.explainer).toBeUndefined();
+  expect(body.reply).toBe('Nice — and what follows from that?');
+  expect(adapter.generate.mock.calls.at(-1)[0]).not.toContain('card supplies the explanation');
+});
+
+it.each([
+  ['review example', {
+    paragraph: 'Why would either player switch?',
+    keyPoints: ['Compare the payoffs.', 'Hold the other choice fixed.', 'What would you choose?'],
+  }],
+  ['question in a point', { ...EXPLAINER, keyPoints: ['Other choices stay fixed.', 'Each payoff matters.', 'Which player wins？'] }],
+  ['unpunctuated question', { ...EXPLAINER, paragraph: 'Why would either player switch' }],
+  ['instruction in a paragraph', { ...EXPLAINER, paragraph: 'Payoffs can change. Now, calculate both payoffs.' }],
+  ['instruction in a point', { ...EXPLAINER, keyPoints: ['Other choices stay fixed.', 'Each payoff matters.', 'Compare the payoffs.'] }],
+  ['indirect task', { ...EXPLAINER, paragraph: 'Your task is to find a stable choice.' }],
+  ['fill in the blank', { ...EXPLAINER, paragraph: 'The best choice for the first player is ___.' }],
+])('drops an explainer with invalid content (%s) and keeps the diagnostic reply', async (_kind, explainer) => {
+  const start = () => lessonTurn(ctx, { topicSlug: 'demo' });
+  adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, retrieval: null, explainer }) });
+  await start();
+  const { body } = await lessonTurn(ctx, { topicSlug: 'demo', answer: 'My answer.' });
+  expect(body).toMatchObject({ reply: 'Nice — and what follows from that?', step: 1 });
+  expect(body.explainer).toBeUndefined();
+  expect((await start()).body.explainer).toBeUndefined();
+  expect(adapter.generate.mock.calls.at(-1)[0]).not.toContain('card supplies the explanation');
+});
+
+it('hides a saved explainer that predates prompt validation on resume', async () => {
+  const topicSlug = 'demo';
+  adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, retrieval: null }) });
+  await lessonTurn(ctx, { topicSlug });
+  const { body } = await lessonTurn(ctx, { topicSlug, answer: 'My answer.' });
+  const key = `web_lesson:${topicSlug}`;
+  state.writeKV(key, {
+    ...JSON.parse(state.readKV(key)),
+    explainer: { ...EXPLAINER, paragraph: 'What would you choose?' },
+  });
+  const resumed = (await lessonTurn(ctx, { topicSlug })).body;
+  expect(resumed).toMatchObject({ reply: body.reply, step: body.step, resumed: true });
+  expect(resumed.explainer).toBeUndefined();
+});
+
+it('drops the card when a verified quote contains a question', async () => {
+  const text = 'Which player can gain from switching?';
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ title: 'Alpha', extract: text })));
+  try {
+    const quote = { text, source: { title: 'Alpha', url: 'https://en.wikipedia.org/wiki/Alpha' } };
+    adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, retrieval: null, explainer: { ...EXPLAINER, quote } }) });
+    await lessonTurn(ctx, { topicSlug: 'demo' });
+    const { body } = await lessonTurn(ctx, { topicSlug: 'demo', answer: 'My answer.' });
+    expect(body.explainer).toBeUndefined();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it.each([
+  ['https://unlisted.test/article', 'An exact definition.', false],
+  ['https://listed.test/article', 'An exact definition.', false],
+  ['https://www.youtube.com/results?search_query=alpha', 'An exact definition.', false],
+  ['https://en.wikipedia.org/wiki/Alpha', 'A fabricated definition.', false],
+  ['https://en.wikipedia.org/wiki/Alpha', 'An exact definition.', true],
+])('checks the explainer quote against its source (%s, %s)', async (url, text, keep) => {
+  const fetch = vi.fn(async () => Response.json({ title: 'Alpha', extract: 'An exact definition. More details.' }));
+  vi.stubGlobal('fetch', fetch);
+  try {
+    const quote = { text, source: { title: 'Alpha', url } };
+    if (url.startsWith('https://listed.test/')) {
+      const lesson = state.getNextLesson('demo');
+      vi.spyOn(state, 'getNextLesson').mockReturnValue({ ...lesson, resources: [url] });
+    }
+    adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, retrieval: null, explainer: { ...EXPLAINER, quote } }) });
+    await lessonTurn(ctx, { topicSlug: 'demo' });
+    const { body } = await lessonTurn(ctx, { topicSlug: 'demo', answer: 'My answer.' });
+    const expected = keep ? { ...EXPLAINER, quote } : EXPLAINER;
+    expect(body.explainer).toEqual(expected);
+    expect((await lessonTurn(ctx, { topicSlug: 'demo' })).body.explainer).toEqual(expected);
+    expect(fetch).toHaveBeenCalledTimes(url.startsWith('https://en.wikipedia.org/') ? 1 : 0);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it('puts the validated lesson video in the concept card and resumes it without rechecking (#284)', async () => {
+  const url = 'https://www.youtube.com/watch?v=aircAruvnKk&t=62';
+  const lesson = state.getNextLesson('demo');
+  vi.spyOn(state, 'getNextLesson').mockReturnValue({ ...lesson, resources: [url] });
+  const fetch = vi.fn(async () => new Response());
+  vi.stubGlobal('fetch', fetch);
+  try {
+    const visual = { kind: 'video', caption: 'Watch the switch.' };
+    adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({
+      ...PLAN, retrieval: null, visual: { ...visual, url }, explainer: EXPLAINER,
+    }) });
+    expect((await lessonTurn(ctx, { topicSlug: 'demo' })).body.visual).toBeUndefined();
+    const expected = { explainer: EXPLAINER, visual: { ...visual, id: 'aircAruvnKk', start: 62 } };
+    expect((await lessonTurn(ctx, { topicSlug: 'demo', answer: 'My answer.' })).body).toMatchObject(expected);
+    expect((await lessonTurn(ctx, { topicSlug: 'demo' })).body).toMatchObject({ ...expected, resumed: true });
+    expect(fetch).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

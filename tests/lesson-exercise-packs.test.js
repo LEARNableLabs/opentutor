@@ -41,3 +41,14 @@ it('leaves other packs out even when Data Tasks appears within the teacher excer
   expect(system.includes('Other resource data')).toBe(false);
   expect(system.includes('lesson-exercise-pack')).toBe(false);
 });
+
+it('asks for the explainer only in the web planner and keeps one prompt per step (#284)', () => {
+  const lesson = { lesson: 1, title: 'Alpha' };
+  const web = buildLessonPlanPrompt(new Map(), lesson, { web: true }).system;
+  const telegram = buildLessonPlanPrompt(new Map(), lesson).system;
+  expect(web).not.toContain('this is Telegram');
+  expect(web).toContain('"explainer"');
+  expect(web).toContain('exactly one answerable prompt per step');
+  expect(telegram).toContain('this is Telegram');
+  expect(telegram).not.toContain('"explainer"');
+});

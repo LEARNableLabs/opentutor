@@ -630,7 +630,7 @@ async function startLesson() {
       $('#lesson-meta').textContent = `${data.lesson.module} — Day ${data.lesson.day}: ${data.lesson.title}`;
       // #159: a reload resumes at the last tutor message; reviews can also carry context (#149).
       $('#lesson-note').textContent = [data.resumed && 'Picking up where you left off.', data.note].filter(Boolean).join(' ');
-      showLessonPrompt(data.reply, { visual: data.visual, glossary: data.glossary });
+      showLessonPrompt(data.reply, data);
       showLessonStep(data);
       companion('idle');
     }
@@ -693,11 +693,11 @@ async function showLessonActivity(scene) {
   }
 }
 
-function showLessonPrompt(text, { visual, glossary } = {}) {
+function showLessonPrompt(text, options) {
   $('#lesson-area').classList.remove('hidden');
   const prompt = $('#lesson-prompt');
   prompt.replaceChildren();
-  appendLessonMsg('tutor', text, prompt, { visual, glossary });
+  appendLessonMsg('tutor', text, prompt, options);
 }
 
 function focusLessonPrompt() {
@@ -800,7 +800,7 @@ async function checkInterruptedAnswer() {
       $('#lesson-meta').textContent = `${data.lesson.module} — Day ${data.lesson.day}: ${data.lesson.title}`;
     }
     if ((data.recovery === 'ready' || data.recovery === 'pending') && !$('#lesson-prompt').children.length) {
-      showLessonPrompt(data.reply, { visual: data.visual, glossary: data.glossary });
+      showLessonPrompt(data.reply, data);
       showLessonStep(data, confidence);
       setLessonRequestPending(true);
     }
@@ -844,7 +844,7 @@ function applyLessonAnswer(topic, answer, data, draft) {
   showAnswerRecovery(null);
   clearLessonPreview();
   // The final payload is cleaned of anything the stream let through (#224).
-  showLessonPrompt(data.reply ?? data.message, { glossary: data.glossary });
+  showLessonPrompt(data.reply ?? data.message, data); // #284: carries explainer, visual and glossary
   companion(data.done ? null : data.mood);
   if (data.done) {
     lessonActive = false;
@@ -932,18 +932,42 @@ function showOptions(options) {
   $('#lesson-tip').textContent = COMPANION_TIPS[options?.length ? 'options' : 'lesson'];
 }
 
-function appendLessonMsg(classes, text, container, { visual, glossary } = {}) {
+function appendLessonMsg(classes, text, container, { visual, glossary, explainer } = {}) {
   const div = document.createElement('div');
   div.className = `lesson-msg ${classes}`;
   if (classes === 'tutor') {
-    div.innerHTML = '<span class="tutor-avatar" aria-hidden="true">✦</span><div>' + md(text, { links: true, glossary }) + '</div>';
+    // #284: The verified Sources footer belongs at the bottom of the card when there is one.
+    const sources = explainer && String(text ?? '').match(/(?:^|\n)(> 📚 Sources: [^\n]+)$/);
+    const reply = sources ? text.slice(0, sources.index) : text;
+    div.innerHTML = '<span class="tutor-avatar" aria-hidden="true">✦</span><div>' + md(reply, { links: true, glossary }) + '</div>';
     if (glossary?.length) bindGlossary(div);
-    if (visual) appendLessonVideo(div.querySelector('div') || div, visual);
+    if (explainer || visual) {
+      const body = div.querySelector('div') || div;
+      if (explainer) appendLessonExplainer(body, explainer, visual, sources?.[1]);
+      else appendLessonVideo(body, visual);
+    }
   } else {
     div.innerHTML = md(text);
   }
   container.appendChild(div);
   fitBubbles([div]);
+}
+
+function appendLessonExplainer(container, { paragraph, keyPoints, quote }, visual, sources) {
+  const card = document.createElement('section');
+  card.className = 'lesson-explainer';
+  card.innerHTML = `<p>${escapeHTML(paragraph)}</p><ul>${keyPoints.map((point) => `<li>${escapeHTML(point)}</li>`).join('')}</ul>`;
+  if (quote && /^https?:\/\//.test(quote.source.url)) {
+    const { title, url } = quote.source;
+    card.innerHTML += `<figure class="md-quote"><blockquote>${escapeHTML(quote.text)}</blockquote><figcaption><cite><a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer">${escapeHTML(title)}</a></cite></figcaption></figure>`;
+  }
+  if (visual) appendLessonVideo(card, visual);
+  if (sources) {
+    const footer = document.createElement('footer');
+    footer.innerHTML = md(sources, { links: true });
+    card.appendChild(footer);
+  }
+  container.appendChild(card);
 }
 
 function appendLessonVideo(container, { kind, id, start, caption }) {
