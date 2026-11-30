@@ -17,7 +17,11 @@ function lesson(resources, visual) {
   const ctx = {
     state: {
       readKV: () => active,
-      writeKV: (_key, value) => { active = value; },
+      compareAndSetLesson: (_key, version, next) => {
+        if (active?.turnVersion !== version) return false;
+        active = next;
+        return true;
+      },
       getNextLesson: () => ({ lesson: 1, title: 'Alpha', resources }),
       readCurriculum: () => null,
       readDomainFile: () => null,
