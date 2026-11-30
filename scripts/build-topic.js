@@ -88,7 +88,13 @@ try {
     syllabi: research.syllabi?.length ? research.syllabi.map((s) => `- ${s.title} (${s.provider}): ${s.url}`).join('\n') : null,
     wikiConcepts: research.wikiLinks?.join(', ') || null,
     verifyUrls: verifying,
+    verifyCitations: true,
   });
+  // #301: stop before exporting or installing a domain with a confirmed bibliography miss.
+  if (result.missingCitations.length) {
+    note('citation-verification-failed', { citations: result.missingCitations });
+    throw new Error(`${result.missingCitations.length} citation${result.missingCitations.length === 1 ? '' : 's'} not found after ${result.iterations} rounds. See ${logDir}.`);
+  }
   // Find resources with web search where supported and check every returned URL (#334).
   const built = path.join(root, 'skills', 'tutor', 'domains', slug);
   const found = await findResources({ adapter, topic, level, lessons: result.curriculum.lessons, onNote: note });
