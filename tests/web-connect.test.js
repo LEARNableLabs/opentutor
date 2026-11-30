@@ -19,7 +19,7 @@ function frontend(route, search = '') {
       click() { return listeners.get('click')?.(); },
       dispatch(name, event = { preventDefault() {} }) { return listeners.get(name)?.(event); },
       dispatch(name, event = { preventDefault() {} }) { return listeners.get(name)?.(event); },
-      focus() { focused = this; }, appendChild(child) { this.children.push(child); }, replaceChildren(...nodes) { this.children = nodes; }, remove() {}, querySelectorAll() { return []; },
+      focus() { focused = this; }, appendChild(child) { this.children.push(child); }, replaceChildren(...nodes) { this.children = nodes; }, remove() {}, querySelector() { return null; }, querySelectorAll() { return []; },
       matches: () => false, // no layout in a double, so no chat bubble to fit (#305)
     };
   };
@@ -304,6 +304,7 @@ it('never sends a blank answer', async () => {
 
 // #159: the route said a finished lesson was not saved, and the page never showed it,
 // then celebrated the progress. It says so instead, and Next Lesson still continues.
+// #353: the picker can be out of view, so either closing message needs its own Next lesson button.
 it.each([
   ['celebrates a finished lesson that was saved', {}, true],
   ['warns, and does not celebrate, when a finished lesson could not be saved', { warning: 'This lesson could not be saved — your progress may not be recorded.' }, false],
@@ -317,9 +318,13 @@ it.each([
   if (extra.warning) expect(shown).toContain(extra.warning);
   expect($('#lesson-input-area').classList.contains('hidden')).toBe(true);
   expect($('#btn-next').disabled).toBe(false);
-  await $('#btn-next').click();
+  const closing = $('#lesson-conversation').children.at(-1);
+  const next = closing.children.find((node) => node.textContent === 'Next lesson');
+  expect(next?.type).toBe('button');
+  await next.click();
   await settle();
   expect(starts(calls)).toBe(2);
+  expect($('#lesson-input-area').classList.contains('hidden')).toBe(false);
 });
 
 // #292: the end-of-lesson message says how many days in a row, once the server has counted the lesson.
@@ -333,7 +338,7 @@ it('adds the streak the finished lesson kept going to the end-of-lesson message,
   await $('#btn-lesson-answer').click();
   await settle();
   const celebration = $('#lesson-conversation').children.find((n) => n.className === 'lesson-celebration');
-  expect(celebration.innerHTML).toContain('<strong>Lesson complete.</strong> 🔥 4 days in a row.');
+  expect(celebration.children[0].innerHTML).toContain('<strong>Lesson complete.</strong> 🔥 4 days in a row.');
   expect($('#stats-line').textContent).toBe('🔥 4 days · 5 lessons this week');
 });
 
@@ -474,8 +479,9 @@ it('still celebrates a finished lesson when its streak cannot be loaded', async 
   await $('#btn-lesson-answer').click();
   await settle();
   const celebration = $('#lesson-conversation').children.find((n) => n.className === 'lesson-celebration');
-  expect(celebration.innerHTML).toContain('Lesson complete.');
-  expect(celebration.innerHTML).not.toContain('🔥');
+  const status = celebration.children[0].innerHTML;
+  expect(status).toContain('Lesson complete.');
+  expect(status).not.toContain('🔥');
 });
 
 // #150: a reply is model output, and model output can carry text from the research

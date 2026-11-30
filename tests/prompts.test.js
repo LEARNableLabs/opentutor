@@ -306,7 +306,7 @@ describe('buildSocraticResponsePrompt', () => {
   it('closes the final step with feedback and a hook into the next lesson, and asks nothing', () => {
     const last = system('application', { final: true });
     expect(last).toContain('This is the final step');
-    expect(last).toContain('hooks into the next lesson');
+    expect(last).toContain('Preview the next lesson in a declarative sentence');
     expect(last).not.toContain('On a scale of 1-5');
     expect(last).not.toContain('SCAFFOLDED self-explanation');
     // #352: a further task phrased as a command is still an unanswered prompt.
