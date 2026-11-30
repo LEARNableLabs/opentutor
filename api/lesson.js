@@ -22,6 +22,7 @@ import { parseDirectives, parseRetested, reviewLesson, namesConcept } from '../l
 import { parseAssessment, assessmentFilter, stripGrades } from '../lib/core/assessment.js';
 import { parseFirstJson } from '../lib/core/json.js';
 import { lessonVideoResources, selectLessonVideo, videoIsAvailable } from '../lib/core/lesson-video.js';
+import { finishedCourse, nextCourses, priorCourseConcept } from '../lib/core/course-continuation.js';
 
 const STEPS = ['retrieval', 'diagnostic', 'followUp', 'application'];
 // Review lessons in a row before the next lesson goes ahead (#149), whichever concepts they
@@ -202,6 +203,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
 
       const done = active.step >= steps.length;
       let saved;
+      let finished;
 
       if (done) {
         // Confirm ownership and renew the lease before saving across multiple records (#322).
@@ -224,6 +226,16 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
         // A finished review leaves its count behind for the next start; a lesson leaves nothing.
         if (active.isReview) await state.writeKV(kvKey, { reviews: active.reviews, turnVersion: randomUUID() });
         else await state.deleteKV(kvKey);
+        if (finishedCourse(saved?.curriculum)) {
+          finished = await safely(async () => {
+            const feedback = await state.readDomainFile(topicSlug, 'practice-feedback.md');
+            const reviews = active.isReview ? active.reviews?.count : 0;
+            // The final answer can close the course as soon as its last required review is settled (#213).
+            if (!parseDirectives(feedback).some((d) => d.type === 'BLOCK') || reviews >= MAX_REVIEWS) {
+              return courseCompletion(state, topicSlug, saved.curriculum);
+            }
+          }, null, 'course completion');
+        }
       } else {
         // An expired worker can no longer publish over a retry that took ownership (#322).
         const advanced = { ...active, turnVersion: randomUUID(), turnExpires: null };
@@ -240,6 +252,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
           done,
           lesson: active.lesson,
           lessonId: active.id,
+          ...finished,
           ...(!done && suggested(active.plan, steps[active.step])),
           ...(mood && { mood }),
           // Telling a student "done" for work that was not recorded is worse than
@@ -273,12 +286,13 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   // "no curriculum yet" or "all lessons completed" for it would be false (#170).
   // The error reaches the route, which answers its generic 500.
   let lesson = await state.getNextLesson(topicSlug);
+  let curriculum;
   let allDone = false;
   if (!lesson) {
     // getNextLesson returns null for two very different situations, and saying
     // "all lessons completed" for both congratulated students on topics whose
     // curriculum was never built (#118). Ask the curriculum which one it is.
-    const curriculum = await state.readCurriculum(topicSlug);
+    curriculum = await state.readCurriculum(topicSlug);
     if (!curriculum?.lessons?.length) {
       return {
         status: 404,
@@ -296,7 +310,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   }
 
   const lessonDay = lesson.day || lesson.lesson;
-  const curriculum = await safely(() => state.readCurriculum(topicSlug));
+  curriculum ??= await safely(() => state.readCurriculum(topicSlug));
   // The tutor is told the course, so a profile about another subject can't take the lesson over (#225).
   const course = curriculum?.topic || topicSlug.replace(/-/g, ' ');
   // Not safely(): an unreadable feedback file is not "no BLOCK", and reading it as one
@@ -345,7 +359,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     }
     note = `Let's move on for now. We'll keep coming back to ${block.target}.`;
   }
-  if (allDone) return { status: 200, body: { done: true, message: 'All lessons completed!' } };
+  if (allDone) return { status: 200, body: { done: true, ...await courseCompletion(state, topicSlug, curriculum) } };
 
   const learningMd = (await safely(() => state.readDomainFile(topicSlug, 'learning.md'), '')) || '';
   const user = await safely(() => state.readUser(), '');
@@ -361,8 +375,12 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
 
   const lessonResources = lessonLinks(lesson.resources);
   const videoResources = lessonVideoResources(lessonResources);
+  // The current course's retests take priority over cross-course retrieval (#213).
+  const retest = directives.find((d) => d.type === 'REVISIT') || directives.find((d) => d.type === 'BLOCK');
+  const priorConcept = retest ? null
+    : await safely(() => priorCourseConcept(state, topicSlug, lessonDay), null, 'cross-course retrieval');
   const planPrompt = buildLessonPlanPrompt(skills, lesson, {
-    teacherConfig, teachingNotes, conceptMap, resources, user, studentModel: modelText, directives, web: true, videoResources,
+    teacherConfig, teachingNotes, conceptMap, resources, user, studentModel: modelText, directives, web: true, videoResources, priorConcept,
   });
   const adapter = await getAdapter();
   const planResponse = await adapter.generate(
@@ -391,18 +409,18 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
 
   // The planner is asked to open on this retest, but its plan can leave it out,
   // and the fallback above has none. Same order as the planner's instruction.
-  const retest = directives.find((d) => d.type === 'REVISIT') || directives.find((d) => d.type === 'BLOCK');
+  const retrievalConcept = retest?.target || priorConcept;
   const hasRetrieval = typeof plan.retrieval === 'string' && plan.retrieval.trim();
   // The planner's own question counts as the retest only when it names the concept as a whole
   // ("asset" is not "set", "NoSQL" is not "SQL"); otherwise the lesson asks ours (#227), so a right
   // answer always settles the concept it was asked about.
-  if (retest && !(hasRetrieval && namesConcept(plan.retrieval, retest.target))) {
-    plan.retrieval = `Before we start — what is ${retest.target} and why does it matter?`;
+  if (retrievalConcept && !(hasRetrieval && namesConcept(plan.retrieval, retrievalConcept))) {
+    plan.retrieval = `Before we start — what is ${retrievalConcept} and why does it matter?`;
     plan.retrievalOptions = null; // the planner's options answered a different question
   }
   // #148: no retrieval question, no retrieval step. The lesson opens on the diagnostic,
   // and the first answer is graded as the diagnostic, not as a retrieval check.
-  const lessonSteps = hasRetrieval || retest ? STEPS : STEPS.filter((s) => s !== 'retrieval');
+  const lessonSteps = hasRetrieval || retrievalConcept ? STEPS : STEPS.filter((s) => s !== 'retrieval');
   settleOptions(plan);
 
   // #286: Only validated player metadata survives the plan. An unavailable video never blocks the opener.
@@ -439,6 +457,11 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
 //
 // Store methods are sync on TutorState/TutorStore and async on SupabaseStore,
 // so everything here is awaited — awaiting a plain value is a no-op.
+
+async function courseCompletion(state, slug, curriculum) {
+  const nextTopics = await safely(() => nextCourses(state.root, slug, curriculum), [], 'course suggestions');
+  return { message: 'All lessons completed!', nextTopics };
+}
 
 const FAILED = Symbol('failed');
 
