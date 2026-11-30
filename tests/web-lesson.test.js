@@ -64,6 +64,81 @@ afterEach(() => {
 });
 
 describe('web lesson turn', () => {
+  // #356: both kinds of question stay in place while the tutor gives a clue.
+  it.each([
+    ['a choice question', ['Compare incentives', 'Ignore other players']],
+    ['a free-text exercise', undefined],
+  ])('gives a hint and allows a retry on %s', async (_kind, options) => {
+    adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({
+      ...PLAN, retrieval: null, diagnosticOptions: options,
+    }) });
+    const { body: opened } = await lessonTurn(ctx, { topicSlug: 'demo' });
+    const question = { topicSlug: 'demo', lessonId: opened.lessonId, step: opened.step };
+    const before = JSON.parse(state.readKV('web_lesson:demo'));
+    const onToken = vi.fn();
+    adapter.generate.mockResolvedValueOnce({ text: '<assessment>{"score":1}</assessment>\nThink about how another player’s choice affects you.' });
+
+    expect(await lessonTurn(ctx, { ...question, hint: true }, { onToken })).toEqual({
+      status: 200,
+      body: { hint: 'Think about how another player’s choice affects you.', lessonId: opened.lessonId, step: 0 },
+    });
+    expect(onToken).not.toHaveBeenCalled();
+    expect(ctx.getAdapter).toHaveBeenLastCalledWith('lesson-hint');
+    expect(adapter.generate.mock.lastCall[0]).toContain('without revealing the answer');
+    expect(adapter.generate.mock.lastCall[1][0].content).toContain(opened.reply);
+    expect(JSON.parse(state.readKV('web_lesson:demo'))).toEqual({
+      ...before, turnVersion: expect.any(String), turnExpires: null,
+    });
+    expect(state.readKV(`lesson_done:${opened.lessonId}`)).toBeNull();
+    expect((await lessonTurn(ctx, { topicSlug: 'demo' })).body).toEqual({ ...opened, resumed: true });
+    expect(opened.options).toEqual(options);
+    expect((await lessonTurn(ctx, { ...question, answer: options?.[0] || 'Players affect each other.' })).body.step).toBe(1);
+    expect(graded()).toEqual(['diagnostic']);
+  });
+
+  it('requires a current question and refuses a hint combined with an answer (#356)', async () => {
+    const topicSlug = 'demo';
+    expect((await lessonTurn(ctx, { topicSlug, hint: true, step: 0 })).status).toBe(400);
+    expect(ctx.getAdapter).not.toHaveBeenCalled();
+    const { body: { lessonId, step } } = await lessonTurn(ctx, { topicSlug });
+    expect((await lessonTurn(ctx, { topicSlug, lessonId, hint: true })).status).toBe(409);
+    expect((await lessonTurn(ctx, { topicSlug, lessonId, step: step + 1, hint: true })).status).toBe(409);
+    expect((await lessonTurn(ctx, { topicSlug, lessonId, step, hint: true, answer: 'alpha' })).status).toBe(400);
+    expect(ctx.getAdapter).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([true, false])('shares the answer lease when the first request is a hint (%s) (#356)', async (hintFirst) => {
+    const { body: { lessonId, step } } = await lessonTurn(ctx, { topicSlug: 'demo' });
+    const question = { topicSlug: 'demo', lessonId, step };
+    const hint = { ...question, hint: true };
+    const answer = { ...question, answer: 'alpha' };
+    const started = Promise.withResolvers();
+    const model = Promise.withResolvers();
+    adapter.generate.mockImplementationOnce(() => {
+      started.resolve();
+      return model.promise;
+    });
+
+    const first = lessonTurn(ctx, hintFirst ? hint : answer);
+    await Promise.race([started.promise, first]);
+    try {
+      expect(ctx.getAdapter).toHaveBeenCalledTimes(2);
+      expect((await lessonTurn(ctx, hintFirst ? answer : hint)).status).toBe(409);
+      expect(ctx.getAdapter).toHaveBeenCalledTimes(2);
+    } finally {
+      model.resolve({ text: 'Consider a smaller example.' });
+      await first;
+    }
+  });
+
+  it('releases a failed hint so the student can retry the question (#356)', async () => {
+    const { body: { lessonId, step } } = await lessonTurn(ctx, { topicSlug: 'demo' });
+    const question = { topicSlug: 'demo', lessonId, step };
+    adapter.generate.mockRejectedValueOnce(new Error('model failed'));
+    await expect(lessonTurn(ctx, { ...question, hint: true })).rejects.toThrow('model failed');
+    expect((await lessonTurn(ctx, { ...question, answer: 'alpha' })).body.step).toBe(1);
+  });
+
   it('writes practice feedback even if the profile cannot be read', async () => {
     state.readUser = vi.fn(() => { throw new Error('profile unavailable'); });
     await completeLesson({

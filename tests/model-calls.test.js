@@ -121,3 +121,13 @@ it('keeps a reported Ollama zero and the topic stage', async () => {
     { purpose: 'topic-build:build', input_tokens: 5, output_tokens: 0 },
   ]);
 });
+
+it('records a trial hint under its own purpose, inside the trial cap (#356, #298)', async () => {
+  const host = createAdapter('claude-sdk', { apiKey: 'fixture-key' });
+  host._client = { messages: { create: async () => ({ usage: { input_tokens: 40, output_tokens: 10 }, content: [{ type: 'text', text: 'a clue' }] }) } };
+  const adapter = await adapterFor({ state: store.forStudent('acct-hint-fixture'), use: 'lesson-hint', host: () => host });
+  await adapter.generate('system', [{ role: 'user', content: 'hint please' }], { model: 'cheap' });
+  expect(store.db.prepare('SELECT * FROM model_calls').all()).toMatchObject([
+    { user_id: 'acct-hint-fixture', purpose: 'lesson-hint', payer: 'deployment', trial: 1, input_tokens: 40, output_tokens: 10 },
+  ]);
+});
