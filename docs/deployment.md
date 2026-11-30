@@ -11,8 +11,11 @@ Create a project at [Supabase](https://supabase.com). In its SQL Editor, run eve
 3. `003_partition_kv_by_student.sql` — partition runtime KV and memory by student.
 4. `004_runtime_state_off_disk.sql` — persist completion, domain files and generated curricula in Postgres.
 5. `006_model_calls.sql` — record model usage metadata in a service-role-only table.
+6. `007_learning_events.sql` — record server-side learning activity in a service-role-only table.
 
 Check that table policies grant access to `service_role`, not `public`. Copy the project URL and server-side secret key from Settings → API. Both `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_SECRET_KEY` are accepted. Never expose either key in browser code.
+
+Apply migration 007 before deploying #299 so account deletion can erase learning events. SQLite creates its table when the local server starts. The server records lesson and review outcomes, answer method and timing, topic activity, and web sessions. A lesson left idle for 30 minutes counts as abandoned and its next lesson request records the outcome. Aggregate reporting also counts idle attempts from students who never return. Session days use UTC. The admin page displays totals and return rates without exposing individual learning-event records. Event writes may be lost during a database outage while lessons and sign-in continue.
 
 ## Step 2 — Deploy the web app to Vercel
 
@@ -143,7 +146,7 @@ The homepage (`/`) explains the learning flow and lists the shipped topic librar
 
 Email accounts use Supabase Auth through server-side `/api/account`. The server reuses `SUPABASE_URL` and the server-side Supabase key; neither the key nor session tokens are returned to browser JavaScript. Each request verifies the access token with Supabase before selecting an `acct-<auth UUID>` store. Signup does not create local student state until the email is confirmed. New account registry rows are inserted independently, so simultaneous signups cannot overwrite each other. Removing an account from the admin screen leaves a disabled registry record so old sessions and future sign-ins cannot restore access.
 
-Students who signed up can delete their own account from the learn page, after typing `DELETE` to confirm (#160). Their learning data goes first, and the disabled registry record keeps neither name nor email. Model usage records expire separately after 90 days. Then their Supabase Auth user is deleted, so the address can sign up again as a new account, and they are signed out. If Supabase refuses to delete the Auth user, the data is still gone and the account stays disabled. The server logs `[account] auth user not deleted: <auth id>`, and you remove that user under Authentication → Users. If the data cannot be removed, the Auth user is kept and the log says `[account] delete failed: acct-<id>`. Finish the deletion with `DELETE /api/admin/students?id=acct-<id>`, then remove the Auth user.
+Students who signed up can delete their own account from the learn page, after typing `DELETE` to confirm (#160). Their learning data, including learning events, goes first, and the disabled registry record keeps neither name nor email. Model usage records expire separately after 90 days. Then their Supabase Auth user is deleted, so the address can sign up again as a new account, and they are signed out. If Supabase refuses to delete the Auth user, the data is still gone and the account stays disabled. The server logs `[account] auth user not deleted: <auth id>`, and you remove that user under Authentication → Users. If the data cannot be removed, the Auth user is kept and the log says `[account] delete failed: acct-<id>`. Finish the deletion with `DELETE /api/admin/students?id=acct-<id>`, then remove the Auth user.
 
 Before enabling public signup in production, configure the existing Supabase project:
 

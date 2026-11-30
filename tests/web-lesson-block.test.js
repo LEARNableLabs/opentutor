@@ -240,8 +240,8 @@ describe.each([
     score = 0.1;
     let failing = key;
     const state = ctx.state;
-    ctx.state = new Proxy(state, { get: (target, name) => (name === 'writeKV'
-      ? (k, value) => { if (k === failing) { failing = null; throw new Error('write failed'); } return target.writeKV(k, value); }
+    ctx.state = new Proxy(state, { get: (target, name) => (name === 'compareAndSetLesson'
+      ? (k, version, value) => { if (k === failing) { failing = null; throw new Error('write failed'); } return target.compareAndSetLesson(k, version, value); }
       : target[name]) });
     const seen = [];
     for (let i = 0; i < 6 && seen.at(-1) !== 'day 7'; i++) {
@@ -260,6 +260,7 @@ describe.each([
     await finish();
     const [a, b] = await Promise.all([start(), start()]);
     expect(b.body.reply).toBe(a.body.reply);
+    expect(b.body.lessonId).toBe(a.body.lessonId);
     expect(JSON.parse(store.readKV('web_lesson:demo')).reviews.count).toBe(2);
     await finish();
     expect((await start()).body.lesson).toMatchObject({ day: 7, title: 'L7' });

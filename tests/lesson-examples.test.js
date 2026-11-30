@@ -21,7 +21,11 @@ async function plannerSystem(user) {
   const kv = new Map();
   const state = {
     async readKV(k) { return kv.get(k) ?? null; },
-    async writeKV(k, v) { kv.set(k, v); },
+    async compareAndSetLesson(key, version, next) {
+      if (kv.get(key)?.turnVersion !== version) return false;
+      kv.set(key, next);
+      return true;
+    },
     async readUser() { return user; },
     async readProgress() { return { active_topics: [], history: [] }; },
     getNextLesson() { return this.readCurriculum().lessons[0]; },

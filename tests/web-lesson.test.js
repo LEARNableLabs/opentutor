@@ -411,7 +411,7 @@ describe('what the tutor is sent', () => {
       const { status, body } = await lessonTurn(ctx, { topicSlug: 'demo', answer: 'last', lessonId, step: totalSteps - 1 });
       expect([status, body.done]).toEqual([200, true]);
       expect(adapter.generate.mock.calls.length).toBe(calls);
-      expect(state.readKV('web_lesson:demo')).toBeNull();
+      expect(JSON.parse(state.readKV('web_lesson:demo'))).toEqual({ turnVersion: expect.any(String) });
       expect((await lessonTurn(ctx, { topicSlug: 'demo' })).body.lessonId).not.toBe(lessonId); // the next lesson starts
     });
 
@@ -423,7 +423,7 @@ describe('what the tutor is sent', () => {
       state.writeKV('web_lesson:demo', late); // …and then the late turn writes it back
       const { body } = await lessonTurn(ctx, { topicSlug: 'demo', answer: 'again', lessonId, step: totalSteps - 1 });
       expect(body.done).toBe(true);
-      expect(state.readKV('web_lesson:demo')).toBeNull();
+      expect(JSON.parse(state.readKV('web_lesson:demo'))).toEqual({ turnVersion: expect.any(String) });
     });
 
     it('tells a request that arrives after another finished the lesson that it is done, and records it once', async () => {
@@ -504,7 +504,7 @@ describe('#194 answer recovery', () => {
     const calls = ctx.getAdapter.mock.calls.length;
     expect(result.done).toBe(true);
     expect(Boolean(result.warning)).toBe(failed);
-    expect(state.readKV('web_lesson:demo')).toBeNull();
+    expect(JSON.parse(state.readKV('web_lesson:demo'))).toEqual({ turnVersion: expect.any(String) });
     const { body } = await lessonTurn(ctx, { ...final, recover: true });
     expect(body).toMatchObject({ recovery: 'finished', matched: true, reply: result.reply, done: true });
     expect(body).toEqual({ ...result, recovery: 'finished', matched: true });
@@ -628,6 +628,22 @@ it("keeps the planner's glossary and explainer in the Moon phases scene plan (#3
   expect(adapter.generate.mock.calls.at(-1)[0]).toContain('web lesson presents the next question');
   expect((await lessonTurn(ctx, { topicSlug })).body).toEqual({ ...body, resumed: true });
   expect(adapter.generate).toHaveBeenCalledTimes(2);
+});
+
+it('returns the published scene to both concurrent starts and records one start', async () => {
+  const topicSlug = 'archaeoastronomy';
+  const shipped = new URL('../skills/tutor/domains/archaeoastronomy/curriculum.json', import.meta.url);
+  state.writeCurriculum(topicSlug, JSON.parse(fs.readFileSync(shipped, 'utf8')));
+  state.markLessonComplete(topicSlug, 1);
+
+  const starts = await Promise.all([lessonTurn(ctx, { topicSlug }), lessonTurn(ctx, { topicSlug })]);
+  const [opened, resumed] = starts.sort((a, b) => Number(!!a.body.resumed) - Number(!!b.body.resumed));
+  expect(adapter.generate).toHaveBeenCalledTimes(2);
+  expect(opened).toMatchObject({ status: 200, body: { scene: { id: 'moon-phases', stage: 'diagnostic' } } });
+  expect(resumed).toEqual({ status: 200, body: { ...opened.body, resumed: true } });
+  expect(state.readLearningEvents()).toMatchObject([
+    { event: 'lesson_started', data: { topic: topicSlug, attempt_id: opened.body.lessonId } },
+  ]);
 });
 
 it('only attaches the scene to the marked lesson', async () => {
@@ -859,10 +875,18 @@ it('puts the validated lesson video in the concept card and resumes it without r
     adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({
       ...PLAN, retrieval: null, visual: { ...visual, url }, explainer: EXPLAINER,
     }) });
-    expect((await lessonTurn(ctx, { topicSlug: 'demo' })).body.visual).toBeUndefined();
+    const opening = await lessonTurn(ctx, { topicSlug: 'demo' });
+    const resume = () => lessonTurn(ctx, { topicSlug: 'demo' });
+    const recover = (step) => lessonTurn(ctx, { topicSlug: 'demo', lessonId: opening.body.lessonId, step, recover: true });
+    expect(opening.body.visual).toBeUndefined();
+    expect(await resume()).toEqual({ status: 200, body: { ...opening.body, resumed: true } });
+    expect(await recover(0)).toEqual({ status: 200, body: { ...opening.body, resumed: true, recovery: 'ready' } });
     const expected = { explainer: EXPLAINER, visual: { ...visual, id: 'aircAruvnKk', start: 62 } };
-    expect((await lessonTurn(ctx, { topicSlug: 'demo', answer: 'My answer.' })).body).toMatchObject(expected);
-    expect((await lessonTurn(ctx, { topicSlug: 'demo' })).body).toMatchObject({ ...expected, resumed: true });
+    const next = await lessonTurn(ctx, { topicSlug: 'demo', answer: 'My answer.' });
+    expect(next.body).toMatchObject(expected);
+    const { mood: _mood, ...shown } = next.body;
+    expect(await resume()).toEqual({ status: 200, body: { ...shown, resumed: true } });
+    expect(await recover(next.body.step)).toEqual({ status: 200, body: { ...shown, resumed: true, recovery: 'ready' } });
     expect(fetch).toHaveBeenCalledTimes(1);
   } finally {
     vi.unstubAllGlobals();
