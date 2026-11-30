@@ -16,8 +16,8 @@ import { buildLessonPlanPrompt, buildSocraticResponsePrompt, untrustedData } fro
 import { parseFirstJson } from '../../lib/core/json.js';
 import { keepVerifiedGlossary } from '../../lib/core/links.js';
 import { parseAssessment } from '../../lib/core/assessment.js';
-import { lessonResultMark } from '../../lib/core/lesson-completion.js';
-import { buildStudentModel, formatStudentModel } from '../../lib/core/student-model.js';
+import { lessonResultMark, stepScores, carryRatings } from '../../lib/core/lesson-completion.js';
+import { buildStudentModel, formatStudentModel, formatConfidence, isConfidence } from '../../lib/core/student-model.js';
 import { lessonVideoResources, selectLessonVideo, videoIsAvailable } from '../../lib/core/lesson-video.js';
 import { MODE_STEPS, selectMode, assessEngagement } from '../../lib/core/lesson-mode.js';
 import { evaluatePractice, formatPracticeFeedback, parseDirectives, applyDirectives, reviewLesson, parseRetested, withRetest, retestOutcome, namesConcept } from '../../lib/core/deliberate-practice.js';
@@ -399,7 +399,8 @@ export async function handleLessonAnswer(text, chatId, channel) {
   if (diagnostic) history.push({ role: 'assistant', content: diagnostic });
   delivered.stepStartedAt = Date.now();
   if (assessment) {
-    delivered.assessments = [...(active.assessments || []), { step: stepName, ...assessment }];
+    const confidence = statedConfidence(assessment.confidence, text);
+    delivered.assessments = [...(active.assessments || []), { step: stepName, ...assessment, confidence }];
     log.info({ step: stepName, score: assessment.score, understanding: assessment.understanding }, 'step assessment');
   }
   activeLessons[chatId] = delivered;
@@ -437,6 +438,13 @@ export async function handleLessonAnswer(text, chatId, channel) {
   }
 
   return true;
+}
+
+// #210: the grader copies a rating out of the answer. It counts only when the student typed that
+// number, beside an answer: a reply that is only a rating gave nothing to be sure of.
+function statedConfidence(value, text) {
+  const onlyRating = /^\s*[1-5](\s*(\/|out of)\s*5)?\s*[.!]?\s*$/i.test(text);
+  return isConfidence(value) && !onlyRating && new RegExp(`(?<![\\d.])${value}(?!\\d)`).test(text) ? value : undefined;
 }
 
 async function assessRetrievalQuality(answer, concept) {
@@ -487,7 +495,7 @@ function completeSocraticLesson(chatId, active, _lastAnswer) {
     appendMemory(`Review completed: ${active.reviewConcept} (${topicSlug}). Engagement: ${engagement}`);
   }
 
-  writeLearningLog(topicSlug, lesson, active);
+  writeLearningLog(topicSlug, lesson, active, accuracyLabel);
 
   // Run DeliberatePractitioner — evaluate and write directives
   try {
@@ -525,7 +533,7 @@ function completeSocraticLesson(chatId, active, _lastAnswer) {
 
 // ── Learning log (enriched with student model) ─────────────
 
-function writeLearningLog(topicSlug, lesson, active) {
+function writeLearningLog(topicSlug, lesson, active, grade) {
   const curriculum = readCurriculum(topicSlug);
   if (!curriculum) return;
 
@@ -537,6 +545,9 @@ function writeLearningLog(topicSlug, lesson, active) {
 
   const studentMessages = active.history.filter((m) => m.role === 'user');
   const exerciseHistory = completed.slice(-5).map((l) => lessonResultMark(l.engagement)).join(' ');
+  const ratings = carryRatings(readDomainFile(topicSlug, 'learning.md'), {
+    session: active, lesson, grade, outcome: retestOutcome(active, { passedReview: true }),
+  });
 
   const lines = [
     `# Learning Log: ${curriculum.topic || topicSlug}`,
@@ -549,7 +560,7 @@ function writeLearningLog(topicSlug, lesson, active) {
     '## Accuracy Trend',
     `- **Last 5:** ${exerciseHistory || 'no data yet'}`,
     `- **Engagement:** ${engagement}`,
-    `- **Step scores:** ${(active.assessments || []).map((a) => `${a.step}=${a.score}`).join(', ') || 'no assessments'}`,
+    `- **Step scores:** ${stepScores(active.assessments)}`,
     `- **Exercise format:** ${active.exerciseFormat || 'socratic'}`,
     '',
     '## Session',
@@ -563,6 +574,7 @@ function writeLearningLog(topicSlug, lesson, active) {
     `Last covered: ${lesson.title}. Concepts: ${(lesson.concepts || []).join(', ')}.`,
     active.plan?.goal ? `Goal was: ${active.plan.goal}` : '',
     engagement === 'minimal' || engagement === 'brief' ? 'Student gave short answers — try more engaging hooks next time.' : '',
+    ...formatConfidence(ratings),
   ].filter(Boolean);
 
   writeDomainFile(topicSlug, 'learning.md', lines.join('\n'));

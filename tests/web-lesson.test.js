@@ -506,7 +506,7 @@ describe('#194 answer recovery', () => {
     expect(state.readKV('web_lesson:demo')).toBeNull();
     const { body } = await lessonTurn(ctx, { ...final, recover: true });
     expect(body).toMatchObject({ recovery: 'finished', matched: true, reply: result.reply, done: true });
-    expect(body.warning).toBe(result.warning);
+    expect(body).toEqual({ ...result, recovery: 'finished', matched: true });
     expect(ctx.getAdapter).toHaveBeenCalledTimes(calls);
     expect(state.readProgress().history).toHaveLength(failed ? 0 : 1);
   });
@@ -530,5 +530,95 @@ describe('#194 answer recovery', () => {
     expect(result).toEqual({ status: 200, body: { recovery: 'unavailable' } });
     expect(ctx.getAdapter).not.toHaveBeenCalled();
     expect(state.readKV('web_lesson:demo')).toBeNull();
+  });
+});
+
+describe('after a web course ends (#213)', () => {
+  function ship(slug, topic, level, concepts) {
+    const dir = path.join(state.paths.domains, slug);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'curriculum.json'), JSON.stringify({
+      topic, level, lessons: [{ lesson: 1, title: topic, concepts, status: 'pending' }],
+    }));
+  }
+
+  function setUpCourses() {
+    ship('networks', 'Network Fundamentals', 'beginner', ['packet routing', 'subnet masks']);
+    ship('a-networks', 'Network Architecture', 'advanced', ['packet routing']);
+    ship('b-networks', 'Network Operations', 'intermediate', ['packet routing']);
+    ship('c-networks', 'Network Monitoring', 'intermediate', ['packet routing']);
+    ship('bread', 'Sourdough', 'intermediate', ['fermentation']);
+    state.writeKV('generated_topic:private-network', {
+      curriculum: {
+        topic: 'Network Fundamentals II', level: 'intermediate',
+        lessons: [{ lesson: 1, title: 'Advanced packet routing', concepts: ['packet routing', 'subnet masks'] }],
+      },
+    });
+  }
+
+  const recommendations = [
+    { slug: 'b-networks', topic: 'Network Operations' },
+    { slug: 'c-networks', topic: 'Network Monitoring' },
+    { slug: 'a-networks', topic: 'Network Architecture' },
+  ];
+
+  it('offers ranked shipped courses on a completed course without calling the tutor', async () => {
+    setUpCourses();
+    state.markLessonComplete('networks', 1, 'correct');
+
+    const result = await lessonTurn(ctx, { topicSlug: 'networks' });
+    expect(result).toEqual({
+      status: 200,
+      body: { done: true, message: 'All lessons completed!', nextTopics: recommendations },
+    });
+    expect(ctx.getAdapter).not.toHaveBeenCalled();
+  });
+
+  it('fills recommendation slots with unfinished courses using the current student’s completions', async () => {
+    setUpCourses();
+    ship('d-networks', 'Network Design', 'beginner', ['packet routing']);
+    const student = state.forStudent('student');
+    const other = state.forStudent('other');
+    student.markLessonComplete('networks', 1, 'correct');
+    student.markLessonComplete('b-networks', 1, 'correct');
+    other.markLessonComplete('c-networks', 1, 'correct');
+
+    const { body } = await lessonTurn({ ...ctx, state: student }, { topicSlug: 'networks' });
+
+    expect(body.nextTopics).toEqual([
+      recommendations[1],
+      recommendations[2],
+      { slug: 'd-networks', topic: 'Network Design' },
+    ]);
+    expect(ctx.getAdapter).not.toHaveBeenCalled();
+  });
+
+  it('suggests unfinished courses with the final answer when no BLOCK remains', async () => {
+    setUpCourses();
+    state.markLessonComplete('b-networks', 1, 'correct');
+    const { body: opening } = await lessonTurn(ctx, { topicSlug: 'networks' });
+    let result;
+    for (let step = 0; step < opening.totalSteps; step++) {
+      result = await lessonTurn(ctx, { topicSlug: 'networks', answer: 'Here is my answer.', lessonId: opening.lessonId, step });
+    }
+
+    expect(result.body).toMatchObject({ done: true, reply: expect.any(String), message: 'All lessons completed!', nextTopics: recommendations.slice(1) });
+    const recovered = await lessonTurn(ctx, {
+      topicSlug: 'networks', answer: 'Here is my answer.', lessonId: opening.lessonId, step: opening.totalSteps - 1, recover: true,
+    });
+    expect(recovered.body).toEqual({ ...result.body, recovery: 'finished', matched: true });
+    expect(ctx.getAdapter).toHaveBeenCalledTimes(opening.totalSteps + 1);
+  });
+
+  it('opens a new course on a completed course concept and grades it as retrieval', async () => {
+    setUpCourses();
+    state.markLessonComplete('networks', 1, 'correct');
+    state.markLessonComplete('demo', 1, 'correct'); // A newer, unfinished course supplies no concepts.
+    adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, retrieval: null }) });
+
+    const opening = await lessonTurn(ctx, { topicSlug: 'bread' });
+    expect(opening.body).toMatchObject({ step: 0, totalSteps: 4, reply: expect.stringContaining('packet routing') });
+    await lessonTurn(ctx, { topicSlug: 'bread', answer: 'Routing forwards packets between networks.' });
+    expect(graded()).toEqual(['retrieval']);
   });
 });

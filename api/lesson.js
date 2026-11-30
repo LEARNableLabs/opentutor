@@ -3,7 +3,8 @@
  *
  * POST { topicSlug }          → starts lesson, returns first question; with one in
  *                                progress, returns where it stands (`resumed: true`)
- * POST { topicSlug, answer }  → continues lesson, returns next step
+ * POST { topicSlug, answer }  → continues lesson, returns next step; where the response said
+ *                                `askConfidence`, may add `confidence`, 1 to 5 (#210)
  * POST { topicSlug, lessonId, step, hint: true } → gives a clue for the current step
  * POST { topicSlug, lessonId, step, recover: true, answer? } → checks the saved outcome
  *
@@ -17,13 +18,14 @@ import { readsJson } from './_lib/body.js';
 import { authenticateRequest, authFailure } from './_lib/auth.js';
 import { adapterFor, turnText, KeyRequired } from '../lib/core/llm-access.js';
 import { buildLessonPlanPrompt, buildSocraticResponsePrompt } from '../lib/core/prompts.js';
-import { buildStudentModel, formatStudentModel } from '../lib/core/student-model.js';
+import { buildStudentModel, formatStudentModel, isConfidence } from '../lib/core/student-model.js';
 import { completeLesson } from '../lib/core/lesson-completion.js';
 import { suggestedAnswers, settleOptions } from '../lib/core/answer-options.js';
 import { parseDirectives, parseRetested, reviewLesson, namesConcept } from '../lib/core/deliberate-practice.js';
 import { parseAssessment, assessmentFilter, stripGrades } from '../lib/core/assessment.js';
 import { parseFirstJson } from '../lib/core/json.js';
 import { lessonVideoResources, selectLessonVideo, videoIsAvailable } from '../lib/core/lesson-video.js';
+import { finishedCourse, nextCourses, priorCourseConcept } from '../lib/core/course-continuation.js';
 
 const STEPS = ['retrieval', 'diagnostic', 'followUp', 'application'];
 // Review lessons in a row before the next lesson goes ahead (#149), whichever concepts they
@@ -91,7 +93,7 @@ async function handler(req, res) {
  * (scripts/web/server.js) so the two cannot drift apart again.
  * `getAdapter` is called only for a model call, the way onboardTurn does it.
  */
-export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, answer, lessonId, step: at, hint, recover }, { onToken } = {}) {
+export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, answer, lessonId, step: at, hint, confidence, recover }, { onToken } = {}) {
   // The grading block streams first, so it is filtered before the student sees anything.
   const sources = onToken ? sourceFilter(onToken) : null;
   const stream = sources ? { onToken: assessmentFilter(sources) } : {};
@@ -101,6 +103,10 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   const wantsHint = hint === true;
   if (wantsHint && answer != null) {
     return { status: 400, body: { error: 'Ask for a hint separately from submitting an answer.' } };
+  }
+
+  if (confidence != null && !isConfidence(confidence)) {
+    return { status: 400, body: { error: 'Confidence must be a whole number from 1 to 5.' } };
   }
 
   // One record per topic: the lesson in flight, if any, and the reviews an open BLOCK has had
@@ -124,7 +130,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   const resume = () => {
     // Legacy replies can contain unverified sources. Recovery uses the same display rules as resume.
     const reply = keepTrustedLinks(active.sourcesVerified === true ? shown : withoutSources(shown), active.resources);
-    return { reply, step: active.step, totalSteps: steps.length, done: false, lesson: active.lesson, lessonId: active.id, resumed: true, ...(active.step === 0 && active.visual && { visual: active.visual }), ...glossaryForReply(active.plan), ...suggested(active.plan, steps[active.step]) };
+    return { reply, step: active.step, totalSteps: steps.length, done: false, lesson: active.lesson, lessonId: active.id, resumed: true, ...(active.step === 0 && active.visual && { visual: active.visual }), ...glossaryForReply(active.plan), ...suggested(active.plan, steps[active.step]), ...confidenceAsk(steps[active.step]) };
   };
 
   // #194: resolve an interrupted send without starting a lesson, claiming a turn, or using the model.
@@ -251,7 +257,12 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       // A reply that was nothing but a broken grade still says something, never an empty bubble.
       // Only links a student can trust stay links: the lesson's resources, Wikipedia, a YouTube search (#271).
       const reply = keepTrustedLinks(await keepVerifiedSources(visible, active.resources), active.resources) || (final ? "Thanks, noted. That's the end of this lesson." : "Thanks, noted. Let's keep going.");
-      if (assessment) active.assessments = [...(active.assessments || []), { step: stepName, ...assessment }];
+      // #210: the rating is the student's own, sent with the application answer, before any feedback
+      // on it. A "confidence" the model put in its grade is not theirs, so it is replaced.
+      if (assessment) {
+        const rated = stepName === 'application' ? confidence ?? undefined : undefined;
+        active.assessments = [...(active.assessments || []), { step: stepName, ...assessment, confidence: rated }];
+      }
       // The companion's moment (#263): a clearly right answer, or a second miss in a row. The grade itself
       // stays hidden; a reply without one says nothing and leaves the run of misses as it was.
       let mood;
@@ -272,6 +283,8 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
         reply, step: active.step, totalSteps: steps.length, done, lesson: active.lesson, lessonId: active.id,
         ...glossaryForReply(active.plan),
         ...(!done && suggested(active.plan, steps[active.step])),
+        ...(!done && confidenceAsk(steps[active.step])),
+        ...(mood && { mood }),
       };
 
       if (done) {
@@ -293,6 +306,17 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
           session: active,
         }), FAILED, 'completeLesson');
         if (saved === FAILED) result.warning = SAVE_WARNING;
+        if (finishedCourse(saved?.curriculum)) {
+          const finished = await safely(async () => {
+            const feedback = await state.readDomainFile(topicSlug, 'practice-feedback.md');
+            const reviews = active.isReview ? active.reviews?.count : 0;
+            // The final answer can close the course as soon as its last required review is settled (#213).
+            if (!parseDirectives(feedback).some((d) => d.type === 'BLOCK') || reviews >= MAX_REVIEWS) {
+              return courseCompletion(state, topicSlug, saved.curriculum);
+            }
+          }, null, 'course completion');
+          Object.assign(result, finished);
+        }
         // #194: preserve the sanitized closing reply and save outcome on the existing completion
         // marker. The marker claimed above, by itself, cannot tell a reconnecting browser either.
         if (active.id) {
@@ -308,7 +332,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       }
       claim = null;
 
-      return { status: 200, body: { ...result, ...(mood && { mood }) } };
+      return { status: 200, body: result };
     } finally {
       if (claim) {
         await safely(() => state.compareAndSetLesson(kvKey, claim, {
@@ -340,12 +364,13 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   // "no curriculum yet" or "all lessons completed" for it would be false (#170).
   // The error reaches the route, which answers its generic 500.
   let lesson = await state.getNextLesson(topicSlug);
+  let curriculum;
   let allDone = false;
   if (!lesson) {
     // getNextLesson returns null for two very different situations, and saying
     // "all lessons completed" for both congratulated students on topics whose
     // curriculum was never built (#118). Ask the curriculum which one it is.
-    const curriculum = await state.readCurriculum(topicSlug);
+    curriculum = await state.readCurriculum(topicSlug);
     if (!curriculum?.lessons?.length) {
       return {
         status: 404,
@@ -363,7 +388,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   }
 
   const lessonDay = lesson.day || lesson.lesson;
-  const curriculum = await safely(() => state.readCurriculum(topicSlug));
+  curriculum ??= await safely(() => state.readCurriculum(topicSlug));
   // The tutor is told the course, so a profile about another subject can't take the lesson over (#225).
   const course = curriculum?.topic || topicSlug.replace(/-/g, ' ');
   // Not safely(): an unreadable feedback file is not "no BLOCK", and reading it as one
@@ -412,7 +437,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     }
     note = `Let's move on for now. We'll keep coming back to ${block.target}.`;
   }
-  if (allDone) return { status: 200, body: { done: true, message: 'All lessons completed!' } };
+  if (allDone) return { status: 200, body: { done: true, ...await courseCompletion(state, topicSlug, curriculum) } };
 
   const learningMd = (await safely(() => state.readDomainFile(topicSlug, 'learning.md'), '')) || '';
   const user = await safely(() => state.readUser(), '');
@@ -428,8 +453,12 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
 
   const lessonResources = lessonLinks(lesson.resources);
   const videoResources = lessonVideoResources(lessonResources);
+  // The current course's retests take priority over cross-course retrieval (#213).
+  const retest = directives.find((d) => d.type === 'REVISIT') || directives.find((d) => d.type === 'BLOCK');
+  const priorConcept = retest ? null
+    : await safely(() => priorCourseConcept(state, topicSlug, lessonDay), null, 'cross-course retrieval');
   const planPrompt = buildLessonPlanPrompt(skills, lesson, {
-    teacherConfig, teachingNotes, conceptMap, resources, user, studentModel: modelText, directives, web: true, videoResources,
+    teacherConfig, teachingNotes, conceptMap, resources, user, studentModel: modelText, directives, web: true, videoResources, priorConcept,
   });
   const adapter = await getAdapter('lesson-start');
   const planResponse = await adapter.generate(
@@ -458,18 +487,18 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
 
   // The planner is asked to open on this retest, but its plan can leave it out,
   // and the fallback above has none. Same order as the planner's instruction.
-  const retest = directives.find((d) => d.type === 'REVISIT') || directives.find((d) => d.type === 'BLOCK');
+  const retrievalConcept = retest?.target || priorConcept;
   const hasRetrieval = typeof plan.retrieval === 'string' && plan.retrieval.trim();
   // The planner's own question counts as the retest only when it names the concept as a whole
   // ("asset" is not "set", "NoSQL" is not "SQL"); otherwise the lesson asks ours (#227), so a right
   // answer always settles the concept it was asked about.
-  if (retest && !(hasRetrieval && namesConcept(plan.retrieval, retest.target))) {
-    plan.retrieval = `Before we start — what is ${retest.target} and why does it matter?`;
+  if (retrievalConcept && !(hasRetrieval && namesConcept(plan.retrieval, retrievalConcept))) {
+    plan.retrieval = `Before we start — what is ${retrievalConcept} and why does it matter?`;
     plan.retrievalOptions = null; // the planner's options answered a different question
   }
   // #148: no retrieval question, no retrieval step. The lesson opens on the diagnostic,
   // and the first answer is graded as the diagnostic, not as a retrieval check.
-  const lessonSteps = hasRetrieval || retest ? STEPS : STEPS.filter((s) => s !== 'retrieval');
+  const lessonSteps = hasRetrieval || retrievalConcept ? STEPS : STEPS.filter((s) => s !== 'retrieval');
   settleOptions(plan);
 
   const glossary = await keepVerifiedGlossary(plan.glossary, lessonResources);
@@ -510,6 +539,11 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
 // Store methods are sync on TutorState/TutorStore and async on SupabaseStore,
 // so everything here is awaited — awaiting a plain value is a no-op.
 
+async function courseCompletion(state, slug, curriculum) {
+  const nextTopics = await safely(() => nextCourses(state, slug, curriculum), [], 'course suggestions');
+  return { message: 'All lessons completed!', nextTopics };
+}
+
 const FAILED = Symbol('failed');
 
 // #255: the suggested answers for the question the student is about to answer, if it has any.
@@ -517,6 +551,10 @@ function suggested(plan, step) {
   const options = suggestedAnswers(plan, step);
   return options ? { options } : {};
 }
+
+// #210: confidence is rated beside the application answer, a control of its own rather than a
+// second question from the tutor (#352).
+const confidenceAsk = (step) => (step === 'application' ? { askConfidence: true } : {});
 
 const withGoal = (plan, question) => (plan.goal ? `**Goal:** ${plan.goal}\n\n` : '') + question;
 

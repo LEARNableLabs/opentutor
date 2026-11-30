@@ -12,12 +12,14 @@ function frontend(route, search = '', options = {}) {
   const element = (classes = '') => {
     const names = new Set(classes.split(' '));
     const listeners = new Map();
+    const attributes = new Map();
     return {
       value: '', textContent: '', innerHTML: '', disabled: false, dataset: {}, style: {}, children: [],
       classList: { add: (v) => names.add(v), remove: (v) => names.delete(v), contains: (v) => names.has(v), toggle: (v, force) => (force ? names.add(v) : names.delete(v)) },
       addEventListener: (name, fn) => listeners.set(name, fn),
+      setAttribute: (name, value) => attributes.set(name, value),
+      getAttribute: (name) => attributes.get(name) ?? null,
       click() { return listeners.get('click')?.(); },
-      dispatch(name, event = { preventDefault() {} }) { return listeners.get(name)?.(event); },
       dispatch(name, event = { preventDefault() {} }) { return listeners.get(name)?.(event); },
       focus() { focused = this; },
       appendChild(child) { child.parent = this; this.children.push(child); },
@@ -1054,26 +1056,30 @@ it('keeps an incomplete preview until the interrupted turn is reconciled (#194)'
 it('restores an interrupted draft for the same account and clears it on account change (#194)', async () => {
   const saved = new Map();
   const storage = { getItem: (key) => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value), removeItem: (key) => saved.delete(key) };
+  const application = { ...LESSON_START, askConfidence: true };
   const open = (id, offline = false) => frontend((url, init) => {
     if (url === '/api/account') return [200, { user: { id } }];
     if (url === '/api/progress') return [200, { active_topics: ['demo'] }];
     if (url !== '/api/lesson') return null;
     const body = JSON.parse(init.body);
-    if (body.recover) return [200, { ...LESSON_START, recovery: 'ready' }];
+    if (body.recover) return [200, { ...application, recovery: 'ready' }];
     if (body.answer && offline) throw new Error('Offline');
-    return [200, LESSON_START];
+    return [200, application];
   }, '', { storage });
   const first = open('acct-1', true);
   await settle();
   await first.$('#btn-next').click();
   first.$('#lesson-input').value = 'My draft';
   first.$('#lesson-input').dispatch('input');
+  first.$('#confidence-choices').children[3].click();
   await first.$('#btn-lesson-answer').click();
+  expect(JSON.parse(first.calls.filter(({ url }) => url === '/api/lesson').at(-1).init.body).confidence).toBe(4);
 
   const reload = open('acct-1');
   await settle();
   expect(reload.$('#lesson-input').value).toBe('My draft');
   expect(reload.$('#btn-lesson-answer').disabled).toBe(false);
+  expect(reload.$('#confidence-choices').children[3].getAttribute('aria-pressed')).toBe('true');
   const reads = reload.calls.filter(({ url }) => url === '/api/lesson').map(({ init }) => JSON.parse(init.body));
   expect(reads).toEqual([{ topicSlug: 'demo', lessonId: 'L1', step: 0, answer: 'My draft', recover: true }]);
 
@@ -2211,4 +2217,45 @@ it.each([[62, false], [0, false], [undefined, false], [62, true]])('loads a less
   expect(calls.every(({ url }) => url.startsWith('/'))).toBe(true);
   play.click();
   expect(card.children[0].src).toBe('https://www.youtube-nocookie.com/embed/aircAruvnKk' + (start === undefined ? '' : `?start=${start}`));
+});
+
+it.each(['reopened course', 'final answer', 'recovered final answer'])('shows next topics with the completion in the current-question panel (%s, #213)', async (entry) => {
+  const completion = {
+    done: true, message: 'All lessons completed!',
+    nextTopics: [{ slug: 'beta', topic: 'Beta' }, { slug: 'gamma', topic: 'Gamma' }],
+  };
+  const f = frontend((url, init) => {
+    if (url === '/api/progress') return [200, { active_topics: ['alpha', 'beta'] }];
+    if (url === '/api/add-topic') return [200, { slug: 'beta', status: 'existing', lessonCount: 9 }];
+    if (url === '/api/lesson') {
+      if (entry === 'reopened course') return [200, completion];
+      const { answer, lessonId, recover } = JSON.parse(init.body);
+      const final = { ...completion, lessonId, reply: 'Good work.' };
+      if (recover) return [200, { ...final, recovery: 'finished', matched: true }];
+      if (answer) {
+        if (entry === 'recovered final answer') throw new Error('Connection dropped');
+        return [200, final];
+      }
+      return lessonReply('alpha');
+    }
+    return null;
+  });
+  await settle();
+  f.$('#active-topic').value = 'alpha';
+  await f.$('#btn-next').click();
+  if (entry !== 'reopened course') {
+    f.$('#lesson-input').value = 'An answer.';
+    await f.$('#btn-lesson-answer').click();
+  }
+  if (entry === 'recovered final answer') await f.$('#btn-lesson-recover').click();
+
+  const nodes = (node) => [node, ...node.children.flatMap(nodes)];
+  const panel = nodes(f.$('#lesson-prompt'));
+  expect(panel.map((node) => node.innerHTML + node.textContent).join(' ')).toContain(completion.message);
+  const beta = panel.find((node) => node.textContent === 'Beta');
+  expect(beta).toBeDefined();
+  expect(panel.some((node) => node.textContent === 'Gamma')).toBe(true);
+  expect(f.$('#lesson-input-area').classList.contains('hidden')).toBe(true);
+  await beta.click();
+  expect(f.$('#active-topic').value).toBe('beta');
 });

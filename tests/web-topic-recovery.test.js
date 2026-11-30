@@ -17,6 +17,7 @@ function frontend({ builds = [], buildStatus = null, lesson = null } = {}) {
       addEventListener: (name, fn) => listeners.set(name, fn),
       click() { return listeners.get('click')?.(); },
       focus() { this.focused = true; },
+      attributes: {}, setAttribute(name, value) { this.attributes[name] = value; },
       appendChild(child) { this.children.push(child); },
       remove() {}, querySelectorAll() { return []; }, replaceChildren(...nodes) { this.children = nodes; },
       matches: () => false, // no layout in a double, so no chat bubble to fit (#305)
@@ -72,6 +73,63 @@ function frontend({ builds = [], buildStatus = null, lesson = null } = {}) {
 }
 
 const settle = () => new Promise(setImmediate);
+
+// #210: the rating is a control beside the answer box, not a second question from the tutor.
+it('sends the chosen confidence with the application answer only (#210)', async () => {
+  const calls = [];
+  const { $, context } = frontend({ lesson: (body) => {
+    calls.push(body);
+    const step = body.answer ? body.step + 1 : 0;
+    return {
+      done: step === 2, lessonId: 'test-lesson', step, totalSteps: 2, reply: 'Next.', lesson: { title: 'Starter 1' },
+      ...(step === 1 && { askConfidence: true }),
+    };
+  } });
+  await settle();
+  $('#active-topic').value = 'game-theory';
+  await context.startLesson();
+  expect($('#confidence').classList.contains('hidden')).toBe(true);
+  $('#lesson-input').value = 'first';
+  await context.sendLessonAnswer();
+  expect(calls[1]).not.toHaveProperty('confidence');
+  expect($('#confidence').classList.contains('hidden')).toBe(false);
+  const choices = $('#confidence-choices').children;
+  expect(choices.map((c) => c.textContent)).toEqual(['1', '2', '3', '4', '5']);
+  choices[1].click();
+  choices[3].click();
+  expect(choices.map((c) => c.attributes['aria-pressed'])).toEqual(['false', 'false', 'false', 'true', 'false']);
+  $('#lesson-input').value = 'second';
+  await context.sendLessonAnswer();
+  expect(calls[2]).toMatchObject({ answer: 'second', confidence: 4 });
+  expect($('#confidence').classList.contains('hidden')).toBe(true);
+});
+
+it('lets a second tap take the rating back (#210)', async () => {
+  const calls = [];
+  const { $, context } = frontend({ lesson: (body) => {
+    calls.push(body);
+    return { done: false, lessonId: 'test-lesson', step: 0, totalSteps: 2, reply: 'Apply it.', askConfidence: true, lesson: { title: 'Starter 1' } };
+  } });
+  await settle();
+  $('#active-topic').value = 'game-theory';
+  await context.startLesson();
+  const choice = $('#confidence-choices').children[2];
+  choice.click();
+  choice.click();
+  $('#lesson-input').value = 'answer';
+  await context.sendLessonAnswer();
+  expect(calls[1]).not.toHaveProperty('confidence');
+});
+
+it('shows calibration on a started topic card (#210)', async () => {
+  const { context } = frontend();
+  await settle();
+  context.showProgress({ topics: [{ slug: 'game-theory', completed: 2, total: 29, percent: 7, calibration: { count: 3, match: 62, tendency: 'over' } }] }, 99);
+  const card = context.topicCard({ slug: 'game-theory', topic: 'Game theory', completed: 2, total: 29, percent: 7 });
+  expect(card).toContain('>62% confidence match</span>');
+  expect(card).toContain('>3 ratings, too sure</span>');
+  expect(context.topicCard({ slug: 'unrated', completed: 2, total: 29, percent: 7 })).not.toContain('confidence');
+});
 
 it.each([['choice', ['Choice A', 'Choice B']], ['free text', undefined]])('keeps the %s prompt and draft through a hint and retry (#356)', async (_kind, options) => {
   const pending = Promise.withResolvers();
