@@ -433,7 +433,6 @@ input::placeholder {
 #lesson-meta:empty,
 #lesson-progress:empty,
 #lesson-note:empty,
-#lesson-status:empty,
 #lesson-preview:empty {
   display: none;
 }
@@ -443,6 +442,10 @@ input::placeholder {
   color: var(--accent);
   font-family: var(--sans);
   font-size: 14px;
+}
+
+#lesson-progress,
+#lesson-status:not(:empty) {
   margin-top: 8px;
 }
 
@@ -470,6 +473,7 @@ input::placeholder {
   overflow-wrap: anywhere;
 }
 
+#btn-lesson-hint,
 #lesson-help,
 #lesson-history {
   margin-top: 10px;

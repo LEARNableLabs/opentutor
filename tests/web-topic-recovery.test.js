@@ -88,7 +88,8 @@ it.each([['choice', ['Choice A', 'Choice B']], ['free text', undefined]])('keeps
   expect($('#btn-lesson-hint')).toBeDefined();
   $('#active-topic').value = 'game-theory';
   await context.startLesson();
-  const prompt = $('#lesson-conversation').children.at(-1);
+  const prompt = $('#lesson-prompt').children[0];
+  expect(prompt.innerHTML).toContain('What would you choose?');
   const choices = $('#answer-options').children;
   $('#lesson-input').value = 'My draft';
   const hint = $('#btn-lesson-hint').click();
@@ -97,15 +98,15 @@ it.each([['choice', ['Choice A', 'Choice B']], ['free text', undefined]])('keeps
   expect($('#lesson-input').value).toBe('My draft');
   pending.resolve({ hint: 'Think about the other player.', lessonId: 'test-lesson', step: 0 });
   await hint;
-  expect($('#lesson-conversation').children).toContain(prompt);
+  expect($('#lesson-prompt').children[0]).toBe(prompt);
   expect($('#answer-options').children).toEqual(choices);
-  expect($('#lesson-hint').textContent).toContain('Think about the other player.');
+  expect($('#lesson-status').textContent).toContain('Think about the other player.');
   expect($('#lesson-input').value).toBe('My draft');
 
   if (options) await choices[0].click();
   else await $('#btn-lesson-answer').click();
   expect(calls.at(-1)).toEqual({ topicSlug: 'game-theory', lessonId: 'test-lesson', step: 0, answer: options?.[0] || 'My draft' });
-  expect($('#lesson-hint').textContent).toBe('');
+  expect($('#lesson-status').textContent).toBe('');
 });
 
 it('lets a student recover from a refused onboarding topic by browsing and activating an available one', async () => {

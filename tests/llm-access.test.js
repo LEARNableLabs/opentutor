@@ -67,7 +67,7 @@ it('is deleted with the account', async () => {
   expect(store.forStudent(accountId(user)).readKV('openrouter_key')).toBeNull();
 });
 
-const USES = ['lesson-start', 'lesson-continue', 'onboarding', 'chat', 'custom-topic'];
+const USES = ['lesson-start', 'lesson-continue', 'lesson-hint', 'onboarding', 'chat', 'custom-topic'];
 const outcome = async (promise) => {
   try { await promise; return 'allowed'; }
   catch (err) { return err instanceof KeyRequired ? err.reason : `other: ${err.message}`; }
@@ -256,12 +256,16 @@ describe('the daily budget of trial calls', () => {
   });
 });
 
-it('bounds the answers inside trial lessons, even when they arrive at the same time', async () => {
+it.each([
+  ['answers', 'lesson-continue', 'trial_used'],
+  ['hints', 'lesson-hint', 'hint_limit'],
+])('bounds trial %s even when they arrive at the same time', async (_kind, use, reason) => {
+  vi.stubEnv('OPENTUTOR_TRIAL_CALLS_PER_DAY', '30');
   const state = account();
-  const answers = await Promise.allSettled(Array.from({ length: 30 }, async () =>
-    (await adapterFor({ state, use: 'lesson-continue', host: () => host })).generate('answer', [])));
-  expect(answers.filter((r) => r.status === 'fulfilled')).toHaveLength(TRIAL_LESSONS * 4);
-  expect(await outcome(adapterFor({ state, use: 'lesson-continue', host: () => host }))).toBe('trial_used');
+  const calls = await Promise.allSettled(Array.from({ length: 30 }, async () =>
+    (await adapterFor({ state, use, host: () => host })).generate('question', [])));
+  expect(calls.filter((r) => r.status === 'fulfilled')).toHaveLength(TRIAL_LESSONS * 4);
+  expect(await outcome(adapterFor({ state, use, host: () => host }))).toBe(reason);
 });
 
 // #279: the day's greeting spends one of the day's shared trial calls, never a lesson or a message.

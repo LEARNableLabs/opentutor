@@ -83,7 +83,7 @@ describe('web lesson turn', () => {
       body: { hint: 'Think about how another player’s choice affects you.', lessonId: opened.lessonId, step: 0 },
     });
     expect(onToken).not.toHaveBeenCalled();
-    expect(ctx.getAdapter).toHaveBeenLastCalledWith('lesson-continue');
+    expect(ctx.getAdapter).toHaveBeenLastCalledWith('lesson-hint');
     expect(adapter.generate.mock.lastCall[0]).toContain('without revealing the answer');
     expect(adapter.generate.mock.lastCall[1][0].content).toContain(opened.reply);
     expect(JSON.parse(state.readKV('web_lesson:demo'))).toEqual({

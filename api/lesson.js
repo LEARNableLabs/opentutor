@@ -170,7 +170,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
         if (!question) return { status: 409, body: STALE };
         // #356: use the displayed question so a generated follow-up gets a relevant clue.
         // Keep hints out of grading history and withhold the answer choices from the model.
-        const adapter = await getAdapter('lesson-continue');
+        const adapter = await getAdapter('lesson-hint');
         const response = await adapter.generate(
           'Give one short Socratic hint for the current question without revealing the answer. ' +
           'Suggest a concept to consider or ask a guiding question. Do not solve, grade, or move on. ' +
