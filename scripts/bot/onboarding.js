@@ -128,11 +128,5 @@ export async function handleOnboarding(text, chatId, channel, skills) {
 }
 
 export async function handleOnboardingCallback(data, chatId, channel, skills) {
-  // Convert button tap to text and feed through onboarding
-  let text = data;
-  if (data.startsWith('topic_')) text = data.replace('topic_', '').replace(/_/g, ' ');
-  if (data.startsWith('intensity_')) text = data.replace('intensity_', '');
-  if (data.startsWith('ot_')) text = data.replace('ot_', '').replace(/_/g, ' ');
-
-  return handleOnboarding(text, chatId, channel, skills);
+  return handleOnboarding(data.slice('ot_'.length), chatId, channel, skills);
 }
