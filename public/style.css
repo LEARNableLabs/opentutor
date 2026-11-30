@@ -597,9 +597,23 @@ input::placeholder {
   min-width: 0;
 }
 
-.lesson-msg.tutor > div:has(.lesson-video) {
+.lesson-msg.tutor > div:has(.lesson-video, .lesson-explainer) {
   flex: 1;
 }
+
+/* #284: A compact reading block aligned with the tutor reply on narrow screens. */
+.lesson-explainer {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+  white-space: normal;
+}
+
+.lesson-explainer > p { margin: 0; }
+.lesson-explainer > ul { margin: 8px 0 0; }
+.lesson-explainer figure.md-quote blockquote { margin: 0 0 4px; }
 
 .lesson-video {
   width: min(100%, 32rem);

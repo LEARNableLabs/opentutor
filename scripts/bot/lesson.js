@@ -213,6 +213,8 @@ export async function deliverNextLesson(topicSlug, chatId, channel, skills) {
     user: coreState.readUser(),
     studentModel: modelText + directiveText,
     videoResources,
+    // USER.md belongs to the installation's owner (#324): a group's lesson is not set in their world (#212).
+    personalize: Number(chatId) > 0,
   });
   const planResponse = await generate(planPrompt.system, [
     { role: 'user', content: `Plan a Socratic lesson for Day ${lessonDay}: "${lesson.title}"` },

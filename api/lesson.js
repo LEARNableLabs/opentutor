@@ -6,12 +6,13 @@
  * POST { topicSlug, answer }  → continues lesson, returns next step; where the response said
  *                                `askConfidence`, may add `confidence`, 1 to 5 (#210)
  * POST { topicSlug, lessonId, step, hint: true } → gives a clue for the current step
+ * POST { topicSlug, lessonId, step, recover: true, answer? } → checks the saved outcome
  *
  * Active lesson state stored in KV (SQLite or Supabase).
  */
 
-import { keepTrustedLinks, keepVerifiedGlossary, keepVerifiedSources, lessonLinks, sourceFilter, withoutSources } from '../lib/core/links.js';
-import { randomUUID } from 'crypto';
+import { explainerHasPrompt, keepTrustedLinks, keepVerifiedExplainer, keepVerifiedGlossary, keepVerifiedSources, lessonLinks, sourceFilter, withoutSources } from '../lib/core/links.js';
+import { createHash, randomUUID } from 'crypto';
 import { getState, getAdapter, getSkills } from './_lib/init.js';
 import { readsJson } from './_lib/body.js';
 import { authenticateRequest, authFailure } from './_lib/auth.js';
@@ -34,6 +35,7 @@ const STEPS = ['retrieval', 'diagnostic', 'followUp', 'application'];
 const MAX_REVIEWS = 2;
 // A killed request cannot release its claim. Give a slow tutor time, then let a retry take over (#322).
 const TURN_LEASE_MS = 3 * 60 * 1000;
+const SAVE_WARNING = 'This lesson could not be saved — your progress may not be recorded.';
 const STALE = { error: 'This lesson has moved on, in another tab or an earlier try. Reload the page to continue where it is.', stale: true };
 
 export default readsJson(handler);
@@ -93,7 +95,7 @@ async function handler(req, res) {
  * (scripts/web/server.js) so the two cannot drift apart again.
  * `getAdapter` is called only for a model call, the way onboardTurn does it.
  */
-export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, answer, lessonId, step: at, hint, confidence }, { onToken } = {}) {
+export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, answer, lessonId, step: at, hint, confidence, recover }, { onToken } = {}) {
   // The grading block streams first, so it is filtered before the student sees anything.
   const sources = onToken ? sourceFilter(onToken) : null;
   const stream = sources ? { onToken: assessmentFilter(sources) } : {};
@@ -115,6 +117,8 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   const raw = await state.readKV(kvKey);
   const record = typeof raw === 'string' ? JSON.parse(raw) : raw;
   const active = record?.plan ? { ...record } : null; // a record without a plan only counts reviews
+  // A lesson saved before explainer prompt validation can still be resumed.
+  if (active?.explainer && explainerHasPrompt(active.explainer)) delete active.explainer;
   // Checked again, not trusted as saved: a lesson started before #293 may hold an invented resource.
   // A saved sources line that cited a removed one was verified against it, so it counts as unverified.
   if (active?.resources) {
@@ -125,6 +129,36 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   }
   // A lesson saved before #148 has no step list of its own.
   const steps = active?.steps || STEPS;
+
+  const shown = active && lastShown(active);
+  const resume = () => {
+    // Legacy replies can contain unverified sources. Recovery uses the same display rules as resume.
+    const reply = keepTrustedLinks(active.sourcesVerified === true ? shown : withoutSources(shown), active.resources);
+    return { reply, step: active.step, totalSteps: steps.length, done: false, lesson: active.lesson, lessonId: active.id, resumed: true, ...glossaryForReply(active.plan), ...lessonStepView(active, steps[active.step]) }; // #284: lessonStepView places the video
+  };
+
+  // #194: resolve an interrupted send without starting a lesson, claiming a turn, or using the model.
+  if (recover === true) {
+    if (wantsHint || typeof lessonId !== 'string' || !/^[\w-]{1,100}$/.test(lessonId) || !Number.isInteger(at) || at < 0) {
+      return { status: 400, body: { error: 'A lesson id and step are required to check an answer.' } };
+    }
+    const said = typeof answer === 'string' ? stripGrades(answer).trim() : null;
+    const completion = await state.readKV(`lesson_done:${lessonId}`);
+    const receipt = completionReceipt(completion);
+    const checked = (recovery, data) => ({ status: 200, body: { ...data, recovery } });
+    if (receipt?.topicSlug === topicSlug && receipt.step >= at) {
+      return checked('finished', { ...receipt.result, matched: at === receipt.step && !!said && receipt.answerHash === answerHash(said) });
+    }
+    if (shown == null || active.id !== lessonId || active.step < at) return checked('unavailable');
+    if (active.step > at) {
+      const accepted = active.history?.filter(({ role }) => role === 'user')[at]?.content;
+      return checked('advanced', { ...resume(), matched: !!said && accepted === said });
+    }
+    if (active.turnExpires > Date.now()) return checked('pending', resume());
+    // The existing completion marker reserves the save. Only a receipt proves its outcome.
+    if (completion != null) return checked('unavailable');
+    return checked('ready', resume());
+  }
 
   // ── Continue active lesson ────────────────────────────────
   if (wantsHint || answer != null) {
@@ -139,6 +173,8 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       return { status: 409, body: STALE };
     }
 
+    if (active.turnExpires > Date.now()) return { status: 409, body: STALE };
+
     const stepName = steps[active.step];
     if (!stepName) {
       if (wantsHint) return { status: 409, body: STALE };
@@ -150,15 +186,19 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     // request. What is left of it (a save that failed after the claim, a request stopped there, or
     // a late turn that wrote the record back) is cleared, so the student is never held on it (#228).
     const completion = `lesson_done:${active.id || `${topicSlug}:${active.lessonDay}:${active.isReview ? 'review' : 'lesson'}`}`;
-    if ((await state.readKV(completion)) != null) {
+    const completed = await state.readKV(completion);
+    if (completed != null) {
       if (wantsHint) return { status: 409, body: STALE };
       const now = await state.readKV(kvKey);
       const current = typeof now === 'string' ? JSON.parse(now) : now;
       if (current?.id === active.id && current?.plan) {
+        if (current.turnExpires > Date.now()) return { status: 409, body: STALE };
         if (active.isReview) await state.writeKV(kvKey, { reviews: active.reviews, turnVersion: randomUUID() });
         else await state.deleteKV(kvKey);
       }
-      return { status: 200, body: { done: true, message: 'Lesson already complete.' } };
+      const receipt = completionReceipt(completed);
+      const warning = receipt ? receipt.result.warning : SAVE_WARNING;
+      return { status: 200, body: { done: true, message: 'Lesson already complete.', ...(warning && { warning }) } };
     }
 
     // A grading block in an answer could have it grade itself (#224). Only a block holding JSON is
@@ -167,7 +207,6 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     if (!wantsHint && !said) return { status: 400, body: { error: 'An answer must be text of 1 to 4,000 characters.' } };
 
     const now = Date.now();
-    if (active.turnExpires > now) return { status: 409, body: STALE };
     let claim = randomUUID();
     // Claim before resolving the adapter, where a trial turn is charged (#322).
     const claimed = { ...active, turnVersion: claim, turnExpires: now + TURN_LEASE_MS };
@@ -208,8 +247,9 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       const scene = active.lesson?.scene === moonPhases.id;
       const deferQuestion = scene && !final;
       const askAsPlanned = !deferQuestion && !!suggestedAnswers(active.plan, nextStep);
+      const explainer = stepName === 'diagnostic' ? active.explainer : undefined;
       const responsePrompt = buildSocraticResponsePrompt(active.plan, said, stepName, user, {
-        final, markdown: true, course, nextStep, askAsPlanned, deferQuestion, resources: active.resources || [],
+        final, markdown: true, course, nextStep, askAsPlanned, deferQuestion, explainer, resources: active.resources || [],
       });
       const adapter = await getAdapter('lesson-continue');
       let response;
@@ -225,9 +265,13 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       // A reply that was nothing but a broken grade still says something, never an empty bubble.
       // Only links a student can trust stay links: the lesson's resources, Wikipedia, a YouTube search (#271).
       const feedback = keepTrustedLinks(await keepVerifiedSources(visible, active.resources), active.resources) || (final ? "Thanks, noted. That's the end of this lesson." : "Thanks, noted. Let's keep going.");
-      const reply = deferQuestion
-        ? `${withoutSources(feedback)}\n\n${active.plan[nextStep]}`
-        : feedback;
+      let reply = feedback;
+      if (deferQuestion) {
+        const prose = withoutSources(feedback);
+        // Keep a verified footer at the end for the explainer renderer.
+        const footer = explainer ? feedback.match(/\n> 📚 Sources: [^\n]+$/)?.[0] ?? '' : '';
+        reply = `${prose}\n\n${active.plan[nextStep]}${footer}`;
+      }
       // #210: the rating is the student's own, sent with the application answer, before any feedback
       // on it. A "confidence" the model put in its grade is not theirs, so it is replaced.
       if (assessment) {
@@ -250,8 +294,12 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       active.step++;
 
       const done = active.step >= steps.length;
-      let saved;
-      let finished;
+      const result = {
+        reply, step: active.step, totalSteps: steps.length, done, lesson: active.lesson, lessonId: active.id,
+        ...glossaryForReply(active.plan),
+        ...(!done && lessonStepView(active, steps[active.step])),
+        ...(mood && { mood }),
+      };
 
       if (done) {
         // Confirm ownership and renew the lease before saving across multiple records (#322).
@@ -265,17 +313,15 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
         const day = active.lessonDay;
         // Grade the session, write the learning log, run the practitioner — the
         // adaptive half the web path used to skip entirely (#106).
-        saved = await safely(() => completeLesson({
+        const saved = await safely(() => completeLesson({
           state,
           topicSlug: active.topicSlug,
           lesson: { ...active.lesson, lesson: day },
           session: active,
         }), FAILED, 'completeLesson');
-        // A finished review leaves its count behind for the next start; a lesson leaves nothing.
-        if (active.isReview) await state.writeKV(kvKey, { reviews: active.reviews, turnVersion: randomUUID() });
-        else await state.deleteKV(kvKey);
+        if (saved === FAILED) result.warning = SAVE_WARNING;
         if (finishedCourse(saved?.curriculum)) {
-          finished = await safely(async () => {
+          const finished = await safely(async () => {
             const feedback = await state.readDomainFile(topicSlug, 'practice-feedback.md');
             const reviews = active.isReview ? active.reviews?.count : 0;
             // The final answer can close the course as soon as its last required review is settled (#213).
@@ -283,7 +329,16 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
               return courseCompletion(state, topicSlug, saved.curriculum);
             }
           }, null, 'course completion');
+          Object.assign(result, finished);
         }
+        // #194: preserve the sanitized closing reply and save outcome on the existing completion
+        // marker. The marker claimed above, by itself, cannot tell a reconnecting browser either.
+        if (active.id) {
+          await state.writeKV(completion, { topicSlug, step: active.step - 1, answerHash: answerHash(said), result });
+        }
+        // A finished review leaves its count behind for the next start; a lesson leaves nothing.
+        if (active.isReview) await state.writeKV(kvKey, { reviews: active.reviews, turnVersion: randomUUID() });
+        else await state.deleteKV(kvKey);
       } else {
         // An expired worker can no longer publish over a retry that took ownership (#322).
         const advanced = { ...active, turnVersion: randomUUID(), turnExpires: null };
@@ -291,24 +346,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       }
       claim = null;
 
-      return {
-        status: 200,
-        body: {
-          reply,
-          step: active.step,
-          totalSteps: steps.length,
-          done,
-          lesson: active.lesson,
-          lessonId: active.id,
-          ...finished,
-          ...glossaryForReply(active.plan),
-          ...(!done && lessonStepView(active, steps[active.step])),
-          ...(mood && { mood }),
-          // Telling a student "done" for work that was not recorded is worse than
-          // telling them it did not save. They can at least decide what to do.
-          ...(saved === FAILED ? { warning: 'This lesson could not be saved — your progress may not be recorded.' } : {}),
-        },
-      };
+      return { status: 200, body: result };
     } finally {
       if (claim) {
         await safely(() => state.compareAndSetLesson(kvKey, claim, {
@@ -321,13 +359,18 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   // ── Resume the lesson in progress (#159) ──────────────────
   // A reload used to plan a new lesson over it: a model call, and a trial student's
   // free lesson. A new one is planned only when there is nothing to show.
-  const shown = active && lastShown(active);
   if (shown != null) {
-    // Filtered here too: a saved reply may predate the filter, or come from the history or plan.
-    // Saved new replies were already verified. Legacy replies lose an unverified footer
-    // without a network request or a write that could race with a progressing lesson.
-    const reply = keepTrustedLinks(active.sourcesVerified === true ? shown : withoutSources(shown), active.resources);
-    return { status: 200, body: { reply, step: active.step, totalSteps: steps.length, done: false, lesson: active.lesson, lessonId: active.id, resumed: true, ...(active.step === 0 && active.visual && { visual: active.visual }), ...glossaryForReply(active.plan), ...lessonStepView(active, steps[active.step]) } };
+    // #194: older saved questions need an identity before they can be safely retried after a reload.
+    if (!active.id) {
+      const legacyCompletion = `lesson_done:${topicSlug}:${active.lessonDay}:${active.isReview ? 'review' : 'lesson'}`;
+      if (await state.readKV(legacyCompletion) != null) return { status: 200, body: resume() };
+      const identified = { ...record, id: randomUUID(), turnVersion: randomUUID() };
+      if (record.turnExpires > Date.now() || !await state.compareAndSetLesson(kvKey, record.turnVersion ?? null, identified)) {
+        return { status: 409, body: STALE };
+      }
+      active.id = identified.id;
+    }
+    return { status: 200, body: resume() };
   }
 
   // ── Start new lesson ──────────────────────────────────────
@@ -458,9 +501,10 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       followUp: moonPhases.followUp,
       application: moonPhases.application,
       commonMisconceptions: moonPhases.commonMisconceptions,
-      // The planner's picks still apply to the authored scene; both are validated below (#286, #328).
+      // The planner's picks still apply to the authored scene and are validated below.
       visual: parsed?.visual,
       glossary: parsed?.glossary,
+      explainer: parsed?.explainer,
     }
     : hasText(parsed?.diagnostic) ? parsed : fallback;
   for (const field of ['goal', 'followUp', 'application']) {
@@ -489,6 +533,8 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   const glossary = await keepVerifiedGlossary(plan.glossary, lessonResources);
   if (glossary) plan.glossary = glossary;
   else delete plan.glossary;
+  const explainer = await keepVerifiedExplainer(plan.explainer);
+  delete plan.explainer;
   // #286: Only validated player metadata survives the plan. An unavailable video never blocks the opener.
   const video = selectLessonVideo(plan.visual, videoResources);
   delete plan.visual;
@@ -501,6 +547,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     lessonDay,
     lesson: { day: lessonDay, title: lesson.title, module: lesson.module, concepts: lesson.concepts, ...(scene && { scene: moonPhases.id }) },
     plan,
+    ...(explainer && { explainer }),
     ...(visual && { visual }),
     steps: lessonSteps,
     step: 0,
@@ -517,7 +564,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
 
   await state.writeKV(kvKey, started);
 
-  return { status: 200, body: { reply: started.reply, step: 0, totalSteps: lessonSteps.length, done: false, lesson: started.lesson, lessonId: started.id, ...(visual && { visual }), ...(note ? { note } : {}), ...glossaryForReply(plan), ...lessonStepView(started, lessonSteps[0]) } };
+  return { status: 200, body: { reply: started.reply, step: 0, totalSteps: lessonSteps.length, done: false, lesson: started.lesson, lessonId: started.id, ...(note ? { note } : {}), ...glossaryForReply(plan), ...lessonStepView(started, lessonSteps[0]) } };
 }
 
 // ── Helpers ────────────────────────────────────────────────
@@ -535,11 +582,16 @@ const FAILED = Symbol('failed');
 // The controls and activity for the question the student is about to answer.
 function lessonStepView(active, step) {
   const options = suggestedAnswers(active.plan, step);
+  // #284: Show the saved card just after the diagnostic, including on resume.
+  const explainer = (active.steps || STEPS)[active.step - 1] === 'diagnostic' && active.explainer;
+  const showVideo = explainer || (active.step === 0 && !active.explainer);
   // #363: a retest can precede the prediction. Mount at the diagnostic and
   // reveal from the committed step, including when the browser resumes.
   const scene = active.lesson?.scene === moonPhases.id && step !== 'retrieval';
   return {
     ...(options && { options }),
+    ...(explainer && { explainer }),
+    ...(showVideo && active.visual && { visual: active.visual }),
     ...(scene && { scene: { id: moonPhases.id, stage: step } }),
     ...confidenceAsk(step),
   };
@@ -562,6 +614,16 @@ function lastShown({ reply, history, step, plan }) {
   if (last) return parseAssessment(last.content).visible || "Thanks, noted. Let's keep going.";
   const opening = step === 0 && (plan?.retrieval || plan?.diagnostic);
   return opening ? withGoal(plan, opening) : null;
+}
+
+function completionReceipt(value) {
+  // SQLite serializes objects to strings. Older completions are bare UUIDs.
+  if (typeof value === 'string' && value.startsWith('{')) value = JSON.parse(value);
+  return value?.result ? value : null;
+}
+
+function answerHash(text) {
+  return createHash('sha256').update(text).digest('hex');
 }
 
 async function safely(fn, fallback = null, label = 'step') {
