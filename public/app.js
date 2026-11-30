@@ -472,7 +472,7 @@ async function startLesson() {
       $('#lesson-meta').textContent = `${data.lesson.module} — Day ${data.lesson.day}: ${data.lesson.title}`;
       // #159: a reload resumes at the last tutor message; reviews can also carry context (#149).
       $('#lesson-note').textContent = [data.resumed && 'Picking up where you left off.', data.note].filter(Boolean).join(' ');
-      showLessonPrompt(data.reply);
+      showLessonPrompt(data.reply, data.visual);
       showLessonStep(data);
       companion('idle');
     }
@@ -507,11 +507,11 @@ function showLessonStep(data) {
   showLessonAction();
 }
 
-function showLessonPrompt(text) {
+function showLessonPrompt(text, visual) {
   $('#lesson-area').classList.remove('hidden');
   const prompt = $('#lesson-prompt');
   prompt.replaceChildren();
-  appendLessonMsg('tutor', text, prompt);
+  appendLessonMsg('tutor', text, prompt, visual);
 }
 
 function focusLessonPrompt() {
@@ -612,16 +612,47 @@ function showOptions(options) {
   $('#lesson-tip').textContent = COMPANION_TIPS[options?.length ? 'options' : 'lesson'];
 }
 
-function appendLessonMsg(classes, text, container) {
+function appendLessonMsg(classes, text, container, visual) {
   const div = document.createElement('div');
   div.className = `lesson-msg ${classes}`;
   if (classes === 'tutor') {
     div.innerHTML = '<span class="tutor-avatar" aria-hidden="true">✦</span><div>' + md(text, { links: true }) + '</div>';
+    if (visual) appendLessonVideo(div.querySelector('div') || div, visual);
   } else {
     div.innerHTML = md(text);
   }
   container.appendChild(div);
   fitBubbles([div]);
+}
+
+function appendLessonVideo(container, { kind, id, start, caption }) {
+  if (kind !== 'video' || typeof id !== 'string' || !/^[\w-]{11}$/.test(id)) return;
+
+  // #286: A local poster keeps third-party requests out of the lesson until the student clicks.
+  const card = document.createElement('figure');
+  card.className = 'lesson-video';
+  const play = document.createElement('button');
+  play.type = 'button';
+  play.className = 'lesson-video-poster';
+  play.textContent = '▶ Load video';
+  play.addEventListener('click', () => {
+    const frame = document.createElement('iframe');
+    frame.className = 'lesson-video-player';
+    frame.title = caption || 'Lesson video';
+    frame.allow = 'encrypted-media; picture-in-picture; fullscreen';
+    frame.referrerPolicy = 'strict-origin-when-cross-origin';
+    const time = Number.isSafeInteger(start) && start >= 0 ? `?start=${start}` : '';
+    frame.src = `https://www.youtube-nocookie.com/embed/${id}${time}`;
+    play.replaceWith(frame);
+    frame.focus();
+  }, { once: true });
+  card.appendChild(play);
+  if (caption) {
+    const label = document.createElement('figcaption');
+    label.textContent = caption;
+    card.appendChild(label);
+  }
+  container.appendChild(card);
 }
 
 function showCelebration(topic, warning) {
