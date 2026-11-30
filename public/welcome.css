@@ -1,23 +1,6 @@
-/* Self-hosted EB Garamond (SIL OFL, public/fonts/OFL.txt): the LEARNable Labs face, with no
-   request to a font service. One variable file covers weights 400-700; the pages use no italics. */
-@font-face {
-  font-family: 'EB Garamond';
-  src: url('/fonts/eb-garamond-latin.woff2') format('woff2');
-  font-weight: 400 700;
-  font-style: normal;
-  font-display: swap;
-}
+@import url('/controls.css');
+
 :root {
-  --paper: #f5f1e8;
-  --card: #fbf9f4;
-  --ink: #2a2a2a;
-  --muted: #5f5a52; /* 6.1:1 on paper */
-  --green: #00693e; /* Dartmouth green: 6.8:1 under white text */
-  --green-dark: #004f2e;
-  --line: #e2dccf;
-  --field: #8a8174; /* input borders: 3.8:1 on white */
-  --serif: 'EB Garamond', Georgia, serif;
-  --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
   --gutter: 40px;
   --content: min(1120px, 100% - 2 * var(--gutter)); /* one left edge for every section */
 }
@@ -30,33 +13,15 @@ html {
 }
 body {
   margin: 0;
-  color: var(--ink);
-  background: var(--paper);
+  color: var(--text);
+  background: var(--bg);
   font-family: var(--serif);
-  font-size: 18px;
+  font-size: 1.125rem;
   line-height: 1.55;
 }
-a {
+a:not(:where(.button, .site-header nav a)) {
   color: inherit;
   text-decoration: none;
-}
-a:focus-visible,
-button:focus-visible,
-summary:focus-visible {
-  outline: 2px solid var(--green);
-  outline-offset: 4px;
-}
-button,
-input {
-  font: inherit;
-}
-button,
-a.button {
-  cursor: pointer;
-}
-button:disabled {
-  opacity: 0.55;
-  cursor: wait;
 }
 h1,
 h2,
@@ -73,13 +38,13 @@ i {
 /* A quiet sentence above a heading, never a tracked capital label. */
 .eyebrow {
   font-size: 19px;
-  color: var(--muted);
+  color: var(--text-dim);
   margin: 0 0 12px;
 }
 .quiet {
   font-family: var(--sans);
   font-size: 13px;
-  color: var(--muted);
+  color: var(--text-dim);
 }
 
 /* ── Header ─────────────────────────────────────────── */
@@ -103,24 +68,22 @@ i {
 .brand .brand-mark {
   width: 44px;
   height: 44px;
-  fill: var(--green);
+  fill: var(--accent);
   vertical-align: middle;
   margin: -6px 12px 0 0;
 }
 .brand span {
-  color: var(--green);
+  color: var(--accent);
   font-weight: 600;
 }
 .site-header nav {
   display: flex;
   align-items: center;
-  gap: 28px;
-  font-size: 17px;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 100%;
 }
-.site-header nav a {
-  white-space: nowrap;
-}
-.site-header nav a:not(.button):hover,
+
 .text-link:hover,
 .auth-links a:hover,
 footer a:hover {
@@ -129,41 +92,12 @@ footer a:hover {
 }
 
 /* ── Buttons and links ──────────────────────────────── */
-.button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  border: 1px solid var(--green);
-  border-radius: 8px;
-  background: var(--green);
-  color: #fff;
-  padding: 13px 22px;
-  font-family: var(--serif);
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 1.4;
-  transition: background 0.15s;
-}
-.button:hover {
-  background: var(--green-dark);
-  border-color: var(--green-dark);
-}
-.button.small {
-  padding: 9px 16px;
-  font-size: 16px;
-}
-.button.secondary {
-  background: transparent;
-  color: var(--green);
+#show-more {
   margin: 32px 0 0;
-}
-.button.secondary:hover {
-  background: #e6efe9;
 }
 .text-link,
 .quiet a {
-  color: var(--green);
+  color: var(--accent);
   text-decoration: underline; /* a link is not told apart by colour alone (green on ink is 2.1:1) */
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
@@ -173,27 +107,32 @@ footer a:hover {
 .hero {
   width: var(--content);
   margin: auto;
-  padding: 32px 0 96px;
+  padding: 24px 0 80px;
   display: grid;
   grid-template-columns: 1.1fr 1fr;
   gap: 64px;
   align-items: center;
 }
 h1 {
-  font-size: clamp(46px, 5.6vw, 78px);
+  font-size: clamp(2.65rem, 1.7rem + 3.5vw, 4.875rem);
   letter-spacing: -1px;
   line-height: 1.04;
+}
+.hero h1,
+.lesson-preview h2,
+.catalog-card h3 {
+  overflow-wrap: anywhere;
 }
 .hero-description {
   font-size: 21px;
   max-width: 540px;
-  color: var(--muted);
+  color: var(--text-dim);
   line-height: 1.6;
-  margin: 26px 0 32px;
+  margin: 20px 0 24px;
 }
 .hero h1 em,
 .steps h3 {
-  color: var(--green);
+  color: var(--accent);
 }
 /* #304: the headline's covered phrase. A blurred copy lies over the real words, and a
    "flashlight" at --x/--y cuts through it: the words are masked in where the copy is masked
@@ -210,6 +149,7 @@ h1 {
     position: relative;
     display: flow-root; /* keeps the negative margin below inside: no layout shift */
     width: fit-content;
+    max-inline-size: calc(100% - 0.5em); /* #365: reserve room for the padded cover and twinkle at enlarged text sizes */
   }
   /* The same padded box for both layers, so they wrap alike, share --x/--y, and a mask
      never clips a descender or the blur. */
@@ -267,7 +207,7 @@ h1 {
 }
 .actions {
   display: flex;
-  gap: 26px;
+  gap: 12px 20px;
   align-items: center;
   flex-wrap: wrap;
 }
@@ -277,14 +217,14 @@ h1 {
 
 /* ── The example lesson ─────────────────────────────── */
 .lesson-preview {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
   padding: 30px 32px 32px;
 }
 .preview-top {
   font-size: 16px;
-  color: var(--muted);
+  color: var(--text-dim);
   margin: 0 0 10px;
 }
 .lesson-preview h2 {
@@ -310,8 +250,8 @@ h1 {
   margin-top: 1px;
   align-items: center;
   justify-content: center;
-  background: var(--green);
-  color: #fff;
+  background: var(--accent);
+  color: var(--on-accent);
   border-radius: 50%;
   font-size: 13px;
 }
@@ -320,8 +260,8 @@ h1 {
   max-width: calc(100% - 40px); /* the visitor's reply sits right, as a chat bubble, not a field */
   margin: 18px 0 18px auto;
   padding: 10px 16px;
-  background: #fff;
-  border: 1px solid var(--line);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
   border-radius: 12px 12px 2px 12px;
 }
 #demo-thread .sample-answer,
@@ -330,12 +270,12 @@ h1 {
 }
 .demo-form {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin: 22px 0 0 40px;
 }
 .demo-form input {
-  min-width: 0;
-  padding: 10px 13px;
+  flex: 1 1 9rem;
 }
 .demo-next {
   margin: 22px 0 0 40px;
@@ -347,7 +287,7 @@ h1 {
   width: var(--content);
   margin: auto;
   padding: 84px 0;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--border);
 }
 .section-heading {
   max-width: 760px;
@@ -361,7 +301,7 @@ h1 {
 }
 .section-heading > p:last-child,
 .catalog-heading p {
-  color: var(--muted);
+  color: var(--text-dim);
   font-size: 19px;
   margin: 0;
 }
@@ -376,12 +316,12 @@ h1 {
 }
 .steps p {
   font-size: 17px;
-  color: var(--muted);
+  color: var(--text-dim);
   line-height: 1.6;
 }
 .disclosure {
   margin: 44px 0 0;
-  color: var(--muted);
+  color: var(--text-dim);
   font-size: 16px;
 }
 
@@ -398,7 +338,7 @@ h1 {
   font-family: var(--sans);
   font-size: 12px;
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text-dim);
 }
 .search-label span {
   display: block;
@@ -406,23 +346,11 @@ h1 {
 }
 input {
   width: 100%;
-  padding: 12px 14px;
-  border: 1px solid var(--field);
-  border-radius: 8px;
-  background: #fff;
-  color: var(--ink);
-  font-family: var(--sans);
-  font-size: 16px;
-  outline: none;
-}
-input:focus {
-  border-color: var(--green);
-  box-shadow: 0 0 0 3px #00693e26;
 }
 #catalog-status {
   font-family: var(--sans);
   font-size: 13px;
-  color: var(--muted);
+  color: var(--text-dim);
   margin: 28px 0 14px;
 }
 .catalog-grid {
@@ -432,7 +360,7 @@ input:focus {
 }
 /* The library reads as an index: a title and its length on one line, the first lessons on demand. */
 .catalog-card {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--border);
   padding: 14px 0 16px;
   align-self: start;
 }
@@ -446,18 +374,19 @@ input:focus {
 }
 .catalog-card summary:hover h3,
 .catalog-card[open] h3 {
-  color: var(--green);
+  color: var(--accent);
 }
 .catalog-card summary::-webkit-details-marker {
   display: none;
 }
 .catalog-card h3 {
+  min-width: 0;
   font-size: 21px;
   line-height: 1.25;
 }
 .catalog-card summary span {
   flex-shrink: 0;
-  color: var(--muted);
+  color: var(--text-dim);
   font-size: 16px;
 }
 .catalog-meta {
@@ -475,7 +404,7 @@ input:focus {
   line-height: 1.5;
   padding: 6px 0 0 20px;
   margin: 0 0 8px;
-  color: var(--muted);
+  color: var(--text-dim);
 }
 .catalog-card li {
   margin: 6px 0;
@@ -492,7 +421,7 @@ input:focus {
   width: var(--content);
   margin: auto;
   padding: 90px 0 100px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--border);
 }
 /* Privacy and other plain-text pages: the page's left edge, a reading measure. */
 .legal {
@@ -513,7 +442,7 @@ input:focus {
 }
 .legal p,
 .legal li {
-  color: var(--muted);
+  color: var(--text-dim);
   line-height: 1.6;
   font-size: 18px;
 }
@@ -527,7 +456,7 @@ input:focus {
   margin-bottom: 10px;
 }
 .legal a {
-  color: var(--green);
+  color: var(--accent);
   text-decoration: underline;
 }
 .closing h2 {
@@ -536,7 +465,7 @@ input:focus {
   margin: 0 0 32px;
 }
 .closing p {
-  color: var(--muted);
+  color: var(--text-dim);
   font-size: 17px;
   margin: 22px 0 0;
 }
@@ -549,62 +478,63 @@ footer {
   justify-content: space-between;
   gap: 24px;
   font-size: 16px;
-  color: var(--muted);
-  border-top: 1px solid var(--line);
+  color: var(--text-dim);
+  border-top: 1px solid var(--border);
 }
 footer .brand {
   font-size: 22px;
-  color: var(--ink);
+  color: var(--text);
 }
 .footer-links {
   display: flex;
-  gap: 24px;
+  flex-wrap: wrap;
+  gap: 4px 24px;
 }
 
 /* ── Sign in ────────────────────────────────────────── */
 .auth-layout {
   max-width: 1060px;
-  margin: 48px auto 100px;
+  margin: 32px auto 80px;
   padding: 0 35px;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: center;
   gap: 80px;
 }
 .auth-layout aside h1 {
-  font-size: 54px;
+  font-size: clamp(2.25rem, 1.75rem + 2vw, 3.375rem);
 }
 .auth-layout aside h1 em {
-  color: var(--green);
+  color: var(--accent);
 }
 .auth-layout aside > p:not(.eyebrow) {
   font-size: 19px;
-  color: var(--muted);
+  color: var(--text-dim);
   margin: 24px 0;
   line-height: 1.6;
 }
 .auth-card {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
   padding: 34px;
 }
 .auth-card h2 {
   font-size: 32px;
 }
 #auth-title .brand-accent {
-  color: var(--green);
+  color: var(--accent);
 }
 .auth-card > p:not(.eyebrow):not(.quiet) {
-  color: var(--muted);
+  color: var(--text-dim);
   font-size: 17px;
 }
 .auth-card label {
   display: block;
   font-family: var(--sans);
-  font-size: 13px;
+  font-size: 0.875rem;
   font-weight: 600;
-  margin: 20px 0 7px;
+  margin: 16px 0 6px;
 }
 .auth-card .button {
   width: 100%;
@@ -617,7 +547,7 @@ footer .brand {
 .auth-links {
   margin-top: 22px;
   font-size: 17px;
-  color: var(--green);
+  color: var(--accent);
 }
 .auth-links p {
   margin: 14px 0;
@@ -629,7 +559,7 @@ footer .brand {
 #auth-status {
   font-family: var(--sans);
   font-size: 14px;
-  color: var(--green);
+  color: var(--accent);
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
@@ -639,10 +569,10 @@ footer .brand {
   width: var(--content);
   margin: 24px auto 0;
   padding: 14px 18px;
-  border: 1px solid var(--line);
-  border-left: 4px solid var(--green);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
   border-radius: 10px;
-  color: var(--ink);
+  color: var(--text);
   font-size: 15px;
 }
 @media (max-width: 720px) {
@@ -656,7 +586,7 @@ footer .brand {
 
 @media (max-width: 900px) {
   .hero {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 44px;
   }
 }
@@ -689,8 +619,7 @@ footer .brand {
     margin-right: 10px;
   }
   .site-header nav {
-    gap: 16px;
-    font-size: 16px;
+    gap: 6px;
   }
   .site-header nav a[href='#how-it-works'],
   .site-header nav a[href='#topics'] {
@@ -716,7 +645,7 @@ footer .brand {
     padding: 56px 0;
   }
   .steps {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 26px;
     margin-top: 34px;
   }
@@ -729,7 +658,7 @@ footer .brand {
     margin-top: 24px;
   }
   .catalog-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .catalog-card h3 {
     font-size: 20px;
@@ -745,13 +674,13 @@ footer .brand {
     display: none;
   }
   .auth-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     margin: 12px auto 60px;
     padding: 0 20px;
     gap: 22px;
   }
   .auth-layout aside h1 {
-    font-size: clamp(34px, 9.5vw, 42px);
+    font-size: clamp(2rem, 1.6rem + 1.5vw, 2.625rem);
   }
   .auth-layout aside > p:not(.eyebrow) {
     display: none;
@@ -768,50 +697,53 @@ footer .brand {
   }
 }
 @media (max-width: 420px) {
+  :root {
+    --gutter: 16px;
+  }
   .site-header {
-    gap: 10px;
+    gap: 8px;
   }
   .site-header nav {
-    gap: 12px;
+    gap: 4px;
   }
-  .site-header nav .button {
-    padding: 8px 12px;
+  .site-header nav a {
+    padding-inline: 0.5em;
   }
   .site-header nav .button span {
     display: none; /* the decorative arrow */
   }
   .site-header .brand {
-    font-size: 23px;
-  }
-}
-/* 320px (small phones, or 400% zoom): the header still fits on one line. */
-@media (max-width: 380px) {
-  :root {
-    --gutter: 16px;
-  }
-  .site-header {
-    padding: 18px 0;
-    gap: 8px;
-  }
-  .site-header .brand {
-    font-size: 20px;
+    font-size: 22px;
   }
   .brand .brand-mark {
     width: 28px;
     height: 28px;
     margin-right: 6px;
   }
+}
+/* Give the demo input the full card width on the smallest screens. */
+@media (max-width: 380px) {
+  .site-header {
+    padding: 18px 0;
+  }
+  .site-header .brand {
+    font-size: 20px;
+  }
   .catalog-grid {
-    grid-template-columns: 1fr; /* long titles don't fit two columns at 320px */
+    grid-template-columns: minmax(0, 1fr); /* long titles don't fit two columns at 320px */
   }
-  .site-header nav {
-    gap: 8px;
-    font-size: 15px;
+  .demo-form,
+  .demo-next {
+    margin-inline-start: 0;
   }
-  .site-header nav .button {
-    padding: 7px 9px;
-    font-size: 14px;
-    gap: 6px;
+}
+@media (max-width: 320px) {
+  .catalog-card summary {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+  }
+  .catalog-meta {
+    align-items: flex-start;
   }
 }
 /* ── The star comes alive (#303) ──────────────────────── */
@@ -859,19 +791,17 @@ footer .brand {
   html {
     scroll-behavior: auto;
   }
-  .button {
-    transition: none;
-  }
 }
 
 /* ── Touch (#193): sign-in and choosing a first topic ── */
 @media (pointer: coarse) {
   .brand,
-  .button {
+  .catalog-card summary {
     min-height: 44px;
   }
   .auth-page .site-header .text-link,
   .auth-links a,
+  .actions .text-link,
   .auth-card a[href='/privacy.html'],
   .catalog-card .text-link {
     display: inline-block;

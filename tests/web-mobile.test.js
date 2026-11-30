@@ -227,6 +227,60 @@ describe.skipIf(!CHROME)('the learner journey on a phone (#193, emulated)', () =
     expect(await run('document.documentElement.scrollWidth - innerWidth')).toBe(0);
   });
 
+  // #365: the current course is the one filled action when the welcome cards are visible.
+  it('keeps the course resume action visually ahead of the topic picker action', async () => {
+    await open();
+    const [lead, picker, secondary] = await run(`(async () => {
+      const action = document.querySelector('#btn-next');
+      await Promise.all(action.getAnimations().map(animation => animation.finished));
+      return ['#welcome-courses .primary', '#btn-next', '#welcome-courses .secondary'].map(
+        (selector) => getComputedStyle(document.querySelector(selector)).backgroundColor);
+    })()`);
+    expect(lead).not.toBe(picker);
+    expect(picker).toBe(secondary);
+  });
+
+  // #365: the same visible outline should follow keyboard focus from the action into the field.
+  it('draws a keyboard focus outline around the lesson answer field', async () => {
+    await open();
+    await startLesson();
+    await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+    const focus = await run(`(() => {
+      const input = document.querySelector('#lesson-input');
+      const { outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(input);
+      return [document.activeElement === input, outlineStyle, outlineWidth, outlineOffset];
+    })()`);
+    expect(focus).toEqual([true, 'solid', '2px', '3px']);
+  });
+
+  // #365: the existing loading label remains visible with a stationary indicator.
+  it('stops the loading spinner when reduced motion is requested', async () => {
+    await open();
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    try {
+      expect(await run(`getComputedStyle(document.querySelector('.spinner')).animationName`)).toBe('none');
+    } finally {
+      await send('Emulation.setEmulatedMedia', { features: [] });
+    }
+  });
+
+  // #365: an enlarged hero heading must leave the demo in the viewport's scroll column.
+  it('keeps the public demo reachable at 200% text size', async () => {
+    await size(390, 664);
+    await send('Page.navigate', { url: `${base}/index.html` });
+    await until("location.pathname === '/index.html' && !document.querySelector('#demo-form').hidden && document.fonts.status === 'loaded'");
+    const layout = await run(`(() => {
+      document.documentElement.style.fontSize = '200%';
+      const field = document.querySelector('#demo-form input');
+      field.scrollIntoView({ behavior: 'instant' });
+      const rect = field.getBoundingClientRect();
+      return [document.documentElement.clientWidth, document.documentElement.scrollWidth, getComputedStyle(field).fontSize,
+        rect.top >= 0 && rect.bottom <= innerHeight && rect.right <= document.documentElement.clientWidth];
+    })()`);
+    expect(layout).toEqual([390, 390, '32px', true]);
+  });
+
   it('keeps the onboarding question and answer field together above a keyboard', async () => {
     onboarded = false;
     try {
