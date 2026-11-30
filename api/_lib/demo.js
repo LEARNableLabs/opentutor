@@ -64,8 +64,9 @@ export function demoHandler({ getStore = getState, host = getAdapter, perIp = DE
       const reply = String(text || '').trim().slice(0, REPLY_MAX_CHARS);
       if (!reply) throw new Error('empty reply');
       return res.status(200).json({ reply });
-    } catch (err) {
-      console.error('[demo]', err.message);
+    } catch {
+      // #355: provider error text can echo the guest's answer.
+      console.error('[demo] Could not generate a reply');
       return res.status(503).json({ error: 'The tutor is unavailable right now. Please try again later.' });
     }
   };
