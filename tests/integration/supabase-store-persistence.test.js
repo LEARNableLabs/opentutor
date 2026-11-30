@@ -73,7 +73,16 @@ function fakePostgrest() {
     return builder;
   };
 
-  const fake = { db, requests: 0, maxRows: MAX_ROWS, from: (t) => { fake.requests += 1; return query(t); } };
+  const rpc = async (name, { p_user_id, p_key, p_expected, p_value }) => {
+    if (name !== 'compare_and_set_kv') throw new Error(`Unexpected RPC: ${name}`);
+    fake.requests += 1;
+    const i = db.kv.findIndex(({ user_id, key }) => user_id === p_user_id && key === p_key);
+    if (JSON.stringify(db.kv[i]?.value ?? null) !== JSON.stringify(p_expected)) return { data: false };
+    const row = { user_id: p_user_id, key: p_key, value: p_value };
+    if (i < 0) db.kv.push(row); else db.kv[i] = row;
+    return { data: true };
+  };
+  const fake = { db, requests: 0, maxRows: MAX_ROWS, rpc, from: (t) => { fake.requests += 1; return query(t); } };
   return fake;
 }
 

@@ -10,6 +10,7 @@ Create a project at [Supabase](https://supabase.com). In its SQL Editor, run eve
 2. `002_scope_rls_to_service_role.sql` — restrict policies to the service role.
 3. `003_partition_kv_by_student.sql` — partition runtime KV and memory by student.
 4. `004_runtime_state_off_disk.sql` — persist completion, domain files and generated curricula in Postgres.
+5. `005_compare_and_set_kv.sql` — let the service role save progress and review state only if the stored value still matches.
 
 Check that table policies grant access to `service_role`, not `public`. Copy the project URL and server-side secret key from Settings → API. Both `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_SECRET_KEY` are accepted. Never expose either key in browser code.
 

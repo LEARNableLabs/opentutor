@@ -27,6 +27,8 @@ const STEPS = ['retrieval', 'diagnostic', 'followUp', 'application'];
 // Review lessons in a row before the next lesson goes ahead (#149), whichever concepts they
 // review: counted per concept, two blocked concepts in turn gave four (#227).
 const MAX_REVIEWS = 2;
+// Completion only performs storage I/O. This outlasts the hosted lesson route's 60s deadline.
+const REVIEW_COMPLETION_LEASE_MS = 2 * 60 * 1000;
 const STALE = { error: 'This lesson has moved on, in another tab or an earlier try. Reload the page to continue where it is.', stale: true };
 
 export default readsJson(handler);
@@ -100,7 +102,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   const kvKey = `web_lesson:${topicSlug}`;
   const raw = await state.readKV(kvKey);
   const record = typeof raw === 'string' ? JSON.parse(raw) : raw;
-  const active = record?.plan ? record : null; // a record without a plan only counts reviews
+  const active = record?.plan ? structuredClone(record) : null; // a record without a plan only counts reviews
   // Checked again, not trusted as saved: a lesson started before #293 may hold an invented resource.
   // A saved sources line that cited a removed one was verified against it, so it counts as unverified.
   if (active?.resources) {
@@ -130,20 +132,13 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       return { status: 200, body: { done: true, message: 'Lesson already complete.' } };
     }
 
-    // A lesson whose completion is already claimed is finished, or being finished, by another
-    // request. What is left of it (a save that failed after the claim, a request stopped there, or
-    // a late turn that wrote the record back) is cleared, so the student is never held on it (#228).
-    const completion = `lesson_done:${active.id || `${topicSlug}:${active.lessonDay}:${active.isReview ? 'review' : 'lesson'}`}`;
-    if ((await state.readKV(completion)) != null) {
-      // Another request may still be saving this review. Only its owner can clear
-      // the record or release a failed claim; a concurrent answer must leave it alone.
-      if (active.isReview) return { status: 409, body: STALE };
+    // An ordinary lesson keeps its permanent claim (#228). Reviews claim the active
+    // record itself, so an old permanent review claim cannot strand an active review.
+    const completion = `lesson_done:${active.id || `${topicSlug}:${active.lessonDay}:lesson`}`;
+    if (!active.isReview && (await state.readKV(completion)) != null) {
       const now = await state.readKV(kvKey);
       const current = typeof now === 'string' ? JSON.parse(now) : now;
-      if (current?.id === active.id && current?.plan) {
-        if (active.isReview) await state.writeKV(kvKey, JSON.stringify({ reviews: active.reviews }));
-        else await state.deleteKV(kvKey);
-      }
+      if (current?.id === active.id && current?.plan) await state.deleteKV(kvKey);
       return { status: 200, body: { done: true, message: 'Lesson already complete.' } };
     }
 
@@ -151,6 +146,11 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     // one: other markup, an XML lesson's own <assessment> element included, is the student's answer.
     const said = stripGrades(answer).trim();
     if (!said) return { status: 400, body: { error: 'An answer must be text of 1 to 4,000 characters.' } };
+    if (active.isReview && record.reviewCompletion) {
+      const { expiresAt, session, mood } = record.reviewCompletion;
+      if (expiresAt > Date.now()) return { status: 409, body: STALE };
+      return finishReview(state, kvKey, raw, record, session, mood);
+    }
     active.history.push({ role: 'user', content: said });
 
     const user = await safely(() => state.readUser(), '');
@@ -191,7 +191,11 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     const done = active.step >= steps.length;
     let saved;
 
-    if (done) {
+    if (active.isReview) {
+      if (done) return finishReview(state, kvKey, raw, record, active, mood);
+      // A slower answer to the same question must never restore its old snapshot.
+      if (!await state.compareAndSetKV(kvKey, raw, JSON.stringify(active))) return { status: 409, body: STALE };
+    } else if (done) {
       // A lesson completes once (#228). Of two answers to its last step at the same moment, from two
       // tabs or a retry, only the first to claim its completion records it; the other is refused as
       // stale. The claim is permanent, as a completion is: nothing expires or needs taking over.
@@ -207,15 +211,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
         lesson: { ...active.lesson, lesson: day },
         session: active,
       }), FAILED, 'completeLesson');
-      if (active.isReview && saved === FAILED) {
-        // The stored record still holds the last unanswered step. Release our
-        // claim so it can be retried after the save recovers, without losing the review.
-        await state.deleteKV(completion);
-        return { status: 503, body: { error: 'This review could not be saved. Please try again.' } };
-      }
-      // A finished review leaves its count behind for the next start; a lesson leaves nothing.
-      if (active.isReview) await state.writeKV(kvKey, JSON.stringify({ reviews: active.reviews }));
-      else await state.deleteKV(kvKey);
+      await state.deleteKV(kvKey);
     } else {
       await state.writeKV(kvKey, JSON.stringify(active));
     }
@@ -427,6 +423,29 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
 // so everything here is awaited — awaiting a plain value is a no-op.
 
 const FAILED = Symbol('failed');
+
+async function finishReview(state, key, raw, record, session, mood) {
+  // Keep the final grades with the lease so recovery can finish the same answer.
+  session.id ||= randomUUID(); // older active reviews may lack an id
+  const reviewCompletion = { expiresAt: Date.now() + REVIEW_COMPLETION_LEASE_MS, session, mood };
+  const claimed = JSON.stringify({ ...record, reviewCompletion });
+  if (!await state.compareAndSetKV(key, raw, claimed)) return { status: 409, body: STALE };
+
+  const saved = await safely(() => completeLesson({
+    state, topicSlug: session.topicSlug, lesson: { ...session.lesson, lesson: session.lessonDay }, session,
+  }), FAILED, 'completeLesson');
+  if (saved === FAILED) {
+    const retry = JSON.stringify({ ...record, reviewCompletion: { ...reviewCompletion, expiresAt: 0 } });
+    await state.compareAndSetKV(key, claimed, retry);
+    return { status: 503, body: { error: 'This review could not be saved. Please try again.' } };
+  }
+
+  if (!await state.compareAndSetKV(key, claimed, JSON.stringify({ reviews: record.reviews }))) {
+    return { status: 409, body: STALE };
+  }
+  const { reply, step, lesson, id } = session;
+  return { status: 200, body: { reply, step, totalSteps: step, done: true, lesson, lessonId: id, ...(mood && { mood }) } };
+}
 
 // #255: the suggested answers for the question the student is about to answer, if it has any.
 function suggested(plan, step) {

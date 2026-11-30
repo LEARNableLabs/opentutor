@@ -148,14 +148,90 @@ describe('spaced repetition in the web lesson', () => {
     } finally { failing.mockRestore(); log.mockRestore(); }
   });
 
-  it('does not clear a review while a competing request owns its completion claim', async () => {
+  it('does not clear a review while another answer is saving it', async () => {
     for (let n = 1; n <= 3; n++) store.markLessonComplete('demo', n, 'correct');
     store.updateProgress((p) => { p.spaced_repetition = registerConcepts({}, 'demo', ['c1'], day(0)); });
-    const { lessonId } = (await lessonTurn(ctx, { topicSlug: 'demo' })).body;
+    const { lessonId, totalSteps } = (await lessonTurn(ctx, { topicSlug: 'demo' })).body;
+    const answer = (step) => lessonTurn(ctx, { topicSlug: 'demo', answer: 'Answer', lessonId, step });
+    for (let step = 0; step < totalSteps - 1; step++) await answer(step);
+    const saving = Promise.withResolvers();
+    const started = Promise.withResolvers();
+    const update = store.updateProgress.bind(store);
+    vi.spyOn(store, 'updateProgress').mockImplementationOnce(async (fn) => {
+      started.resolve();
+      await saving.promise;
+      return update(fn);
+    });
+
+    const finishing = answer(totalSteps - 1);
+    await started.promise;
     const before = store.readKV('web_lesson:demo');
-    store.writeKV(`lesson_done:${lessonId}`, 'another-request');
-    expect((await lessonTurn(ctx, { topicSlug: 'demo', answer: 'Answer', lessonId, step: 0 })).status).toBe(409);
-    expect(store.readKV('web_lesson:demo')).toBe(before);
+    const competing = await answer(totalSteps - 1);
+    const after = store.readKV('web_lesson:demo');
+    saving.resolve();
+    expect(competing.status).toBe(409);
+    expect(after).toBe(before);
+    expect((await finishing).body.done).toBe(true);
+    expect(store.readProgress().spaced_repetition['demo::c1'].reps).toBe(1);
+  });
+
+  it('finishes a review left behind by the old completion claim', async () => {
+    for (let n = 1; n <= 3; n++) store.markLessonComplete('demo', n, 'correct');
+    store.updateProgress((p) => { p.spaced_repetition = registerConcepts({}, 'demo', ['c1'], day(0)); });
+    const { lessonId, totalSteps } = (await lessonTurn(ctx, { topicSlug: 'demo' })).body;
+    for (let step = 0; step < totalSteps - 1; step++) await lessonTurn(ctx, { topicSlug: 'demo', answer: 'Answer', lessonId, step });
+    store.writeKV(`lesson_done:${lessonId}`, 'abandoned');
+    const last = { topicSlug: 'demo', answer: 'Final answer', lessonId, step: totalSteps - 1 };
+
+    expect(await lessonTurn(ctx, last)).toMatchObject({ status: 200, body: { done: true } });
+    expect(store.readProgress().spaced_repetition['demo::c1'].reps).toBe(1);
+    expect(JSON.parse(store.readKV('web_lesson:demo')).plan).toBeUndefined();
+  });
+
+  it('does not restore a finished review when a slower preceding answer returns', async () => {
+    for (let n = 1; n <= 3; n++) store.markLessonComplete('demo', n, 'correct');
+    store.updateProgress((p) => { p.spaced_repetition = registerConcepts({}, 'demo', ['c1'], day(0)); });
+    const { lessonId, totalSteps } = (await lessonTurn(ctx, { topicSlug: 'demo' })).body;
+    const answer = (step) => lessonTurn(ctx, { topicSlug: 'demo', answer: 'Answer', lessonId, step });
+    for (let step = 0; step < totalSteps - 2; step++) await answer(step);
+    const grading = Promise.withResolvers();
+    const started = Promise.withResolvers();
+    const adapter = await ctx.getAdapter();
+    adapter.generate.mockImplementationOnce(() => { started.resolve(); return grading.promise; });
+    const slow = answer(totalSteps - 2);
+    await started.promise;
+
+    await answer(totalSteps - 2);
+    const finished = await answer(totalSteps - 1);
+    grading.resolve({ text: '<assessment>{"score":0.9}</assessment>\nNoted.' });
+    expect(finished.body.done).toBe(true);
+    expect((await slow).status).toBe(409);
+    expect(JSON.parse(store.readKV('web_lesson:demo')).plan).toBeUndefined();
+  });
+
+  it('recovers a review interrupted after saving its schedule without grading or scheduling it twice', async () => {
+    for (let n = 1; n <= 3; n++) store.markLessonComplete('demo', n, 'correct');
+    store.updateProgress((p) => { p.spaced_repetition = registerConcepts({}, 'demo', ['c1'], day(0)); });
+    const { lessonId, totalSteps } = (await lessonTurn(ctx, { topicSlug: 'demo' })).body;
+    const answer = (step) => lessonTurn(ctx, { topicSlug: 'demo', answer: 'Answer', lessonId, step });
+    for (let step = 0; step < totalSteps - 1; step++) await answer(step);
+    const cas = store.compareAndSetKV.bind(store);
+    const failCleanup = vi.spyOn(store, 'compareAndSetKV').mockImplementation((key, expected, value) => {
+      if (!JSON.parse(value).plan) throw new Error('Interrupted before cleanup');
+      return cas(key, expected, value);
+    });
+    const clock = vi.spyOn(Date, 'now');
+    try {
+      await expect(answer(totalSteps - 1)).rejects.toThrow('Interrupted before cleanup');
+      expect(store.readProgress().spaced_repetition['demo::c1'].reps).toBe(1);
+      expect((await answer(totalSteps - 1)).status).toBe(409);
+      failCleanup.mockRestore();
+      clock.mockReturnValue(Date.now() + 180000);
+      const modelCalls = ctx.getAdapter.mock.calls.length;
+      expect((await answer(totalSteps - 1)).body).toMatchObject({ done: true, reply: 'Noted.' });
+      expect(ctx.getAdapter).toHaveBeenCalledTimes(modelCalls);
+      expect(store.readProgress().spaced_repetition['demo::c1'].reps).toBe(1);
+    } finally { failCleanup.mockRestore(); clock.mockRestore(); }
   });
 
   it('keeps an exhausted BLOCK counter through a scheduled review on a completed course', async () => {
