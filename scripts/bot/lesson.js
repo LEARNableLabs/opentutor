@@ -10,9 +10,9 @@
  */
 
 import { randomBytes } from 'node:crypto';
-import { suggestedAnswers, settleOptions } from '../../lib/core/answer-options.js';
+import { assessSuggestedAnswer, suggestedAnswers, settleOptions } from '../../lib/core/answer-options.js';
 import { generate } from './claude.js';
-import { buildLessonPlanPrompt, buildSocraticResponsePrompt, untrustedData } from '../../lib/core/prompts.js';
+import { buildLessonPlanPrompt, buildSocraticResponsePrompt, untrustedData, withoutSuggestedAnswers } from '../../lib/core/prompts.js';
 import { parseFirstJson } from '../../lib/core/json.js';
 import { keepVerifiedGlossary, lessonLinks } from '../../lib/core/links.js';
 import { parseAssessment } from '../../lib/core/assessment.js';
@@ -241,6 +241,8 @@ export async function deliverNextLesson(topicSlug, chatId, channel, skills) {
     if (step === 'diagnostic') delete lessonPlan.mcOptions;
   }
 
+  // #255: A rewritten diagnostic no longer has the exact question the key was written for.
+  const plannedDiagnostic = lessonPlan.diagnostic;
   // Validate diagnostic question quality
   if (lessonPlan.diagnostic && lessonPlan.diagnostic.length < 20) {
     lessonPlan.diagnostic = `Think about this: what do you already know about ${(lesson.concepts || []).join(' and ')}? What comes to mind?`;
@@ -269,6 +271,7 @@ export async function deliverNextLesson(topicSlug, chatId, channel, skills) {
     lessonPlan.retrievalOptions = null; // the planner's answers were for a different question
   }
   settleOptions(lessonPlan);
+  if (plannedDiagnostic !== lessonPlan.diagnostic && lessonPlan.settledAnswerKeys) delete lessonPlan.settledAnswerKeys.diagnostic;
   const glossary = await keepVerifiedGlossary(lessonPlan.glossary, lesson.resources);
   if (glossary) lessonPlan.glossary = glossary;
   else delete lessonPlan.glossary;
@@ -325,12 +328,12 @@ export async function deliverNextLesson(topicSlug, chatId, channel, skills) {
 
 // ── Handle student's answer during a Socratic lesson ───────
 
-export async function handleLessonAnswer(text, chatId, channel) {
+export async function handleLessonAnswer(text, chatId, channel, choice) {
   const active = activeLessons[chatId];
   if (!active) return false;
 
   // Student autonomy: allow explicit control
-  const lower = text.toLowerCase().trim();
+  const lower = choice == null ? text.toLowerCase().trim() : null;
   if (lower === 'skip' || lower === 'move on' || lower === 'next') {
     await channel.sendMessage(chatId, "Got it — moving on. Type /next when you're ready.");
     if (activeLessons[chatId] === active) completeSocraticLesson(chatId, active, text);
@@ -350,7 +353,7 @@ export async function handleLessonAnswer(text, chatId, channel) {
     const prompt = [
       'The student asked for a deeper explanation of the current question. Give a concise concrete example and ask one simple scaffolding question. Use Telegram HTML.',
       `Current step: ${stepName}`,
-      untrustedData('lesson-plan', JSON.stringify(active.plan), 8_000),
+      untrustedData('lesson-plan', JSON.stringify(withoutSuggestedAnswers(active.plan)), 8_000),
     ].join('\n\n');
     const messages = [...active.history, { role: 'user', content: text }];
     const response = await generate(prompt, messages, { model: 'cheap', outputMode: 'student' });
@@ -372,9 +375,12 @@ export async function handleLessonAnswer(text, chatId, channel) {
   const steps = [...active.steps];
   log.info({ topic: active.topicSlug, lessonDay: active.lessonDay, step: stepName, mode: active.mode, responseTimeMs }, 'student answered');
 
+  const keyedAssessment = assessSuggestedAnswer(active.plan, stepName, choice);
   let quality;
   if (stepName === 'retrieval' && active.retrievalConcept) {
-    quality = await assessRetrievalQuality(text, active.retrievalConcept);
+    // #255: The same key settles both lesson accuracy and spaced-repetition recall.
+    quality = keyedAssessment ? (keyedAssessment.score === 1 ? 'easy' : 'wrong')
+      : await assessRetrievalQuality(text, active.retrievalConcept);
     // Slow but correct recall is still fragile.
     if (quality === 'easy' && responseTimeMs > 30000) quality = 'hard';
   }
@@ -390,16 +396,17 @@ export async function handleLessonAnswer(text, chatId, channel) {
   }
   const nextStep = steps[step];
   // The bot supplies the planned diagnostic with the goal and choices, so the model only gives feedback (#324).
-  const deferQuestion = nextStep === 'diagnostic' || !!(typed && nextStep);
+  const deferQuestion = nextStep === 'diagnostic' || !!(nextStep && (typed || active.plan.settledAnswerKeys?.[nextStep]));
   const askAsPlanned = !deferQuestion && !!suggestedAnswers(active.plan, nextStep);
   const reviewConcept = active.reviewConcepts?.[stepName];
   const responsePrompt = buildSocraticResponsePrompt(active.plan, text, stepName, user, {
     askAsPlanned, nextStep, deferQuestion, final: !nextStep && (typed || stepName === 'scaffolding'),
-    type: active.deliveryType, reviewConcept,
+    type: active.deliveryType, reviewConcept, keyedAssessment,
   });
   const response = await generate(responsePrompt.system, history, { model: responsePrompt.model, outputMode: responsePrompt.outputMode });
 
-  const { assessment, visible: visibleText } = parseAssessment(response.text);
+  const { assessment: modelAssessment, visible: visibleText } = parseAssessment(response.text);
+  const assessment = keyedAssessment ?? modelAssessment;
   const diagnostic = nextStep === 'diagnostic';
   const question = diagnostic ? formatDiagnosticMessage(active) : deferQuestion ? active.plan[nextStep] : '';
   const goal = (diagnostic || (typed && stepName === 'retrieval')) && active.plan.goal ? `<b>Today's goal:</b> ${active.plan.goal}` : '';

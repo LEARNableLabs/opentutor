@@ -87,13 +87,13 @@ describe('suggested-answer buttons', () => {
   it('sends the tapped answer for the question being asked', async () => {
     getActiveLesson.mockReturnValue(lesson(1));
     await tap('ans:a1b2c3d4:diagnostic:1');
-    expect(handleLessonAnswer).toHaveBeenCalledWith('d1', 7, channel);
+    expect(handleLessonAnswer).toHaveBeenCalledWith('d1', 7, channel, 1);
   });
 
   it('reads the cleaned list the buttons were built from, so a tap sends what it showed', async () => {
     getActiveLesson.mockReturnValue({ ...lesson(1), plan: { diagnosticOptions: ['d0', '  ', 'd1', "I'm not sure"] } });
     await tap('ans:a1b2c3d4:diagnostic:1'); // the second button shown is d1: the blank one was never shown
-    expect(handleLessonAnswer).toHaveBeenCalledWith('d1', 7, channel);
+    expect(handleLessonAnswer).toHaveBeenCalledWith('d1', 7, channel, 1);
   });
 
   it.each([

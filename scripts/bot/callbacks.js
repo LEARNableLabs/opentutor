@@ -41,9 +41,12 @@ export async function handleCallback(callbackQuery, channel, skills) {
     if (active.id !== lessonId || active.steps?.[active.step] !== step) return passed();
     // The same cleaned list the buttons were built from (#255), so a tap sends what it showed.
     const options = suggestedAnswers(active.plan, step);
-    const answerText = options?.[Number(index)] || `Option ${Number(index) + 1}`;
+    const choice = Number(index);
+    const answerText = options?.[choice];
+    if (!answerText) return passed();
     try { await channel.editMessageButtons(chatId, messageId, []); } catch {}
-    return handleLessonAnswer(answerText, chatId, channel);
+    if (getActiveLesson(chatId) !== active) return true;
+    return handleLessonAnswer(answerText, chatId, channel, choice);
   }
 
   // Flashcard callbacks

@@ -196,7 +196,10 @@ it.each([['choice', ['Choice A', 'Choice B']], ['free text', undefined]])('keeps
 
   if (options) await choices[0].click();
   else await $('#btn-lesson-answer').click();
-  expect(calls.at(-1)).toEqual({ topicSlug: 'game-theory', lessonId: 'test-lesson', step: 0, answer: options?.[0] || 'My draft' });
+  expect(calls.at(-1)).toEqual({
+    topicSlug: 'game-theory', lessonId: 'test-lesson', step: 0,
+    answer: options?.[0] || 'My draft', choice: options ? 0 : null,
+  });
   expect($('#lesson-status').textContent).toBe('');
 });
 

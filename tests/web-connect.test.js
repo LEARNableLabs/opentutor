@@ -1240,7 +1240,7 @@ it('shows a checking question\'s suggested answers, and sends the one the studen
   await box.children[0].click();
   await settle();
   const sent = calls.filter((c) => c.url === '/api/lesson').at(-1);
-  expect(JSON.parse(sent.init.body)).toMatchObject({ topicSlug: 'demo', answer: 'Because it compounds', lessonId: 'L1', step: 0 });
+  expect(JSON.parse(sent.init.body)).toMatchObject({ topicSlug: 'demo', answer: 'Because it compounds', choice: 0, lessonId: 'L1', step: 0 });
   expect(box.classList.contains('hidden')).toBe(true); // the application question comes with none
   expect(box.children).toEqual([]);
 });
@@ -1250,7 +1250,7 @@ it('keeps typing open: a typed answer goes as usual, and clears the suggestions'
   $('#lesson-input').value = 'My own words';
   await $('#btn-lesson-answer').click();
   await settle();
-  expect(JSON.parse(calls.filter((c) => c.url === '/api/lesson').at(-1).init.body).answer).toBe('My own words');
+  expect(JSON.parse(calls.filter((c) => c.url === '/api/lesson').at(-1).init.body)).toMatchObject({ answer: 'My own words', choice: null });
   expect($('#answer-options').children.map((b) => b.textContent)).toEqual(['C', 'D']);
 });
 

@@ -979,9 +979,9 @@ function applyLessonAnswer(topic, answer, data, draft) {
   keepReadingPlace(place);
 }
 
-async function sendLessonAnswer(command) {
+async function sendLessonAnswer(text, choice = null) {
   const input = $('#lesson-input');
-  const answer = command ?? input.value.trim();
+  const answer = text ?? input.value.trim();
   if (!answer || !activeTopicSlug || !lessonActive || input.disabled || recoveryDraft) return;
   const status = $('#lesson-status');
   if (answer.length > TURN_LIMIT) {
@@ -1004,7 +1004,7 @@ async function sendLessonAnswer(command) {
   answerRequest = request;
   const current = () => started === lessonStart;
   try {
-    const data = await streamLesson({ topicSlug: topic, answer, ...lessonAt, ...rated }, (chunk) => {
+    const data = await streamLesson({ topicSlug: topic, answer, choice, ...lessonAt, ...rated }, (chunk) => {
       if (!current()) return;
       status.textContent = 'Tutor reply in progress…';
       $('#lesson-preview-status').classList.remove('hidden');
@@ -1030,14 +1030,14 @@ async function sendLessonAnswer(command) {
 // #255: suggested answers for a checking question. A tap sends one as the answer; typing still works.
 function showOptions(options) {
   const box = $('#answer-options');
-  box.replaceChildren(...(options || []).map((text) => {
+  box.replaceChildren(...(options || []).map((text, choice) => {
     const option = document.createElement('button');
     option.type = 'button';
     option.className = 'secondary answer-option';
     option.textContent = text;
     option.addEventListener('click', () => {
       $('#lesson-input').value = text;
-      return sendLessonAnswer();
+      return sendLessonAnswer(text, choice);
     });
     return option;
   }));
