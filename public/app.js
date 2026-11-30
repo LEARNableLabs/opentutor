@@ -96,7 +96,7 @@ async function streamLesson(body, onToken) {
       if (!event || raw === undefined) continue;
 
       const data = JSON.parse(raw);
-      if (event === 'token') onToken(data);
+      if (event === 'token') onToken?.(data);
       else if (event === 'done') result = data;
       else if (event === 'error') {
         if (data.connect) showConnect(data);
@@ -144,7 +144,7 @@ themeToggle.addEventListener('click', () => {
 // the student's own text, and neither is ever parsed as HTML (#150).
 // Markdown, after escaping everything (#271). Links are opt-in: only the tutor's finished lesson and chat
 // replies carry them, after the server kept only trusted ones. Anything else shows a link's text.
-function md(text, { links = false } = {}) {
+function md(text, { links = false, glossary } = {}) {
   const raw = String(text ?? '');
   const math = [];
   let escaped = '';
@@ -170,10 +170,18 @@ function md(text, { links = false } = {}) {
   }
   escaped += escapeHTML(raw.slice(end));
 
-  // A finished link is set aside while the rest is formatted, so a * or ` in its URL stays put.
-  const anchors = [];
-  return escaped
-    .replace(/\[([^\]\n]+)\]\((https?:\/\/(?:[^\s()]|\([^\s()]*\))+)\)/g, (_, label, url) => (links ? `\uE000${anchors.push(`<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`) - 1}\uE001` : label))
+  // Set links aside before formatting. When marking terms, also protect inline and fenced code (#328).
+  const slots = [];
+  const link = /\[([^\]\n]+)\]\((https?:\/\/(?:[^\s()]|\([^\s()]*\))+)\)/;
+  const code = /^ {0,3}(?<fence>\x60{3,}|~{3,})[^\n]*\n([\s\S]*?)(?:^ {0,3}\k<fence>[\x60~]*[ \t]*$|(?![\s\S]))|(?<!\x60)(?<ticks>\x60+)(?!\x60)([^\n]+?)(?<!\x60)\k<ticks>(?!\x60)/;
+  const protectedSpans = new RegExp(glossary?.length ? `${link.source}|${code.source}` : link.source, 'gm');
+  const html = escaped
+    .replace(protectedSpans, (_, label, url, fence, block, ticks, inline) => {
+      if (label !== undefined && !links && !glossary?.length) return label;
+      if (label !== undefined) slots.push(links ? `<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>` : label);
+      else slots.push(fence ? `<pre><code>${block}</code></pre>` : `<code>${inline}</code>`);
+      return `<reply-slot ${slots.length - 1}>`;
+    })
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
     .replace(/\*(.+?)\*/g, '<em>$1</em>')
     .replace(/`(.+?)`/g, '<code>$1</code>')
@@ -186,9 +194,55 @@ function md(text, { links = false } = {}) {
     .replace(/^#{1,3} (.+)$\n?/gm, '<h4 class="md-h">$1</h4>')
     .replace(/\n*(<blockquote class="md-quote">.*?<\/blockquote>)\n?/g, '$1')
     .replace(/\n{2,}/g, '<br><br>')
-    .replace(/\n/g, '<br>')
-    .replace(/\uE000(\d+)\uE001/g, (_, i) => anchors[i] ?? '')
+    .replace(/\n/g, '<br>');
+  return (glossary?.length ? markGlossary(html, glossary) : html)
+    .replace(/<reply-slot (\d+)>/g, (_, i) => slots[i])
     .replace(/<math-slot (\d+)>/g, (_, i) => math[i]);
+}
+
+let glossaryId = 0;
+function markGlossary(html, glossary) {
+  const terms = glossary.toSorted((a, b) => b.term.length - a.term.length);
+  const word = String.raw`[\p{L}\p{M}\p{N}_]`;
+  const wordChar = new RegExp(word, 'u');
+  const patterns = terms.map(({ term }) => {
+    const escaped = escapeHTML(term).replace(/[.*+?^$()|[\]{}\\]/g, '\\$&');
+    const start = wordChar.test(term[0]) ? `(?<!${word})` : '';
+    const end = wordChar.test(term.at(-1)) ? `(?!${word})` : '';
+    return `(${start}${escaped}${end})`;
+  });
+  // Consume entities as units so a term such as 'amp' cannot match inside &amp; (#328).
+  const matchTerm = new RegExp(`${patterns.join('|')}|&(?:amp|lt|gt|quot|#39);`, 'giu');
+  const marked = new Set();
+  return html.split(/(<[^>]*>)/g).map((part, i) => i % 2 ? part : part.replace(matchTerm, (match, ...groups) => {
+    const index = groups.slice(0, terms.length).findIndex((group) => group !== undefined);
+    if (index < 0 || marked.has(index)) return match;
+    marked.add(index);
+    const { plain, url } = terms[index];
+    const id = `lesson-term-${++glossaryId}`;
+    const link = /^https?:\/\//.test(url) ? ` <a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer">Source</a>` : '';
+    return `<span class="lesson-term"><button type="button" aria-describedby="${id}">${match}</button><span class="term-card" id="${id}" popover>${escapeHTML(plain)}${link}</span></span>`;
+  })).join('');
+}
+
+function bindGlossary(reply) {
+  for (const term of reply.querySelectorAll('.lesson-term')) {
+    const [button, card] = term.children;
+    const open = () => {
+      if (card.matches(':popover-open')) return;
+      const anchor = button.getBoundingClientRect();
+      card.showPopover({ source: button });
+      const edge = 8;
+      card.style.left = `${Math.max(edge, Math.min(anchor.left, document.documentElement.clientWidth - card.offsetWidth - edge))}px`;
+      card.style.top = `${anchor.bottom + card.offsetHeight <= window.innerHeight - edge
+        ? anchor.bottom : Math.max(edge, anchor.top - card.offsetHeight)}px`;
+    };
+    button.addEventListener('focus', open);
+    button.addEventListener('click', open);
+    term.addEventListener('pointerenter', (event) => { if (event.pointerType === 'mouse') open(); });
+    term.addEventListener('pointerleave', () => { if (!term.contains(document.activeElement)) card.hidePopover(); });
+    term.addEventListener('focusout', (event) => { if (!term.contains(event.relatedTarget)) card.hidePopover(); });
+  }
 }
 
 // ── Navigation ──────────────────────────────────────────────
@@ -229,6 +283,7 @@ let topicPicked = false;
 $('#btn-next').addEventListener('click', startLesson);
 $('#active-topic').addEventListener('change', showLessonAction);
 $('#btn-lesson-answer').addEventListener('click', sendLessonAnswer);
+$('#btn-lesson-hint').addEventListener('click', requestLessonHint);
 
 // ── Companion (#263, #268) ────────────────────────────────────
 // The book with a face, at a few moments: in a lesson, when it starts, while an answer is read, at a right
@@ -258,6 +313,8 @@ let studentName = null; // what the welcome calls them (#278)
 let openView = 'learn';
 function companion(moment, view = 'learn') {
   companionFor[view] = COMPANION_MOMENTS[moment] ? moment : null;
+  // #303: the question's star spins with the companion, also when the companion is hidden.
+  if (view === 'learn') $('#lesson-stage')?.classList.toggle('is-thinking', moment === 'thinking');
   if (view === openView) showCompanion();
 }
 function showCompanion(tip) {
@@ -441,7 +498,7 @@ async function startLesson() {
   showOptions(null);
   $('#lesson-input-area').classList.add('hidden');
   $('#lesson-input').value = '';
-  setLessonAnswerPending(false);
+  setLessonRequestPending(false);
   $('#lesson-meta').textContent = '';
   $('#lesson-progress').textContent = '';
   $('#lesson-note').textContent = '';
@@ -467,12 +524,13 @@ async function startLesson() {
     if (data.done) {
       $('#lesson-meta').textContent = 'Complete';
       showLessonPrompt(data.message);
+      showCourseSuggestions(data.nextTopics);
       loadProgress().catch(() => {});
     } else {
       $('#lesson-meta').textContent = `${data.lesson.module} — Day ${data.lesson.day}: ${data.lesson.title}`;
       // #159: a reload resumes at the last tutor message; reviews can also carry context (#149).
       $('#lesson-note').textContent = [data.resumed && 'Picking up where you left off.', data.note].filter(Boolean).join(' ');
-      showLessonPrompt(data.reply, data.visual);
+      showLessonPrompt(data.reply, { visual: data.visual, glossary: data.glossary });
       showLessonStep(data);
       companion('idle');
     }
@@ -502,16 +560,17 @@ function showLessonStep(data) {
   $('#lesson-progress').textContent = Number.isInteger(step) && Number.isInteger(totalSteps) && step >= 0 && step < totalSteps
     ? `Step ${step + 1} of ${totalSteps}` : '';
   showOptions(data.options);
+  showConfidence(data.askConfidence);
   $('#lesson-help').open = false;
   $('#lesson-input-area').classList.remove('hidden');
   showLessonAction();
 }
 
-function showLessonPrompt(text, visual) {
+function showLessonPrompt(text, { visual, glossary } = {}) {
   $('#lesson-area').classList.remove('hidden');
   const prompt = $('#lesson-prompt');
   prompt.replaceChildren();
-  appendLessonMsg('tutor', text, prompt, visual);
+  appendLessonMsg('tutor', text, prompt, { visual, glossary });
 }
 
 function focusLessonPrompt() {
@@ -519,10 +578,51 @@ function focusLessonPrompt() {
   if (openView === 'learn') $('#lesson-prompt').focus();
 }
 
-function setLessonAnswerPending(pending) {
+function setLessonRequestPending(pending) {
   $('#lesson-input').disabled = pending;
   $('#btn-lesson-answer').disabled = pending;
+  $('#btn-lesson-hint').disabled = pending;
   for (const option of $('#answer-options').children) option.disabled = pending;
+  for (const choice of $('#confidence-choices').children) choice.disabled = pending;
+}
+
+// #210: how sure the student is of the answer they are about to send. Optional, and a second tap
+// takes it back. It stays with the draft until the reply is committed.
+let lessonConfidence = null;
+function showConfidence(asked) {
+  lessonConfidence = null;
+  const choices = asked ? [1, 2, 3, 4, 5].map((value) => {
+    const choice = document.createElement('button');
+    choice.type = 'button';
+    choice.className = 'secondary confidence-choice';
+    choice.textContent = String(value);
+    choice.setAttribute('aria-pressed', 'false');
+    choice.addEventListener('click', () => {
+      lessonConfidence = lessonConfidence === value ? null : value;
+      for (const other of $('#confidence-choices').children) {
+        other.setAttribute('aria-pressed', String(other.textContent === String(lessonConfidence)));
+      }
+    });
+    return choice;
+  }) : [];
+  $('#confidence-choices').replaceChildren(...choices);
+  $('#confidence').classList.toggle('hidden', !asked);
+}
+
+async function requestLessonHint() {
+  if (!lessonActive || $('#btn-lesson-hint').disabled) return;
+  const started = lessonStart;
+  const status = $('#lesson-status');
+  setLessonRequestPending(true);
+  status.textContent = 'Getting a hint…';
+  try {
+    const data = await streamLesson({ topicSlug: activeTopicSlug, ...lessonAt, hint: true });
+    if (started === lessonStart) status.textContent = `Hint: ${data.hint}`;
+  } catch (err) {
+    if (started === lessonStart) status.textContent = `Error: ${err.message}`;
+  } finally {
+    if (started === lessonStart) setLessonRequestPending(false);
+  }
 }
 
 function clearLessonPreview() {
@@ -545,7 +645,7 @@ async function sendLessonAnswer() {
     return;
   }
 
-  setLessonAnswerPending(true);
+  setLessonRequestPending(true);
   companion('thinking');
   status.textContent = 'Thinking…';
   focusLessonPrompt();
@@ -556,7 +656,8 @@ async function sendLessonAnswer() {
   const started = lessonStart;
   const current = () => started === lessonStart;
   try {
-    const data = await streamLesson({ topicSlug: topic, answer, ...lessonAt }, (chunk) => {
+    const rated = lessonConfidence && { confidence: lessonConfidence };
+    const data = await streamLesson({ topicSlug: topic, answer, ...lessonAt, ...rated }, (chunk) => {
       if (current()) appendToBubble($('#lesson-preview'), chunk);
     });
     if (!current()) return;
@@ -569,7 +670,7 @@ async function sendLessonAnswer() {
     status.textContent = '';
     $('#lesson-note').textContent = '';
     // The final payload is cleaned of anything the stream let through (#224).
-    showLessonPrompt(data.reply ?? data.message);
+    showLessonPrompt(data.reply ?? data.message, { glossary: data.glossary });
     companion(data.done ? null : data.mood);
     if (data.done) {
       lessonActive = false;
@@ -577,7 +678,13 @@ async function sendLessonAnswer() {
       $('#lesson-progress').textContent = '';
       $('#lesson-input-area').classList.add('hidden');
       showOptions(null);
-      showCelebration(topic, data.warning);
+      showConfidence(false);
+      if (Array.isArray(data.nextTopics)) {
+        showCourseSuggestions(data.nextTopics, data.reply && data.message);
+        loadProgress().catch(() => {});
+      } else {
+        showCelebration(topic, data.warning);
+      }
     } else {
       showLessonStep(data);
     }
@@ -589,7 +696,7 @@ async function sendLessonAnswer() {
   } finally {
     if (current()) {
       clearLessonPreview();
-      setLessonAnswerPending(false);
+      setLessonRequestPending(false);
     }
   }
 }
@@ -604,7 +711,7 @@ function showOptions(options) {
     option.textContent = text;
     option.addEventListener('click', () => {
       $('#lesson-input').value = text;
-      sendLessonAnswer();
+      return sendLessonAnswer();
     });
     return option;
   }));
@@ -612,11 +719,12 @@ function showOptions(options) {
   $('#lesson-tip').textContent = COMPANION_TIPS[options?.length ? 'options' : 'lesson'];
 }
 
-function appendLessonMsg(classes, text, container, visual) {
+function appendLessonMsg(classes, text, container, { visual, glossary } = {}) {
   const div = document.createElement('div');
   div.className = `lesson-msg ${classes}`;
   if (classes === 'tutor') {
-    div.innerHTML = '<span class="tutor-avatar" aria-hidden="true">✦</span><div>' + md(text, { links: true }) + '</div>';
+    div.innerHTML = '<span class="tutor-avatar" aria-hidden="true">✦</span><div>' + md(text, { links: true, glossary }) + '</div>';
+    if (glossary?.length) bindGlossary(div);
     if (visual) appendLessonVideo(div.querySelector('div') || div, visual);
   } else {
     div.innerHTML = md(text);
@@ -653,6 +761,28 @@ function appendLessonVideo(container, { kind, id, start, caption }) {
     card.appendChild(label);
   }
   container.appendChild(card);
+}
+
+function showCourseSuggestions(topics = [], message) {
+  if (!topics.length && !message) return;
+  // #213: the next courses stay beside the closing feedback in the current-question panel.
+  const summary = document.createElement('div');
+  summary.className = 'lesson-celebration';
+  const label = document.createElement('strong');
+  label.textContent = [message, topics.length && 'Continue with'].filter(Boolean).join(' ');
+  summary.appendChild(label);
+  for (const { slug, topic } of topics) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'secondary';
+    button.textContent = topic;
+    button.addEventListener('click', () => {
+      $('#lesson-note').textContent = '';
+      return selectTopic(slug, (message) => { $('#lesson-note').textContent = message; });
+    });
+    summary.appendChild(button);
+  }
+  $('#lesson-prompt').appendChild(summary);
 }
 
 function showCelebration(topic, warning) {
@@ -732,6 +862,14 @@ function renderTopics(topics) {
   });
 }
 
+const LEAN = { over: ', too sure', under: ', not sure enough' };
+
+// Two short lines: one long one ran over the course name on a phone.
+function calibrationLines(c) {
+  if (!Number.isInteger(c?.match) || !counted(c.count)) return '';
+  return `<span class="topic-calibration">${c.match}% confidence match</span><span class="topic-calibration">${plural(c.count, 'rating')}${LEAN[c.tendency] || ''}</span>`;
+}
+
 function topicCard(t) {
   // A button, so a keyboard reaches every topic; spans, because a button holds only phrasing content.
   // A course's length until it is started, then how far along it is.
@@ -740,6 +878,8 @@ function topicCard(t) {
   // #292: how a started topic is going lately, once a graded lesson says.
   const accuracy = started && Array.isArray(progressStats.topics) ? progressStats.topics.find((s) => s?.slug === t.slug)?.accuracy : null;
   const level = typeof t.level === 'string' && t.level ? t.level[0].toUpperCase() + t.level.slice(1) : '';
+  // #210: how well confidence matched the scores lately, once the student has rated an answer.
+  const calibration = started && Array.isArray(progressStats.topics) ? calibrationLines(progressStats.topics.find((s) => s?.slug === t.slug)?.calibration) : '';
   const before = !started && Array.isArray(t.prerequisites) && t.prerequisites.length ? `Before you start: ${t.prerequisites.join(', ')}. Rusty on any of these? Ask the tutor as you go.` : ''; // it prepares, never gates (#260)
   return `<button type="button" class="topic-card" data-slug="${escapeHTML(t.slug)}">
     <span class="topic-main">
@@ -747,7 +887,7 @@ function topicCard(t) {
       ${before ? `<span class="topic-before">${escapeHTML(before)}</span>` : ''}
       ${started ? `<span class="progress-bar"><span class="progress-fill" style="width:${Number(t.percent) || 0}%"></span></span>` : ''}
     </span>
-    <span class="topic-progress">${started ? `${Number(t.completed)} of ${Number(t.total)} lessons` : `${Number(t.total)} lessons`}${Number.isInteger(accuracy) ? `<span class="topic-accuracy">${accuracy}% accuracy</span>` : ''}${level ? `<span class="topic-level">${escapeHTML(level)}</span>` : ''}</span>
+    <span class="topic-progress">${started ? `${Number(t.completed)} of ${Number(t.total)} lessons` : `${Number(t.total)} lessons`}${Number.isInteger(accuracy) ? `<span class="topic-accuracy">${accuracy}% accuracy</span>` : ''}${calibration}${level ? `<span class="topic-level">${escapeHTML(level)}</span>` : ''}</span>
   </button>`;
 }
 
@@ -762,7 +902,7 @@ async function requestTopic(topic, { level = 'intermediate', bySlug = false } = 
   return data;
 }
 
-async function selectTopic(slug) {
+async function selectTopic(slug, showError = (message) => { $('#topic-error').textContent = message; }) {
   let mine = newChoice();
   try {
     $('#topic-error').textContent = '';
@@ -781,7 +921,7 @@ async function selectTopic(slug) {
     else $('#btn-next').focus();
     return true;
   } catch (err) {
-    if (mine === latestChoice) $('#topic-error').textContent = err.message;
+    if (mine === latestChoice) showError(err.message);
   }
 }
 
@@ -871,7 +1011,7 @@ function watchTopicBuild(slug, waitingForStarter = false, open = false) {
       if (res.status === 404) return;
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Could not read curriculum progress.');
-      const phases = { quick: 'Preparing starter lessons', plan: 'Planning the full course', build: 'Writing the full course', critique: 'Reviewing the full course' };
+      const phases = { quick: 'Preparing starter lessons', plan: 'Planning the full course', build: 'Writing the full course', verify: 'Checking resource links', critique: 'Reviewing the full course' };
       $('#topic-build-status').textContent = data.status === 'ready'
         ? (data.approved ? 'Full curriculum ready.' : 'Full curriculum ready; some review feedback remains.')
         : data.status === 'failed' ? (data.lessonCount ? 'The full curriculum could not finish. Your available lessons are saved.' : 'Starter lessons could not be prepared. Retry to try again.')
@@ -913,6 +1053,8 @@ $('#chat-input').addEventListener('keydown', (e) => {
   }
 });
 
+// #252: keep just the recent successful exchanges in this page's chat.
+let chatHistory = [];
 async function sendChat() {
   const input = $('#chat-input');
   const message = input.value.trim();
@@ -930,14 +1072,16 @@ async function sendChat() {
     const res = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message }),
+      body: JSON.stringify({ message, history: chatHistory }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
     typing.remove();
     companion(null, 'chat');
     appendChat('assistant', data.reply);
+    chatHistory = [...chatHistory, { role: 'user', content: message }, { role: 'assistant', content: data.reply.slice(0, 4000) }].slice(-12);
     if (data.course) offerCourse(data.course);
+    if (data.lesson) offerLesson(data.lesson);
   } catch (err) {
     typing.remove();
     companion(null, 'chat');
@@ -948,15 +1092,23 @@ async function sendChat() {
   }
 }
 
-// #273: a course the chat offered starts with one tap, through the same add-topic flow as the Topics
-// tab. Nothing starts on its own.
-function offerCourse(course) {
+function chatOfferButton(label) {
   const offer = document.createElement('div');
   offer.className = 'chat-msg course-offer';
   const start = document.createElement('button');
   start.type = 'button';
   start.className = 'secondary course-start';
-  start.textContent = course.slug ? `📚 Start the course: ${course.topic}` : `📚 Build a course on ${course.topic}`;
+  start.textContent = label;
+  offer.appendChild(start);
+  $('#chat-messages').appendChild(offer);
+  $('#chat-messages').scrollTop = $('#chat-messages').scrollHeight;
+  return start;
+}
+
+// #273: a course the chat offered starts with one tap, through the same add-topic flow as the Topics
+// tab. Nothing starts on its own.
+function offerCourse(course) {
+  const start = chatOfferButton(course.slug ? `📚 Start the course: ${course.topic}` : `📚 Build a course on ${course.topic}`);
   start.addEventListener('click', async () => {
     start.disabled = true;
     let mine = newChoice(); // from the click, so a later click wins whichever answers first
@@ -975,9 +1127,27 @@ function offerCourse(course) {
       appendChat('assistant', err.message);
     }
   });
-  offer.appendChild(start);
-  $('#chat-messages').appendChild(offer);
-  $('#chat-messages').scrollTop = $('#chat-messages').scrollHeight;
+}
+
+// #252: refresh enrollment on click so a stale offer cannot open a removed topic.
+function offerLesson({ slug, topic }) {
+  const start = chatOfferButton(`Open Learn: ${topic}`);
+  start.addEventListener('click', async () => {
+    start.disabled = true;
+    const choice = newChoice();
+    try {
+      const active = await loadActiveTopics({ choice });
+      if (choice !== latestChoice) return;
+      if (!active?.includes(slug)) throw new Error('This topic is no longer in your active topics.');
+      $('#active-topic').value = slug;
+      $('.nav-btn[data-view="learn"]').click();
+      await startLesson();
+    } catch (err) {
+      appendChat('assistant', err.message);
+    } finally {
+      start.disabled = false;
+    }
+  });
 }
 
 function appendChat(classes, text) {
@@ -987,6 +1157,11 @@ function appendChat(classes, text) {
     div.innerHTML = '<span class="tutor-avatar" aria-hidden="true">✦</span><div>' + md(text, { links: true }) + '</div>';
   } else {
     div.innerHTML = md(text);
+  }
+  // #303: a new reply's star twinkles once; see style.css.
+  if (classes === 'assistant') {
+    div.classList.add('is-new');
+    div.addEventListener('animationend', () => div.classList.remove('is-new'), { once: true });
   }
   $('#chat-messages').appendChild(div);
   fitBubbles([div]);

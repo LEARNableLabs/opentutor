@@ -1,4 +1,4 @@
-import { vi, describe, it, expect, beforeEach, afterAll } from 'vitest';
+import { vi, describe, it, expect, beforeEach, afterEach, afterAll } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 
@@ -91,6 +91,57 @@ beforeEach(() => {
 });
 
 afterAll(() => fs.rmSync(PATHS.root, { recursive: true, force: true }));
+afterEach(() => vi.unstubAllGlobals());
+
+it('appends the same expandable glossary after Telegram lesson replies (#328)', async () => {
+  const resource = 'https://ocw.mit.edu/alpha?a=1&b=2';
+  const wiki = 'https://en.wikipedia.org/wiki/Beta';
+  const glossary = [
+    { term: '<alpha>', plain: '<tag> & first.', url: resource },
+    { term: 'beta', plain: 'Second.', url: wiki },
+    { term: 'gamma', plain: 'Third.', url: 'javascript:alert(1)' },
+  ];
+  const check = vi.fn(async () => ({ ok: true }));
+  vi.stubGlobal('fetch', check);
+  generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, glossary }) });
+  writeCurriculum([lesson(1, ['alpha'], { resources: [resource] })]);
+
+  const quote = [
+    '<blockquote expandable>Key terms',
+    `<b>&lt;alpha&gt;</b> — &lt;tag&gt; &amp; first. <a href="${resource.replace('&', '&amp;')}">Source</a>`,
+    `<b>beta</b> — Second. <a href="${wiki}">Source</a>`,
+    '<b>gamma</b> — Third.</blockquote>',
+  ].join('\n');
+  await deliverNextLesson(TOPIC, 328, channel, new Map());
+  expect(channel.sendMessage.mock.lastCall[1]).toBe(`<b>Goal:</b> ${PLAN.goal}\n\n${PLAN.diagnostic}\n\n${quote}`);
+  await answer(328, 'first answer');
+  expect(channel.sendMessage.mock.lastCall[1]).toBe(`Good. Next question?\n\n${quote}`);
+  expect(generate).toHaveBeenCalledTimes(2);
+  expect(check).toHaveBeenCalledExactlyOnceWith(wiki, expect.objectContaining({ method: 'HEAD' }));
+});
+
+it('delivers the usual Telegram reply for a malformed planner glossary (#328)', async () => {
+  generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, glossary: [{ term: 'alpha', plain: {} }] }) });
+  writeCurriculum([lesson(1, ['alpha'])]);
+  await deliverNextLesson(TOPIC, 329, channel, new Map());
+  expect(channel.sendMessage.mock.lastCall[1]).toBe(`<b>Goal:</b> ${PLAN.goal}\n\n${PLAN.diagnostic}`);
+  expect(getActiveLesson(329).plan).not.toHaveProperty('glossary');
+});
+
+it('advances a Telegram turn when its separate glossary could not be delivered (#328)', async () => {
+  const glossary = [{ term: 'alpha', plain: 'A'.repeat(300) }];
+  generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, glossary }) });
+  writeCurriculum([lesson(1, ['alpha'])]);
+  await deliverNextLesson(TOPIC, 330, channel, new Map());
+  const reply = 'A'.repeat(3900);
+  generate.mockResolvedValueOnce({ text: reply });
+  channel.sendMessage.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('send failed'));
+
+  await expect(handleLessonAnswer('first answer', 330, channel)).resolves.toBe(true);
+  expect(channel.sendMessage).toHaveBeenNthCalledWith(2, 330, reply, {});
+  expect(channel.sendMessage).toHaveBeenNthCalledWith(3, 330, expect.stringContaining('<blockquote expandable>'));
+  expect(getActiveLesson(330).step).toBe(1);
+});
 
 describe('lesson step sequencing', () => {
   it('treats the first answer of a first lesson as the diagnostic answer', async () => {
@@ -117,6 +168,39 @@ describe('lesson step sequencing', () => {
     await answer(102, 'second answer', 'third answer', 'fourth answer');
     expect(getActiveLesson(102)).toBeNull();
     expect(readLearningLog()).toContain('**Step scores:** retrieval=0.8, diagnostic=0.8, followUp=0.8, application=0.8');
+  });
+});
+
+// #210: a rating the student types with an answer is logged beside that step's score.
+describe('confidence', () => {
+  const rated = (confidence) => ({ text: `<assessment>{"score":0.2,"confidence":${confidence}}</assessment>\nNot quite.` });
+
+  it.each([
+    ['It is the base of beta. Sure: 4', 4, ' (confidence 4/5)'],
+    ['It is the base of beta.', 4, ''], // the model's guess, not the student's rating
+    ['4/5', 4, ''], // a rating with no answer to be sure of
+    ['It is the base of beta, 9 times in 10', 9, ''],
+  ])('logs the application answer "%s"', async (text, reported, suffix) => {
+    writeCurriculum([lesson(1, ['alpha']), lesson(2, ['beta'])]);
+    await deliverNextLesson(TOPIC, 210, channel, new Map());
+    await answer(210, 'first answer', 'second answer');
+    generate.mockResolvedValueOnce(rated(reported));
+    await answer(210, text);
+    expect(readLearningLog()).toContain(`application=0.2${suffix}\n`);
+    if (suffix) expect(readLearningLog()).toContain('- 4/5 scored 0.2 on ["alpha"]');
+    else expect(readLearningLog()).not.toContain('Confidence ratings');
+  });
+
+  it('carries the rating into the next lesson\'s log', async () => {
+    writeCurriculum([lesson(1, ['alpha']), lesson(2, ['beta'])]);
+    await deliverNextLesson(TOPIC, 211, channel, new Map());
+    await answer(211, 'first answer', 'second answer');
+    generate.mockResolvedValueOnce(rated(5));
+    await answer(211, 'beta follows, 5 out of 5');
+    await deliverNextLesson(TOPIC, 211, channel, new Map());
+    await answer(211, 'one', 'two', 'three', 'four');
+    expect(getActiveLesson(211)).toBeNull();
+    expect(readLearningLog()).toContain('- 5/5 scored 0.2 on');
   });
 });
 

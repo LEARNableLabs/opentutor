@@ -6,7 +6,7 @@ import { chatTurn } from '../api/chat.js';
 async function turn(text, message = 'I want to really learn game theory') {
   let system = '';
   const adapter = { generate: vi.fn(async (s) => ((system = s), { text, model: 'm' })) };
-  const res = await chatTurn({ state: { readUser: async () => '' }, getAdapter: async () => adapter }, { message });
+  const res = await chatTurn({ state: { readUser: async () => '', readProgress: async () => ({ active_topics: [] }) }, getAdapter: async () => adapter }, { message });
   return { ...res, system };
 }
 

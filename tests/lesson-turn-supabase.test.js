@@ -2,18 +2,28 @@ import { it, expect } from 'vitest';
 import { createClient } from '@supabase/supabase-js';
 import { SupabaseStore } from '../lib/core/supabase-store.js';
 
-it('claims a legacy lesson once across Supabase stores and fences later writes', async () => {
+it.each(['missing', 'legacy'])('claims a %s lesson once across Supabase stores and fences later writes', async (initial) => {
   const key = 'web_lesson:demo';
   const legacy = JSON.stringify({ plan: {}, step: 0 });
-  const rows = new Map([['alice', legacy], ['bob', legacy]]);
+  const rows = new Map([['bob', legacy]]);
+  if (initial === 'legacy') rows.set('alice', legacy);
   const client = createClient('https://test.supabase.co', 'test-key', {
     auth: { persistSession: false },
     global: { fetch: async (url, options) => {
       const { pathname, searchParams } = new URL(url);
       expect(pathname).toBe('/rest/v1/kv');
+      expect(searchParams.get('select')).toBe('key');
+      if (options.method === 'POST') {
+        const row = JSON.parse(options.body);
+        expect(row).toMatchObject({ user_id: 'alice', key });
+        expect(searchParams.get('on_conflict')).toBe('user_id,key');
+        expect(options.headers.get('prefer')).toContain('resolution=ignore-duplicates');
+        if (rows.has(row.user_id)) return Response.json([]);
+        rows.set(row.user_id, row.value);
+        return Response.json([{ key }]);
+      }
       expect(options.method).toBe('PATCH');
       expect(searchParams.get('key')).toBe(`eq.${key}`);
-      expect(searchParams.get('select')).toBe('key');
       const student = searchParams.get('user_id')?.slice(3);
       expect(student).toBe('alice');
       const current = rows.get(student);
@@ -27,9 +37,10 @@ it('claims a legacy lesson once across Supabase stores and fences later writes',
   const first = new SupabaseStore(process.cwd(), { client, userId: 'alice' });
   const second = new SupabaseStore(process.cwd(), { client, userId: 'alice' });
   const record = (turnVersion, step = 0) => ({ plan: {}, step, turnVersion });
+  const version = initial === 'missing' ? undefined : null;
   const results = await Promise.all([
-    first.compareAndSetLesson(key, null, record('first')),
-    second.compareAndSetLesson(key, null, record('second')),
+    first.compareAndSetLesson(key, version, record('first')),
+    second.compareAndSetLesson(key, version, record('second')),
   ]);
   expect(results.filter(Boolean)).toHaveLength(1);
   const winner = rows.get('alice').turnVersion;

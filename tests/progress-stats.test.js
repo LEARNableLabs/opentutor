@@ -161,6 +161,7 @@ describe('progressView', () => {
       total: 29,
       percent: 7,
       accuracy: 67,
+      calibration: null, // no answer rated yet (#210)
       mastered: 5, // lesson 1's four concepts, and the payoff matrix its retest settled
       reviewDue: 2, // lesson 2's other two
       nextLesson: "Why don't both prisoners stay silent?",

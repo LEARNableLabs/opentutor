@@ -132,7 +132,8 @@ accuracy. These courses have not received a systematic subject-expert review.
 - **Difficulty adaptation is coarse** — a 1–5 scale moved by recent accuracy,
   not a per-concept mastery model.
 - **The confidence rating is self-reported**, and self-assessment is exactly what
-  novices are worst at. It's used as a weak signal, not a control input.
+  novices are worst at. It never changes a score: it shows the student how well
+  the two match, and puts a confident error first in line for review (#210).
 - **No long-term retention data.** Nothing here has been measured against a
   control group. The methods have evidence behind them; this particular
   implementation of them does not yet.

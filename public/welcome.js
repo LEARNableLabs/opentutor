@@ -8,6 +8,97 @@ if (query.get('deleted') === '1') {
   const rest = query.toString();
   history.replaceState(null, '', location.pathname + (rest ? `?${rest}` : '') + location.hash);
 }
+// #304: "deliberate curiosity" starts under a frosted layer that the visitor uncovers. The
+// words stay in the h1 throughout, and the layer is added here: without this script, or with
+// reduced motion, the headline is plain.
+function coverHeadline() {
+  const phrase = document.querySelector('#curious'),
+    words = document.querySelector('#curious-words');
+  if (!phrase || !window.matchMedia?.('(prefers-reduced-motion: no-preference)').matches) return;
+  // Both are drawn by CSS from empty elements, so the h1's text is not repeated or added to.
+  const cover = document.createElement('span'),
+    cue = document.createElement('span');
+  cover.className = 'curious-cover';
+  cover.setAttribute('data-text', words.textContent);
+  cue.className = 'curious-cue';
+  for (const layer of [cover, cue]) layer.setAttribute('aria-hidden', 'true');
+  phrase.append(cover, cue);
+  phrase.classList.add('is-covered');
+
+  const passed = new Set(); // points along the words that the flashlight has been over
+  let done = false,
+    hovering;
+  function uncover() {
+    if (done) return;
+    done = true;
+    phrase.classList.add('is-uncovered');
+    // After the fade, the headline goes back to being ordinary text.
+    setTimeout(() => {
+      phrase.classList.remove('is-covered', 'is-uncovered');
+      cover.remove();
+      cue.remove();
+    }, 700);
+  }
+  phrase.addEventListener('pointerenter', (event) => {
+    if (event.pointerType !== 'touch') hovering = setTimeout(uncover, 3000);
+  });
+  phrase.addEventListener('pointerleave', () => {
+    clearTimeout(hovering);
+    phrase.style.removeProperty('--x');
+    phrase.style.removeProperty('--y');
+  });
+  phrase.addEventListener('pointermove', (event) => {
+    if (done || event.pointerType === 'touch') return;
+    const box = words.getBoundingClientRect();
+    phrase.style.setProperty('--x', `${event.clientX - box.left}px`);
+    phrase.style.setProperty('--y', `${event.clientY - box.top}px`);
+    // Ten points along each line of text, not across the box: a wrapped line can be short.
+    const range = document.createRange();
+    range.selectNodeContents(words);
+    const lines = [...range.getClientRects()];
+    lines.forEach((line, row) => {
+      for (let i = 0; i < 10; i++) {
+        const dx = event.clientX - (line.left + (line.width * (i + 0.5)) / 10),
+          dy = event.clientY - (line.top + line.height / 2);
+        if (Math.hypot(dx, dy) < line.height * 0.6) passed.add(`${row}:${i}`);
+      }
+    });
+    if (passed.size >= lines.length * 7) uncover(); // most of the phrase
+  });
+  phrase.addEventListener('click', uncover);
+  phrase.closest('.hero').addEventListener('focusin', uncover);
+  // No pointer to hover with: it uncovers itself, so nobody misses the headline.
+  if (window.matchMedia('(hover: none)').matches) {
+    let soon;
+    new IntersectionObserver(
+      ([entry]) => {
+        // Scrolled away before the time was up (a link to #topics): wait to be seen again.
+        clearTimeout(soon);
+        if (entry.isIntersecting) soon = setTimeout(uncover, 1500);
+      },
+      { threshold: 0.6 },
+    ).observe(phrase);
+  }
+}
+coverHeadline();
+// #303: each sample message's star twinkles once, as the message scrolls into view. The motion is
+// welcome.css's, which leaves it out when the visitor asked for reduced motion.
+function twinkleMessages() {
+  const messages = document.querySelectorAll?.('.lesson-preview .conversation');
+  if (!messages?.length || !window.IntersectionObserver) return;
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const { isIntersecting, target } of entries) {
+        if (!isIntersecting) continue;
+        target.classList.add('is-seen');
+        observer.unobserve(target);
+      }
+    },
+    { threshold: 0.6 },
+  );
+  for (const message of messages) observer.observe(message);
+}
+twinkleMessages();
 const search = document.querySelector('#catalog-search'),
   list = document.querySelector('#catalog-list'),
   status = document.querySelector('#catalog-status'),

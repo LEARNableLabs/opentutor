@@ -92,12 +92,51 @@ it('finishes a lesson without waiting for a second curriculum read', async () =>
     turn({ answer: 'Alpha', lessonId, step: 2 }),
     new Promise((resolve) => setImmediate(() => resolve('Final turn is still pending'))),
   ]);
-  expect(state.readKV(`web_lesson:${topicSlug}`)).toBeNull();
+  expect(JSON.parse(state.readKV(`web_lesson:${topicSlug}`))).toEqual({ turnVersion: expect.any(String) });
   expect(readCurriculum(topicSlug).lessons[0].status).toBe('completed');
   expect(result).toMatchObject({ status: 200, body: { done: true } });
   expect(events().map(({ event }) => event).slice(-3)).toEqual([
     'step_answered', 'lesson_completed', 'topic_finished',
   ]);
+});
+
+it('completes one attempt and reports no abandonment after overlapping starts', async () => {
+  const starts = await Promise.all([turn(), turn()]);
+  expect(starts.map(({ status }) => status)).toEqual([200, 200]);
+  const { lessonId, totalSteps } = (await turn()).body;
+  for (let step = 0; step < totalSteps; step++) {
+    const result = await turn({ answer: 'Alpha', lessonId, step });
+    expect(result).toMatchObject({ status: 200, body: { done: step === totalSteps - 1 } });
+  }
+
+  const report = await readLearningReport(store, Date.now() + LEARNING_IDLE_MS + 1000);
+  expect(report.funnel).toMatchObject({ started: 1, completed: 1, abandoned: 0 });
+  expect(starts.map(({ body }) => body.lessonId)).toEqual([lessonId, lessonId]);
+});
+
+it('cannot publish a delayed opener after the winning attempt has completed', async () => {
+  const planning = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  const slow = lessonTurn({ ...ctx, getAdapter: async () => ({
+    generate: async () => {
+      planning.resolve();
+      await release.promise;
+      return { text: JSON.stringify(plan) };
+    },
+  }) }, { topicSlug });
+  await planning.promise;
+
+  try {
+    const { lessonId, totalSteps } = (await turn()).body;
+    for (let step = 0; step < totalSteps; step++) await turn({ answer: 'Alpha', lessonId, step });
+    expect(events().some(({ event }) => event === 'topic_finished')).toBe(true);
+  } finally {
+    release.resolve();
+  }
+
+  expect((await slow).status).toBe(409);
+  expect((await turn()).body.done).toBe(true);
+  expect(events().filter(({ event }) => event === 'lesson_started')).toHaveLength(1);
 });
 
 it.each(['skip', 'move on'])('grades "%s" as a normal web answer (#299)', async (answer) => {

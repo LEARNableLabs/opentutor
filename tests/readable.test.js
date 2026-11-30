@@ -85,14 +85,14 @@ it('gives a web lesson reply its lesson\'s resources, as data', () => {
 it('unlinks an invented link in a chat reply, and asks the chat for the format', async () => {
   let system = '';
   const adapter = { generate: async (s) => ((system = s), { text: 'See [this](https://invented.example/x) or [Wikipedia](https://en.wikipedia.org/wiki/Vaccine).', model: 'm' }) };
-  const res = await chatTurn({ state: { readUser: async () => '' }, getAdapter: async () => adapter }, { message: 'How do vaccines work?' });
+  const res = await chatTurn({ state: { readUser: async () => '', readProgress: async () => ({ active_topics: [] }) }, getAdapter: async () => adapter }, { message: 'How do vaccines work?' });
   expect(res.body.reply).toBe('See this or [Wikipedia](https://en.wikipedia.org/wiki/Vaccine).');
   expect(system).toContain(FORMAT);
   expect(system).toContain(LINKS);
 });
 
 // A one-lesson topic on disk, its state in memory, and a model that answers a plan or a reply.
-function demoLesson({ diagnostic = 'Why?', feedback = null, resources = [RESOURCE], reply = `Good. See [the notes](${RESOURCE}) and [my blog](https://invented.example/b).` } = {}) {
+function demoLesson({ diagnostic = 'Why?', feedback = null, resources = [RESOURCE], glossary, reply = `Good. See [the notes](${RESOURCE}) and [my blog](https://invented.example/b).` } = {}) {
   const root = tmpRoot('ot-links-');
   const dir = path.join(root, 'skills', 'tutor', 'domains', 'demo');
   fs.mkdirSync(dir, { recursive: true });
@@ -104,7 +104,8 @@ function demoLesson({ diagnostic = 'Why?', feedback = null, resources = [RESOURC
     async compareAndSetLesson(k, version, next) {
       const raw = kv.get(k);
       const current = typeof raw === 'string' ? JSON.parse(raw) : raw;
-      if (!current || (current.turnVersion ?? null) !== version) return false;
+      const currentVersion = current == null ? undefined : current.turnVersion ?? null;
+      if (currentVersion !== version) return false;
       kv.set(k, next);
       return true;
     },
@@ -119,7 +120,7 @@ function demoLesson({ diagnostic = 'Why?', feedback = null, resources = [RESOURC
   const adapter = {
     generate: vi.fn(async (system) => {
       prompts.push(system);
-      if (!system.includes('## Current Step:')) return { text: JSON.stringify({ ...PLAN, diagnostic }) };
+      if (!system.includes('## Current Step:')) return { text: JSON.stringify({ ...PLAN, diagnostic, glossary }) };
       return { text: `<assessment>{"score":0.8}</assessment>\n${reply}` };
     }),
   };
@@ -141,6 +142,49 @@ it('lets a lesson link its own resources and nothing invented', async () => {
   }
   const resumed = await lessonTurn(ctx, { topicSlug: 'demo' });
   expect(resumed.body).toMatchObject({ resumed: true, reply: 'Old phish.' });
+});
+
+it('asks the existing planner for a glossary on web and Telegram (#328)', () => {
+  for (const web of [true, false]) {
+    const { system } = buildLessonPlanPrompt(new Map(), { concepts: ['alpha'] }, { web });
+    expect(system).toContain('"glossary":');
+    expect(system).toContain('"plain":');
+  }
+});
+
+it('carries the same verified glossary from the web opener to the next reply and reload (#328)', async () => {
+  const wiki = 'https://en.wikipedia.org/wiki/Alpha';
+  const missing = 'https://en.wikipedia.org/wiki/Missing';
+  const glossary = [
+    { term: '<alpha>', plain: '<b>First</b>', url: wiki },
+    { term: 'beta', plain: 'Second.', url: RESOURCE },
+    { term: 'gamma', plain: 'Third.', url: missing },
+    { term: 'delta', plain: 'Fourth.', url: 'javascript:alert(1)' },
+    { term: 'epsilon', plain: 'Fifth.', url: 'https://www.youtube.com/results?search_query=epsilon' },
+    { term: 'zeta', plain: 'Sixth.', url: 'https://unlisted.example/zeta' },
+  ];
+  const check = vi.fn(async (url) => ({ ok: url === wiki }));
+  vi.stubGlobal('fetch', check);
+  const { kv, ctx, prompts } = demoLesson({ glossary });
+  const expected = glossary.map(({ term, plain, url }, i) => i < 2 ? { term, plain, url } : { term, plain });
+  const { body: start } = await lessonTurn(ctx, { topicSlug: 'demo' });
+  expect(start.glossary).toEqual(expected);
+  const saved = kv.get('web_lesson:demo');
+  expect((typeof saved === 'string' ? JSON.parse(saved) : saved).plan.glossary).toEqual(expected);
+  const { body: next } = await lessonTurn(ctx, { topicSlug: 'demo', answer: 'because', lessonId: start.lessonId, step: start.step });
+  expect(next.glossary).toEqual(expected);
+  const { body: resumed } = await lessonTurn(ctx, { topicSlug: 'demo' });
+  expect(resumed).toMatchObject({ resumed: true, reply: next.reply, glossary: expected });
+  expect(prompts).toHaveLength(2);
+  expect(check.mock.calls.map(([url]) => url)).toEqual([wiki, missing]);
+  expect(check).toHaveBeenCalledWith(wiki, expect.objectContaining({ method: 'HEAD', redirect: 'error' }));
+});
+
+it.each([undefined, 'alpha', [{ term: 'alpha', plain: {} }]])('leaves a web lesson unchanged for glossary %j (#328)', async (glossary) => {
+  const { ctx } = demoLesson({ glossary });
+  const { body } = await lessonTurn(ctx, { topicSlug: 'demo' });
+  expect(body.reply).toBe('**Goal:** g\n\nWhy?');
+  expect(body).not.toHaveProperty('glossary');
 });
 
 it('unlinks an invented link in a review lesson\'s concept', async () => {
@@ -305,7 +349,7 @@ it('asks web lesson replies and the chat for a sources line, and never Telegram 
   expect(buildOnboardingPrompt(new Map()).system).not.toContain(SOURCES);
   let system = '';
   const adapter = { generate: async (s) => ((system = s), { text: 'ok', model: 'm' }) };
-  await chatTurn({ state: { readUser: async () => '' }, getAdapter: async () => adapter }, { message: 'How do vaccines work?' });
+  await chatTurn({ state: { readUser: async () => '', readProgress: async () => ({ active_topics: [] }) }, getAdapter: async () => adapter }, { message: 'How do vaccines work?' });
   expect(system).toContain(SOURCES);
   expect(SOURCES).toMatch(/^> 📚 Sources: \[/m); // a quote, as the page renders it
   expect(SOURCES).toMatch(/Never invent a source/);
@@ -317,7 +361,7 @@ it('drops an invented source and verifies a Wikipedia citation before including 
   vi.stubGlobal('fetch', check);
   const text = 'Vaccines train the immune system.\n\n> 📚 Sources: [A study](https://invented.example/s); [Vaccine](https://en.wikipedia.org/wiki/Vaccine)';
   const adapter = { generate: async () => ({ text, model: 'm' }) };
-  const res = await chatTurn({ state: { readUser: async () => '' }, getAdapter: async () => adapter }, { message: 'How do vaccines work?' });
+  const res = await chatTurn({ state: { readUser: async () => '', readProgress: async () => ({ active_topics: [] }) }, getAdapter: async () => adapter }, { message: 'How do vaccines work?' });
   expect(res.body.reply).toBe('Vaccines train the immune system.\n\n> 📚 Sources: [Vaccine](https://en.wikipedia.org/wiki/Vaccine)');
   expect(check).toHaveBeenCalledExactlyOnceWith('https://en.wikipedia.org/wiki/Vaccine', expect.objectContaining({ method: 'HEAD', redirect: 'error' }));
 });
@@ -327,7 +371,7 @@ it('omits nonexistent or unreachable Wikipedia sources without failing the reply
     vi.stubGlobal('fetch', check);
     const text = 'Facts.\n> 📚 Sources: [Zorblax effect](https://en.wikipedia.org/wiki/Zorblax_effect)';
     const adapter = { generate: async () => ({ text, model: 'm' }) };
-    const res = await chatTurn({ state: { readUser: async () => '' }, getAdapter: async () => adapter }, { message: 'Explain Zorblax' });
+    const res = await chatTurn({ state: { readUser: async () => '', readProgress: async () => ({ active_topics: [] }) }, getAdapter: async () => adapter }, { message: 'Explain Zorblax' });
     expect(res.body.reply).toBe('Facts.');
   }
 });

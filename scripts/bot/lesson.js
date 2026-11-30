@@ -14,15 +14,17 @@ import { suggestedAnswers, settleOptions } from '../../lib/core/answer-options.j
 import { generate } from './claude.js';
 import { buildLessonPlanPrompt, buildSocraticResponsePrompt, untrustedData } from '../../lib/core/prompts.js';
 import { parseFirstJson } from '../../lib/core/json.js';
+import { keepVerifiedGlossary } from '../../lib/core/links.js';
 import { parseAssessment } from '../../lib/core/assessment.js';
-import { lessonResultMark } from '../../lib/core/lesson-completion.js';
-import { buildStudentModel, formatStudentModel } from '../../lib/core/student-model.js';
+import { lessonResultMark, stepScores, carryRatings } from '../../lib/core/lesson-completion.js';
+import { buildStudentModel, formatStudentModel, formatConfidence, isConfidence } from '../../lib/core/student-model.js';
 import { lessonVideoResources, selectLessonVideo, videoIsAvailable } from '../../lib/core/lesson-video.js';
 import { MODE_STEPS, selectMode, assessEngagement } from '../../lib/core/lesson-mode.js';
 import { evaluatePractice, formatPracticeFeedback, parseDirectives, applyDirectives, reviewLesson, parseRetested, withRetest, retestOutcome, namesConcept } from '../../lib/core/deliberate-practice.js';
 import { getNextLesson, markLessonComplete, readCurriculum, readDomainFile, writeDomainFile, readUser, appendMemory, coreState } from './state.js';
 import { PATHS } from './config.js';
 import { appendMessage } from './session.js';
+import { normalizeTelegramText, stripTelegramHtml } from './message.js';
 import { registerLessonConcepts, getDueReviews, recordReview } from './spaced-repetition.js';
 import { parseConceptGraph, getPrerequisites } from '../../lib/core/concept-graph.js';
 import { openDatabaseFromEnv } from '../../lib/core/db.js';
@@ -261,6 +263,9 @@ export async function deliverNextLesson(topicSlug, chatId, channel, skills) {
     lessonPlan.retrievalOptions = null; // the planner's answers were for a different question
   }
   settleOptions(lessonPlan);
+  const glossary = await keepVerifiedGlossary(lessonPlan.glossary, lesson.resources);
+  if (glossary) lessonPlan.glossary = glossary;
+  else delete lessonPlan.glossary;
   const video = selectLessonVideo(lessonPlan.visual, videoResources);
   delete lessonPlan.visual;
 
@@ -290,7 +295,7 @@ export async function deliverNextLesson(topicSlug, chatId, channel, skills) {
   // Send retrieval check or diagnostic (with suggested options)
   if (retrievalConcept) {
     const { text: msgText, msgOptions } = appendOptionsHintAndButtons(lessonPlan.retrieval, activeLessons[chatId], 'retrieval');
-    await channel.sendMessage(chatId, msgText, msgOptions);
+    await sendLessonReply(channel, chatId, msgText, msgOptions, glossary);
     appendMessage(chatId, 'assistant', lessonPlan.retrieval);
   } else {
     // No retrieval due: it was already shifted out of `steps`. Step 0 is the diagnostic, except in a
@@ -299,7 +304,7 @@ export async function deliverNextLesson(topicSlug, chatId, channel, skills) {
     const goalPrefix = lessonPlan.goal ? `<b>Goal:</b> ${lessonPlan.goal}\n\n` : '';
     const question = first === 'diagnostic' || !lessonPlan[first] ? formatDiagnosticMessage(activeLessons[chatId]) : lessonPlan[first];
     const { text: msgText, msgOptions } = appendOptionsHintAndButtons(goalPrefix + question, activeLessons[chatId], first);
-    await channel.sendMessage(chatId, msgText, msgOptions);
+    await sendLessonReply(channel, chatId, msgText, msgOptions, glossary);
     appendMessage(chatId, 'assistant', question);
   }
   // #286: Telegram makes its own preview for the vetted lesson link.
@@ -340,7 +345,7 @@ export async function handleLessonAnswer(text, chatId, channel) {
     const response = await generate(prompt, messages, { model: 'cheap', outputMode: 'student' });
     const { visible } = parseAssessment(response.text);
     if (activeLessons[chatId] !== active) return true;
-    await channel.sendMessage(chatId, visible);
+    await sendLessonReply(channel, chatId, visible, undefined, active.plan.glossary);
     if (activeLessons[chatId] !== active) return true;
     activeLessons[chatId] = {
       ...active, mode: 'deep', steps, step, stepStartedAt: Date.now(),
@@ -386,7 +391,7 @@ export async function handleLessonAnswer(text, chatId, channel) {
   const delivered = { ...active, history, steps, step };
   const { text: msgText, msgOptions } = appendOptionsHintAndButtons(reply, delivered, nextStep);
   if (activeLessons[chatId] !== active) return true;
-  await channel.sendMessage(chatId, msgText, msgOptions);
+  await sendLessonReply(channel, chatId, msgText, msgOptions, active.plan.glossary);
   if (activeLessons[chatId] !== active) return true;
 
   // Only delivered turns advance the lesson and count toward review or accuracy (#324).
@@ -394,7 +399,8 @@ export async function handleLessonAnswer(text, chatId, channel) {
   if (diagnostic) history.push({ role: 'assistant', content: diagnostic });
   delivered.stepStartedAt = Date.now();
   if (assessment) {
-    delivered.assessments = [...(active.assessments || []), { step: stepName, ...assessment }];
+    const confidence = statedConfidence(assessment.confidence, text);
+    delivered.assessments = [...(active.assessments || []), { step: stepName, ...assessment, confidence }];
     log.info({ step: stepName, score: assessment.score, understanding: assessment.understanding }, 'step assessment');
   }
   activeLessons[chatId] = delivered;
@@ -432,6 +438,13 @@ export async function handleLessonAnswer(text, chatId, channel) {
   }
 
   return true;
+}
+
+// #210: the grader copies a rating out of the answer. It counts only when the student typed that
+// number, beside an answer: a reply that is only a rating gave nothing to be sure of.
+function statedConfidence(value, text) {
+  const onlyRating = /^\s*[1-5](\s*(\/|out of)\s*5)?\s*[.!]?\s*$/i.test(text);
+  return isConfidence(value) && !onlyRating && new RegExp(`(?<![\\d.])${value}(?!\\d)`).test(text) ? value : undefined;
 }
 
 async function assessRetrievalQuality(answer, concept) {
@@ -482,7 +495,7 @@ function completeSocraticLesson(chatId, active, _lastAnswer) {
     appendMemory(`Review completed: ${active.reviewConcept} (${topicSlug}). Engagement: ${engagement}`);
   }
 
-  writeLearningLog(topicSlug, lesson, active);
+  writeLearningLog(topicSlug, lesson, active, accuracyLabel);
 
   // Run DeliberatePractitioner — evaluate and write directives
   try {
@@ -520,7 +533,7 @@ function completeSocraticLesson(chatId, active, _lastAnswer) {
 
 // ── Learning log (enriched with student model) ─────────────
 
-function writeLearningLog(topicSlug, lesson, active) {
+function writeLearningLog(topicSlug, lesson, active, grade) {
   const curriculum = readCurriculum(topicSlug);
   if (!curriculum) return;
 
@@ -532,6 +545,9 @@ function writeLearningLog(topicSlug, lesson, active) {
 
   const studentMessages = active.history.filter((m) => m.role === 'user');
   const exerciseHistory = completed.slice(-5).map((l) => lessonResultMark(l.engagement)).join(' ');
+  const ratings = carryRatings(readDomainFile(topicSlug, 'learning.md'), {
+    session: active, lesson, grade, outcome: retestOutcome(active, { passedReview: true }),
+  });
 
   const lines = [
     `# Learning Log: ${curriculum.topic || topicSlug}`,
@@ -544,7 +560,7 @@ function writeLearningLog(topicSlug, lesson, active) {
     '## Accuracy Trend',
     `- **Last 5:** ${exerciseHistory || 'no data yet'}`,
     `- **Engagement:** ${engagement}`,
-    `- **Step scores:** ${(active.assessments || []).map((a) => `${a.step}=${a.score}`).join(', ') || 'no assessments'}`,
+    `- **Step scores:** ${stepScores(active.assessments)}`,
     `- **Exercise format:** ${active.exerciseFormat || 'socratic'}`,
     '',
     '## Session',
@@ -558,6 +574,7 @@ function writeLearningLog(topicSlug, lesson, active) {
     `Last covered: ${lesson.title}. Concepts: ${(lesson.concepts || []).join(', ')}.`,
     active.plan?.goal ? `Goal was: ${active.plan.goal}` : '',
     engagement === 'minimal' || engagement === 'brief' ? 'Student gave short answers — try more engaging hooks next time.' : '',
+    ...formatConfidence(ratings),
   ].filter(Boolean);
 
   writeDomainFile(topicSlug, 'learning.md', lines.join('\n'));
@@ -642,6 +659,30 @@ export function newLessonId() {
 // too long, the message lists them in full and the buttons carry only their numbers.
 const BUTTON_TEXT = 45;
 const escapeHtml = (text) => String(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+
+async function sendLessonReply(channel, chatId, text, options, glossary) {
+  if (!glossary?.length) {
+    if (options) return channel.sendMessage(chatId, text, options);
+    return channel.sendMessage(chatId, text);
+  }
+  // Keep literal glossary text out of Telegram's Markdown-to-HTML pass (#328).
+  const escape = (value) => escapeHtml(value).replaceAll('"', '&quot;').replaceAll('*', '&#42;').replaceAll('_', '&#95;');
+  const lines = glossary.map(({ term, plain, url }) =>
+    `<b>${escape(term)}</b> — ${escape(plain)}${url ? ` <a href="${escape(url)}">Source</a>` : ''}`);
+  const quote = `<blockquote expandable>Key terms\n${lines.join('\n')}</blockquote>`;
+  const combined = `${text}\n\n${quote}`;
+  // An explanation should never keep the question and its buttons from being delivered (#328).
+  if (stripTelegramHtml(normalizeTelegramText(combined)).length <= 4096) {
+    return channel.sendMessage(chatId, combined, options);
+  }
+  await channel.sendMessage(chatId, text, options);
+  try {
+    await channel.sendMessage(chatId, quote);
+  } catch {
+    // The question was already delivered, so its turn still needs to advance (#328).
+    log.warn('could not deliver the separate lesson glossary');
+  }
+}
 
 function buildSuggestedOptions(options, lessonId, step, numbersOnly) {
   if (!options || !Array.isArray(options) || options.length < 2) return null;

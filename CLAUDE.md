@@ -49,6 +49,7 @@ opentutor/
 │   ├── generate-teacher-md.js        # Backfills teacher.md across domains
 │   ├── backfill-topic-levels.js      # Rates each shipped topic beginner/intermediate/advanced (#251); one cheap model call per topic
 │   ├── check-resource-links.js       # Removes lesson resources whose shape can't be real (invented YouTube ids, placeholders) from the shipped curricula (#293)
+│   ├── eval-lessons/                 # Lesson-quality eval: 30 lessons × 4 simulated students through lessonTurn, scored by a judge (#297, docs/lesson-eval.md)
 │   ├── bot/                          # Telegram bot adapter
 │   │   ├── index.js                  # Entry point (npm run bot)
 │   │   ├── claude.js                 # LLM wrapper — the same backend factories as the web (#98)
@@ -148,7 +149,7 @@ The retrieval step is dropped when no concept is due for review, so a first less
 
 Mid-lesson branching: steps expand (student says "go deeper") or contract (student nails the diagnostic) dynamically. Student can type "skip" or "move on" at any time (autonomy).
 
-DeliberatePractitioner runs after each lesson (deterministic, no LLM call) and writes enforceable directives to `practice-feedback.md`. The bot's Teacher reads these before the next lesson and follows them; the web planner gets the REVISIT and BLOCK concepts (#146). On both, an open BLOCK starts a review lesson on the blocked concept instead of the next lesson (`reviewLesson` in `lib/core/deliberate-practice.js`); a review is not a completion. The bot releases the BLOCK after any review; the web releases it only on a passed retest (every step graded, none incorrect, correct on average), and after two reviews in a row the next lesson goes ahead. A BLOCK open after the last lesson still gets its reviews before "All lessons completed" (#149).
+DeliberatePractitioner runs after each lesson (deterministic, no LLM call) and writes enforceable directives to `practice-feedback.md`. A student's 1-5 confidence rating (the web's optional control on the application step; on Telegram a number typed with an answer) is logged beside the step score in `learning.md`, which carries the last 20 forward; a concept rated 4-5 and scored under 0.4 gets the first REVISIT (#210). The bot's Teacher reads these before the next lesson and follows them; the web planner gets the REVISIT and BLOCK concepts (#146). On both, an open BLOCK starts a review lesson on the blocked concept instead of the next lesson (`reviewLesson` in `lib/core/deliberate-practice.js`); a review is not a completion. The bot releases the BLOCK after any review; the web releases it only on a passed retest (every step graded, none incorrect, correct on average), and after two reviews in a row the next lesson goes ahead. A BLOCK open after the last lesson still gets its reviews before "All lessons completed" (#149).
 
 The scheduler delivers normal lessons. The final slot of the day delivers flashcards when reviews are due (#294).
 
@@ -204,6 +205,7 @@ npm run host         # The same, for a group: generates the passwords into a pri
 npm run web:test     # Web with isolated test data
 npm test             # vitest unit and integration tests
 npm run lint         # eslint over lib/, scripts/, api/
+npm run eval:lessons # Lesson-quality eval; paid model calls unless --stub or --dry-run (#297)
 ```
 
 ## Research pipeline

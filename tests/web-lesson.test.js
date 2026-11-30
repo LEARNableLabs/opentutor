@@ -64,6 +64,81 @@ afterEach(() => {
 });
 
 describe('web lesson turn', () => {
+  // #356: both kinds of question stay in place while the tutor gives a clue.
+  it.each([
+    ['a choice question', ['Compare incentives', 'Ignore other players']],
+    ['a free-text exercise', undefined],
+  ])('gives a hint and allows a retry on %s', async (_kind, options) => {
+    adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({
+      ...PLAN, retrieval: null, diagnosticOptions: options,
+    }) });
+    const { body: opened } = await lessonTurn(ctx, { topicSlug: 'demo' });
+    const question = { topicSlug: 'demo', lessonId: opened.lessonId, step: opened.step };
+    const before = JSON.parse(state.readKV('web_lesson:demo'));
+    const onToken = vi.fn();
+    adapter.generate.mockResolvedValueOnce({ text: '<assessment>{"score":1}</assessment>\nThink about how another player’s choice affects you.' });
+
+    expect(await lessonTurn(ctx, { ...question, hint: true }, { onToken })).toEqual({
+      status: 200,
+      body: { hint: 'Think about how another player’s choice affects you.', lessonId: opened.lessonId, step: 0 },
+    });
+    expect(onToken).not.toHaveBeenCalled();
+    expect(ctx.getAdapter).toHaveBeenLastCalledWith('lesson-hint');
+    expect(adapter.generate.mock.lastCall[0]).toContain('without revealing the answer');
+    expect(adapter.generate.mock.lastCall[1][0].content).toContain(opened.reply);
+    expect(JSON.parse(state.readKV('web_lesson:demo'))).toEqual({
+      ...before, turnVersion: expect.any(String), turnExpires: null,
+    });
+    expect(state.readKV(`lesson_done:${opened.lessonId}`)).toBeNull();
+    expect((await lessonTurn(ctx, { topicSlug: 'demo' })).body).toEqual({ ...opened, resumed: true });
+    expect(opened.options).toEqual(options);
+    expect((await lessonTurn(ctx, { ...question, answer: options?.[0] || 'Players affect each other.' })).body.step).toBe(1);
+    expect(graded()).toEqual(['diagnostic']);
+  });
+
+  it('requires a current question and refuses a hint combined with an answer (#356)', async () => {
+    const topicSlug = 'demo';
+    expect((await lessonTurn(ctx, { topicSlug, hint: true, step: 0 })).status).toBe(400);
+    expect(ctx.getAdapter).not.toHaveBeenCalled();
+    const { body: { lessonId, step } } = await lessonTurn(ctx, { topicSlug });
+    expect((await lessonTurn(ctx, { topicSlug, lessonId, hint: true })).status).toBe(409);
+    expect((await lessonTurn(ctx, { topicSlug, lessonId, step: step + 1, hint: true })).status).toBe(409);
+    expect((await lessonTurn(ctx, { topicSlug, lessonId, step, hint: true, answer: 'alpha' })).status).toBe(400);
+    expect(ctx.getAdapter).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([true, false])('shares the answer lease when the first request is a hint (%s) (#356)', async (hintFirst) => {
+    const { body: { lessonId, step } } = await lessonTurn(ctx, { topicSlug: 'demo' });
+    const question = { topicSlug: 'demo', lessonId, step };
+    const hint = { ...question, hint: true };
+    const answer = { ...question, answer: 'alpha' };
+    const started = Promise.withResolvers();
+    const model = Promise.withResolvers();
+    adapter.generate.mockImplementationOnce(() => {
+      started.resolve();
+      return model.promise;
+    });
+
+    const first = lessonTurn(ctx, hintFirst ? hint : answer);
+    await Promise.race([started.promise, first]);
+    try {
+      expect(ctx.getAdapter).toHaveBeenCalledTimes(2);
+      expect((await lessonTurn(ctx, hintFirst ? answer : hint)).status).toBe(409);
+      expect(ctx.getAdapter).toHaveBeenCalledTimes(2);
+    } finally {
+      model.resolve({ text: 'Consider a smaller example.' });
+      await first;
+    }
+  });
+
+  it('releases a failed hint so the student can retry the question (#356)', async () => {
+    const { body: { lessonId, step } } = await lessonTurn(ctx, { topicSlug: 'demo' });
+    const question = { topicSlug: 'demo', lessonId, step };
+    adapter.generate.mockRejectedValueOnce(new Error('model failed'));
+    await expect(lessonTurn(ctx, { ...question, hint: true })).rejects.toThrow('model failed');
+    expect((await lessonTurn(ctx, { ...question, answer: 'alpha' })).body.step).toBe(1);
+  });
+
   it('writes practice feedback even if the profile cannot be read', async () => {
     state.readUser = vi.fn(() => { throw new Error('profile unavailable'); });
     await completeLesson({
@@ -335,7 +410,7 @@ describe('what the tutor is sent', () => {
       const { status, body } = await lessonTurn(ctx, { topicSlug: 'demo', answer: 'last', lessonId, step: totalSteps - 1 });
       expect([status, body.done]).toEqual([200, true]);
       expect(adapter.generate.mock.calls.length).toBe(calls);
-      expect(state.readKV('web_lesson:demo')).toBeNull();
+      expect(JSON.parse(state.readKV('web_lesson:demo'))).toEqual({ turnVersion: expect.any(String) });
       expect((await lessonTurn(ctx, { topicSlug: 'demo' })).body.lessonId).not.toBe(lessonId); // the next lesson starts
     });
 
@@ -347,7 +422,7 @@ describe('what the tutor is sent', () => {
       state.writeKV('web_lesson:demo', late); // …and then the late turn writes it back
       const { body } = await lessonTurn(ctx, { topicSlug: 'demo', answer: 'again', lessonId, step: totalSteps - 1 });
       expect(body.done).toBe(true);
-      expect(state.readKV('web_lesson:demo')).toBeNull();
+      expect(JSON.parse(state.readKV('web_lesson:demo'))).toEqual({ turnVersion: expect.any(String) });
     });
 
     it('tells a request that arrives after another finished the lesson that it is done, and records it once', async () => {
@@ -391,5 +466,91 @@ describe('what the tutor is sent', () => {
   it('shows an old lesson\'s last reply without its grade when resuming', async () => {
     saveLegacy({ step: 1, history: [{ role: 'assistant', content: '<assessment>{"score":1}</assessment>\nOld question?' }] });
     expect((await lessonTurn(ctx, { topicSlug: 'demo' })).body.reply).toBe('Old question?');
+  });
+});
+
+describe('after a web course ends (#213)', () => {
+  function ship(slug, topic, level, concepts) {
+    const dir = path.join(state.paths.domains, slug);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'curriculum.json'), JSON.stringify({
+      topic, level, lessons: [{ lesson: 1, title: topic, concepts, status: 'pending' }],
+    }));
+  }
+
+  function setUpCourses() {
+    ship('networks', 'Network Fundamentals', 'beginner', ['packet routing', 'subnet masks']);
+    ship('a-networks', 'Network Architecture', 'advanced', ['packet routing']);
+    ship('b-networks', 'Network Operations', 'intermediate', ['packet routing']);
+    ship('c-networks', 'Network Monitoring', 'intermediate', ['packet routing']);
+    ship('bread', 'Sourdough', 'intermediate', ['fermentation']);
+    state.writeKV('generated_topic:private-network', {
+      curriculum: {
+        topic: 'Network Fundamentals II', level: 'intermediate',
+        lessons: [{ lesson: 1, title: 'Advanced packet routing', concepts: ['packet routing', 'subnet masks'] }],
+      },
+    });
+  }
+
+  const recommendations = [
+    { slug: 'b-networks', topic: 'Network Operations' },
+    { slug: 'c-networks', topic: 'Network Monitoring' },
+    { slug: 'a-networks', topic: 'Network Architecture' },
+  ];
+
+  it('offers ranked shipped courses on a completed course without calling the tutor', async () => {
+    setUpCourses();
+    state.markLessonComplete('networks', 1, 'correct');
+
+    const result = await lessonTurn(ctx, { topicSlug: 'networks' });
+    expect(result).toEqual({
+      status: 200,
+      body: { done: true, message: 'All lessons completed!', nextTopics: recommendations },
+    });
+    expect(ctx.getAdapter).not.toHaveBeenCalled();
+  });
+
+  it('fills recommendation slots with unfinished courses using the current student’s completions', async () => {
+    setUpCourses();
+    ship('d-networks', 'Network Design', 'beginner', ['packet routing']);
+    const student = state.forStudent('student');
+    const other = state.forStudent('other');
+    student.markLessonComplete('networks', 1, 'correct');
+    student.markLessonComplete('b-networks', 1, 'correct');
+    other.markLessonComplete('c-networks', 1, 'correct');
+
+    const { body } = await lessonTurn({ ...ctx, state: student }, { topicSlug: 'networks' });
+
+    expect(body.nextTopics).toEqual([
+      recommendations[1],
+      recommendations[2],
+      { slug: 'd-networks', topic: 'Network Design' },
+    ]);
+    expect(ctx.getAdapter).not.toHaveBeenCalled();
+  });
+
+  it('suggests unfinished courses with the final answer when no BLOCK remains', async () => {
+    setUpCourses();
+    state.markLessonComplete('b-networks', 1, 'correct');
+    const { body: opening } = await lessonTurn(ctx, { topicSlug: 'networks' });
+    let result;
+    for (let step = 0; step < opening.totalSteps; step++) {
+      result = await lessonTurn(ctx, { topicSlug: 'networks', answer: 'Here is my answer.', lessonId: opening.lessonId, step });
+    }
+
+    expect(result.body).toMatchObject({ done: true, reply: expect.any(String), message: 'All lessons completed!', nextTopics: recommendations.slice(1) });
+    expect(ctx.getAdapter).toHaveBeenCalledTimes(opening.totalSteps + 1);
+  });
+
+  it('opens a new course on a completed course concept and grades it as retrieval', async () => {
+    setUpCourses();
+    state.markLessonComplete('networks', 1, 'correct');
+    state.markLessonComplete('demo', 1, 'correct'); // A newer, unfinished course supplies no concepts.
+    adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, retrieval: null }) });
+
+    const opening = await lessonTurn(ctx, { topicSlug: 'bread' });
+    expect(opening.body).toMatchObject({ step: 0, totalSteps: 4, reply: expect.stringContaining('packet routing') });
+    await lessonTurn(ctx, { topicSlug: 'bread', answer: 'Routing forwards packets between networks.' });
+    expect(graded()).toEqual(['retrieval']);
   });
 });
