@@ -7,6 +7,7 @@ import { BaseChannel } from './base.js';
 import { log } from '../logger.js';
 import { sleep, retry } from '../helpers.js';
 import { normalizeTelegramText, stripTelegramHtml } from '../message.js';
+import { markdownToTelegramHTML } from '../markdown.js';
 
 export class TelegramChannel extends BaseChannel {
   constructor({ token, chatId, mode = 'polling', onUpdate }) {
@@ -66,8 +67,9 @@ export class TelegramChannel extends BaseChannel {
 
   // ── Send methods ──────────────────────────────────────────
 
-  async sendMessage(chatId, text, options = {}) {
-    const normalizedText = normalizeTelegramText(text);
+  async sendMessage(chatId, text, { markdown = false, ...options } = {}) {
+    // #290: The caller opts in per message; current bot replies already contain Telegram HTML.
+    const normalizedText = markdown ? markdownToTelegramHTML(text) : normalizeTelegramText(text);
     const body = {
       chat_id: chatId,
       text: normalizedText,

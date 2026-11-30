@@ -1,6 +1,7 @@
 import { it, expect } from 'vitest';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { browserSource, learnScripts } from './helpers/browser-scripts.js';
 
 // Execute the actual frontend with a DOM double. This exercises the recovery
 // path from a refused onboarding topic through browsing to a valid activation.
@@ -69,7 +70,8 @@ function frontend({ builds = [], buildStatus = null, lesson = null } = {}) {
     setTimeout: (fn) => timers.push(fn), clearTimeout() {},
     ResizeObserver: class { observe() {} },
   });
-  vm.runInContext(source, context);
+  learnScripts(html, context);
+  vm.runInContext(browserSource(source), context);
   return { $, context, calls, timers };
 }
 

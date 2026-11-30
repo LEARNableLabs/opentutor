@@ -1,6 +1,7 @@
 import { it, expect, vi } from 'vitest';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { browserSource, learnScripts } from './helpers/browser-scripts.js';
 
 // Runs the landing page's real script against a DOM double built from index.html's
 // ids (#153). `stored` seeds localStorage; null makes the browser refuse storage.
@@ -60,7 +61,8 @@ function browserPage(file, script, { respond, stored = {}, draft = new Map(), se
     else Object.defineProperty(context, area, { get() { throw new Error('SecurityError: storage is disabled'); } });
   }
   context.window = context;
-  vm.runInContext(source, context);
+  if (file === 'learn.html') learnScripts(html, context);
+  vm.runInContext(browserSource(source), context);
   return { $: (s) => nodes.get(s), calls, created, htmlWrites, storage, context, html };
 }
 function landing(respond, stored = {}, search = '', { user = null, catalog = [], draft = new Map() } = {}) {
