@@ -522,6 +522,7 @@ async function startLesson() {
     if (data.done) {
       $('#lesson-meta').textContent = 'Complete';
       showLessonPrompt(data.message);
+      showCourseSuggestions(data.nextTopics);
       loadProgress().catch(() => {});
     } else {
       $('#lesson-meta').textContent = `${data.lesson.module} — Day ${data.lesson.day}: ${data.lesson.title}`;
@@ -649,7 +650,12 @@ async function sendLessonAnswer() {
       $('#lesson-progress').textContent = '';
       $('#lesson-input-area').classList.add('hidden');
       showOptions(null);
-      showCelebration(topic, data.warning);
+      if (Array.isArray(data.nextTopics)) {
+        showCourseSuggestions(data.nextTopics, data.reply && data.message);
+        loadProgress().catch(() => {});
+      } else {
+        showCelebration(topic, data.warning);
+      }
     } else {
       showLessonStep(data);
     }
@@ -726,6 +732,28 @@ function appendLessonVideo(container, { kind, id, start, caption }) {
     card.appendChild(label);
   }
   container.appendChild(card);
+}
+
+function showCourseSuggestions(topics = [], message) {
+  if (!topics.length && !message) return;
+  // #213: the next courses stay beside the closing feedback in the current-question panel.
+  const summary = document.createElement('div');
+  summary.className = 'lesson-celebration';
+  const label = document.createElement('strong');
+  label.textContent = [message, topics.length && 'Continue with'].filter(Boolean).join(' ');
+  summary.appendChild(label);
+  for (const { slug, topic } of topics) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'secondary';
+    button.textContent = topic;
+    button.addEventListener('click', () => {
+      $('#lesson-note').textContent = '';
+      return selectTopic(slug, (message) => { $('#lesson-note').textContent = message; });
+    });
+    summary.appendChild(button);
+  }
+  $('#lesson-prompt').appendChild(summary);
 }
 
 function showCelebration(topic, warning) {
@@ -835,7 +863,7 @@ async function requestTopic(topic, { level = 'intermediate', bySlug = false } = 
   return data;
 }
 
-async function selectTopic(slug) {
+async function selectTopic(slug, showError = (message) => { $('#topic-error').textContent = message; }) {
   let mine = newChoice();
   try {
     $('#topic-error').textContent = '';
@@ -854,7 +882,7 @@ async function selectTopic(slug) {
     else $('#btn-next').focus();
     return true;
   } catch (err) {
-    if (mine === latestChoice) $('#topic-error').textContent = err.message;
+    if (mine === latestChoice) showError(err.message);
   }
 }
 
