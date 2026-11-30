@@ -103,3 +103,8 @@ it.each(['before', 'after'])('keeps an offer when verified source metadata is %s
     expect(check).toHaveBeenCalledTimes(1);
   } finally { check.mockRestore(); }
 });
+
+it.each(['Architecture++', 'Intro to Architecture++'])('keeps symbols in a proposed course name (#319): %s', async (named) => {
+  const { body } = await turn(`Sure.\n<COURSE>${named}</COURSE>`);
+  expect(body.course).toEqual({ topic: named, slug: null });
+});

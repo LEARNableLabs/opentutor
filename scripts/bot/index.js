@@ -45,21 +45,21 @@ if (store) {
   // The bundled preliminary course looks like a starter but has no bot build to recover (#324).
   const isShippedStub = (slug) => slug === 'behavioral-economics' && PATHS.domains === path.join(PATHS.skills, 'domains');
 
-  function resume(id, slug, level) {
+  function resume(id, { slug, level, topic }) {
     resumed.add(slug);
-    enrichExistingTopic(slug, skills, { id, store, level }).catch((err) => {
+    enrichExistingTopic(slug, skills, { id, store, level, topic }).catch((err) => {
       logger.error({ err, job_id: id, slug }, 'pipeline job failed');
     });
   }
 
   for (const { id, type, payload } of store.getPendingJobs()) {
     if (type !== 'pipeline') continue;
-    const { slug, level } = payload;
+    const { slug } = payload;
     // Older versions could leave both an unwanted shipped job and several rows for one build (#324).
     if (isShippedStub(slug) || resumed.has(slug)) {
       store.failJob(id, 'Superseded startup pipeline job');
     } else {
-      resume(id, slug, level);
+      resume(id, payload);
     }
   }
 
@@ -68,8 +68,9 @@ if (store) {
     const curriculum = readCurriculum(slug);
     if (!curriculum?.preliminary) continue;
     const level = curriculum.student_level || 'intermediate';
-    const id = store.enqueueJob('pipeline', { topic: curriculum.topic || slug, slug, level });
-    resume(id, slug, level);
+    const payload = { topic: curriculum.requestedTopic || curriculum.topic || slug, slug, level };
+    const id = store.enqueueJob('pipeline', payload);
+    resume(id, payload);
   }
 }
 
