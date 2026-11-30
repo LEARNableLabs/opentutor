@@ -35,7 +35,8 @@ answer before continuing.
 | **Follow-up** | Connects today to a concept from a different module | Interleaving: mixing topics beats blocking them, even though it feels worse |
 | **Application** | A real scenario where you explain *why* | Self-explanation is one of the most reliable effects in the literature |
 
-Then a confidence rating, 1–5, which feeds the next lesson.
+In an AI agent, the skill also asks for a confidence rating, 1–5. The web and
+Telegram lessons don't ask for one yet.
 
 The length adapts: roughly 1 minute when you're accurate and moving fast, 3–5
 normally, 8–10 when you're struggling or ask to go deeper. It also branches
@@ -112,8 +113,10 @@ accuracy. These courses have not received a systematic subject-expert review.
 
 ## What it deliberately doesn't do
 
-- **No streaks or points.** Extrinsic rewards reliably crowd out the intrinsic
-  motivation that makes someone keep learning once the app is gone.
+- **No points, badges or leaderboards.** Extrinsic rewards reliably crowd out the
+  intrinsic motivation that makes someone keep learning once the app is gone. The
+  web shows a day streak (#292), but a broken one is never shown as lost: it simply
+  disappears until the next lesson starts a new one.
 - **No "you're doing great!" when you aren't.** Feedback that isn't calibrated is
   noise, and students learn to discount it.
 - **No lecture mode.** If you want an explanation without being asked anything
