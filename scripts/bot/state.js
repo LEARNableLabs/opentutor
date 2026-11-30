@@ -107,8 +107,10 @@ export function markLessonComplete(topicSlug, day, engagement = {}) {
   // Append to progress history
   updateProgress((p) => {
     if (!p.history) p.history = [];
+    const at = new Date().toISOString();
     p.history.push({
-      date: new Date().toISOString().split('T')[0],
+      date: at.split('T')[0],
+      at, // when, so the day can be counted in the student's time zone (#310)
       topic: topicSlug,
       lesson: day,
       engagement: typeof engagement === 'string' ? engagement : 'delivered',

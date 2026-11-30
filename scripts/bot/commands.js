@@ -11,6 +11,7 @@ import { getDueReviews, getRepetitionSummary } from './spaced-repetition.js';
 import { buildStudentModel } from '../../lib/core/student-model.js';
 import { streakDays } from '../../lib/core/progress-stats.js';
 import { log } from './logger.js';
+import { SCHEDULE } from './config.js';
 import { sendStructuredMessage, existingCourseMessage } from './message.js';
 
 export function isCommand(text) {
@@ -106,7 +107,8 @@ async function cmdProgress(chatId, channel) {
     return;
   }
 
-  const streak = streakDays(progress.history); // the streak the web shows (#292)
+  // The streak the web shows (#292), in the days of the zone the daily lessons are scheduled in (#310).
+  const streak = streakDays(progress.history, Date.now(), progress.schedule?.timezone || SCHEDULE.timezone);
   let text = `📊 <b>Your Progress</b>\n\n🔥 <b>Streak: ${streak} day${streak !== 1 ? 's' : ''}</b>\n`;
 
   for (const slug of activeTopics) {

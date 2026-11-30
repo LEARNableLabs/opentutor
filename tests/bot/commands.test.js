@@ -44,6 +44,9 @@ vi.mock('../../scripts/bot/logger.js', () => ({
   },
 }));
 
+// The real one exits without a Telegram token.
+vi.mock('../../scripts/bot/config.js', () => ({ SCHEDULE: { timezone: 'America/Los_Angeles' } }));
+
 import { isCommand, handleCommand } from '../../scripts/bot/commands.js';
 import { readProgress, updateProgress, getTopicProgress, listTopics } from '../../scripts/bot/state.js';
 import { deliverNextLesson } from '../../scripts/bot/lesson.js';
@@ -115,13 +118,30 @@ describe('handleCommand', () => {
   it('/progress shows the streak and each active topic', async () => {
     // Three days in a row up to today, counted by the streak the web shows too (#292).
     const day = (n) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
-    readProgress.mockReturnValue({ active_topics: ['math'], history: [day(2), day(1), day(0)].map((date) => ({ date })) });
+    readProgress.mockReturnValue({ active_topics: ['math'], schedule: { timezone: 'UTC' }, history: [day(2), day(1), day(0)].map((date) => ({ date })) });
     getTopicProgress.mockReturnValue({ topic: 'Math', percent: 50, completed: 1, total: 2, current: { title: 'Sets' } });
     getRepetitionSummary.mockReturnValue({ total: 0, due: 0, mastered: 0 });
     await handleCommand('/progress', 123, channel, new Map());
     const text = channel.sendMessage.mock.calls.at(-1)[1];
     expect(text).toContain('Streak: 3 days');
     expect(text).toContain('Math');
+  });
+
+  // #310: two lessons on one UTC date, and two days where the daily lessons are scheduled.
+  it.each([
+    ['the zone of the student\'s schedule', { timezone: 'America/Los_Angeles' }],
+    ['the scheduler\'s default zone when the schedule names none', {}],
+  ])('/progress counts the streak in %s', async (_name, schedule) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(Date.parse('2026-10-01T23:30:00Z'));
+    try {
+      const history = ['2026-10-01T02:00:00.000Z', '2026-10-01T23:00:00.000Z'].map((at) => ({ date: '2026-10-01', at }));
+      readProgress.mockReturnValue({ active_topics: ['math'], schedule, history });
+      await handleCommand('/progress', 123, channel, new Map());
+      expect(channel.sendMessage.mock.calls.at(-1)[1]).toContain('Streak: 2 days');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('/resume restarts the scheduler with the skills it was given', async () => {

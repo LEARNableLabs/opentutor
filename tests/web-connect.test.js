@@ -337,6 +337,17 @@ it('adds the streak the finished lesson kept going to the end-of-lesson message,
   expect($('#stats-line').textContent).toBe('🔥 4 days · 5 lessons this week');
 });
 
+// #310: the server counts the streak in the student's days only if the page says where they are.
+it('names its time zone every time it asks for progress', async () => {
+  const f = frontend(() => null);
+  await settle();
+  await f.context.loadProgress();
+  const asked = f.calls.filter((c) => c.url === '/api/progress');
+  expect(asked.length).toBeGreaterThanOrEqual(2); // the topic picker's read, and the numbers'
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  for (const { init } of asked) expect(init.headers).toMatchObject({ 'X-Time-Zone': zone });
+});
+
 // Review of #308: an older answer arriving last must not take the numbers back.
 it('keeps the newest progress on screen when an older answer arrives late', async () => {
   const held = [];
