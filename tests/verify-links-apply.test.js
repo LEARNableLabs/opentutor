@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { it, expect } from 'vitest';
+import { extractUrls } from '../lib/core/link-check.js';
 import { removeDeadJsonLinks, removeDeadMarkdownLinks, checkUrlQueue } from '../scripts/verify-links.js';
 
 const cache = { 'https://dead.example/a': { status: 'dead' }, 'https://dead.example/b': { status: 'dead' } };
@@ -29,6 +30,14 @@ it('retains resource labels and child descriptions when removing dead Markdown l
 it('leaves prose and resource rows containing live or unknown links unchanged', () => {
   const input = 'See https://dead.example/a for context.\n- Compare https://dead.example/a with https://unknown.example/a\n';
   expect(removeDeadMarkdownLinks(input, cache)).toBe(input);
+});
+
+it.each(['**', '_', '___'])('excludes %s emphasis from destinations and preserves it when unlinking', (marker) => {
+  const url = 'https://example.test/guide_(beginner)?filter=*';
+  const row = `- ${marker}[Guide](${url})${marker} — Description`;
+  expect(extractUrls(row)).toEqual([url]);
+  expect(removeDeadMarkdownLinks(row, { [`${url})${marker}`]: { status: 'dead' } })).toBe(row);
+  expect(removeDeadMarkdownLinks(row, { [url]: { status: 'dead' } })).toBe(`- ${marker}Guide${marker} — Description`);
 });
 
 it('preserves escaped brackets and backslashes in labels when unlinking', () => {
