@@ -9,7 +9,7 @@ import { buildOnboardingPrompt } from './context.js';
 import { readProgress, updateProgress, getTopicProgress, readUser, writeUser } from './state.js';
 import { appendMessage, clearSession, getRecentHistory } from './session.js';
 import { generateAndRegisterTopic } from './curriculum.js';
-import { buildNumberChoiceButtons, sendStructuredMessage, existingCourseMessage } from './message.js';
+import { buildNumberChoiceButtons, chosenOptionText, sendStructuredMessage, existingCourseMessage } from './message.js';
 import { keepTyping } from './typing.js';
 import { log } from './logger.js';
 
@@ -128,5 +128,12 @@ export async function handleOnboarding(text, chatId, channel, skills) {
 }
 
 export async function handleOnboardingCallback(data, chatId, channel, skills) {
-  return handleOnboarding(data.slice('ot_'.length), chatId, channel, skills);
+  const question = getRecentHistory(chatId).findLast((turn) => turn.role === 'assistant')?.content ?? '';
+  // #255: the student's turn, and so their profile, gets the option's words rather than its number.
+  const answer = chosenOptionText(question, data);
+  if (!answer) {
+    await channel.sendMessage(chatId, 'That choice belongs to an older question. Answer the latest one, by tapping or in your own words.');
+    return;
+  }
+  return handleOnboarding(answer, chatId, channel, skills);
 }
