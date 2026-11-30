@@ -75,7 +75,7 @@ opentutor/
 │   │   ├── source-verification.md    # Citation rules
 │   │   └── onboarding.md             # Onboarding flow
 │   ├── templates/domain-template.md  # Domain generation template
-│   └── domains/                      # 293 pre-built topic domains (5–40 lessons, median 27)
+│   └── domains/                      # 293 pre-built topic domains (5–78 lessons, median 27)
 │       └── <topic-slug>/             # Shipped: the five files below
 │           ├── curriculum.json       # Lesson sequence (content only — no completion state)
 │           ├── concept-map.md        # Concept dependencies
