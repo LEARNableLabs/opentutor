@@ -89,7 +89,7 @@ try {
     wikiConcepts: research.wikiLinks?.join(', ') || null,
     verifyUrls: verifying,
   });
-  // Resources by web search, not from the model's memory; every URL it brings back is checked (#334).
+  // Find resources with web search where supported and check every returned URL (#334).
   const built = path.join(root, 'skills', 'tutor', 'domains', slug);
   const found = await findResources({ adapter, topic, level, lessons: result.curriculum.lessons, onNote: note });
   const curriculum = withResources(result.curriculum, found, { deadUrls });

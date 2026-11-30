@@ -1,11 +1,12 @@
 import { describe, it, expect, vi } from 'vitest';
 import { findResources, withResources, resourcesSection } from '../lib/core/resource-finder.js';
 import { plan } from '../lib/core/link-check.js';
+import { ClaudeSDKAdapter, OpenAIAdapter } from '../lib/adapters/index.js';
 
 // #334: resources come from a web search, and a URL that is not real never reaches a lesson.
 
 const lessons = [{ lesson: 1, title: 'One', concepts: ['a'], resources: ['https://old.example/a'] }, { lesson: 2, title: 'Two', concepts: ['b'] }];
-const reply = (text) => ({ generate: vi.fn(async () => ({ text })) });
+const reply = (text) => ({ name: 'claude-cli', generate: vi.fn(async () => ({ text })) });
 const R = (url, type = 'video') => ({ url, type, title: `T ${url}`, why: 'because' });
 
 describe('findResources', () => {
@@ -48,10 +49,41 @@ describe('findResources', () => {
     expect(notes).toEqual([['resource-dropped', 'https://made.up/x']]);
   });
 
+  it('sends the web search tool through the Claude SDK adapter', async () => {
+    const adapter = new ClaudeSDKAdapter();
+    const create = vi.fn(async () => ({ content: [{ type: 'text', text: '{"lessons":[]}' }] }));
+    adapter._client = { messages: { create } };
+    await findResources({ adapter, topic: 'T', level: 'beginner', lessons });
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({
+      tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 5 }],
+    }), { timeout: 600_000 });
+  });
+
+  it('reports resource discovery without web search on OpenAI', async () => {
+    const adapter = new OpenAIAdapter({ baseURL: 'https://model.example/v1' });
+    const resource = R('https://example.org/guide');
+    const content = JSON.stringify({ lessons: [{ lesson: 1, resources: [resource] }] });
+    const fetch = vi.fn(async () => Response.json({ choices: [{ message: { content } }] }));
+    vi.stubGlobal('fetch', fetch);
+    try {
+      const onNote = vi.fn();
+      const found = await findResources({ adapter, topic: 'T', level: 'beginner', lessons, isReal: async () => true, onNote });
+      const request = JSON.parse(fetch.mock.calls[0][1].body);
+      expect({ prompt: request.messages[0].content, notes: onNote.mock.calls, markdown: resourcesSection(found, lessons) }).toMatchObject({
+        prompt: expect.stringContaining('Web search is unavailable'),
+        notes: [['resources-without-web-search', { adapter: 'openai' }]],
+        markdown: expect.stringContaining(resource.url),
+      });
+      expect(resourcesSection(found, lessons)).not.toContain('Found by web search');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('yields nothing, and says so, for a batch that does not parse or fails', async () => {
     const notes = [];
     expect(await findResources({ adapter: reply('sorry, no json'), topic: 'T', level: 'x', lessons, isReal: async () => true, onNote: (k) => notes.push(k) })).toEqual([]);
-    const failing = { generate: async () => { throw new Error('boom'); } };
+    const failing = { name: 'claude-cli', generate: async () => { throw new Error('boom'); } };
     expect(await findResources({ adapter: failing, topic: 'T', level: 'x', lessons, onNote: (k) => notes.push(k) })).toEqual([]);
     expect(notes).toEqual(['resource-search-failed', 'resource-search-failed']); // one for each way it can fail
   });

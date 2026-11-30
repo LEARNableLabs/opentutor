@@ -37,6 +37,23 @@ describe('verify-links', () => {
     expect(await check('https://example.org/a', answer(200))).toEqual({ status: 'ok' });
   });
 
+  it.each([[200, 'ok'], [404, 'dead'], [429, 'unknown']])('waits for body cancellation before returning the HTTP %i verdict', async (status, verdict) => {
+    let finishCancel;
+    const cancellation = new Promise((resolve) => { finishCancel = resolve; });
+    let signalCancel;
+    const cancelStarted = new Promise((resolve) => { signalCancel = resolve; });
+    const body = new ReadableStream({ cancel() { signalCancel('cancelled'); return cancellation; } });
+    const result = check('https://example.org/stream', async () => new Response(body, { status }));
+    try {
+      expect(await Promise.race([cancelStarted, result])).toBe('cancelled');
+      await new Promise(setImmediate);
+      expect(await Promise.race([result, Promise.resolve('pending')])).toBe('pending');
+    } finally {
+      finishCancel();
+    }
+    expect(await result).toMatchObject({ status: verdict });
+  });
+
   it('calls a link dead on 404/410 or an unresolvable host, and nothing else', async () => {
     expect((await check('https://example.org/a', answer(404))).status).toBe('dead');
     expect((await check('https://example.org/a', answer(410))).status).toBe('dead');
