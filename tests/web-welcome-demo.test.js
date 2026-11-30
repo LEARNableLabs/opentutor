@@ -30,6 +30,7 @@ function browserPage(file, script, { respond, stored = {}, draft = new Map(), se
       matches() { return false; },
       setAttribute(name, value) { this.attributes[name] = value; },
       focus() {},
+      remove() {},
     };
   };
   const nodes = new Map([...html.matchAll(/<(\w+)([^>]*\bid="([^"]+)"[^>]*)>/g)].map(([, tag, attrs, id]) => [`#${id}`, element(tag, attrs)]));
@@ -275,4 +276,36 @@ it('leaves out the level and prerequisites a card does not have', async () => {
   await settle();
   const texts = page.created.map((n) => n.textContent);
   expect(texts.some((t) => /Before you start|null/.test(t))).toBe(false);
+});
+
+// #303: the two classes app.js adds for the star's motions; style.css does the rest.
+it('marks the lesson as thinking until the moment changes (#303)', async () => {
+  const page = browserPage('learn.html', 'app.js', { respond: () => Response.json({}) });
+  await settle();
+  const toggle = vi.fn();
+  page.$('#lesson-stage').classList.toggle = toggle;
+  page.context.companion('thinking');
+  page.context.companion('chat-thinking', 'chat'); // the chat's own moment leaves the lesson alone
+  page.context.companion('right');
+  page.context.companion(null);
+  expect(toggle.mock.calls).toEqual([['is-thinking', true], ['is-thinking', false], ['is-thinking', false]]);
+});
+
+it('marks a new chat reply until its star has twinkled (#303)', async () => {
+  const page = browserPage('learn.html', 'app.js', {
+    respond: (url) => Response.json(url === '/api/chat' ? { reply: 'Hello' } : {}),
+  });
+  await settle();
+  page.$('#chat-input').value = 'hi';
+  page.$('#btn-send').disabled = false;
+  await page.$('#btn-send').click();
+  await settle();
+  const messages = page.$('#chat-messages').children;
+  const reply = messages.at(-1);
+  expect(reply.className).toBe('chat-msg assistant');
+  expect(reply.classList.contains('is-new')).toBe(true);
+  // The student's message and the typing placeholder are not replies.
+  expect(page.created.filter((n) => n.classList.contains('is-new'))).toEqual([reply]);
+  reply.dispatch('animationend'); // or reopening the tab would play it again
+  expect(reply.classList.contains('is-new')).toBe(false);
 });
