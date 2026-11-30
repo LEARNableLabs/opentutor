@@ -1,9 +1,10 @@
+import { onboardingProfile, hasProfileContent } from '../lib/core/onboarding-profile.js';
 import { buildOnboardingPrompt } from '../lib/core/prompts.js';
 import { publicCatalog } from '../lib/core/catalog.js';
 import { getState, getAdapter, getSkills } from './_lib/init.js';
 import { readsJson } from './_lib/body.js';
 import { authenticateRequest, authFailure } from './_lib/auth.js';
-import { adapterFor, canCreateTopics, isAccount, trimHistory, turnText, KeyRequired } from '../lib/core/llm-access.js';
+import { adapterFor, canCreateTopics, trimHistory, turnText, KeyRequired } from '../lib/core/llm-access.js';
 import { topicSlug, topicSlugCandidates, sameTopicName, mainTopicTitle } from '../lib/core/topic-slug.js';
 
 export default readsJson(handler);
@@ -59,7 +60,8 @@ export async function onboardTurn({ state, skills, getAdapter }, { message, hist
   const user = await state.readUser();
   const customTopics = await canCreateTopics(state);
   const { system, model } = buildOnboardingPrompt(skills, user, { availableTopics, customTopics });
-  const messages = [...(isAccount(state) ? trimHistory(history) : history || []), { role: 'user', content: text }];
+  // History comes from the browser for every student (#322).
+  const messages = [...trimHistory(history), { role: 'user', content: text }];
   const response = await adapter.generate(system, messages, { model });
 
   // A marker's value holds no '<' or '>', so a doubled or broken marker can't smuggle one through;
@@ -130,21 +132,9 @@ export async function courseFor(name, topics, readCurriculum) {
 async function keepOwnWords(state, messages) {
   try {
     // Read again, not the copy from before the model call: another tab may have saved one since.
-    if (hasContent(await state.readUser())) return; // never overwrite a profile with content
-    const said = messages
-      .filter((m) => m?.role === 'user' && typeof m.content === 'string')
-      .slice(0, 20) // earliest first; the 3,000-character cap below keeps the first few anyway
-      .map((m) => `- ${m.content.replace(/\s+/g, ' ').trim().slice(0, 500)}`);
-    const profile = ['# Student Profile', '', '## In their own words (from onboarding)', ...said].join('\n');
-    // A cut can split an emoji; Postgres JSONB refuses the lone half.
-    await state.writeUser(profile.slice(0, 3000).toWellFormed());
+    if (hasProfileContent(await state.readUser())) return;
+    await state.writeUser(onboardingProfile(messages));
   } catch (err) {
     console.error('[onboard] profile not saved:', err.message);
   }
 }
-
-// The USER.md template is headings, `**Field:**` labels and `_(hints)_`: none of it is content.
-const hasContent = (profile) => /[^\s-]/.test(String(profile ?? '')
-  .replace(/^#.*$/gm, '')
-  .replace(/\*\*[^*\n]*:\*\*/g, '')
-  .replace(/_\([^\n]*?\)_/g, ''));

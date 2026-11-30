@@ -70,3 +70,17 @@ describe('splitStructuredMessage', () => {
     expect(channel.sendMessage).toHaveBeenNthCalledWith(2, 42, '❓ Choose', { buttons });
   });
 });
+
+describe('Telegram HTML (#324)', () => {
+  const input = 'Remember: if a < b and b > c, then <b>a</b> < c. Use List<String> too.';
+
+  it('escapes operators and generics while keeping Telegram markup and entities', () => {
+    expect(normalizeTelegramText(`${input} <pre><code class="language-js">x && y &lt; z</code></pre>`))
+      .toBe('Remember: if a &lt; b and b > c, then <b>a</b> &lt; c. Use List&lt;String> too. <pre><code class="language-js">x &amp;&amp; y &lt; z</code></pre>');
+  });
+
+  it('preserves literal syntax in the plain-text fallback', () => {
+    expect(stripTelegramHtml(input))
+      .toBe('Remember: if a < b and b > c, then a < c. Use List<String> too.');
+  });
+});

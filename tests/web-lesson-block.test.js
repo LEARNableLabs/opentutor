@@ -269,7 +269,7 @@ describe.each([
     score = 0.1;
     await start();
     await finish();
-    expect(JSON.parse(store.readKV('web_lesson:demo'))).toEqual({ reviews: { concept: 'alpha', day: 7, count: 1 } });
+    expect(JSON.parse(store.readKV('web_lesson:demo'))).toMatchObject({ reviews: { concept: 'alpha', day: 7, count: 1 } });
     expect((await lessonTurn(ctx, { topicSlug: 'demo', answer: 'stray' })).status).toBe(400);
     expect(JSON.parse(store.readKV('web_lesson:demo')).reviews.count).toBe(1);
     expect((await start()).body.lesson).toMatchObject({ review: true });

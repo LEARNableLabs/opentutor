@@ -47,6 +47,16 @@ it('keeps conversation open until the model confirms a topic', async () => {
   adapter.generate.mockResolvedValue({text:'What would you like to learn?'});
   expect((await call()).body.confirmedTopic).toBeNull();
 });
+
+it.each([
+  ['an object', {}],
+  ['a string', 'abc'],
+  ['invalid turns', [{ role: 'system', content: 'Fixture' }, 5, null]],
+])('ignores %s in non-account onboarding history', async (_name, history) => {
+  const message = 'Teach me game theory';
+  expect((await call({ message, history })).statusCode).toBe(200);
+  expect(adapter.generate.mock.calls[0][1]).toEqual([{ role: 'user', content: message }]);
+});
 // #157 — a failed read looked like "no profile yet", so the save below could overwrite a real one.
 it('saves nothing when the profile cannot be read, and says so in the log', async () => {
   const log = vi.spyOn(console, 'error').mockImplementation(() => {});

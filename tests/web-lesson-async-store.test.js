@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import fs from 'fs';
-import os from 'os';
 import path from 'path';
 import { lessonTurn } from '../api/lesson.js';
+import { tmpRoot } from './helpers/tmp.js';
 
 // SupabaseStore's methods are async and it has no `.db`. The lesson route used to
 // reach into `state.db` for its KV, so on Supabase the lesson state was never
@@ -29,6 +29,13 @@ function asyncStore(root) {
     // No `.db` — exactly like SupabaseStore.
     async readKV(k) { return kv.get(k) ?? null; },
     async writeKV(k, v) { kv.set(k, v); },
+    async compareAndSetLesson(k, version, next) {
+      const raw = kv.get(k);
+      const current = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      if (!current || (current.turnVersion ?? null) !== version) return false;
+      kv.set(k, next);
+      return true;
+    },
     async insertKV(k, v) { if (!kv.has(k)) kv.set(k, v); },
     async deleteKV(k) { kv.delete(k); },
     async readUser() { return ''; },
@@ -49,7 +56,7 @@ function asyncStore(root) {
 let root, ctx;
 
 beforeEach(() => {
-  root = fs.mkdtempSync(path.join(os.tmpdir(), 'ot-async-store-'));
+  root = tmpRoot('ot-async-store-');
   const dir = path.join(root, 'skills', 'tutor', 'domains', 'demo');
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'curriculum.json'), JSON.stringify({

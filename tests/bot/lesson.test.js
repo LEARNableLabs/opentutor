@@ -167,6 +167,7 @@ describe('deliverNextLesson', () => {
 
     expect(buildLessonPlanPrompt).toHaveBeenCalledWith(skills, expect.objectContaining({ title: 'Sets' }), expect.objectContaining({
       teacherConfig: 'teacher.md of math',
+      resources: 'resources.md of math', // #380: the planner picks the current pack from this file.
       teachingNotes: 'teaching-notes.md of math',
       conceptMap: 'concept-map.md of math',
       user: 'PROFILE',

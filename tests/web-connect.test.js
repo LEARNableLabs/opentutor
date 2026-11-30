@@ -4,7 +4,7 @@ import vm from 'node:vm';
 
 // Runs the real frontend against a DOM double. `window` is the global, as in a
 // browser, so app.js's fetch wrapper is the fetch every call goes through.
-function frontend(route, search = '') {
+function frontend(route, search = '', options = {}) {
   const html = fs.readFileSync(new URL('../public/learn.html', import.meta.url), 'utf8');
   const source = fs.readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
   let focused = null;
@@ -19,13 +19,17 @@ function frontend(route, search = '') {
       click() { return listeners.get('click')?.(); },
       dispatch(name, event = { preventDefault() {} }) { return listeners.get(name)?.(event); },
       dispatch(name, event = { preventDefault() {} }) { return listeners.get(name)?.(event); },
-      focus() { focused = this; }, appendChild(child) { this.children.push(child); }, replaceChildren(...nodes) { this.children = nodes; }, remove() {}, querySelectorAll() { return []; },
+      focus() { focused = this; }, appendChild(child) { this.children.push(child); }, replaceChildren(...nodes) { this.children = nodes; }, remove() {}, querySelector() { return null; }, querySelectorAll() { return []; },
       matches: () => false, // no layout in a double, so no chat bubble to fit (#305)
     };
   };
   const nodes = new Map([...html.matchAll(/<[^>]*\bid="([^"]+)"[^>]*>/g)].map(([tag, id]) => [`#${id}`, element(tag.match(/class="([^"]+)"/)?.[1])]));
   const nav = [...html.matchAll(/<button[^>]*data-view="([^"]+)"[^>]*>/g)].map(([, view]) => Object.assign(element('nav-btn'), { dataset: { view } }));
   const $ = (s) => nodes.get(s) || nav.find((n) => s === `.nav-btn[data-view="${n.dataset.view}"]`);
+  const root = element();
+  root.getAttribute = (name) => root.dataset[name.slice(5)] ?? null;
+  root.setAttribute = (name, value) => { root.dataset[name.slice(5)] = value; };
+  root.removeAttribute = (name) => { delete root.dataset[name.slice(5)]; };
   const calls = [];
   const base = {
     '/api/account': [200, { user: { id: 'acct-1' } }],
@@ -35,9 +39,9 @@ function frontend(route, search = '') {
     '/api/openrouter': [200, { connected: false, trialLessons: 3, trialLessonsLeft: 3, limitRemaining: null }],
   };
   const context = vm.createContext({
-    document: { querySelector: $, createElement: () => element(), querySelectorAll: (s) => (s === '.nav-btn' ? nav : ['learn', 'topics', 'chat'].map((v) => $(`#view-${v}`))) },
-    localStorage: { getItem: () => null, removeItem() {} }, sessionStorage: { removeItem() {} },
-    location: { search, pathname: '/learn.html', assign: vi.fn(), replace: vi.fn() },
+    document: { documentElement: root, querySelector: $, createElement: () => element(), querySelectorAll: (s) => (s === '.nav-btn' ? nav : ['learn', 'topics', 'chat'].map((v) => $(`#view-${v}`))) },
+    localStorage: options.storage ?? { getItem: () => null, removeItem() {} }, sessionStorage: { removeItem() {} },
+    location: { search, hash: options.hash ?? '', pathname: '/learn.html', assign: vi.fn(), replace: vi.fn() },
     history: { replaceState: vi.fn() },
     Response, Headers, URLSearchParams, TextDecoder, console, setTimeout: (fn) => (timers.push(fn), 0), clearTimeout() {},
     ResizeObserver: class { observe() {} },
@@ -50,11 +54,56 @@ function frontend(route, search = '') {
     },
   });
   context.window = context;
+  const katexScript = html.match(/<script src="(\/vendor\/katex\/katex\.min\.js)"><\/script>/)?.[1];
+  if (katexScript) vm.runInContext(fs.readFileSync(new URL(`../public${katexScript}`, import.meta.url), 'utf8'), context);
   vm.runInContext(source, context);
   // Timers wait until a test runs them, as a browser runs them after the current task.
   return { $, calls, context, focused: () => focused, runTimers: () => timers.splice(0).forEach((fn) => fn()) };
 }
 const settle = async () => { for (let i = 0; i < 6; i++) await new Promise(setImmediate); };
+
+it.each([true, false])('loads the workspace and allows sign-out when storage throws (including reads: %s) (#323)', async (blockReads) => {
+  const blocked = () => { throw new DOMException('Storage is blocked', 'SecurityError'); };
+  const { $, calls, context } = frontend((url, init) => {
+    if (url === '/api/account' && init.method === 'POST') return [200, {}];
+    return null;
+  }, '', { storage: { getItem: blockReads ? blocked : () => null, setItem: blocked, removeItem: blocked } });
+  await settle();
+  expect(calls.map((c) => c.url)).toEqual(expect.arrayContaining(['/api/user', '/api/openrouter']));
+  $('#theme-toggle').click();
+  expect(context.document.documentElement.dataset.theme).toBe('dark');
+  $('#theme-toggle').click();
+  expect(context.document.documentElement.dataset.theme).toBeUndefined();
+  await $('#btn-signout').click();
+  expect(context.location.assign).toHaveBeenCalledWith('/');
+});
+
+it('shares the theme between the learning app and admin in both directions (#323)', async () => {
+  const saved = new Map([['theme', 'light']]);
+  const storage = { getItem: (k) => saved.get(k) ?? null, setItem: (k, v) => saved.set(k, v), removeItem() {} };
+  const learn = frontend(() => null, '', { storage });
+  await settle();
+  learn.$('#theme-toggle').click();
+
+  const source = fs.readFileSync(new URL('../public/admin.js', import.meta.url), 'utf8');
+  const nodes = new Map(['#theme-toggle', '#add-student', '#students'].map((id) => [id, {
+    addEventListener(name, fn) { this[name] = fn; },
+  }]));
+  const admin = vm.createContext({
+    document: { documentElement: { dataset: {} }, querySelector: (s) => nodes.get(s) },
+    localStorage: storage, Headers, fetch: async () => Response.json({ students: [] }),
+  });
+  admin.window = admin;
+  vm.runInContext(source, admin);
+  await settle();
+  expect(admin.document.documentElement.dataset.theme).toBe('dark');
+  nodes.get('#theme-toggle').click();
+  expect(saved.get('theme')).toBe('light');
+
+  const revisited = frontend(() => null, '', { storage });
+  await settle();
+  expect(revisited.context.document.documentElement.dataset.theme).toBeUndefined();
+});
 
 it('shows a self-signup account how many free lessons it has left', async () => {
   const { $ } = frontend((url) => (url === '/api/openrouter' ? [200, { connected: false, trialLessons: 3, trialLessonsLeft: 2, limitRemaining: null }] : null));
@@ -119,25 +168,37 @@ it('tells the student when OpenRouter cannot be reached', async () => {
   expect($('#btn-connect').disabled).toBe(false);
 });
 
-it('does not start a custom-topic build for a topic missing from the catalog', async () => {
+it.each(['not-a-shipped-topic', 'INVALID', ''])('consumes unrecognized topic link %j without starting a build (#323)', async (topic) => {
   const catalog = [{ slug: 'game-theory', topic: 'Game theory', total: 29, level: 'All levels', preview: [] }];
-  const { calls } = frontend((url) => (url === '/api/catalog' ? [200, catalog] : null), '?topic=not-a-shipped-topic');
+  const { calls, context } = frontend((url) => (url === '/api/catalog' ? [200, catalog] : null), `?topic=${topic}`);
   await settle();
   expect(calls.some((c) => c.url === '/api/add-topic')).toBe(false);
+  expect(context.history.replaceState).toHaveBeenCalledWith(null, '', '/learn.html');
 });
 
-it('pre-selects a topic that is in the public catalog, from a link', async () => {
+it('pre-selects the linked topic once and restores the latest topic on reload (#323)', async () => {
   const catalog = [{ slug: 'game-theory', topic: 'Game theory', total: 29, level: 'All levels', preview: [] }];
-  const { calls } = frontend((url) => {
+  const adding = deferred();
+  const route = (url) => {
     if (url === '/api/catalog') return [200, catalog];
-    if (url === '/api/add-topic') return [200, { slug: 'game-theory', status: 'existing', lessonCount: 29 }];
-    if (url === '/api/topics') return [200, []];
+    if (url === '/api/add-topic') return adding.promise;
+    if (url === '/api/progress') return [200, { active_topics: ['game-theory', 'other'], history: [{ topic: 'other' }] }];
     return null;
-  }, '?topic=game-theory');
+  };
+  const { $, calls, context } = frontend(route, '?topic=game-theory&view=latest', { hash: '#learn' });
   await settle();
   const addTopic = calls.find((c) => c.url === '/api/add-topic');
   expect(addTopic).toBeTruthy();
   expect(JSON.parse(addTopic.init.body)).toEqual({ topic: 'game-theory', level: 'intermediate', bySlug: true });
+  expect(context.history.replaceState).not.toHaveBeenCalled();
+  adding.resolve([200, { slug: 'game-theory', status: 'existing', lessonCount: 29 }]);
+  await settle();
+  expect($('#active-topic').value).toBe('game-theory');
+  expect(context.history.replaceState).toHaveBeenCalledWith(null, '', '/learn.html?view=latest#learn');
+  const reload = frontend(route, new URL(context.history.replaceState.mock.calls[0][2], 'http://localhost').search);
+  await settle();
+  expect(reload.$('#active-topic').value).toBe('other');
+  expect(reload.calls.some((c) => c.url === '/api/add-topic')).toBe(false);
 });
 
 it('keeps a signed-in student on the page during a sign-in outage, and sends only an ended session to login', async () => {
@@ -154,9 +215,10 @@ it('keeps a signed-in student on the page during a sign-in outage, and sends onl
   const { context } = frontend((url, init) => {
     if (url !== '/api/account') return null;
     return init.method === 'POST' ? [401, { error: 'Your session expired.' }] : [200, { user: null }];
-  });
+  }, '?topic=game-theory');
   await settle();
-  expect(context.location.replace).toHaveBeenCalledWith('/login.html');
+  expect(context.location.replace).toHaveBeenCalledWith('/login.html?topic=game-theory');
+  expect(context.history.replaceState).not.toHaveBeenCalled();
 });
 
 it('reports an outage when a mid-session refresh fails, instead of sending the student to login', async () => {
@@ -304,6 +366,7 @@ it('never sends a blank answer', async () => {
 
 // #159: the route said a finished lesson was not saved, and the page never showed it,
 // then celebrated the progress. It says so instead, and Next Lesson still continues.
+// #353: the picker can be out of view, so either closing message needs its own Next lesson button.
 it.each([
   ['celebrates a finished lesson that was saved', {}, true],
   ['warns, and does not celebrate, when a finished lesson could not be saved', { warning: 'This lesson could not be saved — your progress may not be recorded.' }, false],
@@ -317,9 +380,13 @@ it.each([
   if (extra.warning) expect(shown).toContain(extra.warning);
   expect($('#lesson-input-area').classList.contains('hidden')).toBe(true);
   expect($('#btn-next').disabled).toBe(false);
-  await $('#btn-next').click();
+  const closing = $('#lesson-conversation').children.at(-1);
+  const next = closing.children.find((node) => node.textContent === 'Next lesson');
+  expect(next?.type).toBe('button');
+  await next.click();
   await settle();
   expect(starts(calls)).toBe(2);
+  expect($('#lesson-input-area').classList.contains('hidden')).toBe(false);
 });
 
 // #292: the end-of-lesson message says how many days in a row, once the server has counted the lesson.
@@ -333,7 +400,7 @@ it('adds the streak the finished lesson kept going to the end-of-lesson message,
   await $('#btn-lesson-answer').click();
   await settle();
   const celebration = $('#lesson-conversation').children.find((n) => n.className === 'lesson-celebration');
-  expect(celebration.innerHTML).toContain('<strong>Lesson complete.</strong> 🔥 4 days in a row.');
+  expect(celebration.children[0].innerHTML).toContain('<strong>Lesson complete.</strong> 🔥 4 days in a row.');
   expect($('#stats-line').textContent).toBe('🔥 4 days · 5 lessons this week');
 });
 
@@ -474,8 +541,9 @@ it('still celebrates a finished lesson when its streak cannot be loaded', async 
   await $('#btn-lesson-answer').click();
   await settle();
   const celebration = $('#lesson-conversation').children.find((n) => n.className === 'lesson-celebration');
-  expect(celebration.innerHTML).toContain('Lesson complete.');
-  expect(celebration.innerHTML).not.toContain('🔥');
+  const status = celebration.children[0].innerHTML;
+  expect(status).toContain('Lesson complete.');
+  expect(status).not.toContain('🔥');
 });
 
 // #150: a reply is model output, and model output can carry text from the research
@@ -943,7 +1011,7 @@ it('stays hidden for the session once the student taps it away', async () => {
   expect(shown(f)).toBe(false); // even for a right answer
 });
 
-it('keeps a new lesson\'s companion when an old lesson\'s answer fails late', async () => {
+it('keeps a new lesson\'s companion and conversation when an old answer fails late (#323)', async () => {
   let fail;
   const late = new Promise((r) => (fail = r));
   let starts = 0;
@@ -963,10 +1031,37 @@ it('keeps a new lesson\'s companion when an old lesson\'s answer fails late', as
   await f.$('#btn-next').click(); // lesson two starts while lesson one's answer is out
   await settle();
   expect(f.$('#companion').dataset.state).toBe('idle');
+  const conversation = f.$('#lesson-conversation').children.map((n) => n.innerHTML);
   fail([409, { error: 'That answer was for an earlier question.' }]);
   await sent; await settle();
+  expect(f.$('#lesson-conversation').children.map((n) => n.innerHTML)).toEqual(conversation);
   expect(f.$('#companion').classList.contains('hidden')).toBe(false); // lesson two keeps its companion
   expect(f.$('#companion').dataset.state).toBe('idle');
+});
+
+const composingEnters = [{ isComposing: true }, { isComposing: false, keyCode: 229 }];
+it.each([
+  ['lesson', '#lesson-input', '/api/lesson', () => lessonWith([[200, LESSON_START]])],
+  ['chat', '#chat-input', '/api/chat', () => frontend((url) => url === '/api/chat' ? [200, { reply: 'Hi.' }] : null)],
+  ['onboarding', '#onboarding-input', '/api/onboard', () => newStudent(() => [200, { reply: 'Hi.' }])],
+].flatMap(([name, selector, endpoint, open]) => composingEnters.map((properties) => [name, properties, selector, endpoint, open])))('keeps composing Enter in the %s input (%j) and sends plain Enter (#323)', async (_name, properties, selector, endpoint, open) => {
+  const f = await open();
+  await settle();
+  const input = f.$(selector);
+  const count = () => f.calls.filter((c) => c.url === endpoint).length;
+  const before = count();
+  input.value = '途中';
+  const composing = vi.fn();
+  input.dispatch('keydown', { key: 'Enter', ...properties, preventDefault: composing });
+  await settle();
+  expect(count()).toBe(before);
+  expect(composing).not.toHaveBeenCalled();
+  expect(input.value).toBe('途中');
+  const preventDefault = vi.fn();
+  input.dispatch('keydown', { key: 'Enter', preventDefault });
+  await settle();
+  expect(count()).toBe(before + 1);
+  expect(preventDefault).toHaveBeenCalledOnce();
 });
 
 // #255: suggested answers under a checking question, tappable, with typing still open.
@@ -1409,6 +1504,41 @@ it('renders a safe link only where links are allowed, and never an unsafe one', 
 it('renders numbered steps, bullets and a small heading', () => {
   const { context } = frontend(() => null);
   expect(context.md('### How it works\n1. First\n2. Then\n\n- one\n- two')).toBe('<h4 class="md-h">How it works</h4><ol><li>First</li><li>Then</li></ol><br><ul><li>one</li><li>two</li></ul>');
+});
+
+it('renders inline and multiline display math and leaves prices as text (#288)', () => {
+  const { context } = frontend(() => null);
+  const html = context.md(String.raw`**Area** is \(a*b*c\) and costs $5.
+\[
+  \frac{a}{b}
+\]`);
+  expect(html).toContain('<strong>Area</strong> is <span class="katex">');
+  expect(html).toContain('<span class="katex-display">');
+  expect(html).toContain('and costs $5.');
+  expect(html).not.toContain('<em>');
+});
+
+it('keeps links and HTML inside math inert even in finished replies (#288)', () => {
+  const { context } = frontend(() => null);
+  const html = context.md(String.raw`\(\href{https://example.com}{x}+\url{https://example.com}+\htmlClass{test}{x}+\text{<img src=x>}\)`, { links: true });
+  expect(html).toContain('<span class="katex">');
+  expect(html).not.toMatch(/<a\s|href=|<img\s|class="test"/);
+});
+
+it('shows malformed math as escaped text and renders the rest of the reply (#288)', () => {
+  const { context } = frontend(() => null);
+  const html = context.md(String.raw`Try \(\frac{<img src=x>}\) then \(x^2\).`);
+  expect(html).toContain(String.raw`Try \(\frac{&lt;img src=x&gt;}\) then <span class="katex">`);
+  expect(html).not.toContain('<img');
+});
+
+it('renders a streamed equation when its closing delimiter arrives (#288)', () => {
+  const { context } = frontend(() => null);
+  const body = context.document.createElement();
+  context.appendToBubble(body, String.raw`Area is \(a*b*c`);
+  expect(body.innerHTML).toBe(String.raw`Area is \(a*b*c`);
+  context.appendToBubble(body, String.raw`\).`);
+  expect(body.innerHTML).toContain('Area is <span class="katex">');
 });
 
 it('makes links clickable in the tutor\'s chat replies, not in the student\'s messages', async () => {

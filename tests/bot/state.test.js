@@ -2,15 +2,24 @@ import { vi, describe, it, expect, beforeEach, afterAll } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 
-vi.mock('../../scripts/bot/config.js', () => ({
-  PATHS: {
-    progress: '/tmp/ot-vitest-state/tutor/progress.json',
-    domains: '/tmp/ot-vitest-state/domains',
-    user: '/tmp/ot-vitest-state/USER.md',
-    memory: '/tmp/ot-vitest-state/memory',
-    workspace: '/tmp/ot-vitest-state',
-  },
-}));
+vi.mock('../../scripts/bot/config.js', async () => {
+  const { mkdtempSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  // Keep the import-time store separate from every other test process (#296).
+  const root = mkdtempSync(join(tmpdir(), 'ot-vitest-state-'));
+  const workspace = join(root, 'workspace');
+  return {
+    PATHS: {
+      root,
+      progress: join(workspace, 'tutor', 'progress.json'),
+      domains: join(workspace, 'domains'),
+      user: join(workspace, 'USER.md'),
+      memory: join(workspace, 'memory'),
+      workspace,
+    },
+  };
+});
 
 vi.mock('../../scripts/bot/logger.js', () => ({
   log: {
@@ -27,7 +36,9 @@ import {
   listTopics,
 } from '../../scripts/bot/state.js';
 
-const TEST_DIR = '/tmp/ot-vitest-state';
+import { PATHS } from '../../scripts/bot/config.js';
+
+const TEST_DIR = PATHS.workspace;
 
 beforeEach(() => {
   fs.rmSync(TEST_DIR, { recursive: true, force: true });
@@ -37,7 +48,7 @@ beforeEach(() => {
 });
 
 afterAll(() => {
-  fs.rmSync(TEST_DIR, { recursive: true, force: true });
+  fs.rmSync(PATHS.root, { recursive: true, force: true });
 });
 
 describe('readProgress', () => {
