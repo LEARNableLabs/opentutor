@@ -587,6 +587,7 @@ async function startLesson() {
   $('#lesson-progress').textContent = '';
   $('#lesson-note').textContent = '';
   $('#lesson-prompt').replaceChildren();
+  showLessonActivity(null);
   $('#lesson-status').textContent = '';
   clearLessonPreview();
   $('#lesson-conversation').replaceChildren();
@@ -658,10 +659,37 @@ function showLessonStep(data, confidence) {
   $('#lesson-progress').textContent = Number.isInteger(step) && Number.isInteger(totalSteps) && step >= 0 && step < totalSteps
     ? `Step ${step + 1} of ${totalSteps}` : '';
   showOptions(data.options);
+  showLessonActivity(data.scene);
   showConfidence(data.askConfidence, confidence);
   $('#lesson-help').open = false;
   $('#lesson-input-area').classList.remove('hidden');
   showLessonAction();
+}
+
+let lessonActivity;
+let activityRequest = 0;
+
+async function showLessonActivity(scene) {
+  const request = ++activityRequest;
+  const root = $('#lesson-activity');
+  if (scene?.id !== 'moon-phases') {
+    lessonActivity?.dispose();
+    lessonActivity = null;
+    root.replaceChildren();
+    return;
+  }
+  if (lessonActivity) {
+    lessonActivity.update(scene.stage);
+    return;
+  }
+  try {
+    // #363: only the marked lesson downloads its activity; a late import
+    // must never mount over a different lesson or an earlier tutor turn.
+    const { mountMoonPhases } = await import('./lessons/moon-phases.js');
+    if (request === activityRequest) lessonActivity = mountMoonPhases(root, scene.stage);
+  } catch {
+    if (request === activityRequest) root.textContent = 'The Moon phases activity could not load. Refresh this page to try again.';
+  }
 }
 
 function showLessonPrompt(text, { visual, glossary } = {}) {
@@ -819,6 +847,7 @@ function applyLessonAnswer(topic, answer, data, draft) {
   companion(data.done ? null : data.mood);
   if (data.done) {
     lessonActive = false;
+    showLessonActivity(null);
     showLessonAction();
     $('#lesson-progress').textContent = '';
     $('#lesson-input-area').classList.add('hidden');

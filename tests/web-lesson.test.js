@@ -61,6 +61,7 @@ afterEach(() => {
   state.close();
   fs.rmSync(root, { recursive: true, force: true });
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
 });
 
 describe('web lesson turn', () => {
@@ -531,6 +532,95 @@ describe('#194 answer recovery', () => {
     expect(ctx.getAdapter).not.toHaveBeenCalled();
     expect(state.readKV('web_lesson:demo')).toBeNull();
   });
+});
+
+// #363: exercise metadata and reveal follow the committed tutor turn, including resume.
+it('starts the shipped lunar phases scene with a prediction and reveals it after the answer', async () => {
+  const topicSlug = 'archaeoastronomy';
+  const shipped = new URL('../skills/tutor/domains/archaeoastronomy/curriculum.json', import.meta.url);
+  state.writeCurriculum(topicSlug, JSON.parse(fs.readFileSync(shipped, 'utf8')));
+  state.markLessonComplete(topicSlug, 1);
+
+  const start = await lessonTurn(ctx, { topicSlug });
+  expect(start.body).toMatchObject({ scene: { id: 'moon-phases', stage: 'diagnostic' }, step: 0 });
+  expect(start.body.reply).toContain('predict');
+  expect(start.body.reply).not.toContain('quarter');
+
+  const { lessonId, step } = start.body;
+  adapter.generate.mockRejectedValueOnce(new Error('model unavailable'));
+  await expect(lessonTurn(ctx, { topicSlug, lessonId, step, answer: 'Half lit' })).rejects.toThrow('model unavailable');
+  const recover = (step, answer) => lessonTurn(ctx, { topicSlug, lessonId, step, answer, recover: true });
+  expect((await recover(step, 'Half lit')).body).toEqual({ ...start.body, resumed: true, recovery: 'ready' });
+  expect((await lessonTurn(ctx, { topicSlug })).body.scene).toEqual(start.body.scene);
+
+  const answer = await lessonTurn(ctx, { topicSlug, lessonId, step, answer: 'Half lit' });
+  expect(answer.body.scene).toEqual({ id: 'moon-phases', stage: 'followUp' });
+  expect(answer.body.reply).toContain('Explain');
+  expect((await recover(step, 'Half lit')).body).toMatchObject({
+    recovery: 'advanced', matched: true, scene: answer.body.scene, reply: answer.body.reply,
+  });
+  expect((await lessonTurn(ctx, { topicSlug })).body.scene).toEqual(answer.body.scene);
+
+  const application = await lessonTurn(ctx, { topicSlug, lessonId, step: 1, answer: 'The Sun lights half.' });
+  expect(application.body).toMatchObject({ scene: { id: 'moon-phases', stage: 'application' }, askConfidence: true });
+  expect(application.body.reply).toContain('180°');
+  expect((await recover(1, 'The Sun lights half.')).body).toMatchObject({
+    recovery: 'advanced', matched: true, scene: application.body.scene, askConfidence: true, reply: application.body.reply,
+  });
+  expect((await lessonTurn(ctx, { topicSlug })).body).toMatchObject({
+    scene: application.body.scene, askConfidence: true, reply: application.body.reply, resumed: true,
+  });
+  const done = await lessonTurn(ctx, { topicSlug, lessonId, step: 2, answer: 'The near side is lit.', confidence: 4 });
+  expect(done.body).toMatchObject({ done: true });
+  expect(done.body.scene).toBeUndefined();
+  expect(done.body.askConfidence).toBeUndefined();
+  expect((await recover(2, 'The near side is lit.')).body).toEqual({ ...done.body, recovery: 'finished', matched: true });
+  expect(state.readDomainFile(topicSlug, 'learning.md')).toContain('application=0.9 (confidence 4/5)');
+});
+
+it('returns the curated opening video alongside the Moon phases scene on start and resume', async () => {
+  const topicSlug = 'archaeoastronomy';
+  const shipped = new URL('../skills/tutor/domains/archaeoastronomy/curriculum.json', import.meta.url);
+  state.writeCurriculum(topicSlug, JSON.parse(fs.readFileSync(shipped, 'utf8')));
+  state.markLessonComplete(topicSlug, 1);
+
+  const visual = { kind: 'video', id: 'wz01pTvuMa0', caption: 'Watch how the Moon moves.' };
+  const url = `https://www.youtube.com/watch?v=${visual.id}`;
+  adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({
+    ...PLAN, visual: { kind: 'video', url, caption: visual.caption },
+  }) });
+  const fetch = vi.fn(async () => new Response());
+  vi.stubGlobal('fetch', fetch);
+
+  const start = await lessonTurn(ctx, { topicSlug });
+  expect(start).toMatchObject({
+    status: 200, body: { visual, scene: { id: 'moon-phases', stage: 'diagnostic' }, step: 0 },
+  });
+  expect(start.body.reply).toContain('predict');
+  expect((await lessonTurn(ctx, { topicSlug })).body).toEqual({ ...start.body, resumed: true });
+  expect(adapter.generate).toHaveBeenCalledTimes(1);
+  expect(fetch).toHaveBeenCalledTimes(1);
+});
+
+it("keeps the planner's glossary in the Moon phases scene plan (#397, #328)", async () => {
+  const topicSlug = 'archaeoastronomy';
+  const shipped = new URL('../skills/tutor/domains/archaeoastronomy/curriculum.json', import.meta.url);
+  state.writeCurriculum(topicSlug, JSON.parse(fs.readFileSync(shipped, 'utf8')));
+  state.markLessonComplete(topicSlug, 1);
+  const glossary = [{ term: 'Moon', plain: 'Earth’s natural satellite.' }];
+  adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, glossary }) });
+
+  const start = await lessonTurn(ctx, { topicSlug });
+  expect(start.body).toMatchObject({ scene: { id: 'moon-phases' }, glossary });
+  expect((await lessonTurn(ctx, { topicSlug })).body.glossary).toEqual(glossary);
+});
+
+it('only attaches the scene to the marked lesson', async () => {
+  const topicSlug = 'archaeoastronomy';
+  const shipped = new URL('../skills/tutor/domains/archaeoastronomy/curriculum.json', import.meta.url);
+  state.writeCurriculum(topicSlug, JSON.parse(fs.readFileSync(shipped, 'utf8')));
+  expect((await lessonTurn(ctx, { topicSlug })).body.scene).toBeUndefined();
+  expect((await lessonTurn(ctx, { topicSlug: 'demo' })).body.scene).toBeUndefined();
 });
 
 describe('after a web course ends (#213)', () => {

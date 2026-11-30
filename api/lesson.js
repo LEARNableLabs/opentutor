@@ -24,6 +24,7 @@ import { suggestedAnswers, settleOptions } from '../lib/core/answer-options.js';
 import { parseDirectives, parseRetested, reviewLesson, namesConcept } from '../lib/core/deliberate-practice.js';
 import { parseAssessment, assessmentFilter, stripGrades } from '../lib/core/assessment.js';
 import { parseFirstJson } from '../lib/core/json.js';
+import { moonPhases } from '../public/lessons/moon-phases-script.js';
 import { lessonVideoResources, selectLessonVideo, videoIsAvailable } from '../lib/core/lesson-video.js';
 import { finishedCourse, nextCourses, priorCourseConcept } from '../lib/core/course-continuation.js';
 
@@ -130,7 +131,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   const resume = () => {
     // Legacy replies can contain unverified sources. Recovery uses the same display rules as resume.
     const reply = keepTrustedLinks(active.sourcesVerified === true ? shown : withoutSources(shown), active.resources);
-    return { reply, step: active.step, totalSteps: steps.length, done: false, lesson: active.lesson, lessonId: active.id, resumed: true, ...(active.step === 0 && active.visual && { visual: active.visual }), ...glossaryForReply(active.plan), ...suggested(active.plan, steps[active.step]), ...confidenceAsk(steps[active.step]) };
+    return { reply, step: active.step, totalSteps: steps.length, done: false, lesson: active.lesson, lessonId: active.id, resumed: true, ...(active.step === 0 && active.visual && { visual: active.visual }), ...glossaryForReply(active.plan), ...lessonStepView(active, steps[active.step]) };
   };
 
   // #194: resolve an interrupted send without starting a lesson, claiming a turn, or using the model.
@@ -239,9 +240,12 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       const course = active.course || String(active.topicSlug || '').replace(/-/g, ' '); // saved before #225: the slug
       // Use the same next step for the tutor's one prompt and its suggested answers (#352, #255).
       const nextStep = steps[active.step + 1];
-      const askAsPlanned = !!suggestedAnswers(active.plan, nextStep);
+      // #363: the scene and the next question must agree even when feedback varies.
+      const scene = active.lesson?.scene === moonPhases.id;
+      const deferQuestion = scene && !final;
+      const askAsPlanned = !deferQuestion && !!suggestedAnswers(active.plan, nextStep);
       const responsePrompt = buildSocraticResponsePrompt(active.plan, said, stepName, user, {
-        final, markdown: true, course, nextStep, askAsPlanned, resources: active.resources || [],
+        final, markdown: true, course, nextStep, askAsPlanned, deferQuestion, resources: active.resources || [],
       });
       const adapter = await getAdapter('lesson-continue');
       let response;
@@ -249,14 +253,17 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
         response = await adapter.generate(
           responsePrompt.system + '\n\nReturn only polished text.',
           active.history,
-          { model: responsePrompt.model, ...stream },
+          { model: responsePrompt.model, ...(!scene && stream) },
         );
       } finally { sources?.flush(); } // ordinary source-like prefixes survive completion and errors
 
       const { assessment, visible } = parseAssessment(response.text);
       // A reply that was nothing but a broken grade still says something, never an empty bubble.
       // Only links a student can trust stay links: the lesson's resources, Wikipedia, a YouTube search (#271).
-      const reply = keepTrustedLinks(await keepVerifiedSources(visible, active.resources), active.resources) || (final ? "Thanks, noted. That's the end of this lesson." : "Thanks, noted. Let's keep going.");
+      const feedback = keepTrustedLinks(await keepVerifiedSources(visible, active.resources), active.resources) || (final ? "Thanks, noted. That's the end of this lesson." : "Thanks, noted. Let's keep going.");
+      const reply = deferQuestion
+        ? `${withoutSources(feedback)}\n\n${active.plan[nextStep]}`
+        : feedback;
       // #210: the rating is the student's own, sent with the application answer, before any feedback
       // on it. A "confidence" the model put in its grade is not theirs, so it is replaced.
       if (assessment) {
@@ -282,8 +289,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       const result = {
         reply, step: active.step, totalSteps: steps.length, done, lesson: active.lesson, lessonId: active.id,
         ...glossaryForReply(active.plan),
-        ...(!done && suggested(active.plan, steps[active.step])),
-        ...(!done && confidenceAsk(steps[active.step])),
+        ...(!done && lessonStepView(active, steps[active.step])),
         ...(mood && { mood }),
       };
 
@@ -439,6 +445,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   }
   if (allDone) return { status: 200, body: { done: true, ...await courseCompletion(state, topicSlug, curriculum) } };
 
+  const scene = topicSlug === 'archaeoastronomy' && lesson.scene === moonPhases.id;
   const learningMd = (await safely(() => state.readDomainFile(topicSlug, 'learning.md'), '')) || '';
   const user = await safely(() => state.readUser(), '');
   const studentModel = buildStudentModel(learningMd, curriculum, user, parseRetested(feedback)); // #227
@@ -477,7 +484,18 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   const hasText = (value) => typeof value === 'string' && value.trim().length > 0;
   const parsed = parseFirstJson(planResponse.text);
   // A valid JSON object can still lack the question the student has to answer (#322).
-  const plan = hasText(parsed?.diagnostic) ? parsed : fallback;
+  const plan = scene
+    ? {
+      goal: moonPhases.goal,
+      diagnostic: moonPhases.diagnostic,
+      followUp: moonPhases.followUp,
+      application: moonPhases.application,
+      commonMisconceptions: moonPhases.commonMisconceptions,
+      // The planner's picks still apply to the authored scene; both are validated below (#286, #328).
+      visual: parsed?.visual,
+      glossary: parsed?.glossary,
+    }
+    : hasText(parsed?.diagnostic) ? parsed : fallback;
   for (const field of ['goal', 'followUp', 'application']) {
     if (!hasText(plan[field])) {
       plan[field] = fallback[field];
@@ -513,7 +531,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     turnVersion: randomUUID(),
     topicSlug,
     lessonDay,
-    lesson: { day: lessonDay, title: lesson.title, module: lesson.module, concepts: lesson.concepts },
+    lesson: { day: lessonDay, title: lesson.title, module: lesson.module, concepts: lesson.concepts, ...(scene && { scene: moonPhases.id }) },
     plan,
     ...(visual && { visual }),
     steps: lessonSteps,
@@ -531,7 +549,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
 
   await state.writeKV(kvKey, started);
 
-  return { status: 200, body: { reply: started.reply, step: 0, totalSteps: lessonSteps.length, done: false, lesson: started.lesson, lessonId: started.id, ...(visual && { visual }), ...(note ? { note } : {}), ...glossaryForReply(plan), ...suggested(plan, lessonSteps[0]) } };
+  return { status: 200, body: { reply: started.reply, step: 0, totalSteps: lessonSteps.length, done: false, lesson: started.lesson, lessonId: started.id, ...(visual && { visual }), ...(note ? { note } : {}), ...glossaryForReply(plan), ...lessonStepView(started, lessonSteps[0]) } };
 }
 
 // ── Helpers ────────────────────────────────────────────────
@@ -546,10 +564,17 @@ async function courseCompletion(state, slug, curriculum) {
 
 const FAILED = Symbol('failed');
 
-// #255: the suggested answers for the question the student is about to answer, if it has any.
-function suggested(plan, step) {
-  const options = suggestedAnswers(plan, step);
-  return options ? { options } : {};
+// The controls and activity for the question the student is about to answer.
+function lessonStepView(active, step) {
+  const options = suggestedAnswers(active.plan, step);
+  // #363: a retest can precede the prediction. Mount at the diagnostic and
+  // reveal from the committed step, including when the browser resumes.
+  const scene = active.lesson?.scene === moonPhases.id && step !== 'retrieval';
+  return {
+    ...(options && { options }),
+    ...(scene && { scene: { id: moonPhases.id, stage: step } }),
+    ...confidenceAsk(step),
+  };
 }
 
 // #210: confidence is rated beside the application answer, a control of its own rather than a
