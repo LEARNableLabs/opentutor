@@ -1,110 +1,43 @@
-# Luthiery Research Summary
+# Research: Luthiery — building stringed instruments
 
-## Overview
+## Wikipedia Overview
 
-Luthiery is the craft of building stringed instruments — violins, violas, cellos, guitars, mandolins, lutes, and more. The field combines woodworking, acoustics, materials science, and artistry. At the intermediate level, students are assumed to have basic woodworking skills and tool familiarity but are new to instrument-specific techniques.
+**Wayne Henderson (luthier)**
+Wayne C. Henderson is an American guitar maker who specializes in the crafting of handmade, custom acoustic guitars. He also occasionally makes other stringed instruments, such as mandolins, banjos, and fiddles.
 
-## Major Subtopics
+Source: https://en.wikipedia.org/wiki/Wayne_Henderson_(luthier)
 
-### 1. Materials & Wood Science
-- Tonewood selection (spruce, maple, rosewood, mahogany, ebony)
-- Acoustic properties of different species
-- Grain orientation and structural integrity
-- Moisture content and seasoning
-- Alternative materials (carbon fiber, laminated woods)
+---
 
-### 2. Acoustic Theory
-- Vibrational modes and resonance
-- Top plate tuning (tap tones, plate modes)
-- Soundboard physics
-- Bridge design and sound transmission
-- Air resonance (Helmholtz resonance in sound holes)
+## Key Papers (arxiv)
 
-### 3. Tool Techniques
-- Hand planes (finger planes, block planes, specialized violin planes)
-- Scrapers and carving tools (gouges, knives)
-- Bending techniques (heat, steam, pressure)
-- Precision measurement tools (calipers, thickness gauges)
-- Jigs and fixtures for repeatability
-
-### 4. Construction Methods by Instrument Family
-
-**Violin Family (arched instruments)**
-- Mold-based construction
-- Arched top and back plates (carving vs. bending)
-- Bassbar and soundpost placement
-- F-hole cutting
-- Ribs, blocks, and linings
-- Purfling inlay
-- Varnish application (oil, spirit, French polish)
-
-**Guitar Family (flat-top and classical)**
-- Spanish heel vs. bolt-on construction
-- Soundboard bracing patterns (X-bracing, fan bracing, lattice)
-- Side bending and shaping
-- Neck-to-body joinery
-- Rosette inlay
-- Fretboard radiusing and fretting
-- Bridge construction and setup
-- Binding and purfling
-
-### 5. Setup & Adjustment
-- Neck geometry (relief, action height)
-- String height and spacing
-- Nut and saddle shaping
-- Soundpost fitting (violin family)
-- Fret leveling and crowning (fretted instruments)
-- Intonation adjustment
-
-### 6. Finishing
-- Wood preparation (scraping vs. sanding)
-- Pore filling
-- Traditional varnishes (oil-based, spirit-based)
-- French polishing (shellac)
-- Modern finishes (nitrocellulose lacquer, polyurethane)
-- Color, transparency, and aesthetics
-
-## Key Sources
-
-### Books
-- **"Guitarmaking: Tradition and Technology"** by William Cumpiano and Jonathan Natelson — comprehensive guitar construction reference
-- **"The Art of Violin Making"** by Chris Johnson and Roy Courtnall — detailed violin construction
-- **"Classical Guitar Making"** by John S. Bogdanovich — step-by-step classical guitar guide
-- **"The Strad" magazine** — ongoing professional luthier journal
-- **"American Lutherie"** (Guild of American Luthiers journal) — quarterly technical journal
-
-### Online Resources
-- **Guild of American Luthiers** (luth.org) — extensive article archive, forums, conventions
-- **Maestronet** (maestronet.com) — violin maker community and forums
-- **The Twelfth Fret** (12fret.com) — repair and setup guides
-- **YouTube channels**: Crimson Guitars, O'Brien Guitars, Robson Guitars, The Violin Channel
-
-### Institutions
-- **Violin Making School of America** (Salt Lake City)
-- **Chicago School of Violin Making**
-- **Roberto-Venn School of Luthiery** (Phoenix) — guitar focus
-- **North Bennet Street School** (Boston) — violin and guitar programs
-
-### Tools & Suppliers
-- **Stewart-MacDonald** (stewmac.com) — lutherie tools and materials
-- **Luthiers Mercantile International** (lmii.com) — tonewoods and supplies
-- **International Violin Company** (intviolins.com) — violin making supplies
-- **AllParts** — guitar parts and hardware
-
-## Available Learning Formats
-
-- **In-person courses** — 2-year professional programs at dedicated schools
-- **Short workshops** — 1-week intensives at Guild of American Luthiers conventions
-- **Video tutorials** — full instrument builds documented on YouTube
-- **Books with project plans** — step-by-step guides with measured drawings
-- **Forums and mentorship** — online communities with experienced luthiers
-- **Interactive tools** — bracing pattern simulators, fret calculators, scale length tools
-
-## Challenges for Intermediate Learners
-
-- Balancing precision with efficiency (not obsessing over 0.1mm differences)
-- Understanding when acoustic theory matters vs. when tradition suffices
-- Tool selection and sharpening discipline
-- Managing moisture and environmental changes
-- Developing tactile sensitivity (tap tones, scraping feedback)
-- Transitioning from following plans to designing variations
+- **Improved normal-boundary intersection algorithm: a method for energy optimization strategy in smart buildings** (2022) — Jia Cui, Jiang Pan, Shunjiang Wang et al.
+  With the widespread use of distributed energy sources, the advantages of smart buildings over traditional buildings are becoming increasingly obvious. Subsequently, its energy optimal scheduling and multi-objective optimization have become more and more complex and need to be solved urgently. This p
+  http://arxiv.org/abs/2201.10303v1
+- **Elastic buildings: Calibrated district-scale simulation of occupant-flexible campus operation for hybrid work optimization** (2022) — Martín Mosteiro-Romero, Clayton Miller, Adrian Chong et al.
+  Before 2020, the way occupants utilized the built environment had been changing slowly towards scenarios in which occupants have more choice and flexibility in where and how they work. The global COVID-19 pandemic accelerated this phenomenon rapidly through lockdowns and hybrid work arrangements. Ma
+  http://arxiv.org/abs/2210.06124v2
+- **Microwave Engineering of Tunable Spin Interactions with Superconducting Qubits** (2025) — Kui Zhao, Ziting Wang, Yu Liu et al.
+  Quantum simulation has emerged as a powerful framework for investigating complex many - body phenomena. A key requirement for emulating these dynamics is the realization of fully controllable quantum systems enabling various spin interactions. Yet, quantum simulators remain constrained in the types 
+  http://arxiv.org/abs/2505.16286v2
+- **MPSN: Motion-aware Pseudo Siamese Network for Indoor Video Head Detection in Buildings** (2021) — Kailai Sun, Xiaoteng Ma, Peng Liu et al.
+  Head detection in the indoor video is an essential component of building occupancy detection. While deep models have achieved remarkable progress in general object detection, they are not satisfying enough in complex indoor scenes. The indoor surveillance video often includes cluttered background ob
+  http://arxiv.org/abs/2110.03302v5
+- **Overview of the High-Definition X-ray Imager instrument on the Lynx x-ray surveyor** (2019) — Abraham D. Falcone, Ralph P. Kraft, Marshall W. Bautz et al.
+  Four NASA Science and Technology Definition Teams have been convened in order to develop and study four mission concepts to be evaluated by the upcoming 2020 Decadal Survey. The Lynx x-ray surveyor mission is one of these four large missions. Lynx will couple fine angular resolution (&lt;0.5 arcsec 
+  http://arxiv.org/abs/1906.09974v1
+- **An instrument for advanced in situ x-ray studies of metal-organic vapor phase epitaxy of III-nitrides** (2017) — Guangxu Ju, Matthew J. Highland, Angel Yanguas-Gil et al.
+  We describe an instrument that exploits the ongoing revolution in synchrotron sources, optics, and detectors to enable in situ studies of metal-organic vapor phase epitaxy (MOVPE) growth of III-nitride materials using coherent x-ray methods. The system includes high-resolution positioning of the sam
+  http://arxiv.org/abs/1702.03003v2
+- **Topological Considerations for Tuning and Fingering Stringed Instruments** (2011) — Terry Allen, Camille Goudeseune
+  We present a formal language for assigning pitches to strings for fingered multi-string instruments, particularly the six-string guitar. Given the instrument's tuning (the strings' open pitches) and the compass of the fingers of the hand stopping the strings, the formalism yields a framework for sim
+  http://arxiv.org/abs/1105.1383v1
+- **Instrument Signature Removal and Calibration Products for the Rubin Legacy Survey of Space and Time** (2024) — Andrés A. Plazas Malagón, Chris Waters, Alex Broughton et al.
+  The Vera C. Rubin Legacy Survey of Space and Time (LSST) will conduct an unprecedented optical survey of the southern sky, imaging the entire available sky every few nights for 10 years. To achieve its ambitious science goals of probing dark energy and dark matter, mapping the Milky Way, and explori
+  http://arxiv.org/abs/2404.14516v2
+- **The Effects of Instrumental Deadtime on NICER Timing Products** (2024) — Robbie Webbe, A. J. Young
+  The X-ray Timing Instrument as part of the Neutron Star Interior Composition Explorer has the potential to examine the time-domain properties of compact objects in regimes not explored by previous timing instruments, due to its combination of high effective area and timing resolution. We consider th
+  http://arxiv.org/abs/2409.12574v1
+- **UV and EUV Instruments** (2010) — K. Werner
+  We describe telescopes and instruments that were developed and used for astronomical research in the ultraviolet (UV) and extreme ultraviolet (EUV) regions of the electromagnetic spectrum. The wavelength ranges covered by these bands are not uniquely defined. We use the following convention here: Th
+  http://arxiv.org/abs/1001.0294v1

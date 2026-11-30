@@ -123,7 +123,7 @@ behind it, and where the implementation falls short.
 ## Where the courses come from
 
 The 293 shipped courses live in [`skills/tutor/domains/`](skills/tutor/domains/),
-5 to 40 lessons each; the website lists them all. They are AI-generated and have
+5 to 78 lessons each (median 27); the website lists them all. They are AI-generated and have
 not all been rebuilt or approved by the current pipeline. Their citations and
 resource lists have not been systematically verified and can contain invented
 or dead links. A working link alone does not establish that it identifies the
