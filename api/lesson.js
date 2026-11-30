@@ -745,6 +745,10 @@ function resumeLesson(active) {
   if (!view) return null;
   view.body.resumed = true;
   // Reload and answer recovery rebuild the prompt without the opening turn.
+  if (active.deliveryType === 'question' && active.steps?.[active.step] === 'retry' && hasText(active.plan.challenge)) {
+    const challenge = keepTrustedLinks(withoutSources(active.plan.challenge), active.resources);
+    if (challenge && !view.body.reply.includes(challenge)) view.body.reply = `${challenge}\n\n${view.body.reply}`;
+  }
   if (active.deliveryType === 'resource-drop' && active.step > 0) {
     if (active.visual) Object.assign(view.body, { visual: active.visual, resourceFirst: true });
     else if (active.article && active.resources?.includes(active.article)) {

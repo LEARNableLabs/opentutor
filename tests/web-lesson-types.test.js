@@ -161,6 +161,29 @@ it('hints on the challenge and returns to the same problem after grading (#289)'
   expect((await turn({ lessonId, step: 1, answer: 'My second attempt' })).body.done).toBe(true);
 });
 
+it.each([
+  ['reload', {}, {}],
+  ['interrupted first attempt', { recover: true, step: 0, answer: 'x = 4' }, { recovery: 'advanced', matched: true }],
+  ['interrupted retry', { recover: true, step: 1, answer: 'x = 5' }, { recovery: 'ready' }],
+])('restores the original challenge on the retry after %s', async (_case, request, outcome) => {
+  seed('question');
+  const challenge = 'Solve 3x + 7 = 22.';
+  const retry = 'Try that same problem again using the hint.';
+  const feedback = 'Start by subtracting 7 from both sides.';
+  generate.mockResolvedValueOnce({ text: JSON.stringify({ ...plan, challenge, retry }) });
+  const { lessonId } = (await turn()).body;
+  generate.mockResolvedValueOnce({ text: `<assessment>{"score":0.2}</assessment>${feedback}` });
+  const { body: next } = await turn({ lessonId, step: 0, answer: 'x = 4' });
+  expect(next.reply).toBe(`${feedback}\n\n${retry}`);
+  const saved = active();
+
+  const { body } = await turn({ lessonId, ...request });
+  expect(body).toMatchObject({ lessonId, step: 1, resumed: true, ...outcome });
+  expect(body.reply).toBe(`${challenge}\n\n${next.reply}`);
+  expect(generate).toHaveBeenCalledTimes(2);
+  expect(active()).toEqual(saved);
+});
+
 it('grades the module quiz per concept and completes the curriculum lesson (#289)', async () => {
   seed('review');
   const { lessonId } = (await turn()).body;
