@@ -1,8 +1,8 @@
 import { it, expect, beforeEach, vi } from 'vitest';
 import fs from 'fs';
-import os from 'os';
 import path from 'path';
 import { lessonTurn } from '../api/lesson.js';
+import { tmpRoot } from './helpers/tmp.js';
 
 // #263: the companion reacts to a right answer and to a second miss in a row. The route says which
 // moment it is, never the grade behind it.
@@ -10,7 +10,7 @@ const PLAN = { goal: 'g', retrieval: null, diagnostic: 'd?', followUp: 'f?', app
 let ctx, scores;
 
 beforeEach(() => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ot-mood-'));
+  const root = tmpRoot('ot-mood-');
   const dir = path.join(root, 'skills', 'tutor', 'domains', 'demo');
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, 'curriculum.json');
