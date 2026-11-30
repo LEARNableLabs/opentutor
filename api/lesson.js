@@ -256,13 +256,8 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
             ...base, concept: saved.retest.concept, result: saved.retest.passed ? 'passed' : 'needs_review',
           }));
         }
-        if (saved !== FAILED && !active.isReview && state.recordLearningEvents) {
-          const finished = await safely(async () => {
-            const curriculum = await state.readCurriculum(topicSlug);
-            return !curriculum?.preliminary && curriculum?.lessons?.length
-              && curriculum.lessons.every((item) => item.status === 'completed');
-          });
-          if (finished) rows.push(learningEvent('topic_finished', `topic_finished:${topicSlug}`, { topic: topicSlug }));
+        if (saved?.topicFinished) {
+          rows.push(learningEvent('topic_finished', `topic_finished:${topicSlug}`, { topic: topicSlug }));
         }
       }
       await recordLearningEvents(state, ...rows);

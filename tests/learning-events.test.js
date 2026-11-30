@@ -78,6 +78,28 @@ it('records topic activation and lesson turns once, with no transcript text', as
   expect(JSON.stringify(rows)).not.toMatch(/private student answer|Private tutor reply|another private answer/i);
 });
 
+it('finishes a lesson without waiting for a second curriculum read', async () => {
+  const { lessonId } = (await turn()).body;
+  await turn({ answer: 'Alpha', lessonId, step: 0 });
+  await turn({ answer: 'Alpha', lessonId, step: 1 });
+
+  const readCurriculum = state.readCurriculum.bind(state);
+  vi.spyOn(state, 'readCurriculum')
+    .mockImplementationOnce(readCurriculum)
+    .mockImplementation(() => new Promise(() => {}));
+
+  const result = await Promise.race([
+    turn({ answer: 'Alpha', lessonId, step: 2 }),
+    new Promise((resolve) => setImmediate(() => resolve('Final turn is still pending'))),
+  ]);
+  expect(state.readKV(`web_lesson:${topicSlug}`)).toBeNull();
+  expect(readCurriculum(topicSlug).lessons[0].status).toBe('completed');
+  expect(result).toMatchObject({ status: 200, body: { done: true } });
+  expect(events().map(({ event }) => event).slice(-3)).toEqual([
+    'step_answered', 'lesson_completed', 'topic_finished',
+  ]);
+});
+
 it.each(['skip', 'move on'])('grades "%s" as a normal web answer (#299)', async (answer) => {
   const start = (await turn()).body;
   const { status, body } = await turn({ answer, lessonId: start.lessonId, step: 0 });
