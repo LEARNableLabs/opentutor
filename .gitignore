@@ -12,6 +12,9 @@ workspace/sessions/
 .test-data/
 .planning/
 .claude/
+# Project-scope setup output (#325)
+.codex/
+.tutor/
 brag-output*/
 workspace/tutor/completions.json
 workspace/tutor/domains/

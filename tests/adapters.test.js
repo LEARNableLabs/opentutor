@@ -162,6 +162,59 @@ describe('Adapter defaults', () => {
   });
 });
 
+describe('Ollama generate()', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  // #325: a slow local model needs a deadline, including while reading its response.
+  it('aborts a stalled response at the deadline supplied by the caller', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (_url, { signal }) => ({
+      ok: true,
+      json: () => {
+        if (!signal) throw new Error('Fetch received no abort signal');
+        return new Promise((_, reject) => {
+          signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+        });
+      },
+    })));
+    // Keep the event loop alive because AbortSignal.timeout uses an unref'ed timer.
+    const keepAlive = setTimeout(() => {}, 1000);
+    try {
+      await expect(new OllamaAdapter().generate('system', [], { timeout: 20 }))
+        .rejects.toMatchObject({ name: 'TimeoutError' });
+    } finally {
+      clearTimeout(keepAlive);
+    }
+  });
+
+  it('gives cold local models five minutes when the caller has no deadline', async () => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout');
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"message":{"content":"ok"}}')));
+
+    await new OllamaAdapter().generate('system', []);
+
+    expect(timeout).toHaveBeenCalledWith(300_000);
+  });
+
+  // #325: long prompts can need a larger context, which costs memory when enabled.
+  it.each([
+    [undefined, { num_predict: 150 }],
+    ['16384', { num_predict: 150, num_ctx: 16384 }],
+    ['invalid', { num_predict: 150 }],
+  ])('sends context options for OLLAMA_NUM_CTX=%s', async (context, expected) => {
+    vi.stubEnv('OLLAMA_NUM_CTX', context);
+    const fetchMock = vi.fn(async () => new Response('{"message":{"content":"ok"}}'));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await new OllamaAdapter().generate('system', [], { maxTokens: 150 });
+
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).options).toEqual(expected);
+  });
+});
+
 describe('OpenAI-compatible generate()', () => {
   afterEach(() => vi.unstubAllGlobals());
 

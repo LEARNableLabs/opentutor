@@ -9,7 +9,7 @@ import { stdin as input, stdout as output } from 'process';
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
-import { fileURLToPath, pathToFileURL } from 'url';
+import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.join(__dirname, '..');
@@ -46,7 +46,7 @@ function expandHome(p) {
 function appendIfMissing(file, marker, content) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   if (fs.existsSync(file)) {
-    if (fs.readFileSync(file, 'utf-8').includes(marker)) return false;
+    if (marker.test(fs.readFileSync(file, 'utf-8'))) return false;
     fs.appendFileSync(file, '\n' + content);
   } else {
     fs.writeFileSync(file, content);
@@ -145,6 +145,10 @@ export function setupAgentSkills(platformId, isGlobal, student) {
   };
   const [projectDir, globalDir, bootFile] = dirs[platformId];
   if (isGlobal && !globalDir) throw new Error(`${platformId} supports project installs only`);
+  // #325: project setup from the checkout can edit the maintainer's boot file.
+  if (!isGlobal && process.cwd() === REPO_ROOT) {
+    warn(`Project setup in the OpenTutor checkout can modify the tracked ${bootFile} file.`);
+  }
   const baseDir = isGlobal ? globalDir : path.join(process.cwd(), projectDir);
 
   const skillDst = path.join(baseDir, 'skills', 'tutor');
@@ -165,7 +169,8 @@ export function setupAgentSkills(platformId, isGlobal, student) {
   // Relative in a project, where the agent starts beside the boot file; absolute for a global
   // install, whose boot file is read from whatever folder the agent starts in.
   const ws = isGlobal ? wsDir : path.relative(path.dirname(bootPath), wsDir).split(path.sep).join('/');
-  const added = appendIfMissing(bootPath, '## Tutor', tutorBootMd(ws));
+  // #325: a Tutorials heading belongs to the user, and existing Tutor headings can use CRLF.
+  const added = appendIfMissing(bootPath, /^## Tutor[ \t]*\r?$/m, tutorBootMd(ws));
   if (added) tick(`boot instructions → ${bootPath}`);
   else warn(`tutor section already in ${bootPath}, skipped`);
 }
@@ -354,8 +359,9 @@ async function main() {
   rl?.close();
 }
 
-// Only prompt when run as a command — tests import setupAgentSkills directly.
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// #325: npm links the bin by symlink, while Node loads the module by its real path.
+if (process.argv[1] && fs.existsSync(process.argv[1])
+    && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   main().catch((err) => {
     console.error('\nSetup failed:', err.message);
     rl?.close();
