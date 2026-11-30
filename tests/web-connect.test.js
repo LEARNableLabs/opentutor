@@ -2288,3 +2288,36 @@ it.each(['reopened course', 'final answer', 'recovered final answer'])('shows ne
   await beta.click();
   expect(f.$('#active-topic').value).toBe('beta');
 });
+
+it.each([false, true])('appends the escaped explainer and its sources on the concept reply (resumed %s, #284)', async (resumed) => {
+  const [, opened] = lessonReply('alpha');
+  const explainer = {
+    paragraph: 'Compare <img src=x> with the fixed choice.',
+    keyPoints: ['Keep <b>fixed</b>', 'Check <svg>', 'Compare'],
+    quote: { text: 'Look at <script>', source: { title: '<i>Article</i>', url: 'https://en.wikipedia.org/wiki/Alpha' } },
+  };
+  const concept = {
+    ...opened, resumed, step: 1, explainer,
+    visual: { kind: 'video', id: 'aircAruvnKk' },
+    reply: 'Try <img src=x>. Would either switch?\n> 📚 Sources: [Alpha](https://en.wikipedia.org/wiki/Alpha)',
+  };
+  const f = frontend((url, init) => url === '/api/lesson'
+    ? [200, resumed || JSON.parse(init.body).answer ? concept : opened]
+    : null);
+  await settle();
+  f.$('#active-topic').value = 'alpha';
+  await f.$('#btn-next').click();
+  if (!resumed) await answer(f, '<img src=x>');
+  const [bubble] = f.$('#lesson-prompt').children;
+  const [card] = bubble.children;
+  expect(bubble.innerHTML).toContain('Try &lt;img src=x&gt;. Would either switch?');
+  expect(bubble.innerHTML).not.toContain('📚 Sources:');
+  expect(card?.className).toBe('lesson-explainer');
+  expect(card.innerHTML).toContain('<p>Compare &lt;img src=x&gt; with the fixed choice.</p>');
+  expect(card.innerHTML).toContain('<li>Keep &lt;b&gt;fixed&lt;/b&gt;</li>');
+  expect(card.innerHTML).toContain('Look at &lt;script&gt;');
+  expect(card.innerHTML).toContain('>&lt;i&gt;Article&lt;/i&gt;</a>');
+  expect(card.children[0].className).toBe('lesson-video');
+  expect(card.children[1].innerHTML).toContain('📚 Sources: <a');
+  if (!resumed) expect(f.$('#lesson-conversation').children.at(-1).innerHTML).toBe('&lt;img src=x&gt;');
+});
