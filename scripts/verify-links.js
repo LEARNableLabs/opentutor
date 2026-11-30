@@ -10,6 +10,9 @@
  * Crossref or arXiv does not know, a 404/410 or an unresolvable host. A 403, 429, timeout or
  * anything else is "unknown" and kept: sites that block bots must not cost a course its reading.
  * There is no replacement step: a resource is a bare URL with no title to search by.
+ *
+ * With LINK_REPORT set, apply also writes what it removed, per domain, to that file: the body of the
+ * pull request .github/workflows/link-audit.yml opens each week (#293).
  */
 
 import fs from 'fs';
@@ -21,6 +24,8 @@ import { plan, check, extractUrls } from '../lib/core/link-check.js';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'skills', 'tutor', 'domains');
 const CACHE = process.env.LINK_CACHE || path.join(os.tmpdir(), 'opentutor-link-cache.json');
 const VERDICT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+// GitHub rejects a pull request body over 65,536 characters; the workflow adds a note of its own.
+const REPORT_MAX_CHARS = 60000;
 
 function* domainFiles() {
   for (const slug of fs.readdirSync(ROOT)) {
@@ -162,6 +167,8 @@ export function removeDeadMarkdownLinks(text, cache) {
       const link = new RegExp(String.raw`${LINK_LABEL}\([ \t]*(?:<${literal}>|${literal})(?:[ \t]+${LINK_TITLE})?[ \t]*\)`, 'g');
       out = out.replace(link, '$1')
         .replaceAll(`<${url}>`, '')
+        .replaceAll(` (${url})`, '')
+        .replaceAll(`: ${url})`, ')')
         .replaceAll(` — ${url}`, '')
         .replaceAll(` - ${url}`, '')
         .replaceAll(url, '');
@@ -176,6 +183,45 @@ export function removeDeadMarkdownLinks(text, cache) {
     return prefix && listColumns(indent) >= listColumns(prefix)
       ? [prefix + 'Unavailable resource' + (line.endsWith('\r') ? '\r' : '')] : [];
   }).join('\n');
+}
+
+/** How often each URL occurs in a domain file, read the way check reads it. */
+function countUrls(file, text) {
+  const counts = new Map();
+  for (const url of extractUrls(file.endsWith('.json') ? JSON.parse(text) : text)) counts.set(url, (counts.get(url) || 0) + 1);
+  return counts;
+}
+
+/**
+ * The removals as Markdown, from { slug: Map(url → { reason, files }) }. Every domain's count is
+ * always listed; the URLs fill what room is left, a whole domain at a time (#293).
+ */
+export function formatReport(removed, maxChars = REPORT_MAX_CHARS) {
+  const slugs = Object.keys(removed).sort();
+  const total = slugs.reduce((n, slug) => n + removed[slug].size, 0);
+  const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  const head = [
+    '## Dead link audit',
+    '',
+    `${count(total, 'link')} removed in ${count(slugs.length, 'domain')} by \`scripts/verify-links.js\` (#293).`,
+    '',
+    'A link is removed only when a check in the last 24 hours found no evidence that it exists: an unknown',
+    'YouTube id or DOI, an unknown arXiv id, a 404 or 410, or a host that does not resolve. Review before',
+    'merging: a site can answer 404 to a script, and a moved page may deserve a new link instead.',
+    ...(slugs.length ? ['', '| Domain | Links removed |', '|---|---|', ...slugs.map((slug) => `| ${slug} | ${removed[slug].size} |`)] : []),
+    '',
+  ].join('\n');
+  const note = (n) => `\nDetails for ${count(n, 'domain')} are left out to fit this description. The diff shows every removal.\n`;
+  let body = head;
+  let omitted = 0;
+  for (const slug of slugs) {
+    // Code spans keep an "@name" or "#12" inside a URL from notifying or linking anything.
+    const section = `\n### ${slug}\n\n${[...removed[slug]].map(([url, { reason, files }]) =>
+      `- \`${url.replaceAll('`', '%60')}\` (${reason ?? 'dead'}): ${[...files].join(', ')}`).join('\n')}\n`;
+    if (body.length + section.length + note(slugs.length).length > maxChars) omitted++;
+    else body += section;
+  }
+  return omitted ? body + note(omitted) : body;
 }
 
 function runApply() {
@@ -193,8 +239,18 @@ function runApply() {
       out = removeDeadMarkdownLinks(text, cache);
       if (out !== text) out = out.replace(/\n+$/, '\n');
     }
-    if (out !== text) { fs.writeFileSync(file, out); removed[slug] = (removed[slug] || 0) + 1; }
+    if (out === text) continue;
+    fs.writeFileSync(file, out);
+    removed[slug] ??= new Map();
+    // Report what actually left the file: a dead link in prose stays, and so is not listed.
+    const left = countUrls(file, out);
+    for (const [url, n] of countUrls(file, text)) {
+      if (!isDead(cache, url) || (left.get(url) || 0) >= n) continue;
+      if (!removed[slug].has(url)) removed[slug].set(url, { reason: cache[url].reason, files: new Set() });
+      removed[slug].get(url).files.add(path.basename(file));
+    }
   }
+  if (process.env.LINK_REPORT) fs.writeFileSync(process.env.LINK_REPORT, formatReport(removed));
   console.log(`${Object.keys(removed).length} domains changed`);
 }
 

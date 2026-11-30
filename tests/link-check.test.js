@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { plan, check } from '../lib/core/link-check.js';
+import { plan, check, extractUrls } from '../lib/core/link-check.js';
 import { verifyUrls } from '../lib/core/research.js';
 
 // #293: only evidence of absence removes a link; a blocked or slow site is kept.
@@ -116,4 +116,45 @@ it('bounds the verification batch and returns completed results when the budget 
     vi.useRealTimers();
     vi.unstubAllGlobals();
   }
+});
+
+// #293: the shipped form "(Weather and Climate Blog: https://x/)" was read with the ")" attached,
+// answered 404, and the audit would have removed a live link.
+it.each([
+  ['(Weather and Climate Blog: https://cliffmass.blogspot.com/) — forecasts', 'https://cliffmass.blogspot.com/'],
+  ['(see https://example.org/notes.pdf).', 'https://example.org/notes.pdf'],
+  ['(free: https://en.wikipedia.org/wiki/Parsing_(linguistics)) text', 'https://en.wikipedia.org/wiki/Parsing_(linguistics)'],
+  ['(Smith (2001), https://example.org/a), then more', 'https://example.org/a'],
+  // A Markdown link inside parentheses: two wrappers to leave out.
+  ['- **LaValle** ([link](https://lavalle.pl/planning/node130.html))', 'https://lavalle.pl/planning/node130.html'],
+])('leaves out the parenthesis that closes the surrounding prose (%s)', (text, url) => {
+  expect(extractUrls(text)).toEqual([url]);
+});
+
+it('keeps a trailing parenthesis that no prose opened', () => {
+  expect(extractUrls('See https://example.org/odd) here')).toEqual(['https://example.org/odd)']);
+  expect(extractUrls('(a) see https://example.org/odd)')).toEqual(['https://example.org/odd)']);
+});
+
+// An explicit destination keeps its punctuation: "/manual!" can be live where "/manual" is not.
+it.each([
+  ['- [Manual](https://example.test/manual!)', 'https://example.test/manual!'],
+  ['- [Manual](https://example.test/manual.).', 'https://example.test/manual.'],
+  ['([Manual](https://example.test/manual?)) text', 'https://example.test/manual?'],
+  ['(https://example.test/manual;)', 'https://example.test/manual;'],
+])('removes only the delimiters around a wrapped destination (%s)', (text, url) => {
+  expect(extractUrls(text)).toEqual([url]);
+});
+
+// Angle brackets delimit the destination, so every ")" and punctuation mark inside them is the URL's.
+it.each([
+  ['- [Odd](<https://example.test/odd)>)', 'https://example.test/odd)'],
+  ['([Odd](<https://example.test/odd).> "Title")) text', 'https://example.test/odd).'],
+  ['(see <https://example.test/odd)>)', 'https://example.test/odd)'],
+])('keeps an angle-bracket destination whole (%s)', (text, url) => {
+  expect(extractUrls(text)).toEqual([url]);
+});
+
+it('still trims prose delimiters when an angle bracket is never closed', () => {
+  expect(extractUrls('(a <https://example.org/a) b')).toEqual(['https://example.org/a']);
 });
