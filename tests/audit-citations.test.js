@@ -31,6 +31,23 @@ describe('parseCitations (#301)', () => {
     expect(one(line)).toEqual(expected);
   });
 
+  it.each([
+    ['- **The Fifth Kingdom (Bryce Kendrick)** — Readable introduction', ['The Fifth Kingdom', ['Bryce Kendrick'], null]],
+    ['- **Atmospheric Chemistry and Physics (Seinfeld & Pandis)** — Comprehensive', ['Atmospheric Chemistry and Physics', ['Seinfeld', 'Pandis'], null]],
+    // "Blackwell" also names a publisher, so only the other two are kept; one is enough to match.
+    ['- **Introductory Mycology (Alexopoulos, Mims, Blackwell)** — Classic', ['Introductory Mycology', ['Alexopoulos', 'Mims'], null]],
+    ['- **"An Elegant Defense" (Matt Richtel)** — narrative immunology', ['An Elegant Defense', ['Matt Richtel'], null]],
+  ])('reads authors in parentheses inside the bold span: %s', (line, expected) => {
+    expect(one(line)).toEqual(expected);
+  });
+
+  it('does not take a parenthesis in a bold head for authors when it names no one', () => {
+    expect(titles('### Textbooks\n- **Combinatorics (Open Textbook)** — University of Lethbridge', 'resources.md')).toEqual([]);
+    expect(titles('## Notes\n- **Medical Mycology Series - Dr. Morgan (Cedars Sinai)** — lectures', 'resources.md')).toEqual([]);
+    expect(titles('## Organisations\n- **Protein Data Bank (PDB)** — structures', 'resources.md')).toEqual([]);
+    expect(titles('## Supplementary\n- **Protein Data Bank (PDB)** — structures', 'resources.md')).toEqual([]);
+  });
+
   it('reads a pipeline-written paper with its authors after the year, keeping quoted words in the title', () => {
     expect(one('- **Providing Visual "Big Pictures" in Economics** (2016) — Seyyed Ali Zeytoon Nejad Moosavian', '## Key Papers (arxiv)'))
       .toEqual(['Providing Visual "Big Pictures" in Economics', ['Seyyed Ali Zeytoon Nejad Moosavian'], 2016]);
@@ -75,11 +92,16 @@ describe('parseCitations (#301)', () => {
     expect(parseNames('Erik D. Demaine and Joseph O’Rourke')).toHaveLength(2);
   });
 
-  it('finds citations in every sampled domain that lists any', () => {
+  it('finds citations in every sampled domain', () => {
     const dir = path.resolve(import.meta.dirname, '../skills/tutor/domains');
     const empty = Object.values(SAMPLE).flat().filter((slug) => !['research.md', 'resources.md']
       .some((f) => parseCitations(fs.readFileSync(path.join(dir, slug, f), 'utf8'), f).length));
-    expect(empty).toEqual(['mycology']); // it cites only courses, sites and videos
+    expect(empty).toEqual([]);
+  });
+
+  it.each(['mycology', 'atmospheric-chemistry'])('finds the three textbooks in %s/resources.md', (slug) => {
+    const file = path.resolve(import.meta.dirname, '../skills/tutor/domains', slug, 'resources.md');
+    expect(parseCitations(fs.readFileSync(file, 'utf8'), 'resources.md').filter((c) => c.kind === 'book')).toHaveLength(3);
   });
 });
 

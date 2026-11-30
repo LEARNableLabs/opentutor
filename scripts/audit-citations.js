@@ -71,8 +71,15 @@ const cleanTitle = (t) => t.replace(/\s*\((?:[^()]*\b(?:edition|ed\.|vols?\.?|vo
 // " by A", " edited by A", up to the publisher's parenthesis or the description after a dash.
 const BY = /^[\s"”*_,]*(?:\([^)]*\)\s*)?(?:edited |compiled )?by\s+(.+?)(?=\*\*|\s\(|\s[—–-]\s|$)/;
 
-/** Authors, title and year of one list item, or null when it names no work. */
-function parseEntry(line) {
+/** The people among the publisher, year and edition in a parenthesis such as "(A, Some College)". */
+const peopleIn = (inside) => parseNames(inside?.split(',')
+  .filter((part) => !PUBLISHER.test(part) && !/\d|textbook/i.test(part)).join(','));
+
+/**
+ * Authors, title and year of one list item, or null when it names no work. `listed` says the item
+ * sits under a book heading, where a parenthesis ending an unquoted bold title can name its authors.
+ */
+function parseEntry(line, listed) {
   const bold = line.match(/^\*\*(.+?)\*\*(?!\*)/); // "**A, *T***" ends at the last pair
   const head = bold ? bold[1].trim() : null;
   if (head?.endsWith(':')) return null; // "**Best for:**" is a label
@@ -97,8 +104,11 @@ function parseEntry(line) {
     const before = text.slice(0, m.index);
     tail = text.slice(m.index + m[0].length) + (inner ? afterBold : '');
     const by = tail.match(BY);
+    // '**"Title" (A)**'
+    const own = inner && peopleIn(head.slice(inner.index + m[0].length).match(/^\s*\(([^()]*)\)$/)?.[1]);
     if (by) authors = parseNames(by[1]);
     else if (dashTitle) authors = parseNames(head);
+    else if (own) authors = own;
     else if (before.trim()) {
       authors = parseNames(before);
       if (!authors) return null; // quoted words inside a sentence
@@ -114,14 +124,16 @@ function parseEntry(line) {
     title = head;
     tail = afterBold;
     const by = tail.match(BY);
-    // "(David Guichard, Whitman College)": the people among a parenthesis of publisher, year and edition.
-    const paren = parseNames(tail.match(/^\s*\(([^)]*)\)/)?.[1].split(',')
-      .filter((part) => !PUBLISHER.test(part) && !/\d/.test(part)).join(','));
+    const paren = peopleIn(tail.match(/^\s*\(([^)]*)\)/)?.[1]);
+    // "**Title (A & B)**"
+    const ending = listed && head.match(/^(.+?)\s*\(([^()]*)\)$/);
+    const own = ending && peopleIn(ending[2]);
     const dashed = tail.match(/^\s*\(\d{4}\)\s*[—–]\s*(.+)$/);
     const split = head.match(/^(.+?)(?:,| [—–-] )\s*(.+)$/);
     if (by) authors = parseNames(by[1]);
     else if (dashed) authors = parseNames(dashed[1]);
     else if (paren) authors = paren;
+    else if (own) [authors, title] = [own, ending[1]];
     else if (split && parseNames(split[1]) && split[1].trim().includes(' ')) [authors, title] = [parseNames(split[1]), split[2]];
   }
 
@@ -160,7 +172,7 @@ export function parseCitations(markdown, file) {
       break;
     }
     if (section === 'other' || (file === 'resources.md' && section === 'paper') || NOT_A_WORK.test(line)) continue;
-    for (const entry of parseEntry(line) ?? []) {
+    for (const entry of parseEntry(line, section === 'book') ?? []) {
       const { title, authors, year, publisher, arxivId } = entry;
       if (title.length < 3 || /^https?:/.test(title)) continue;
       // Outside a book or paper list only "title + author" is a citation; inside one, a year or publisher will do.

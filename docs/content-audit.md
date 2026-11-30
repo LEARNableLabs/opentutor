@@ -9,25 +9,25 @@ After checking every flagged item by hand:
 | File | Citations | No such work located | Real work, wrong title or author | Confirmed error rate |
 |---|--:|--:|--:|--:|
 | `research.md` | 85 | 3 (3.5%) | 2 (2.4%) | **5 (6%)** |
-| `resources.md` books | 102 | 5 (4.9%) | 4 (3.9%) | **9 (9%)** |
+| `resources.md` books | 108 | 5 (4.6%) | 4 (3.7%) | **9 (8%)** |
 
 | Domain group | Domains | `research.md` errors | `resources.md` book errors |
 |---|--:|--:|--:|
 | maths | 8 | 0 / 26 (0%) | 0 / 29 (0%) |
-| sciences | 4 | 1 / 9 (11%) | 1 / 8 (13%) |
+| sciences | 4 | 1 / 9 (11%) | 1 / 14 (7%) |
 | humanities | 5 | 0 / 35 (0%) | 1 / 42 (2%) |
 | crafts | 4 | 4 / 15 (27%) | 7 / 23 (30%) |
 
 | Build | Domains | `research.md` errors | `resources.md` book errors |
 |---|--:|--:|--:|
-| bulk (the 2026-08-21 commit) | 16 | 5 / 55 (9%) | 9 / 85 (11%) |
+| bulk (the 2026-08-21 commit) | 16 | 5 / 55 (9%) | 9 / 91 (10%) |
 | individual | 5 | 0 / 30 (0%) | 0 / 17 (0%) |
 
 | Error kind (the issue's four) | Measured |
 |---|---|
 | Invented citation (`research.md`) | 3 / 85 |
-| Invented book (`resources.md`) | 5 / 102 |
-| Wrong metadata (both files) | 6 / 187 |
+| Invented book (`resources.md`) | 5 / 108 |
+| Wrong metadata (both files) | 6 / 193 |
 | Factual error in lessons or notes | **not measured** |
 
 The errors sit in 4 of the 21 domains: `stained-glass`, `leathercraft`, `glaciology` and
@@ -118,8 +118,9 @@ since about half were false alarms.
 
 </details>
 - **Citations.** The script parses list entries that name a work (title with authors, or a year or
-  publisher under a book or paper heading). `mycology` yields none: it cites only courses, sites and
-  videos.
+  publisher under a book or paper heading). An entry that gives only a title (`OpenStax
+  Microbiology`) or only authors is not counted. `mycology/research.md` yields none; the three books
+  counted for `mycology` are in its `resources.md`.
 - **Sources.** `research.md`: Semantic Scholar, arXiv, OpenAlex, then Open Library (books ask Open
   Library first). `resources.md` books: Open Library only.
 - **Limits.** Requests are spaced per service, cached on disk, and sent with the User-Agent
@@ -156,14 +157,14 @@ A re-run replaces only the raw output below. The tables and review above are han
 | Domain group | Cited | Checked | Verified | Wrong metadata | Not found | Error rate |
 |---|--:|--:|--:|--:|--:|--:|
 | maths | 29 | 29 | 26 | 0 (0%) | 3 (10%) | 10% |
-| sciences | 8 | 8 | 7 | 1 (13%) | 0 (0%) | 13% |
+| sciences | 14 | 14 | 13 | 1 (7%) | 0 (0%) | 7% |
 | humanities | 42 | 41 | 35 | 4 (10%) | 2 (5%) | 15% |
 | crafts | 23 | 22 | 15 | 2 (9%) | 5 (23%) | 32% |
-| **All** | 102 | 100 | 83 | 7 (7%) | 10 (10%) | 17% |
+| **All** | 108 | 106 | 89 | 7 (7%) | 10 (9%) | 16% |
 
 | Build | Cited | Checked | Verified | Wrong metadata | Not found | Error rate |
 |---|--:|--:|--:|--:|--:|--:|
-| bulk | 85 | 83 | 68 | 7 (8%) | 8 (10%) | 18% |
+| bulk | 91 | 89 | 74 | 7 (8%) | 8 (9%) | 17% |
 | individual | 17 | 17 | 15 | 0 (0%) | 2 (12%) | 12% |
 
 ### Per domain
@@ -178,10 +179,10 @@ A re-run replaces only the raw output below. The tables and review above are han
 | category-theory | maths | individual | 0 / 5 (5) | 1 / 5 (5) |
 | mathematics-of-juggling | maths | individual | 0 / 3 (3) | 0 / 1 (1) |
 | origami-mathematics | maths | individual | 0 / 3 (3) | 1 / 4 (4) |
-| atmospheric-chemistry | sciences | bulk | 0 / 3 (3) | 0 / 0 (0) |
+| atmospheric-chemistry | sciences | bulk | 0 / 3 (3) | 0 / 3 (3) |
 | glaciology | sciences | bulk | 1 / 3 (3) | 1 / 5 (5) |
 | immunology | sciences | bulk | 0 / 3 (3) | 0 / 3 (3) |
-| mycology | sciences | bulk | 0 / 0 (0) | 0 / 0 (0) |
+| mycology | sciences | bulk | 0 / 0 (0) | 0 / 3 (3) |
 | linguistics | humanities | bulk | 0 / 2 (2) | 1 / 4 (4) |
 | ethics | humanities | bulk | 3 / 6 (6) | 3 / 10 (10) |
 | eastern-philosophy | humanities | bulk | 0 / 9 (9) | 2 / 18 (18) |
