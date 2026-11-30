@@ -34,6 +34,31 @@ it('checkpoints across restart, publishes domain assets, and preserves starter c
   expect(state.readDomainFile('knots','research.md')).toBe('Verified sources');
   expect(fs.existsSync(path.join(root,'skills/tutor/domains/knots'))).toBe(false);
 });
+it('researches at the plan step when quick start came back with nothing, and keeps the result (#311)',async()=>{
+  const research=vi.fn(async()=>'Late knot sources');
+  let {doc}=await prepareTopicBuild(state,{topic:'Knots',level:'advanced'});
+  doc=await step(doc,{research,quickStart:async()=>({curriculum:starter(),intro:'',researchContext:''})});
+  expect(research).not.toHaveBeenCalled();
+  doc=await step(doc,{research});
+  expect(research).toHaveBeenCalledExactlyOnceWith('Knots','advanced');
+  expect(adapter.generate.mock.calls[0][0]).toContain('Late knot sources');
+  expect(doc.researchContext).toBe('Late knot sources');
+  expect(state.readDomainFile('knots','research.md')).toBe('Late knot sources'); // starter lessons read it already
+  for(let i=0;i<2;i++)doc=await step(doc,{research});
+  expect(doc.status).toBe('ready');expect(research).toHaveBeenCalledOnce();
+  expect(state.readDomainFile('knots','research.md')).toBe('Late knot sources');
+});
+it('does not research again when quick start already has sources (#311)',async()=>{
+  const research=vi.fn();
+  let {doc}=await prepareTopicBuild(state,{topic:'Knots'});doc=await step(doc,{research});await step(doc,{research});
+  expect(research).not.toHaveBeenCalled();
+});
+it('still plans when the second research attempt fails (#311)',async()=>{
+  const research=async()=>{throw new Error('offline');};
+  let {doc}=await prepareTopicBuild(state,{topic:'Knots'});
+  doc=await step(doc,{research,quickStart:async()=>({curriculum:starter(),intro:'',researchContext:''})});
+  expect((await step(doc,{research})).phase).toBe('build');
+});
 it('only one duplicate worker claims a step, and old deliveries do no model work',async()=>{
   const {doc}=await prepareTopicBuild(state,{topic:'Knots'});
   let release;const gate=new Promise(r=>{release=r;});
