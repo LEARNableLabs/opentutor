@@ -5,7 +5,7 @@ import path from 'node:path';
 import { TutorStore } from '../lib/core/store.js';
 import { provisionStudent, decommissionStudent, listStudents } from '../lib/core/students.js';
 import { issueStudentToken } from '../lib/core/student-auth.js';
-import { authenticateRequest } from '../api/_lib/auth.js';
+import { authenticateRequest, authFailure } from '../api/_lib/auth.js';
 import { lessonTurn } from '../api/lesson.js';
 
 let root, store;
@@ -39,7 +39,10 @@ it('revokes the previous token on rotation and rejects forged ids', async () => 
   expect((await auth(old)).ok).toBe(false);
   expect((await auth(next)).ok).toBe(true);
   expect((await auth(next.replace('otst_alice.', 'otst_bob.'))).ok).toBe(false);
-  expect((await auth('otst_../../bob.bad')).ok).toBe(false);
+  // A malformed token is the caller's error (401), not a sign-in outage (503) (#318).
+  const malformed = await auth('otst_../../bob.bad');
+  expect(malformed.ok).toBe(false);
+  expect(authFailure(malformed).status).toBe(401);
 });
 
 it('does not downgrade invalid credentials to anonymous use on localhost', async () => {
