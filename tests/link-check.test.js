@@ -16,6 +16,14 @@ describe('verify-links', () => {
     expect(plan('https://youtu.be/dQw4w9WgXcQ').url).toContain('oembed');
   });
 
+  it('checks a playlist-only watch URL over HTTP instead of calling it dead (#331)', async () => {
+    const url = 'https://www.youtube.com/watch?list=PLUl4u3cNGP629n_3fX7HmKKgin_rqGzbx';
+    expect(plan(url)).toMatchObject({ kind: 'get', url });
+    expect(await check(url, answer(200))).toMatchObject({ status: 'ok' });
+    // A watch URL with neither a video nor a playlist is still not a video.
+    expect(plan('https://www.youtube.com/watch').kind).toBe('dead');
+  });
+
   it('routes DOIs to the handle system and arXiv to its API', () => {
     // The handle system, not Crossref: a Zenodo or arXiv DOI is DataCite's and Crossref answers 404 for it.
     expect(plan('https://doi.org/10.5281/zenodo.1234').url).toBe('https://doi.org/api/handles/10.5281/zenodo.1234');
