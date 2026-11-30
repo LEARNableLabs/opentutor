@@ -260,19 +260,28 @@ input::placeholder {
 }
 
 #topic-select,
-#lesson-input-area,
+.lesson-answer-row {
+  display: flex;
+  gap: 8px;
+}
+
 /* #255: suggested answers sit above the answer box, one tap each. */
 #answer-options {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 12px;
+  margin-top: 12px;
 }
 
 .answer-option {
   text-align: left;
   font-weight: 400;
   white-space: normal;
+}
+
+#active-topic,
+#lesson-input {
+  min-width: 0;
 }
 
 #chat-input-area,
@@ -409,18 +418,83 @@ input::placeholder {
   }
 }
 
+#lesson-stage {
+  padding: clamp(14px, 4vw, 26px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
 #lesson-meta {
+  font-size: clamp(24px, 4vw, 30px);
+  line-height: 1.15;
+}
+
+#lesson-meta:empty,
+#lesson-progress:empty,
+#lesson-note:empty,
+#lesson-status:empty,
+#lesson-preview:empty {
+  display: none;
+}
+
+#lesson-progress,
+#lesson-status {
+  color: var(--accent);
   font-family: var(--sans);
-  font-size: 13px;
+  font-size: 14px;
+  margin-top: 8px;
+}
+
+#lesson-note {
+  margin-top: 8px;
+}
+
+#lesson-prompt {
+  margin-top: 16px;
+  scroll-margin: 12px;
+}
+
+#lesson-prompt .lesson-msg {
+  margin-bottom: 12px;
+}
+
+#lesson-prompt .tutor {
+  font-size: 1.12em;
+  line-height: 1.45;
+}
+
+#lesson-preview {
+  margin-top: 8px;
   color: var(--text-dim);
-  padding-bottom: 12px;
-  margin-bottom: 22px;
-  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+#lesson-help,
+#lesson-history {
+  margin-top: 10px;
+}
+
+#lesson-stage .companion-figure {
+  width: 44px;
+  height: 44px;
+}
+
+#lesson-stage .companion {
+  margin: 8px 0 0;
+}
+
+#lesson-help summary,
+#lesson-history summary {
+  width: fit-content;
+  color: var(--accent);
+  cursor: pointer;
+  font-family: var(--sans);
+  font-size: 14px;
 }
 
 /* ── Conversations: lessons, chat, onboarding ───────── */
 
-#lesson-conversation,
 #chat-messages {
   overflow-y: auto;
   padding: 2px;
@@ -428,8 +502,10 @@ input::placeholder {
 }
 
 #lesson-conversation {
-  min-height: 200px;
-  max-height: 58vh;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
 }
 
 #chat-messages {
@@ -572,13 +648,22 @@ input::placeholder {
   border-radius: 4px;
 }
 
-.lesson-celebration {
-  margin-top: 4px;
+.lesson-celebration,
+.lesson-finished {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
   padding: 14px 18px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-left: 4px solid var(--accent);
   border-radius: 10px;
+}
+
+.lesson-finished {
+  border-left-color: var(--error);
 }
 
 .lesson-celebration strong {
