@@ -786,6 +786,38 @@ function showLessonPrompt(text, options) {
   const prompt = $('#lesson-prompt');
   prompt.replaceChildren();
   appendLessonMsg('tutor', text, prompt, options);
+  if (!options?.done) appendLessonResources(prompt, options?.linkResources);
+}
+
+function appendLessonResources(container, resources) {
+  if (!resources?.length) return;
+
+  // #293: Use the server's checked lesson links so suggestions in the tutor's reply stay out of the list.
+  const list = document.createElement('ul');
+  for (const resource of resources) {
+    let url;
+    try { url = new URL(resource); } catch { continue; }
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') continue;
+    const host = url.hostname.replace(/\.$/, '');
+    const video = host === 'youtu.be' || /(^|\.)youtube(-nocookie)?\.com$/.test(host);
+    const link = document.createElement('a');
+    link.href = url.href;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = `${video ? 'Video' : 'Read'} · ${resource}`;
+    const item = document.createElement('li');
+    item.appendChild(link);
+    list.appendChild(item);
+  }
+  if (!list.children.length) return;
+
+  const details = document.createElement('details');
+  details.className = 'lesson-resources';
+  const summary = document.createElement('summary');
+  summary.textContent = 'Watch / Read';
+  details.appendChild(summary);
+  details.appendChild(list);
+  container.appendChild(details);
 }
 
 function focusLessonPrompt() {
