@@ -5,7 +5,7 @@ import {
   buildCurriculumBuilderPrompt,
   buildDomainFilesPrompt,
   buildCriticPrompt,
-  CRITIC_LIMITS,
+  ARTIFACT_LIMITS,
   buildTeacherPrompt,
   buildOnboardingPrompt,
   buildSocraticResponsePrompt,
@@ -108,6 +108,18 @@ describe('buildPlanPrompt', () => {
   });
 });
 
+// #348: the builder got the first 8K of a 27-34K plan and invented lessons past ~18.
+it('gives the builder and the domain-files agent the whole plan of a full build', () => {
+  const plan = `${'| 18 | Lesson title | mini-lesson | d3 |\n'.repeat(1_000)}PLAN-END`; // ~37K
+  for (const { system } of [
+    buildCurriculumBuilderPrompt(skills, 'Seismology', 'seismology', 'advanced', 'research', plan),
+    buildDomainFilesPrompt(skills, 'Seismology', 'advanced', 'research', plan),
+  ]) {
+    expect(system).toContain('PLAN-END');
+    expect(system).not.toContain('[reference data truncated]');
+  }
+});
+
 describe('buildCurriculumBuilderPrompt', () => {
   it('returns correct structure', () => {
     const result = buildCurriculumBuilderPrompt(skills, 'Math', 'math', 'intermediate', 'research', 'plan text');
@@ -192,7 +204,7 @@ describe('buildCriticPrompt', () => {
   });
 
   it('says what was cut and that unseen material is no ground for REVISE', () => {
-    const { system } = buildCriticPrompt('p'.repeat(CRITIC_LIMITS.plan + 1), '{}', 'map', 'notes', 'r'.repeat(CRITIC_LIMITS.resources + 1));
+    const { system } = buildCriticPrompt('p'.repeat(ARTIFACT_LIMITS.plan + 1), '{}', 'map', 'notes', 'r'.repeat(ARTIFACT_LIMITS.resources + 1));
     expect(system).toContain('[reference data truncated]');
     expect(system).toMatch(/cut for length \(curriculum-plan, resources;/);
     expect(system).toContain('not grounds for REVISE');
