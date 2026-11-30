@@ -24,6 +24,9 @@ vi.mock('../../scripts/bot/logger.js', () => {
 
 const { generate } = await import('../../scripts/bot/claude.js');
 const { route } = await import('../../scripts/bot/router.js');
+const { getState } = await import('../../api/_lib/init.js');
+const { completionsFile, recordCompletion } = await import('../../lib/core/progress.js');
+const { PATHS } = await import('../../scripts/bot/config.js');
 const { deliverFlashcards } = await import('../../scripts/bot/flashcard.js');
 const { readProgress, updateProgress, markLessonComplete, rememberReviewCard, findReviewCard } = await import('../../scripts/bot/state.js');
 const { registerConcept } = await import('../../scripts/bot/spaced-repetition.js');
@@ -69,7 +72,9 @@ function quizReply(...questions) {
   }))) });
 }
 
-beforeEach(() => {
+beforeEach(async () => {
+  const store = await getState();
+  store.db.exec('DELETE FROM learning_events');
   vi.clearAllMocks();
   generate.mockReset();
   for (const file of ['progress.json', 'completions.json']) fs.rmSync(path.join(DATA_DIR, 'workspace', 'tutor', file), { force: true });
@@ -84,7 +89,8 @@ beforeEach(() => {
   }));
 });
 
-afterAll(() => {
+afterAll(async () => {
+  (await getState()).close();
   delete process.env.OPENTUTOR_DATA_DIR;
   fs.rmSync(DATA_DIR, { recursive: true, force: true });
 });
@@ -297,4 +303,79 @@ describe('flashcards', () => {
     expect(sentText()).toMatch(/expired/);
     expect(sentText()).not.toMatch(/Something went wrong/);
   });
+});
+
+it('measures each quiz and flashcard answer while scheduling one review per quiz concept (#214)', async () => {
+  const state = await getState();
+  teachEightDaysAgo();
+  due(TOPIC, CONCEPT);
+  quizReply([CONCEPT, 1], [CONCEPT, 2]);
+  await send('/review');
+  await answerPoll('poll-2', [0]);
+  await answerPoll('poll-1', [1]);
+  await answerPoll('poll-1', [1]);
+  expect(record(CONCEPT).reps).toBe(1);
+
+  due(TOPIC, CONCEPT);
+  generate.mockResolvedValue({ text: 'Flashcard fixture question?' });
+  await deliverFlashcards(STUDENT, channel, new Map());
+  const [[gotIt]] = channel.sendMessage.mock.lastCall[2].buttons;
+  await Promise.all([tap(gotIt.callback_data), tap(gotIt.callback_data)]);
+  expect.soft(record(CONCEPT).reps).toBe(2);
+
+  due(TOPIC, CONCEPT);
+  generate.mockResolvedValue({ text: JSON.stringify({ question: 'Flashcard poll fixture?', options: ['a', 'b'], correct: 0 }) });
+  await deliverFlashcards(STUDENT, channel, new Map());
+  await answerPoll('poll-3', [1]);
+  expect.soft(record(CONCEPT).reps).toBe(3);
+
+  const rows = await state.readLearningEvents();
+  expect(rows.map(({ event, data }) => ({ event, ...data }))).toEqual(expect.arrayContaining([
+    ...[['quiz', 0], ['quiz', 1], ['flashcard', 1], ['flashcard', 0]].map(([source, grade]) => ({
+      event: 'recall_checked', surface: 'telegram', topic: TOPIC, concept: CONCEPT, days_since_taught: 8, source, grade,
+    })),
+  ]));
+  expect(rows).toHaveLength(4);
+});
+
+function teachEightDaysAgo() {
+  vi.setSystemTime(new Date(Date.now() - 8 * 86_400_000));
+  try {
+    recordCompletion(completionsFile(PATHS.workspace), TOPIC, 2, 'correct');
+  } finally {
+    vi.useRealTimers();
+  }
+}
+
+it('records the bot retrieval grade and teaching delay when its answer is accepted (#214)', async () => {
+  const { deliverNextLesson, handleLessonAnswer } = await import('../../scripts/bot/lesson.js');
+  teachEightDaysAgo();
+  due(TOPIC, CONCEPT);
+  generate
+    .mockResolvedValueOnce({ text: JSON.stringify({ diagnostic: 'What is a dominant strategy?', followUp: 'Why?', application: 'Give an example.' }) })
+    .mockResolvedValueOnce({ text: 'hard' })
+    .mockResolvedValueOnce({ text: '<assessment>{"score":0.6}</assessment>Private fixture feedback' });
+
+  await deliverNextLesson(TOPIC, STUDENT, channel, new Map());
+  await handleLessonAnswer('Private fixture answer', STUDENT, channel);
+  expect(await (await getState()).readLearningEvents()).toEqual([{
+    event: 'recall_checked', occurred_at: expect.any(String),
+    data: { topic: TOPIC, concept: CONCEPT, days_since_taught: 8, grade: 0.6, surface: 'telegram', source: 'retrieval' },
+  }]);
+});
+
+it('records a flashcard vote with a null grade when the card has no answer key (#214)', async () => {
+  teachEightDaysAgo();
+  due(TOPIC, CONCEPT);
+  generate.mockResolvedValue({ text: JSON.stringify({ question: 'Unkeyed fixture card?', options: ['a', 'b'] }) });
+
+  await deliverFlashcards(STUDENT, channel, new Map());
+  await answerPoll('poll-1', [0]);
+  await answerPoll('poll-1', [1]);
+
+  expect(record(CONCEPT).reps).toBe(0);
+  expect(await (await getState()).readLearningEvents()).toEqual([{
+    event: 'recall_checked', occurred_at: expect.any(String),
+    data: { topic: TOPIC, concept: CONCEPT, days_since_taught: 8, grade: null, surface: 'telegram', source: 'flashcard' },
+  }]);
 });
