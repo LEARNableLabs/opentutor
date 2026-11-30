@@ -135,13 +135,29 @@ describe('Gemini generate()', () => {
   });
 
   it('redacts API keys from error text, whatever their shape', async () => {
-    stub(vi.fn(async () => new Response(`${'x'.repeat(290)} my-own-key AIzaSyOTHERkey1234567890`, { status: 400 })));
+    const bad = (message) => vi.fn(async () => new Response(JSON.stringify({ error: message }), { status: 400 }));
+    stub(bad(`${'x'.repeat(280)} my-own-key AIzaSyOTHERkey1234567890`));
     const first = await new GeminiAdapter({ apiKey: 'my-own-key' }).generate('s', hi).catch((e) => e);
     // The key straddles the 300-character cut, so it must be removed before cutting.
     expect(first.message).not.toContain('my-own');
-    stub(vi.fn(async () => new Response('bad my-own-key AIzaSyOTHERkey1234567890', { status: 400 })));
+    stub(bad('bad my-own-key AIzaSyOTHERkey1234567890'));
     const second = await new GeminiAdapter({ apiKey: 'my-own-key' }).generate('s', hi).catch((e) => e);
-    expect(second.message).toBe('gemini: HTTP 400 bad … …');
+    expect(second.message).toBe('gemini: HTTP 400 {"error":"bad … …"}');
+  });
+
+  // JSON can spell any character as \uXXXX, which hides a key from a match on the raw body.
+  it.each(['AIzaSyFAKEReviewKey12345678901234567890', 'my-own-key'])('redacts %s when the error body escapes it', async (key) => {
+    const escaped = `\\u${key.charCodeAt(0).toString(16).padStart(4, '0')}${key.slice(1)}`;
+    stub(vi.fn(async () => new Response(`{"error":{"message":"bad ${escaped}"}}`, { status: 400 })));
+    const err = await new GeminiAdapter({ apiKey: key }).generate('s', hi).catch((e) => e);
+    expect(err.message).toBe('gemini: HTTP 400 {"error":{"message":"bad …"}}');
+  });
+
+  // Cut-off JSON cannot be decoded, so nothing in it can be checked.
+  it('leaves a body it cannot decode out of the error', async () => {
+    stub(vi.fn(async () => new Response('{"error":{"message":"\\u0041IzaSyFAKEReviewKey12345678901234567890', { status: 502 })));
+    const err = await new GeminiAdapter({ apiKey: 'k' }).generate('s', hi).catch((e) => e);
+    expect(err.message).toBe('gemini: HTTP 502');
   });
 
   it.each([['cheap', 60_000], ['strong', 120_000]])('defaults the %s tier deadline to %i ms', async (model, ms) => {
@@ -204,5 +220,23 @@ describe('Gemini streaming', () => {
   ])('throws when the stream %s', async (_label, frames, why) => {
     stub(sse(frames));
     await expect(run()).rejects.toThrow(why);
+  });
+
+  it.each([
+    ['a safety stop', { candidates: [{ content: { parts: [{ text: 'filtered' }] }, finishReason: 'SAFETY' }] }, 'SAFETY'],
+    ['another rejected finish', { candidates: [{ content: { parts: [{ text: 'filtered' }] }, finishReason: 'RECITATION' }] }, 'RECITATION'],
+    ['a blocked prompt', piece('filtered', { promptFeedback: { blockReason: 'PROHIBITED_CONTENT' } }), 'PROHIBITED_CONTENT'],
+  ])('never hands on the text of a frame that carries %s', async (_label, frame, why) => {
+    stub(sse([piece('fine '), frame, piece('after')]));
+    const seen = [];
+    await expect(new GeminiAdapter({ apiKey: 'k' }).generate('s', hi, { onToken: (t) => seen.push(t) })).rejects.toThrow(why);
+    expect(seen).toEqual(['fine ']);
+  });
+
+  it('hands on the last text of a reply that ends normally or at the token limit', async () => {
+    for (const finishReason of ['STOP', 'MAX_TOKENS']) {
+      stub(sse([piece('all'), { candidates: [{ content: { parts: [{ text: ' of it' }] }, finishReason }] }]));
+      expect((await run()).seen).toEqual(['all', ' of it']);
+    }
   });
 });

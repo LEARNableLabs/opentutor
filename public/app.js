@@ -152,7 +152,7 @@ async function streamLesson(body, onToken, signal) {
       else if (event === 'done') result = data;
       else if (event === 'error') {
         if (data.connect) showConnect(data);
-        throw new Error(data.error || 'Lesson failed');
+        throw Object.assign(new Error(data.error || 'Lesson failed'), { discard: data.discard });
       }
     }
   }
@@ -1048,6 +1048,7 @@ async function sendLessonAnswer(text, choice = null) {
   } catch (err) {
     if (current()) {
       companion(null);
+      if (err.discard) clearLessonPreview(); // #54: the provider rejected what had streamed
       const partial = $('#lesson-preview').textContent;
       status.textContent = partial ? 'Tutor reply interrupted. The preview below is incomplete. Check your answer to continue.'
         : ['Answer interrupted.', err.message, 'Check your answer to continue.'].filter(Boolean).join(' ');
