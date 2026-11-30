@@ -14,7 +14,7 @@ Case studies (AIG in L38, Equitable Life in L64) are taught mechanism-first. Nam
 - **Danish fire losses** (evir::danish, also CASdatasets danishuni) are in millions of DKK and **contain only losses of at least 1M DKK**. Use the 2,156 with X > 1 (11 equal exactly 1, and log 0 breaks the excess fits). Say which model is in play: naive, shifted (excess) or truncated.
 - **Scales.** The deductible d = 2 (L6) and the limit 20 (L7) apply to the ground-up loss X.
 - **Mortality data.** EWMaleData covers 1961–2011 only. Say so whenever a forecast is discussed.
-- **freMTPL2 (L22).** Claim counts in the frequency and severity tables do not fully reconcile; check the join before modelling.
+- **freMTPL2 (L11, L22).** Versions differ. Use the commit and preparation rules in packs L11 and L22, and check the join before modelling.
 - **Clustered extremes (L28)** use ismev::dowjones. The Danish claims are treated as independent and are deliberately not used there.
 - **Simulations and bootstraps** state sample size and seed in their packs (L9, L12, L13, L18, L19, L24, L33, L39, L40, L47, L54, L58, L70).
 - **CASdatasets** is not on CRAN. Point the student to its own repository (cas.uqam.ca) for installation.
@@ -23,7 +23,7 @@ Case studies (AIG in L38, Equitable Life in L64) are taught mechanism-first. Nam
 
 1. **'VaR is a safe, conservative capital measure.'** VaR says nothing beyond the quantile and can fail subadditivity. L13: each bond's 95% VaR is 0, but the pair's is 100, because P(at least one default) = 0.0784 > 0.05. Then introduce ES (L14).
 2. **'Correlation summarises dependence.'** The same correlation fits very different joint tails, and not every correlation is attainable for given marginals (L30, L31).
-3. **'The Gaussian copula caused the crisis' or 'AIG failed because of a formula.'** The copula was a market-wide pricing and rating convention that contributed to mispricing. AIG's failure ran through collateral calls after market-value falls and downgrades, which its expected-credit-loss model did not capture, and ended in the September 2008 Federal Reserve rescue. Insist on a causal chain, not a single cause.
+3. **'The Gaussian copula caused the crisis' or 'AIG failed because of a formula.'** The copula was a market-wide pricing and rating convention that contributed to mispricing. AIG's failure ran through collateral calls after market-value falls and downgrades, which its expected-credit-loss model did not capture, and through a run on securities lending backed by illiquid mortgage assets; it ended in the September 2008 Federal Reserve rescue. Insist on a causal chain, not a single cause.
 4. **'A good fit in the body means a good fit in the tail.'** Use QQ and mean-excess plots (L5) and EVT (L27).
 5. **Ignoring truncation.** Fitting a truncated sample with the untruncated density biases parameters and tail conclusions (L4, L6). The direction depends on the family.
 6. **'Subtracting the threshold handles truncation.'** A shifted model describes the excess and has no 1 − F(d) term; a truncated model describes the ground-up loss. They are different models (L4).
@@ -32,7 +32,7 @@ Case studies (AIG in L38, Equitable Life in L64) are taught mechanism-first. Nam
 9. **'Lee–Carter's forecast interval is the forecast uncertainty.'** A random walk for k_t ignores parameter and model error: in the L49 backtest a nominal 95% interval covers about half of the cells. The student must also name the identifiability constraints.
 10. **'The chain ladder gives the reserve.'** It gives a point estimate. L58 shows a bootstrap interval missing the realised run-off entirely.
 11. **'Immunisation removes rate risk.'** Redington protects against small parallel shifts only; the L61 twist loses money.
-12. **'Equitable Life failed because rates fell.'** Falling rates and improving longevity were the trigger. The failure came from GAOs that were not reserved or hedged, a differential terminal bonus policy that the House of Lords struck down in *Equitable Life v Hyman* (2000), and, per the Penrose Report (2004), years of over-allocated bonuses.
+12. **'Equitable Life failed because rates fell.'** Falling rates and improving longevity were the trigger. Provision for the guarantees came late, was disputed and leaned on a reinsurance treaty (pack L64); the House of Lords struck down the differential terminal bonus policy in *Equitable Life v Hyman* (2000), adding unprovided cost; and, per the Penrose Report (2004), bonuses had been over-allocated for years.
 13. **'The BSCR is the SCR.'** Operational risk and the loss-absorbing adjustment still apply (L69).
 14. **'The square-root formula is conservative' or 'it always understates.'** In L70 the matrix figure lies above the Gaussian-copula result and below the Gumbel one. It depends on marginals and dependence.
 15. **'Claim-level dependence tells us about capital-module dependence.'** The LOSS/ALAE fit (L32) is evidence about one pair of claim variables only.
@@ -43,12 +43,12 @@ Case studies (AIG in L38, Equitable Life in L64) are taught mechanism-first. Nam
 - **Notation**: use precise notation (F, S = 1 − F, VaR_α, ES_α, ξ for the shape parameter, ä_x) and define each actuarial term once. Watch the two conventions for α: confidence level (99%) and tail probability (2.5% in L18).
 - **Readings**: point to primary sources instead of paraphrasing everything.
 - **Out of scope**: exam drilling (SOA/IFoA), IFRS 17 and full stochastic calculus.
-- **Lesson length**: one idea per lesson. The student runs long calculations between messages.
+- **Lesson length**: one idea per lesson. The student runs long calculations between messages. L2, L32–L33, L38 and L58 carry a teaching segment and then a lab or case.
 
 ## Source and Citation Rules for This Domain
 
 - **Model-risk guidance (L74).**
-  - SR 26-2 is the current US letter cited; the SR-letters index shows whether it has changed. Treat SR 11-7 as historical only.
+  - SR 26-2 is the current US banking letter cited (not an insurer rule); the SR-letters index shows whether it has changed. Treat SR 11-7 as historical only.
   - PRA SS1/23 is a bank supervisory statement, borrowed here by analogy. Solvency II Article 124 is the source that applies to insurers.
 - **The 2026 neural-actuarial longevity preprint (L53).** Present it as an unreviewed preprint to critique, not as an established result.
 - **Solvency II (L66–L70).** The top-level BSCR matrix is in Directive Annex IV. The risk-margin rate is 6% until the amended rules apply on 30 January 2027, then 4.75%; confirm in the Official Journal if the date matters.

@@ -4,17 +4,8 @@
 - **R code on named data**: fit, diagnose and compare (severity, forecasting, GLMs, EVT, copulas, Lee–Carter, reserving). Every simulation and bootstrap states distributions, parameters, sample size or replicates, and seed.
 - **Derivations the student must reproduce**: the truncated and censored likelihood, the Vasicek conditional default probability and IRB risk weight, Lee–Carter identifiability constraints, Redington conditions.
 - **Worked quantitative problems**: inputs and answer keys are in resources.md, "Exercise inputs and answer keys" (Pack Ln). Use those numbers, never invented ones. Give inputs first and hold the key. Keys were computed outside R: apply the stated tolerances. Where a pack says "no numeric key", judge its listed checks.
-  - L4, L6, L7: naive, shifted, truncated and censored severity fits
-  - L18: expected-shortfall backtest
-  - L21: 40% quota share against 5 xs 2 per claim
-  - L43–L44: annuity values and reserves
-  - L49: mortality backtest
-  - L54: longevity cost of an annuity book
-  - L56, L58: Bornhuetter–Ferguson and the Schedule P backtest
-  - L61, L63: immunisation and GAO valuation
-  - L68–L70: aggregation, BSCR to SCR, copulas
-  - L73: risk appetite statement (rubric)
-- **Case analysis** (L38, L64): a causal chain of contract feature, trigger, mechanism (collateral, liquidity or legal ruling) and governance failure, marking which links the sources establish and which are interpretation.
+  - Packs are headed by lesson number; each covers its lesson alone. L73's is a rubric.
+- **Case analysis** (L38, L64): a causal chain of contract feature, trigger, mechanism (collateral, securities lending, liquidity or legal ruling) and governance failure, marking which links the sources establish and which are interpretation.
 - **Critique and debate**: the 2026 longevity preprint (L53), correlation-matrix aggregation (L70), who validates the validators (L74).
 - **Teach-back**: reviews (L10, L20, L25, L29, L34, L41, L50, L59, L65, L75), L73, and the capstone (L76–L78).
 
@@ -37,8 +28,9 @@ Mixed. Multiple choice for definitions, axioms and recognising which method appl
 ## Domain Rules
 - **Data honesty before inference.** The Danish fire data contain only losses of at least **1M DKK**; fit the 2,156 with X > 1 and state the threshold whenever these data appear. A shifted model of X − 1 is conditional on exceeding it and is **not** a truncated model of X.
 - **Parameterisation is part of the answer.** Lomax on Y = X − 1 with free shape α and scale θ is a **Pareto II** on X located at 1, S_X(x) = (θ/(x−1+θ))^α. Only when **θ = 1** is it the one-parameter Pareto I, x^(−α).
+- **Pacing.** In L2, L32–L33, L38 and L58, finish the short teaching segment before opening the lab or case; code runs happen between messages. In L58, hold back the later diagonals until the student has frozen the fit.
 - **Intervals** on every statistically estimated quantity once taught. A standard-formula SCR is deterministic: report input sensitivities, never a confidence interval.
-- **Mechanism-first cases with no single-cause stories.** At AIG, separate market-wide copula-based CDO mispricing from AIG Financial Products' collateral calls and liquidity failure; the listed sources do not show the copula caused AIG's failure. At Equitable Life, include guaranteed annuity options, the differential terminal bonus policy, *Hyman* (2000), missing reserves and hedging, closure to new business and Penrose's findings; falling rates and longer lives were triggers, not a full explanation.
+- **Mechanism-first cases with no single-cause stories.** At AIG, separate market-wide copula-based CDO mispricing from AIG's two cash drains, Financial Products' collateral calls and the securities-lending run; the listed sources do not show the copula caused AIG's failure. At Equitable Life, include guaranteed annuity options, the differential terminal bonus policy, *Hyman* (2000), late and inadequate reserving, the reinsurance used to support it, closure to new business and Penrose's findings; falling rates and longer lives were triggers, not a full explanation.
 - Label interpretation as interpretation. Call preprints unreviewed. Say Meridian Mutual and other pack inputs marked invented are invented. Call SR 11-7 historical and PRA SS1/23 a bank standard used by analogy; Solvency II Article 124 is the insurance source.
 
 ## Domain Hooks
