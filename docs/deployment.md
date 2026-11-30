@@ -21,7 +21,7 @@ Import your GitHub fork into [Vercel](https://vercel.com), then configure:
 |---|---|
 | `SUPABASE_URL` | Supabase project URL |
 | `SUPABASE_SERVICE_ROLE_KEY` or `SUPABASE_SECRET_KEY` | Server-side database credential |
-| `OPENTUTOR_PASSWORD` | Shared web password; required on Vercel. Without it, a server with accounts enabled refuses anonymous requests |
+| `OPENTUTOR_PASSWORD` | Shared web password. Required on Vercel unless accounts are configured |
 | `OPENTUTOR_ADMIN_PASSWORD` | Separate password for `/admin.html`, if provisioning students |
 | `ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY`, or `OPENAI_API_KEY` | At least one LLM credential |
 | `CRON_SECRET` | Authorizes the daily keep-alive below. Any long random string; Production only |
@@ -93,7 +93,7 @@ Follow the platform guides in `openclaw/`, `nanoclaw/`, `nemoclaw/`, or `hermes/
 
 ## Troubleshooting
 
-**Cannot sign in:** Verify `OPENTUTOR_PASSWORD` is set in the intended Vercel environment, then redeploy. Admin access requires its own password.
+**Shared password sign-in fails.** Verify `OPENTUTOR_PASSWORD` is set in the intended Vercel environment, then redeploy. Admin access requires its own password.
 
 **Progress does not save:** Check Supabase credentials and confirm every migration ran. Inspect function logs for database errors.
 
