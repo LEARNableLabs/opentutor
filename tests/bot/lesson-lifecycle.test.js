@@ -1,4 +1,4 @@
-import { vi, describe, it, expect, beforeEach, afterAll } from 'vitest';
+import { vi, describe, it, expect, beforeEach, afterEach, afterAll } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 
@@ -91,6 +91,57 @@ beforeEach(() => {
 });
 
 afterAll(() => fs.rmSync(PATHS.root, { recursive: true, force: true }));
+afterEach(() => vi.unstubAllGlobals());
+
+it('appends the same expandable glossary after Telegram lesson replies (#328)', async () => {
+  const resource = 'https://ocw.mit.edu/alpha?a=1&b=2';
+  const wiki = 'https://en.wikipedia.org/wiki/Beta';
+  const glossary = [
+    { term: '<alpha>', plain: '<tag> & first.', url: resource },
+    { term: 'beta', plain: 'Second.', url: wiki },
+    { term: 'gamma', plain: 'Third.', url: 'javascript:alert(1)' },
+  ];
+  const check = vi.fn(async () => ({ ok: true }));
+  vi.stubGlobal('fetch', check);
+  generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, glossary }) });
+  writeCurriculum([lesson(1, ['alpha'], { resources: [resource] })]);
+
+  const quote = [
+    '<blockquote expandable>Key terms',
+    `<b>&lt;alpha&gt;</b> — &lt;tag&gt; &amp; first. <a href="${resource.replace('&', '&amp;')}">Source</a>`,
+    `<b>beta</b> — Second. <a href="${wiki}">Source</a>`,
+    '<b>gamma</b> — Third.</blockquote>',
+  ].join('\n');
+  await deliverNextLesson(TOPIC, 328, channel, new Map());
+  expect(channel.sendMessage.mock.lastCall[1]).toBe(`<b>Goal:</b> ${PLAN.goal}\n\n${PLAN.diagnostic}\n\n${quote}`);
+  await answer(328, 'first answer');
+  expect(channel.sendMessage.mock.lastCall[1]).toBe(`Good. Next question?\n\n${quote}`);
+  expect(generate).toHaveBeenCalledTimes(2);
+  expect(check).toHaveBeenCalledExactlyOnceWith(wiki, expect.objectContaining({ method: 'HEAD' }));
+});
+
+it('delivers the usual Telegram reply for a malformed planner glossary (#328)', async () => {
+  generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, glossary: [{ term: 'alpha', plain: {} }] }) });
+  writeCurriculum([lesson(1, ['alpha'])]);
+  await deliverNextLesson(TOPIC, 329, channel, new Map());
+  expect(channel.sendMessage.mock.lastCall[1]).toBe(`<b>Goal:</b> ${PLAN.goal}\n\n${PLAN.diagnostic}`);
+  expect(getActiveLesson(329).plan).not.toHaveProperty('glossary');
+});
+
+it('advances a Telegram turn when its separate glossary could not be delivered (#328)', async () => {
+  const glossary = [{ term: 'alpha', plain: 'A'.repeat(300) }];
+  generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, glossary }) });
+  writeCurriculum([lesson(1, ['alpha'])]);
+  await deliverNextLesson(TOPIC, 330, channel, new Map());
+  const reply = 'A'.repeat(3900);
+  generate.mockResolvedValueOnce({ text: reply });
+  channel.sendMessage.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('send failed'));
+
+  await expect(handleLessonAnswer('first answer', 330, channel)).resolves.toBe(true);
+  expect(channel.sendMessage).toHaveBeenNthCalledWith(2, 330, reply, {});
+  expect(channel.sendMessage).toHaveBeenNthCalledWith(3, 330, expect.stringContaining('<blockquote expandable>'));
+  expect(getActiveLesson(330).step).toBe(1);
+});
 
 describe('lesson step sequencing', () => {
   it('treats the first answer of a first lesson as the diagnostic answer', async () => {

@@ -133,7 +133,7 @@ themeToggle.addEventListener('click', () => {
 // the student's own text, and neither is ever parsed as HTML (#150).
 // Markdown, after escaping everything (#271). Links are opt-in: only the tutor's finished lesson and chat
 // replies carry them, after the server kept only trusted ones. Anything else shows a link's text.
-function md(text, { links = false } = {}) {
+function md(text, { links = false, glossary } = {}) {
   const raw = String(text ?? '');
   const math = [];
   let escaped = '';
@@ -159,10 +159,18 @@ function md(text, { links = false } = {}) {
   }
   escaped += escapeHTML(raw.slice(end));
 
-  // A finished link is set aside while the rest is formatted, so a * or ` in its URL stays put.
-  const anchors = [];
-  return escaped
-    .replace(/\[([^\]\n]+)\]\((https?:\/\/(?:[^\s()]|\([^\s()]*\))+)\)/g, (_, label, url) => (links ? `\uE000${anchors.push(`<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`) - 1}\uE001` : label))
+  // Set links aside before formatting. When marking terms, also protect inline and fenced code (#328).
+  const slots = [];
+  const link = /\[([^\]\n]+)\]\((https?:\/\/(?:[^\s()]|\([^\s()]*\))+)\)/;
+  const code = /^ {0,3}(?<fence>\x60{3,}|~{3,})[^\n]*\n([\s\S]*?)(?:^ {0,3}\k<fence>[\x60~]*[ \t]*$|(?![\s\S]))|(?<!\x60)(?<ticks>\x60+)(?!\x60)([^\n]+?)(?<!\x60)\k<ticks>(?!\x60)/;
+  const protectedSpans = new RegExp(glossary?.length ? `${link.source}|${code.source}` : link.source, 'gm');
+  const html = escaped
+    .replace(protectedSpans, (_, label, url, fence, block, ticks, inline) => {
+      if (label !== undefined && !links && !glossary?.length) return label;
+      if (label !== undefined) slots.push(links ? `<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>` : label);
+      else slots.push(fence ? `<pre><code>${block}</code></pre>` : `<code>${inline}</code>`);
+      return `<reply-slot ${slots.length - 1}>`;
+    })
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
     .replace(/\*(.+?)\*/g, '<em>$1</em>')
     .replace(/`(.+?)`/g, '<code>$1</code>')
@@ -175,9 +183,55 @@ function md(text, { links = false } = {}) {
     .replace(/^#{1,3} (.+)$\n?/gm, '<h4 class="md-h">$1</h4>')
     .replace(/\n*(<blockquote class="md-quote">.*?<\/blockquote>)\n?/g, '$1')
     .replace(/\n{2,}/g, '<br><br>')
-    .replace(/\n/g, '<br>')
-    .replace(/\uE000(\d+)\uE001/g, (_, i) => anchors[i] ?? '')
+    .replace(/\n/g, '<br>');
+  return (glossary?.length ? markGlossary(html, glossary) : html)
+    .replace(/<reply-slot (\d+)>/g, (_, i) => slots[i])
     .replace(/<math-slot (\d+)>/g, (_, i) => math[i]);
+}
+
+let glossaryId = 0;
+function markGlossary(html, glossary) {
+  const terms = glossary.toSorted((a, b) => b.term.length - a.term.length);
+  const word = String.raw`[\p{L}\p{M}\p{N}_]`;
+  const wordChar = new RegExp(word, 'u');
+  const patterns = terms.map(({ term }) => {
+    const escaped = escapeHTML(term).replace(/[.*+?^$()|[\]{}\\]/g, '\\$&');
+    const start = wordChar.test(term[0]) ? `(?<!${word})` : '';
+    const end = wordChar.test(term.at(-1)) ? `(?!${word})` : '';
+    return `(${start}${escaped}${end})`;
+  });
+  // Consume entities as units so a term such as 'amp' cannot match inside &amp; (#328).
+  const matchTerm = new RegExp(`${patterns.join('|')}|&(?:amp|lt|gt|quot|#39);`, 'giu');
+  const marked = new Set();
+  return html.split(/(<[^>]*>)/g).map((part, i) => i % 2 ? part : part.replace(matchTerm, (match, ...groups) => {
+    const index = groups.slice(0, terms.length).findIndex((group) => group !== undefined);
+    if (index < 0 || marked.has(index)) return match;
+    marked.add(index);
+    const { plain, url } = terms[index];
+    const id = `lesson-term-${++glossaryId}`;
+    const link = /^https?:\/\//.test(url) ? ` <a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer">Source</a>` : '';
+    return `<span class="lesson-term"><button type="button" aria-describedby="${id}">${match}</button><span class="term-card" id="${id}" popover>${escapeHTML(plain)}${link}</span></span>`;
+  })).join('');
+}
+
+function bindGlossary(reply) {
+  for (const term of reply.querySelectorAll('.lesson-term')) {
+    const [button, card] = term.children;
+    const open = () => {
+      if (card.matches(':popover-open')) return;
+      const anchor = button.getBoundingClientRect();
+      card.showPopover({ source: button });
+      const edge = 8;
+      card.style.left = `${Math.max(edge, Math.min(anchor.left, document.documentElement.clientWidth - card.offsetWidth - edge))}px`;
+      card.style.top = `${anchor.bottom + card.offsetHeight <= window.innerHeight - edge
+        ? anchor.bottom : Math.max(edge, anchor.top - card.offsetHeight)}px`;
+    };
+    button.addEventListener('focus', open);
+    button.addEventListener('click', open);
+    term.addEventListener('pointerenter', (event) => { if (event.pointerType === 'mouse') open(); });
+    term.addEventListener('pointerleave', () => { if (!term.contains(document.activeElement)) card.hidePopover(); });
+    term.addEventListener('focusout', (event) => { if (!term.contains(event.relatedTarget)) card.hidePopover(); });
+  }
 }
 
 // ── Navigation ──────────────────────────────────────────────
@@ -461,7 +515,7 @@ async function startLesson() {
       $('#lesson-meta').textContent = `${data.lesson.module} — Day ${data.lesson.day}: ${data.lesson.title}`;
       // #159: a reload resumes at the last tutor message; reviews can also carry context (#149).
       $('#lesson-note').textContent = [data.resumed && 'Picking up where you left off.', data.note].filter(Boolean).join(' ');
-      showLessonPrompt(data.reply);
+      showLessonPrompt(data.reply, data.glossary);
       showLessonStep(data);
       companion('idle');
     }
@@ -496,11 +550,11 @@ function showLessonStep(data) {
   showLessonAction();
 }
 
-function showLessonPrompt(text) {
+function showLessonPrompt(text, glossary) {
   $('#lesson-area').classList.remove('hidden');
   const prompt = $('#lesson-prompt');
   prompt.replaceChildren();
-  appendLessonMsg('tutor', text, prompt);
+  appendLessonMsg('tutor', text, prompt, glossary);
 }
 
 function focusLessonPrompt() {
@@ -558,7 +612,7 @@ async function sendLessonAnswer() {
     status.textContent = '';
     $('#lesson-note').textContent = '';
     // The final payload is cleaned of anything the stream let through (#224).
-    showLessonPrompt(data.reply ?? data.message);
+    showLessonPrompt(data.reply ?? data.message, data.glossary);
     companion(data.done ? null : data.mood);
     if (data.done) {
       lessonActive = false;
@@ -601,11 +655,12 @@ function showOptions(options) {
   $('#lesson-tip').textContent = COMPANION_TIPS[options?.length ? 'options' : 'lesson'];
 }
 
-function appendLessonMsg(classes, text, container) {
+function appendLessonMsg(classes, text, container, glossary) {
   const div = document.createElement('div');
   div.className = `lesson-msg ${classes}`;
   if (classes === 'tutor') {
-    div.innerHTML = '<span class="tutor-avatar" aria-hidden="true">✦</span><div>' + md(text, { links: true }) + '</div>';
+    div.innerHTML = '<span class="tutor-avatar" aria-hidden="true">✦</span><div>' + md(text, { links: true, glossary }) + '</div>';
+    if (glossary?.length) bindGlossary(div);
   } else {
     div.innerHTML = md(text);
   }

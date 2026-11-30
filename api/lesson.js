@@ -8,7 +8,7 @@
  * Active lesson state stored in KV (SQLite or Supabase).
  */
 
-import { inventedLink, keepTrustedLinks, keepVerifiedSources, sourceFilter, withoutSources } from '../lib/core/links.js';
+import { keepTrustedLinks, keepVerifiedGlossary, keepVerifiedSources, lessonLinks, sourceFilter, withoutSources } from '../lib/core/links.js';
 import { randomUUID } from 'crypto';
 import { getState, getAdapter, getSkills } from './_lib/init.js';
 import { readsJson } from './_lib/body.js';
@@ -239,6 +239,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
           done,
           lesson: active.lesson,
           lessonId: active.id,
+          ...glossaryForReply(active.plan),
           ...(!done && suggested(active.plan, steps[active.step])),
           ...(mood && { mood }),
           // Telling a student "done" for work that was not recorded is worse than
@@ -264,7 +265,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     // Saved new replies were already verified. Legacy replies lose an unverified footer
     // without a network request or a write that could race with a progressing lesson.
     const reply = keepTrustedLinks(active.sourcesVerified === true ? shown : withoutSources(shown), active.resources);
-    return { status: 200, body: { reply, step: active.step, totalSteps: steps.length, done: false, lesson: active.lesson, lessonId: active.id, resumed: true, ...suggested(active.plan, steps[active.step]) } };
+    return { status: 200, body: { reply, step: active.step, totalSteps: steps.length, done: false, lesson: active.lesson, lessonId: active.id, resumed: true, ...glossaryForReply(active.plan), ...suggested(active.plan, steps[active.step]) } };
   }
 
   // ── Start new lesson ──────────────────────────────────────
@@ -403,6 +404,9 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   settleOptions(plan);
 
   const lessonResources = lessonLinks(lesson.resources);
+  const glossary = await keepVerifiedGlossary(plan.glossary, lessonResources);
+  if (glossary) plan.glossary = glossary;
+  else delete plan.glossary;
   const started = {
     id: randomUUID(),
     turnVersion: randomUUID(),
@@ -425,7 +429,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
 
   await state.writeKV(kvKey, started);
 
-  return { status: 200, body: { reply: started.reply, step: 0, totalSteps: lessonSteps.length, done: false, lesson: started.lesson, lessonId: started.id, ...(note ? { note } : {}), ...suggested(plan, lessonSteps[0]) } };
+  return { status: 200, body: { reply: started.reply, step: 0, totalSteps: lessonSteps.length, done: false, lesson: started.lesson, lessonId: started.id, ...(note ? { note } : {}), ...glossaryForReply(plan), ...suggested(plan, lessonSteps[0]) } };
 }
 
 // ── Helpers ────────────────────────────────────────────────
@@ -443,9 +447,7 @@ function suggested(plan, step) {
 
 const withGoal = (plan, question) => (plan.goal ? `**Goal:** ${plan.goal}\n\n` : '') + question;
 
-// The links a lesson may carry (#271): at most 8, and none whose shape can't be real (#293).
-const lessonLinks = (resources) => (Array.isArray(resources) ? resources : [])
-  .filter((r) => typeof r === 'string' && /^https?:\/\//.test(r) && !inventedLink(r)).slice(0, 8);
+const glossaryForReply = ({ glossary }) => glossary ? { glossary } : {};
 
 // What the student last saw of a lesson in progress, or null. One saved before #159 has
 // no `reply`: its last tutor message, or at step 0 the opening question the old code sent.

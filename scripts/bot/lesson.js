@@ -14,6 +14,7 @@ import { suggestedAnswers, settleOptions } from '../../lib/core/answer-options.j
 import { generate } from './claude.js';
 import { buildLessonPlanPrompt, buildSocraticResponsePrompt, untrustedData } from '../../lib/core/prompts.js';
 import { parseFirstJson } from '../../lib/core/json.js';
+import { keepVerifiedGlossary } from '../../lib/core/links.js';
 import { parseAssessment } from '../../lib/core/assessment.js';
 import { lessonResultMark } from '../../lib/core/lesson-completion.js';
 import { buildStudentModel, formatStudentModel } from '../../lib/core/student-model.js';
@@ -22,6 +23,7 @@ import { evaluatePractice, formatPracticeFeedback, parseDirectives, applyDirecti
 import { getNextLesson, markLessonComplete, readCurriculum, readDomainFile, writeDomainFile, readUser, appendMemory, coreState } from './state.js';
 import { PATHS } from './config.js';
 import { appendMessage } from './session.js';
+import { normalizeTelegramText, stripTelegramHtml } from './message.js';
 import { registerLessonConcepts, getDueReviews, recordReview } from './spaced-repetition.js';
 import { parseConceptGraph, getPrerequisites } from '../../lib/core/concept-graph.js';
 import { openDatabaseFromEnv } from '../../lib/core/db.js';
@@ -258,6 +260,9 @@ export async function deliverNextLesson(topicSlug, chatId, channel, skills) {
     lessonPlan.retrievalOptions = null; // the planner's answers were for a different question
   }
   settleOptions(lessonPlan);
+  const glossary = await keepVerifiedGlossary(lessonPlan.glossary, lesson.resources);
+  if (glossary) lessonPlan.glossary = glossary;
+  else delete lessonPlan.glossary;
 
   // Store active lesson state with dynamic steps
   activeLessons[chatId] = {
@@ -285,7 +290,7 @@ export async function deliverNextLesson(topicSlug, chatId, channel, skills) {
   // Send retrieval check or diagnostic (with suggested options)
   if (retrievalConcept) {
     const { text: msgText, msgOptions } = appendOptionsHintAndButtons(lessonPlan.retrieval, activeLessons[chatId], 'retrieval');
-    await channel.sendMessage(chatId, msgText, msgOptions);
+    await sendLessonReply(channel, chatId, msgText, msgOptions, glossary);
     appendMessage(chatId, 'assistant', lessonPlan.retrieval);
   } else {
     // No retrieval due: it was already shifted out of `steps`. Step 0 is the diagnostic, except in a
@@ -294,7 +299,7 @@ export async function deliverNextLesson(topicSlug, chatId, channel, skills) {
     const goalPrefix = lessonPlan.goal ? `<b>Goal:</b> ${lessonPlan.goal}\n\n` : '';
     const question = first === 'diagnostic' || !lessonPlan[first] ? formatDiagnosticMessage(activeLessons[chatId]) : lessonPlan[first];
     const { text: msgText, msgOptions } = appendOptionsHintAndButtons(goalPrefix + question, activeLessons[chatId], first);
-    await channel.sendMessage(chatId, msgText, msgOptions);
+    await sendLessonReply(channel, chatId, msgText, msgOptions, glossary);
     appendMessage(chatId, 'assistant', question);
   }
 }
@@ -331,7 +336,7 @@ export async function handleLessonAnswer(text, chatId, channel) {
     const response = await generate(prompt, messages, { model: 'cheap', outputMode: 'student' });
     const { visible } = parseAssessment(response.text);
     if (activeLessons[chatId] !== active) return true;
-    await channel.sendMessage(chatId, visible);
+    await sendLessonReply(channel, chatId, visible, undefined, active.plan.glossary);
     if (activeLessons[chatId] !== active) return true;
     activeLessons[chatId] = {
       ...active, mode: 'deep', steps, step, stepStartedAt: Date.now(),
@@ -377,7 +382,7 @@ export async function handleLessonAnswer(text, chatId, channel) {
   const delivered = { ...active, history, steps, step };
   const { text: msgText, msgOptions } = appendOptionsHintAndButtons(reply, delivered, nextStep);
   if (activeLessons[chatId] !== active) return true;
-  await channel.sendMessage(chatId, msgText, msgOptions);
+  await sendLessonReply(channel, chatId, msgText, msgOptions, active.plan.glossary);
   if (activeLessons[chatId] !== active) return true;
 
   // Only delivered turns advance the lesson and count toward review or accuracy (#324).
@@ -633,6 +638,30 @@ export function newLessonId() {
 // too long, the message lists them in full and the buttons carry only their numbers.
 const BUTTON_TEXT = 45;
 const escapeHtml = (text) => String(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+
+async function sendLessonReply(channel, chatId, text, options, glossary) {
+  if (!glossary?.length) {
+    if (options) return channel.sendMessage(chatId, text, options);
+    return channel.sendMessage(chatId, text);
+  }
+  // Keep literal glossary text out of Telegram's Markdown-to-HTML pass (#328).
+  const escape = (value) => escapeHtml(value).replaceAll('"', '&quot;').replaceAll('*', '&#42;').replaceAll('_', '&#95;');
+  const lines = glossary.map(({ term, plain, url }) =>
+    `<b>${escape(term)}</b> — ${escape(plain)}${url ? ` <a href="${escape(url)}">Source</a>` : ''}`);
+  const quote = `<blockquote expandable>Key terms\n${lines.join('\n')}</blockquote>`;
+  const combined = `${text}\n\n${quote}`;
+  // An explanation should never keep the question and its buttons from being delivered (#328).
+  if (stripTelegramHtml(normalizeTelegramText(combined)).length <= 4096) {
+    return channel.sendMessage(chatId, combined, options);
+  }
+  await channel.sendMessage(chatId, text, options);
+  try {
+    await channel.sendMessage(chatId, quote);
+  } catch {
+    // The question was already delivered, so its turn still needs to advance (#328).
+    log.warn('could not deliver the separate lesson glossary');
+  }
+}
 
 function buildSuggestedOptions(options, lessonId, step, numbersOnly) {
   if (!options || !Array.isArray(options) || options.length < 2) return null;

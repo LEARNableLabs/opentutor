@@ -624,6 +624,37 @@ input::placeholder {
   font-weight: 600;
 }
 
+/* Keep the term in the reply's reading flow and the card above nearby content (#328). */
+.lesson-term > button {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.term-card {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(20rem, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 4px 16px #0002;
+  background: var(--surface);
+  color: var(--text);
+  font: 0.875rem/1.4 var(--sans);
+}
+
 .lesson-msg a,
 .chat-msg a {
   color: var(--accent);
