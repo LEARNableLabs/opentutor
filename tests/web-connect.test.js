@@ -86,12 +86,19 @@ it('shares the theme between the learning app and admin in both directions (#323
   learn.$('#theme-toggle').click();
 
   const source = fs.readFileSync(new URL('../public/admin.js', import.meta.url), 'utf8');
-  const nodes = new Map(['#theme-toggle', '#add-student', '#students'].map((id) => [id, {
+  const nodes = new Map(['#theme-toggle', '#add-student', '#students', '#cost-report'].map((id) => [id, {
     addEventListener(name, fn) { this[name] = fn; },
   }]));
   const admin = vm.createContext({
     document: { documentElement: { dataset: {} }, querySelector: (s) => nodes.get(s) },
-    localStorage: storage, Headers, fetch: async () => Response.json({ students: [] }),
+    localStorage: storage, Headers,
+    fetch: async (url) => url.endsWith('?view=cost')
+      ? Response.json({
+        byDay: [], byPurpose: [], byPayer: [],
+        lesson: { completed: 0, unknownUsage: 0, unpriced: 0, failed: 0 },
+        trial: { claimed: 0, limit: 300, unknownUsage: 0, unpriced: 0, failed: 0 },
+      })
+      : Response.json({ students: [] }),
   });
   admin.window = admin;
   vm.runInContext(source, admin);

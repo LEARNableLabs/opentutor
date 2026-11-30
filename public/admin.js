@@ -75,10 +75,12 @@ async function refresh() {
   const res = await api('/api/admin/students');
   if (!res.ok) {
     $('#students').innerHTML = '<p class="admin-empty">Could not load students.</p>';
+    $('#cost-report').textContent = 'Could not load model call costs.';
     return;
   }
 
   const { students } = await res.json();
+  refreshCosts();
   if (!students.length) {
     $('#students').innerHTML = '<p class="admin-empty">No students yet. Add one above.</p>';
     return;
@@ -93,6 +95,46 @@ async function refresh() {
   }));
 
   $('#students').innerHTML = detailed.map(studentRow).join('');
+}
+
+const usd = (amount) => amount == null ? '—' : `$${amount.toFixed(6)}`;
+const count = (n) => n == null ? '—' : Number(n).toLocaleString();
+const incomplete = (row) => row.unknownUsage + row.unpriced + row.failed;
+
+function costTable(title, rows) {
+  if (!rows.length) return '';
+  return `<div class="admin-cost-table"><table>
+    <caption>${title}</caption>
+    <thead><tr><th scope="col">${title}</th><th scope="col">Calls</th>
+      <th scope="col">Input tokens</th><th scope="col">Output tokens</th>
+      <th scope="col">Estimated USD</th><th scope="col">Missing usage</th>
+      <th scope="col">Unpriced</th><th scope="col">Failed</th></tr></thead>
+    <tbody>${rows.map((row) => `<tr><th scope="row">${escape(row.label)}</th>
+      <td>${count(row.calls)}</td><td>${count(row.inputTokens)}</td><td>${count(row.outputTokens)}</td>
+      <td>${usd(row.estimatedUsd)}</td><td>${count(row.unknownUsage)}</td>
+      <td>${count(row.unpriced)}</td><td>${count(row.failed)}</td></tr>`).join('')}</tbody>
+  </table></div>`;
+}
+
+async function refreshCosts() {
+  const panel = $('#cost-report');
+  try {
+    const res = await nativeFetch('/api/admin/students?view=cost', withSecret({}, secret.get()));
+    if (!res.ok) throw new Error('Cost report unavailable');
+    const { byDay, byPurpose, byPayer, lesson, trial } = await res.json();
+    panel.innerHTML = `<dl>
+        <div><dt>Estimated cost per completed lesson</dt><dd>${usd(lesson.averageUsd)}
+          across ${count(lesson.completed)} completions${lesson.since ? ` since ${escape(lesson.since)} UTC` : ''}.
+          ${count(incomplete(lesson))} calls lack an estimate.</dd></div>
+        <div><dt>Trial today (UTC)</dt><dd>${count(trial.claimed)} / ${count(trial.limit)} call slots used.
+          Estimated spend ${usd(trial.estimatedUsd)}. ${count(incomplete(trial))} calls lack an estimate.</dd></div>
+      </dl>
+      ${byDay.length ? `<p>Estimates use reported tokens and configured rates for up to 90 days.</p>
+        ${costTable('Day (UTC)', byDay)}${costTable('Purpose', byPurpose)}${costTable('Payer', byPayer)}`
+        : '<p>No model calls recorded yet.</p>'}`;
+  } catch {
+    panel.textContent = 'Could not load model call costs.';
+  }
 }
 
 // ── Actions ────────────────────────────────────────────────
