@@ -56,6 +56,18 @@ describe('the mode rules the skill states', () => {
   });
 });
 
+// A standard lesson can open on retrieval, which is about an earlier concept: only the diagnostic
+// answer says the student can do without more practice on today's.
+describe.each([['lesson-loop.md', loop], ['lesson-delivery.md', delivery]])('shortening in %s', (_, doc) => {
+  const rule = () => doc().split(/\n(?=- |#)/).find((item) => /^- .*skip\s+(the follow-up|`followUp`)/s.test(item)) ?? '';
+
+  it('follows a strong diagnostic answer, never the retrieval answer', () => {
+    expect(rule()).toMatch(/strong `diagnostic` answer/i);
+    expect(rule()).toMatch(/strong `retrieval` answer skips nothing/i);
+    expect(rule()).not.toMatch(/first answer/i);
+  });
+});
+
 // The session behind the worked example in lesson-loop.md.
 const LESSONS = [
   ['Players and payoffs', ['payoffs'], 'correct'],

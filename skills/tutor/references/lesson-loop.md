@@ -101,7 +101,8 @@ question beside it.
 - **"go deeper" or "explain more":** give a concrete example and ask one scaffolding
   question, adding a `scaffolding` step if the lesson has none next. The request is not an
   answer, and the lesson is now deep.
-- **A strong first answer** in a standard lesson (full and reasoned): skip `followUp`.
+- **A strong `diagnostic` answer** in a standard lesson (full and reasoned): skip
+  `followUp`. A strong `retrieval` answer skips nothing: it was about an earlier concept.
 - **Confused:** add a `scaffolding` step before going on.
 - A hint is free and is not graded.
 

@@ -56,7 +56,7 @@ The web app currently runs the standard steps for every lesson; the Telegram bot
 ### Mid-Lesson Branching
 
 The mode can shift during the lesson:
-- Student nails the first answer of a standard lesson → skip the follow-up (shorten)
+- Strong `diagnostic` answer in a standard lesson → skip the follow-up (shorten). A strong `retrieval` answer skips nothing: it was about an earlier concept
 - Student is confused → add scaffolding step before follow-up (lengthen)
 - Student says "wait, explain that differently" → branch into deeper explanation
 - Student says "go deeper" → a concrete example and a scaffolding question (lengthen)
