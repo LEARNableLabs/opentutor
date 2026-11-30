@@ -54,6 +54,8 @@ function frontend(route, search = '', options = {}) {
     },
   });
   context.window = context;
+  const katexScript = html.match(/<script src="(\/vendor\/katex\/katex\.min\.js)"><\/script>/)?.[1];
+  if (katexScript) vm.runInContext(fs.readFileSync(new URL(`../public${katexScript}`, import.meta.url), 'utf8'), context);
   vm.runInContext(source, context);
   // Timers wait until a test runs them, as a browser runs them after the current task.
   return { $, calls, context, focused: () => focused, runTimers: () => timers.splice(0).forEach((fn) => fn()) };
@@ -1502,6 +1504,41 @@ it('renders a safe link only where links are allowed, and never an unsafe one', 
 it('renders numbered steps, bullets and a small heading', () => {
   const { context } = frontend(() => null);
   expect(context.md('### How it works\n1. First\n2. Then\n\n- one\n- two')).toBe('<h4 class="md-h">How it works</h4><ol><li>First</li><li>Then</li></ol><br><ul><li>one</li><li>two</li></ul>');
+});
+
+it('renders inline and multiline display math and leaves prices as text (#288)', () => {
+  const { context } = frontend(() => null);
+  const html = context.md(String.raw`**Area** is \(a*b*c\) and costs $5.
+\[
+  \frac{a}{b}
+\]`);
+  expect(html).toContain('<strong>Area</strong> is <span class="katex">');
+  expect(html).toContain('<span class="katex-display">');
+  expect(html).toContain('and costs $5.');
+  expect(html).not.toContain('<em>');
+});
+
+it('keeps links and HTML inside math inert even in finished replies (#288)', () => {
+  const { context } = frontend(() => null);
+  const html = context.md(String.raw`\(\href{https://example.com}{x}+\url{https://example.com}+\htmlClass{test}{x}+\text{<img src=x>}\)`, { links: true });
+  expect(html).toContain('<span class="katex">');
+  expect(html).not.toMatch(/<a\s|href=|<img\s|class="test"/);
+});
+
+it('shows malformed math as escaped text and renders the rest of the reply (#288)', () => {
+  const { context } = frontend(() => null);
+  const html = context.md(String.raw`Try \(\frac{<img src=x>}\) then \(x^2\).`);
+  expect(html).toContain(String.raw`Try \(\frac{&lt;img src=x&gt;}\) then <span class="katex">`);
+  expect(html).not.toContain('<img');
+});
+
+it('renders a streamed equation when its closing delimiter arrives (#288)', () => {
+  const { context } = frontend(() => null);
+  const body = context.document.createElement();
+  context.appendToBubble(body, String.raw`Area is \(a*b*c`);
+  expect(body.innerHTML).toBe(String.raw`Area is \(a*b*c`);
+  context.appendToBubble(body, String.raw`\).`);
+  expect(body.innerHTML).toContain('Area is <span class="katex">');
 });
 
 it('makes links clickable in the tutor\'s chat replies, not in the student\'s messages', async () => {
