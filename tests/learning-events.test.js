@@ -196,6 +196,36 @@ it('records a review result for the concept that was tested', async () => {
   expect(events().find(({ event }) => event === 'review_done')?.data).toMatchObject({ concept: 'Alpha', result: 'passed' });
 });
 
+it('records topic completion only after the last lesson’s BLOCK review is settled', async () => {
+  state.writeCurriculum(topicSlug, {
+    topic: 'Demo',
+    lessons: Array.from({ length: 6 }, (_, i) => ({ day: i + 1, title: `Lesson ${i + 1}`, concepts: [i ? `concept ${i + 1}` : 'alpha'] })),
+  });
+  for (let day = 1; day < 6; day++) state.markLessonComplete(topicSlug, day, day === 1 ? 'incorrect' : 'correct');
+
+  async function finish({ lessonId, totalSteps }) {
+    let result;
+    for (let step = 0; step < totalSteps; step++) {
+      result = await turn({ answer: 'My explanation', lessonId, step });
+      expect(result).toMatchObject({ status: 200, body: { done: step === totalSteps - 1 } });
+    }
+    return result.body;
+  }
+
+  const lastLesson = (await turn()).body;
+  expect(lastLesson.lesson).toMatchObject({ day: 6, title: 'Lesson 6' });
+  expect(await finish(lastLesson)).not.toHaveProperty('message');
+  const review = (await turn()).body;
+  expect(review.lesson).toMatchObject({ day: 6, review: true, concepts: ['alpha'] });
+  expect(events().filter(({ event }) => event === 'topic_finished')).toEqual([]);
+
+  expect(await finish(review)).toMatchObject({ message: 'All lessons completed!' });
+  expect(events().filter(({ event }) => event === 'topic_finished')).toEqual([
+    { user_id: 'alice', event: 'topic_finished', data: { topic: topicSlug } },
+  ]);
+  expect(events().slice(-2).map(({ event }) => event)).toEqual(['review_done', 'topic_finished']);
+});
+
 it('omits unnamed misconceptions and reads delivery metadata when available', async () => {
   state.writeCurriculum(topicSlug, { topic: 'Demo', lessons: [{ day: 1, title: 'Alpha', mode: 'deep' }] });
   const start = (await turn()).body;

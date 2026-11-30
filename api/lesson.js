@@ -285,6 +285,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       };
 
       let saved;
+      let completedCourse;
       if (done) {
         // Confirm ownership and renew the lease before saving across multiple records (#322).
         const finishing = { ...claimed, turnVersion: randomUUID(), turnExpires: Date.now() + TURN_LEASE_MS };
@@ -305,7 +306,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
         }), FAILED, 'completeLesson');
         if (saved === FAILED) result.warning = SAVE_WARNING;
         if (finishedCourse(saved?.curriculum)) {
-          const finished = await safely(async () => {
+          completedCourse = await safely(async () => {
             const feedback = await state.readDomainFile(topicSlug, 'practice-feedback.md');
             const reviews = active.isReview ? active.reviews?.count : 0;
             // The final answer can close the course as soon as its last required review is settled (#213).
@@ -313,7 +314,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
               return courseCompletion(state, topicSlug, saved.curriculum);
             }
           }, null, 'course completion');
-          Object.assign(result, finished);
+          Object.assign(result, completedCourse);
         }
         // #194: preserve the sanitized closing reply and save outcome on the existing completion
         // marker. The marker claimed above, by itself, cannot tell a reconnecting browser either.
@@ -353,7 +354,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
             ...base, concept: saved.retest.concept, result: saved.retest.passed ? 'passed' : 'needs_review',
           }));
         }
-        if (saved?.topicFinished) {
+        if (completedCourse && !saved.curriculum.preliminary) {
           rows.push(learningEvent('topic_finished', `topic_finished:${topicSlug}`, { topic: topicSlug }));
         }
       }
