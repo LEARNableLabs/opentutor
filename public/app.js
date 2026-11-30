@@ -85,7 +85,7 @@ async function streamLesson(body, onToken) {
       if (!event || raw === undefined) continue;
 
       const data = JSON.parse(raw);
-      if (event === 'token') onToken(data);
+      if (event === 'token') onToken?.(data);
       else if (event === 'done') result = data;
       else if (event === 'error') {
         if (data.connect) showConnect(data);
@@ -219,6 +219,7 @@ let topicPicked = false;
 
 $('#btn-next').addEventListener('click', startLesson);
 $('#btn-lesson-answer').addEventListener('click', sendLessonAnswer);
+$('#btn-lesson-hint').addEventListener('click', requestLessonHint);
 
 // ── Companion (#263, #268) ────────────────────────────────────
 // The book with a face, at a few moments: in a lesson, when it starts, while an answer is read, at a right
@@ -421,6 +422,8 @@ async function startLesson() {
   activeTopicSlug = slug;
   lessonActive = false; // the lesson on screen is going away: until this one opens, none takes answers
   showOptions(null); // the last lesson's suggested answers belong to it, however this start goes
+  $('#lesson-hint').textContent = '';
+  $('#lesson-input-area').classList.add('hidden');
   companion(null);
   $('#btn-next').disabled = true;
   $('#lesson-loading').classList.remove('hidden');
@@ -493,10 +496,33 @@ function showLessonStart(data) {
 const TURN_LIMIT = 4000;
 const tooLong = (text) => `Please shorten this to 4,000 characters or fewer (it has ${text.length.toLocaleString('en-US')}). Your text is still in the box.`;
 
+function setLessonBusy(busy) {
+  $('#btn-lesson-answer').disabled = busy;
+  $('#btn-lesson-hint').disabled = busy;
+  for (const option of $('#answer-options').children) option.disabled = busy;
+}
+
+async function requestLessonHint() {
+  if (!lessonActive || $('#btn-lesson-hint').disabled) return;
+  const start = lessonStart;
+  const status = $('#lesson-hint');
+  // #356: leave the question, choices, and editable draft in place while asking for help.
+  setLessonBusy(true);
+  status.textContent = 'Getting a hint…';
+  try {
+    const data = await streamLesson({ topicSlug: activeTopicSlug, ...lessonAt, hint: true });
+    if (start === lessonStart) status.textContent = `Hint: ${data.hint}`;
+  } catch (err) {
+    if (start === lessonStart) status.textContent = err.message;
+  } finally {
+    if (start === lessonStart) setLessonBusy(false);
+  }
+}
+
 async function sendLessonAnswer() {
   const input = $('#lesson-input');
   const answer = input.value.trim();
-  if (!answer || !activeTopicSlug || !lessonActive) return;
+  if (!answer || !activeTopicSlug || !lessonActive || $('#btn-lesson-answer').disabled) return;
   if (answer.length > TURN_LIMIT) return appendLessonMsg('tutor', tooLong(answer));
 
   appendLessonMsg('student', answer);
@@ -504,15 +530,15 @@ async function sendLessonAnswer() {
   companion('thinking');
   input.value = '';
   input.disabled = true;
-  $('#btn-lesson-answer').disabled = true;
+  setLessonBusy(true);
 
   const typing = appendLessonMsg('tutor typing', 'Thinking...');
 
   // A reply belongs to the lesson it answers: the student may have moved to another topic, or to
   // the next lesson of this one, while it was on its way (#228). So does a failure (#265).
   const topic = activeTopicSlug;
-  const sentFor = lessonAt.lessonId;
-  const current = () => topic === activeTopicSlug && sentFor === lessonAt.lessonId;
+  const start = lessonStart;
+  const current = () => start === lessonStart;
   try {
     let bubble = null;
     const data = await streamLesson({ topicSlug: topic, answer, ...lessonAt }, (chunk) => {
@@ -521,6 +547,7 @@ async function sendLessonAnswer() {
       appendToBubble(bubble, chunk);
     });
     if (!current()) return;
+    $('#lesson-hint').textContent = '';
     if (!bubble) { typing.remove(); appendLessonMsg('tutor', data.reply); }
     else if (typeof data.reply === 'string') {
       // The server's reply is the one to keep: it is cleaned of anything the stream let through (#224).
@@ -550,9 +577,11 @@ async function sendLessonAnswer() {
       appendLessonMsg('tutor', `Error: ${err.message}`);
     }
   } finally {
-    input.disabled = false;
-    $('#btn-lesson-answer').disabled = false;
-    input.focus();
+    if (current()) {
+      input.disabled = false;
+      setLessonBusy(false);
+      input.focus();
+    }
   }
 }
 
@@ -566,7 +595,7 @@ function showOptions(options) {
     option.textContent = text;
     option.addEventListener('click', () => {
       $('#lesson-input').value = text;
-      sendLessonAnswer();
+      return sendLessonAnswer();
     });
     return option;
   }));
@@ -575,6 +604,8 @@ function showOptions(options) {
 
 function showLessonInput() {
   $('#lesson-input-area').classList.remove('hidden');
+  setLessonBusy(false);
+  $('#lesson-input').disabled = false;
   $('#lesson-input').focus();
 }
 

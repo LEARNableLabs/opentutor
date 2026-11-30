@@ -18,6 +18,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PASSWORD = 'test-lesson-server-password';
 const SECRET = 'test-lesson-server-secret';
 const PLAN = { goal: 'Spot a game', retrieval: null, diagnostic: 'What makes a situation a game?', followUp: 'Example?', application: 'Apply it.', commonMisconceptions: [] };
+const HINT = 'Think about how one player’s choices can affect another.';
 // #180: self-signup accounts, signed in through the same fake answering Supabase Auth.
 const USERS = Object.fromEntries(['a', 'b', 'own'].map((name, i) => [`tok-${name}`, {
   id: `${String(i + 1).repeat(8)}-1111-4111-8111-111111111111`, email: `${name}@example.test`, email_confirmed_at: '2026-01-01T00:00:00Z',
@@ -46,7 +47,9 @@ beforeAll(async () => {
       const system = JSON.parse(body).messages[0].content;
       prompts.push(system);
       keys.push(req.headers.authorization);
-      const content = system.includes('## Current Step:') ? '<assessment>{"score":0.8}</assessment>\nGood. So why does it matter?' : JSON.stringify(PLAN);
+      let content = JSON.stringify(PLAN);
+      if (system.includes('## Current Step:')) content = '<assessment>{"score":0.8}</assessment>\nGood. So why does it matter?';
+      if (system.includes('without revealing the answer')) content = HINT;
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ choices: [{ message: { content } }] }));
     });
@@ -147,7 +150,9 @@ it('refuses a trial call past the day\'s budget with the 402 connect prompt, as 
   };
   const before = keys.length;
   expect((await asAccount('tok-a', '/api/onboard', { message: 'hi' })).status).toBe(200);
-  expect((await asAccount('tok-b', '/api/lesson', { topicSlug: 'game-theory' })).status).toBe(200);
+  const trialStart = await asAccount('tok-b', '/api/lesson', { topicSlug: 'game-theory' });
+  expect(trialStart.status).toBe(200);
+  const { lessonId, step } = await trialStart.json();
 
   const json = await asAccount('tok-a', '/api/lesson', { topicSlug: 'game-theory' });
   expect(json.status).toBe(402);
@@ -155,6 +160,10 @@ it('refuses a trial call past the day\'s budget with the 402 connect prompt, as 
   const sse = await asAccount('tok-b', '/api/lesson', { topicSlug: 'game-theory', answer: 'players' }, { Accept: 'text/event-stream' });
   expect(sse.status).toBe(200);
   expect(await sse.text()).toBe(`event: error\ndata: ${JSON.stringify(refusal)}\n\n`);
+  // #356: hints are subject to the same model-call budget as answers.
+  const hint = await asAccount('tok-b', '/api/lesson', { topicSlug: 'game-theory', hint: true, lessonId, step });
+  expect.soft(hint.status).toBe(402);
+  expect.soft(await hint.json()).toEqual(refusal);
 
   // The optional greeting preserves the payment contract, without caching a
   // refusal as today's greeting or spending a provider call on a retry.
@@ -164,8 +173,15 @@ it('refuses a trial call past the day\'s budget with the 402 connect prompt, as 
     expect(await greeting.json()).toEqual(refusal);
   }
 
-  expect((await asAccount('tok-own', '/api/lesson', { topicSlug: 'game-theory' })).status).toBe(200);
-  expect(keys.slice(before)).toEqual(['Bearer fake', 'Bearer fake', 'Bearer sk-or-own-student']);
+  const ownStart = await asAccount('tok-own', '/api/lesson', { topicSlug: 'game-theory' });
+  expect(ownStart.status).toBe(200);
+  const own = await ownStart.json();
+  const ownHint = await asAccount('tok-own', '/api/lesson', {
+    topicSlug: 'game-theory', hint: true, lessonId: own.lessonId, step: own.step,
+  }, { Accept: 'text/event-stream' });
+  expect(ownHint.status).toBe(200);
+  expect.soft(await ownHint.text()).toBe(`event: done\ndata: ${JSON.stringify({ hint: HINT, lessonId: own.lessonId, step: own.step })}\n\n`);
+  expect(keys.slice(before)).toEqual(['Bearer fake', 'Bearer fake', 'Bearer sk-or-own-student', 'Bearer sk-or-own-student']);
 });
 
 // #149: an open BLOCK starts a review of the blocked concept, not the next lesson.
