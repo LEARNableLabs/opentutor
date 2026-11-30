@@ -5,12 +5,13 @@ import vm from 'node:vm';
 // login.js against a DOM double: where a visitor who is already signed in ends up. Codex on
 // #176: a signup link followed before the landing page's account check settles must not
 // leave a signed-in student on a redundant signup form.
-function loginPage(search, account) {
+function loginPage(search, account, options = {}) {
   const html = fs.readFileSync(new URL('../public/login.html', import.meta.url), 'utf8');
   const source = fs.readFileSync(new URL('../public/login.js', import.meta.url), 'utf8');
   const element = () => ({
     textContent: '', hidden: false, children: [],
-    addEventListener() {}, append(...n) { this.children.push(...n); }, replaceChildren(...n) { this.children = n; },
+    addEventListener(name, fn) { this[name] = fn; },
+    append(...n) { this.children.push(...n); }, replaceChildren(...n) { this.children = n; },
   });
   const nodes = new Map([...html.matchAll(/\bid="([^"]+)"/g)].map(([, id]) => [`#${id}`, element()]));
   const storage = new Map();
@@ -18,8 +19,8 @@ function loginPage(search, account) {
     document: { querySelector: (s) => nodes.get(s) ?? null, createElement: () => element() },
     location: { search, replace: vi.fn(), assign: vi.fn() },
     history: { replaceState: vi.fn() },
-    localStorage: { getItem: (k) => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, v), removeItem: (k) => storage.delete(k) },
-    fetch: async () => Response.json(account),
+    localStorage: options.storage ?? { getItem: (k) => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, v), removeItem: (k) => storage.delete(k) },
+    fetch: options.fetch ?? (async () => Response.json(account)),
     Response, URLSearchParams, console,
   });
   context.window = context;
@@ -32,6 +33,40 @@ it.each(['login', 'signup'])('sends a signed-in visitor on the %s form straight 
   const page = loginPage(`?mode=${mode}&topic=game-theory`, { user: { id: 'acct-1' }, available: true });
   await settle();
   expect(page.location.replace).toHaveBeenCalledWith('/learn.html?topic=game-theory');
+});
+
+it('uses POST for native login form submissions if the script fails to run (#323)', () => {
+  const html = fs.readFileSync(new URL('../public/login.html', import.meta.url), 'utf8');
+  expect(html.match(/<form\b[^>]*\bid="account-form"[^>]*>/)?.[0]).toMatch(/\bmethod="post"/i);
+});
+
+it.each([
+  ['', '/learn.html'],
+  ['?topic=game-theory', '/learn.html?topic=game-theory'],
+])('submits and redirects with blocked storage and search %j (#323)', async (search, next) => {
+  const blocked = () => { throw new DOMException('Storage is blocked', 'SecurityError'); };
+  const fetch = vi.fn(async (_url, init) => Response.json(init ? {} : { available: true, user: null }));
+  const page = loginPage(search, null, {
+    storage: { getItem: blocked, setItem: blocked, removeItem: blocked },
+    fetch,
+  });
+  await settle();
+  const preventDefault = vi.fn();
+  await page.document.querySelector('#account-form').submit({ preventDefault });
+  expect(preventDefault).toHaveBeenCalledOnce();
+  expect(fetch).toHaveBeenCalledWith('/api/account', expect.objectContaining({ method: 'POST' }));
+  expect(page.location.assign).toHaveBeenCalledWith(next);
+});
+
+it('redirects after an email callback even when removing the old credential fails (#323)', async () => {
+  const page = loginPage('?code=fixture', {}, {
+    storage: {
+      getItem: () => null,
+      removeItem() { throw new DOMException('Storage is blocked', 'SecurityError'); },
+    },
+  });
+  await settle();
+  expect(page.location.replace).toHaveBeenCalledWith('/learn.html');
 });
 
 it('leaves a signed-out visitor on the signup form', async () => {

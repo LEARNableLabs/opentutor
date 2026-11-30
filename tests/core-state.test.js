@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterAll } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -12,7 +12,8 @@ beforeEach(() => {
   state = new TutorState(tmpDir);
 });
 
-afterAll(() => {
+// Each test overwrites tmpDir with a fresh fixture (#326).
+afterEach(() => {
   if (tmpDir) fs.rmSync(tmpDir, { recursive: true, force: true });
 });
 

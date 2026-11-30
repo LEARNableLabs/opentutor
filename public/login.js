@@ -2,9 +2,16 @@ const $ = (s) => document.querySelector(s),
   params = new URLSearchParams(location.search);
 const allowed = ['login', 'signup', 'reset', 'legacy'];
 let mode = allowed.includes(params.get('mode')) ? params.get('mode') : 'login';
-const topic = params.get('topic') || localStorage.getItem('opentutor-pending-topic');
-if (topic && /^[a-z0-9-]{1,80}$/.test(topic))
-  localStorage.setItem('opentutor-pending-topic', topic);
+// A blocked storage area must still let the form submit and redirect (#323).
+let topic = params.get('topic');
+try {
+  topic ||= localStorage.getItem('opentutor-pending-topic');
+  if (topic && /^[a-z0-9-]{1,80}$/.test(topic))
+    localStorage.setItem('opentutor-pending-topic', topic);
+} catch { /* the URL still carries an explicit topic */ }
+const clearOldPassword = () => {
+  try { localStorage.removeItem('opentutor-password'); } catch { /* cookie sign-in can still finish */ }
+};
 const next =
   '/learn.html' +
   (topic && /^[a-z0-9-]{1,80}$/.test(topic) ? `?topic=${encodeURIComponent(topic)}` : '');
@@ -93,7 +100,7 @@ $('#account-form').addEventListener('submit', async (event) => {
       $('#auth-status').textContent = data.message;
       return;
     }
-    localStorage.removeItem('opentutor-password');
+    clearOldPassword();
     location.assign(next);
   } catch (error) {
     $('#auth-status').textContent = error.message;
@@ -108,7 +115,7 @@ configure();
     $('#auth-status').textContent = 'Verifying your email link…';
     try {
       const verified = await action({ action: 'callback', code });
-      localStorage.removeItem('opentutor-password');
+      clearOldPassword();
       if (!verified.recovery) {
         location.replace(next);
         return;

@@ -69,35 +69,35 @@ describe('createAdapter', () => {
 });
 
 describe('createAdapterFromEnv', () => {
-  const originalEnv = { ...process.env };
-
-  afterEach(() => {
-    process.env = { ...originalEnv };
-  });
+  afterEach(() => vi.unstubAllEnvs());
 
   it('defaults to CLI when no env vars set', () => {
-    delete process.env.OPENTUTOR_LLM;
-    delete process.env.CLAUDE_BACKEND;
+    // Any configured provider key overrides the CLI default (#326).
+    vi.stubEnv('OPENTUTOR_LLM', undefined);
+    vi.stubEnv('CLAUDE_BACKEND', undefined);
+    vi.stubEnv('ANTHROPIC_API_KEY', undefined);
+    vi.stubEnv('OPENAI_API_KEY', undefined);
+    vi.stubEnv('OPENROUTER_API_KEY', undefined);
     const adapter = createAdapterFromEnv();
     expect(adapter).toBeInstanceOf(ClaudeCLIAdapter);
   });
 
   it('reads OPENTUTOR_LLM', () => {
-    process.env.OPENTUTOR_LLM = 'openai';
+    vi.stubEnv('OPENTUTOR_LLM', 'openai');
     const adapter = createAdapterFromEnv();
     expect(adapter).toBeInstanceOf(OpenAIAdapter);
   });
 
   it('OPENTUTOR_LLM takes precedence over CLAUDE_BACKEND', () => {
-    process.env.OPENTUTOR_LLM = 'ollama';
-    process.env.CLAUDE_BACKEND = 'sdk';
+    vi.stubEnv('OPENTUTOR_LLM', 'ollama');
+    vi.stubEnv('CLAUDE_BACKEND', 'sdk');
     const adapter = createAdapterFromEnv();
     expect(adapter).toBeInstanceOf(OllamaAdapter);
   });
 
   it('falls back to CLAUDE_BACKEND', () => {
-    delete process.env.OPENTUTOR_LLM;
-    process.env.CLAUDE_BACKEND = 'sdk';
+    vi.stubEnv('OPENTUTOR_LLM', undefined);
+    vi.stubEnv('CLAUDE_BACKEND', 'sdk');
     const adapter = createAdapterFromEnv();
     expect(adapter).toBeInstanceOf(ClaudeSDKAdapter);
   });
@@ -159,6 +159,59 @@ describe('Adapter defaults', () => {
   it('OllamaAdapter has default baseURL', () => {
     const adapter = createAdapter('ollama');
     expect(adapter.baseURL).toBe('http://localhost:11434');
+  });
+});
+
+describe('Ollama generate()', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  // #325: a slow local model needs a deadline, including while reading its response.
+  it('aborts a stalled response at the deadline supplied by the caller', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (_url, { signal }) => ({
+      ok: true,
+      json: () => {
+        if (!signal) throw new Error('Fetch received no abort signal');
+        return new Promise((_, reject) => {
+          signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+        });
+      },
+    })));
+    // Keep the event loop alive because AbortSignal.timeout uses an unref'ed timer.
+    const keepAlive = setTimeout(() => {}, 1000);
+    try {
+      await expect(new OllamaAdapter().generate('system', [], { timeout: 20 }))
+        .rejects.toMatchObject({ name: 'TimeoutError' });
+    } finally {
+      clearTimeout(keepAlive);
+    }
+  });
+
+  it('gives cold local models five minutes when the caller has no deadline', async () => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout');
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"message":{"content":"ok"}}')));
+
+    await new OllamaAdapter().generate('system', []);
+
+    expect(timeout).toHaveBeenCalledWith(300_000);
+  });
+
+  // #325: long prompts can need a larger context, which costs memory when enabled.
+  it.each([
+    [undefined, { num_predict: 150 }],
+    ['16384', { num_predict: 150, num_ctx: 16384 }],
+    ['invalid', { num_predict: 150 }],
+  ])('sends context options for OLLAMA_NUM_CTX=%s', async (context, expected) => {
+    vi.stubEnv('OLLAMA_NUM_CTX', context);
+    const fetchMock = vi.fn(async () => new Response('{"message":{"content":"ok"}}'));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await new OllamaAdapter().generate('system', [], { maxTokens: 150 });
+
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).options).toEqual(expected);
   });
 });
 

@@ -75,7 +75,7 @@ opentutor/
 │   │   ├── source-verification.md    # Citation rules
 │   │   └── onboarding.md             # Onboarding flow
 │   ├── templates/domain-template.md  # Domain generation template
-│   └── domains/                      # 293 pre-built topic domains (5–40 lessons, median 27)
+│   └── domains/                      # 293 pre-built topic domains (5–78 lessons, median 27)
 │       └── <topic-slug>/             # Shipped: the five files below
 │           ├── curriculum.json       # Lesson sequence (content only — no completion state)
 │           ├── concept-map.md        # Concept dependencies
@@ -99,7 +99,7 @@ opentutor/
 ├── docs/                             # Deployment, curriculum generation, reviews
 ├── supabase/migrations/              # Postgres schema
 ├── assets/, eval/, factory.md
-├── claude-code/, codex/, claude-web/, hermes/, openclaw/, nanoclaw/, nemoclaw/   # Platform guides
+├── claude-code/, codex/, antigravity/, claude-web/, hermes/, openclaw/, nanoclaw/, nemoclaw/   # Platform guides
 ├── vercel.json, eslint.config.js, vitest.config.js
 └── package.json
 ```
@@ -188,7 +188,7 @@ Self-signup accounts (`acct-…`) are the exception: `lib/core/llm-access.js` de
 
 ## Deployment boundaries
 
-Vercel hosts the web UI and web API only. Run Telegram separately with `npm run bot` on an always-on host. Claw and Hermes integrations run in their own agent environments using the portable skill; this repo does not deploy those runtimes to Vercel.
+Vercel hosts the web UI and web API only. The Vercel GitHub integration is connected: a push to `main` deploys to production, and each pushed branch gets a preview, which holds no secrets (#346). A daily cron at `/api/keepalive` makes one Supabase read to lower the risk of a free-tier inactivity pause; Supabase doesn't guarantee that it prevents one. Run Telegram separately with `npm run bot` on an always-on host. Claw and Hermes integrations run in their own agent environments using the portable skill; this repo does not deploy those runtimes to Vercel.
 
 ## Student authentication
 

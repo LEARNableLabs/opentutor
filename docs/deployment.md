@@ -21,11 +21,20 @@ Import your GitHub fork into [Vercel](https://vercel.com), then configure:
 |---|---|
 | `SUPABASE_URL` | Supabase project URL |
 | `SUPABASE_SERVICE_ROLE_KEY` or `SUPABASE_SECRET_KEY` | Server-side database credential |
-| `OPENTUTOR_PASSWORD` | Shared web password; required on Vercel. Without it, a server with accounts enabled refuses anonymous requests |
+| `OPENTUTOR_PASSWORD` | Shared web password. Required on Vercel unless accounts are configured |
 | `OPENTUTOR_ADMIN_PASSWORD` | Separate password for `/admin.html`, if provisioning students |
 | `ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY`, or `OPENAI_API_KEY` | At least one LLM credential |
+| `CRON_SECRET` | Authorizes the daily keep-alive below. Any long random string; Production only |
 
 Click Deploy. Open the deployment URL, enter the web password, and select a topic. `/admin.html` uses the separate admin password. Provisioned students sign in using their individual access tokens; see Student sign-in below.
+
+Set every row except `SUPABASE_URL` for **Production only**. The Vercel GitHub integration builds a preview of each pushed branch, and a preview holding the server-side database key runs that branch's code against the production database. Without these secrets a preview serves the public pages and refuses everything else, which is enough to check a branch (#346).
+
+Pushes to `main` deploy to production on their own. `scripts/deploy-vercel.js` deploys without a push, for a local tree or a redeploy.
+
+### Keeping a free Supabase project awake
+
+A free-tier Supabase project pauses after about a week without activity. It can be restored from the dashboard for up to a year after that ([Supabase](https://supabase.com/docs/guides/platform/free-project-pausing)). A paused project's hostname stops resolving: sign-in, progress and lessons for signed-in students fail, while the landing page and catalog still look healthy. `vercel.json` schedules a daily cron at `/api/keepalive` (served by the catalog function), which makes one read. Supabase calls a few requests a day usually enough, not a guarantee, so this lowers the risk of a pause rather than ruling it out. It answers 503 until `CRON_SECRET` is set, and 401 to any request without `Authorization: Bearer $CRON_SECRET`, which Vercel sends with each cron call. Check it under the project's Settings → Cron Jobs. A paid Supabase plan does not pause and makes the cron unnecessary.
 
 Do not configure a Telegram token or webhook secret in this Vercel project. The Telegram webhook endpoint and registration script have been removed (#120).
 
@@ -84,7 +93,7 @@ Follow the platform guides in `openclaw/`, `nanoclaw/`, `nemoclaw/`, or `hermes/
 
 ## Troubleshooting
 
-**Cannot sign in:** Verify `OPENTUTOR_PASSWORD` is set in the intended Vercel environment, then redeploy. Admin access requires its own password.
+**Shared password sign-in fails.** Verify `OPENTUTOR_PASSWORD` is set in the intended Vercel environment, then redeploy. Admin access requires its own password.
 
 **Progress does not save:** Check Supabase credentials and confirm every migration ran. Inspect function logs for database errors.
 
@@ -102,11 +111,13 @@ npm run web          # http://localhost:3000
 npm run web:test     # isolated runtime state
 ```
 
-`OPENTUTOR_PORT` and `OPENTUTOR_HOST` select the local listener. `OPENTUTOR_DATA_DIR` redirects local runtime state. Without `OPENTUTOR_PASSWORD`, the standalone server answers only direct connections from its own computer: a loopback address and `Host`, with no proxy forwarding headers. Anything else gets a 403 (#221). To serve a group, run `npm run host`: the first run writes a learner password and a different admin password to a private `.env`, later runs reuse them, and it starts the server with them. Put it behind a web server that adds HTTPS, such as Caddy or nginx.
+Neither command reads `.env` (#345): export the variables in your shell, or load the file with `node --env-file=.env scripts/web/server.js`. Variables already set in the shell win over the file. `npm run bot` and `npm run host` read `.env` themselves.
+
+`OPENTUTOR_PORT` and `OPENTUTOR_HOST` select the local listener. `OPENTUTOR_DATA_DIR` redirects local runtime state. Without `OPENTUTOR_PASSWORD`, the standalone server answers only direct connections from its own computer: a loopback address and `Host`, with no proxy forwarding headers. Anything else gets a 403 (#221). To serve a group, run `npm run host`: the first run writes a learner password and a different admin password to a private `.env`, later runs reuse them, and it starts the server with them. Put it behind a web server that adds HTTPS, such as Caddy or nginx, and set `OPENTUTOR_PUBLIC_URL` in `.env` to the public address, such as `https://tutor.example.com`. nginx replaces the `Host` header by default, so also add `proxy_set_header Host $host;` (`$http_host` if the public address has a port). Without `OPENTUTOR_PUBLIC_URL`, browser sign-in works only if the proxy keeps `Host` and sends `X-Forwarded-Proto: https`, which Caddy does by default and nginx needs `proxy_set_header X-Forwarded-Proto $scheme;` for (#314).
 
 The standalone web server scans saved SQLite build rows and resumes after restart; it does not require Vercel Queues locally. An interrupted stage waits for its three-minute lease to expire before recovery. Keep the process running for builds to progress.
 
-Set `OPENTUTOR_LLM=cli` (default) to use Claude Code CLI with no API key.
+Set `OPENTUTOR_LLM=cli` to use Claude Code CLI with no API key. Without `OPENTUTOR_LLM`, the CLI is used only when no API key is found; see [LLM selection](#llm-selection).
 
 ## Student sign-in
 
@@ -131,9 +142,9 @@ Before enabling public signup in production, configure the existing Supabase pro
 3. Configure your email sender under Authentication → Email/SMTP. Supabase's default sender is restricted and is unsuitable for general public signup. Keep Supabase rate limits enabled.
 4. The email flows (confirmation, password reset, a real sender and a real-mailbox test) are tracked in #133.
 
-Access and refresh tokens use HttpOnly cookies, Secure on Vercel, with SameSite=Lax. Cookie-authenticated writes enforce same-origin requests. Password reset additionally requires a short-lived, signed recovery grant bound to the verified email-link flow, user and access token. Session responses and private API responses are not cacheable. Legacy token/shared-password access remains available through the explicit existing-access form; the default flow no longer stores credentials in localStorage or opens browser password prompts.
+Access and refresh tokens use HttpOnly cookies, with SameSite=Lax; they are Secure on Vercel, over TLS, when a proxy sends `X-Forwarded-Proto: https`, or when `OPENTUTOR_PUBLIC_URL` is https. Cookie-authenticated writes enforce same-origin requests. Password reset additionally requires a short-lived, signed recovery grant bound to the verified email-link flow, user and access token. Session responses and private API responses are not cacheable. Legacy token/shared-password access remains available through the explicit existing-access form; the default flow no longer stores credentials in localStorage or opens browser password prompts.
 
-`OPENTUTOR_PUBLIC_URL` optionally pins the origin used for redirects and origin checks. Set it per environment; a production URL must not be applied to unrelated preview hosts. Outside Vercel, set it on any server with accounts enabled: without it, confirmation and reset links are built from the request's `Host` header, which the client controls. With no Supabase configuration, public browsing still works and local installations retain the existing local workspace/token options.
+`OPENTUTOR_PUBLIC_URL` optionally pins the origin used for redirects and origin checks. Set it per environment; a production URL must not be applied to unrelated preview hosts. Outside Vercel, set it behind any proxy, including one in front of `npm run host`, and on any server with accounts enabled. Once set, browser sign-in works only from that address. Without it, confirmation and reset links are built from the request's `Host` header, which the client controls. With no Supabase configuration, public browsing still works and local installations retain the existing local workspace/token options.
 
 ### Free trial and students' own OpenRouter keys
 
@@ -151,4 +162,4 @@ The IP address is never stored: only a truncated HMAC of it, keyed with `SUPABAS
 
 ### Protecting deployment secrets
 
-Mark `SUPABASE_SECRET_KEY` (or `SUPABASE_SERVICE_ROLE_KEY`), `OPENROUTER_API_KEY` (or another provider key), `OPENTUTOR_PASSWORD`, and `OPENTUTOR_ADMIN_PASSWORD` as Sensitive in Production and Preview. Sensitive values can be replaced but cannot be revealed or downloaded; keep originals in your password manager. Vercel now calls these values Secrets and supports them in Development too. Use separate local development credentials; saved Secrets cannot be downloaded for local use. See [Vercel’s current Secret documentation](https://vercel.com/docs/environment-variables/sensitive-environment-variables). Model names and the Supabase URL are configuration values, not secrets.
+Mark `SUPABASE_SECRET_KEY` (or `SUPABASE_SERVICE_ROLE_KEY`), `OPENROUTER_API_KEY` (or another provider key), `OPENTUTOR_PASSWORD`, and `OPENTUTOR_ADMIN_PASSWORD` as Sensitive, in Production only (see above). Sensitive values can be replaced but cannot be revealed or downloaded; keep originals in your password manager. Vercel now calls these values Secrets and supports them in Development too. Use separate local development credentials; saved Secrets cannot be downloaded for local use. See [Vercel’s current Secret documentation](https://vercel.com/docs/environment-variables/sensitive-environment-variables). Model names and the Supabase URL are configuration values, not secrets.

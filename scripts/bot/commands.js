@@ -11,7 +11,8 @@ import { getDueReviews, getRepetitionSummary } from './spaced-repetition.js';
 import { buildStudentModel } from '../../lib/core/student-model.js';
 import { streakDays } from '../../lib/core/progress-stats.js';
 import { log } from './logger.js';
-import { sendStructuredMessage } from './message.js';
+import { SCHEDULE } from './config.js';
+import { sendStructuredMessage, existingCourseMessage } from './message.js';
 
 export function isCommand(text) {
   return text.startsWith('/');
@@ -106,7 +107,8 @@ async function cmdProgress(chatId, channel) {
     return;
   }
 
-  const streak = streakDays(progress.history); // the streak the web shows (#292)
+  // The streak the web shows (#292), in the days of the zone the daily lessons are scheduled in (#310).
+  const streak = streakDays(progress.history, Date.now(), progress.schedule?.timezone || SCHEDULE.timezone);
   let text = `📊 <b>Your Progress</b>\n\n🔥 <b>Streak: ${streak} day${streak !== 1 ? 's' : ''}</b>\n`;
 
   for (const slug of activeTopics) {
@@ -185,12 +187,14 @@ async function cmdAdd(chatId, channel, skills, topic) {
   await channel.sendTyping(chatId);
 
   try {
-    const { intro } = await generateAndRegisterTopic(topic, skills, chatId, channel);
+    const { slug, intro } = await generateAndRegisterTopic(topic, skills, chatId, channel);
 
     // Send the mini-wiki intro
     if (intro) {
       await channel.sendMessage(chatId, intro);
       await channel.sendMessage(chatId, '🔬 Researching and building your full curriculum now — I\'ll let you know when it\'s ready.');
+    } else if (intro === null) {
+      await channel.sendMessage(chatId, existingCourseMessage(getTopicProgress(slug)));
     }
   } catch (err) {
     log.error({ err, topic, command: '/add' }, 'curriculum generation error');

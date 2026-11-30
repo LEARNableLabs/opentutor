@@ -93,7 +93,14 @@ const SECURITY_HEADERS = {
 
 const server = http.createServer(async (req, res) => {
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) res.setHeader(name, value);
-  const url = new URL(req.url, `http://${HOST}:${PORT}`);
+  // #313: Node accepts targets that URL() rejects ('//', 'http://'). Thrown here,
+  // in an async handler, that ended the process for every user.
+  let url;
+  try { url = new URL(req.url, `http://${HOST}:${PORT}`); }
+  catch {
+    res.writeHead(400, { 'Content-Type': 'text/plain' });
+    return res.end('Bad request');
+  }
 
   // API routes
   if (url.pathname.startsWith('/api/')) {
@@ -271,7 +278,7 @@ async function handleStudentAPI(req, res, url, state, account) {
     // GET /api/progress — the streak and each active topic's numbers, as the Vercel route answers them,
     // failures included (#292).
     if (req.method === 'GET' && url.pathname === '/api/progress') {
-      try { return json(res, await progressView(state)); }
+      try { return json(res, await progressView(state, req.headers['x-time-zone'])); } // #310
       catch (err) {
         console.error('[progress]', err.message); // database error text stays in the log (#144)
         return fail(res, 500, 'Could not load your progress.');

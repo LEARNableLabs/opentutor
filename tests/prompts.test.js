@@ -5,6 +5,7 @@ import {
   buildCurriculumBuilderPrompt,
   buildDomainFilesPrompt,
   buildCriticPrompt,
+  ARTIFACT_LIMITS,
   buildTeacherPrompt,
   buildOnboardingPrompt,
   buildSocraticResponsePrompt,
@@ -107,6 +108,18 @@ describe('buildPlanPrompt', () => {
   });
 });
 
+// #348: the builder got the first 8K of a 27-34K plan and invented lessons past ~18.
+it('gives the builder and the domain-files agent the whole plan of a full build', () => {
+  const plan = `${'| 18 | Lesson title | mini-lesson | d3 |\n'.repeat(1_000)}PLAN-END`; // ~37K
+  for (const { system } of [
+    buildCurriculumBuilderPrompt(skills, 'Seismology', 'seismology', 'advanced', 'research', plan),
+    buildDomainFilesPrompt(skills, 'Seismology', 'advanced', 'research', plan),
+  ]) {
+    expect(system).toContain('PLAN-END');
+    expect(system).not.toContain('[reference data truncated]');
+  }
+});
+
 describe('buildCurriculumBuilderPrompt', () => {
   it('returns correct structure', () => {
     const result = buildCurriculumBuilderPrompt(skills, 'Math', 'math', 'intermediate', 'research', 'plan text');
@@ -173,6 +186,40 @@ describe('buildCriticPrompt', () => {
     expect(result.system).toContain('algebra, calculus');
     expect(result.system).toContain('wikipedia-concept-graph');
     expect(result.system).toContain('Concept coverage');
+  });
+
+  // #348: full builds write plans of 27-34K characters; a 10K cap showed the Critic a third
+  // of the plan it judges the course against, and no teacher.md at all.
+  it('shows a full-size build whole, teacher.md included, with no truncation note', () => {
+    const plan = `${'| row | plan |\n'.repeat(2_200)}PLAN-END`; // ~35K
+    const curriculum = JSON.stringify({ lessons: Array.from({ length: 60 }, (_, i) => ({ lesson: i + 1, title: 'x'.repeat(800) })) }).replace(/}]}$/, ',"end":"CURRICULUM-END"}]}');
+    const teacher = `${'teacher config\n'.repeat(500)}TEACHER-END`; // ~7.5K
+    const notes = `${'note\n'.repeat(2_200)}NOTES-END`; // ~11K
+    const { system } = buildCriticPrompt(plan, curriculum, 'map', notes, 'resources', { teacher });
+    for (const end of ['PLAN-END', 'CURRICULUM-END', 'TEACHER-END', 'NOTES-END']) expect(system).toContain(end);
+    expect(system).toContain('teacher-md');
+    expect(system).not.toContain('[reference data truncated]');
+    expect(system).not.toContain('was cut for length');
+    expect(system).not.toContain('not supplied');
+  });
+
+  it('says what was cut and that unseen material is no ground for REVISE', () => {
+    const { system } = buildCriticPrompt('p'.repeat(ARTIFACT_LIMITS.plan + 1), '{}', 'map', 'notes', 'r'.repeat(ARTIFACT_LIMITS.resources + 1));
+    expect(system).toContain('[reference data truncated]');
+    expect(system).toMatch(/cut for length \(curriculum-plan, resources;/);
+    expect(system).toContain('not grounds for REVISE');
+  });
+
+  it('names clipped optional references too, and leaves short ones alone', () => {
+    const big = buildCriticPrompt('plan', '{}', 'map', 'notes', 'resources', { syllabi: 's'.repeat(8_001), wikiConcepts: 'w'.repeat(4_001) });
+    expect(big.system).toMatch(/cut for length \(reference-syllabi, wikipedia-concept-graph;/);
+    const small = buildCriticPrompt('plan', '{}', 'map', 'notes', 'resources', { syllabi: 'MIT 18.01', deadUrls: ['https://dead.link/1'], wikiConcepts: 'algebra' });
+    expect(small.system).not.toContain('cut for length');
+    expect(small.system).toContain('dead.link/1');
+  });
+
+  it('tells the Critic to skip the teacher.md dimension when it is not supplied', () => {
+    expect(buildCriticPrompt('plan', '{}', 'map', 'notes', 'resources').system).toContain('teacher.md — domain-specific or generic? (not supplied: skip this dimension)');
   });
 
   it('omits optional sections when not provided', () => {
@@ -259,9 +306,11 @@ describe('buildSocraticResponsePrompt', () => {
   it('closes the final step with feedback and a hook into the next lesson, and asks nothing', () => {
     const last = system('application', { final: true });
     expect(last).toContain('This is the final step');
-    expect(last).toContain('hooks into the next lesson');
+    expect(last).toContain('Preview the next lesson in a declarative sentence');
     expect(last).not.toContain('On a scale of 1-5');
     expect(last).not.toContain('SCAFFOLDED self-explanation');
+    // #352: a further task phrased as a command is still an unanswered prompt.
+    expect(system('application', { final: true, markdown: true })).toContain('give the student no further task');
   });
 
   it('leaves the other steps, and the Telegram bot\'s last step, as they were', () => {
@@ -279,24 +328,22 @@ describe('buildSocraticResponsePrompt', () => {
   const MARKDOWN = '- Markdown format: use **bold** and *italic* for emphasis. No HTML tags in the student-facing text.';
   const STEPS = ['retrieval', 'diagnostic', 'followUp', 'scaffolding', 'teachBack', 'application'];
 
-  // The web also gets lines of its own (#225, #224), and the reader-friendly format and link rules
-  // (#271): the bot's prompt is pinned below.
-  const WEB_ONLY = [
+  // The web gets subject guidance (#225) and reader-friendly format and link rules (#271).
+  const WEB_GUIDANCE = [
     `${FORMAT}\n\n---\n\n`,
     `${LINKS}\n\n---\n\n`,
     `${SOURCES}\n\n---\n\n`,
-    '. A Sources footer may follow that question when you have stated facts; it never replaces the question.',
+    'A Sources footer may follow the prompt when you have stated facts.',
     "\nTeach this lesson's subject. The student profile below may mention other things they study: it tells you who they are, never what this lesson is about.",
     '- Don\'t say when earlier lessons happened ("yesterday", "last week"): you don\'t know\n',
   ];
 
-  it('asks the web for markdown emphasis and no HTML, and adds only its own guidance', () => {
+  it('asks the web for markdown emphasis and no HTML, with web-specific guidance', () => {
     for (const step of STEPS) {
       const web = system(step, { markdown: true });
       expect(web).toContain(MARKDOWN);
       expect(web).not.toContain('<b>');
-      for (const line of WEB_ONLY) expect(web).toContain(line);
-      expect(WEB_ONLY.reduce((text, line) => text.replace(line, ''), web).replace(MARKDOWN, TELEGRAM)).toBe(system(step));
+      for (const line of WEB_GUIDANCE) expect(web).toContain(line);
     }
     expect(system('application', { final: true, markdown: true })).toContain(MARKDOWN);
   });

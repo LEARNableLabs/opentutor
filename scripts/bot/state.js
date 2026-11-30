@@ -7,7 +7,12 @@ import fs from 'fs';
 import path from 'path';
 import { PATHS } from './config.js';
 import { completionsFile, recordCompletion, readCurriculumWithProgress, withoutRuntimeFields, domainFilePath, seedFromTemplate } from '../../lib/core/progress.js';
+import { TutorState } from '../../lib/core/state.js';
 import { log } from './logger.js';
+
+// The core state for the lesson planner and the curriculum pipeline. It takes the bot's own
+// directories, so OPENTUTOR_DATA_DIR moves what they read and write too (#315).
+export const coreState = new TutorState(PATHS.root, { domains: PATHS.domains, workspace: PATHS.workspace });
 
 // ── Progress ────────────────────────────────────────────────
 
@@ -102,8 +107,10 @@ export function markLessonComplete(topicSlug, day, engagement = {}) {
   // Append to progress history
   updateProgress((p) => {
     if (!p.history) p.history = [];
+    const at = new Date().toISOString();
     p.history.push({
-      date: new Date().toISOString().split('T')[0],
+      date: at.split('T')[0],
+      at, // when, so the day can be counted in the student's time zone (#310)
       topic: topicSlug,
       lesson: day,
       engagement: typeof engagement === 'string' ? engagement : 'delivered',

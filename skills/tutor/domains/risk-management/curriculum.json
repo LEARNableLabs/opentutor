@@ -1,405 +1,1573 @@
 {
   "topic": "Risk Management and Actuarial Science",
   "slug": "risk-management",
-  "created": "2026-08-21",
-  "student_level": "intermediate",
-  "level": "advanced",
-  "prerequisites": [
-    "multivariable calculus",
-    "linear algebra",
-    "probability theory",
-    "statistics fundamentals"
-  ],
+  "created": "2026-11-30",
+  "student_level": "advanced",
   "exit_criteria": [
-    "student can build and analyze life contingency models",
-    "student can fit parametric distributions to loss data",
-    "student can calculate credibility-weighted premiums",
-    "student can compute ruin probabilities using the adjustment coefficient",
-    "student can construct aggregate loss distributions",
-    "student can evaluate enterprise risk using economic capital models"
+    "Fit severity models to truncated and censored loss data with the correct likelihood, compare them with naive and shifted fits, and explain how ignoring a reporting threshold or deductible biases conclusions about the tail",
+    "Compute aggregate-loss distributions, and quantify how quota share and excess-of-loss treaties change the net mean, VaR and TVaR",
+    "Forecast VaR and expected shortfall with rolling, GARCH and filtered historical simulation methods, backtest both, put intervals on them, and explain coherence",
+    "Fit GEV and GPD models, and handle clustered extremes by declustering",
+    "Fit copulas to censored data, test their fit, and explain tail dependence",
+    "Derive the IRB risk weight from the Vasicek ASRF model, explain how Gaussian-copula correlation conventions entered CDO pricing and ratings, and separate that model error from AIG's collateral and liquidity failure",
+    "Compute survival probabilities, annuity and assurance present values and net premium reserves",
+    "Fit Lee–Carter with its identifiability constraints, and produce and backtest projection intervals that include parameter uncertainty",
+    "Estimate reserves with chain ladder, Bornhuetter–Ferguson and Mack or bootstrap methods, with intervals, and backtest them",
+    "Immunise a liability cash flow, test it under rate shocks, and value a simple guaranteed annuity option",
+    "Explain the Equitable Life failure: the GAOs, the differential terminal bonus policy, the Hyman ruling and the reserving failures",
+    "Build a Solvency II balance sheet, compute the standard-formula SCR from modules to final figure, compare it with the MCR, and critique the aggregation",
+    "Draft a risk appetite statement with measurable limits and triggers",
+    "Describe model-validation duties under current US interagency guidance (with SR 11-7 as its historical predecessor), PRA SS1/23 by analogy, and Solvency II Article 124"
   ],
   "lessons": [
     {
       "lesson": 1,
-      "module": "Foundations",
-      "title": "Why do actuaries care about the shape of a distribution's tail?",
-      "concepts": ["heavy-tailed distributions", "extreme events", "Pareto models"],
+      "module": "Loss Severity and the Data You Actually Have",
+      "title": "What does an actuary actually price?",
+      "concepts": [
+        "claim frequency",
+        "claim severity",
+        "pure premium",
+        "premium loading"
+      ],
       "difficulty": 2,
       "type": "mini-lesson",
       "resources": [
-        "https://www.soa.org/education/exam-req/edu-exam-p-detail/",
-        "https://www.casact.org/exams-admissions/exam-study-resources"
+        "https://www.youtube.com/watch?v=Wl6xOxSNR5U",
+        "https://www.milliman.com/en/insight/a-beginners-guide-to-the-casualty-actuarial-language",
+        "https://people.math.osu.edu/ban.1/588/Pricing2011.pdf",
+        "https://en.wikipedia.org/wiki/Actuarial_science",
+        "https://cran.r-project.org/package=actuar"
       ],
       "status": "pending"
     },
     {
       "lesson": 2,
-      "module": "Foundations",
-      "title": "How does maximum likelihood capture what we believe from data?",
-      "concepts": ["MLE", "likelihood function", "parameter estimation", "Fisher information"],
+      "module": "Loss Severity and the Data You Actually Have",
+      "title": "Which excess-loss model fits Danish fires above 1M DKK?",
+      "concepts": [
+        "1M DKK reporting threshold: use the 2,156 losses with X > 1 (11 equal exactly 1)",
+        "excess model Y = X − 1: shifted lognormal and gamma, conditional on exceeding the threshold",
+        "Lomax (Pareto II) on Y with free shape and scale; fixing θ = 1 gives the one-parameter Pareto I on X (fit both)",
+        "maximum likelihood with fitdistrplus (key: pack L2)"
+      ],
       "difficulty": 3,
-      "type": "question",
+      "type": "mini-lesson",
       "resources": [
-        "https://www.coachingactuaries.com/",
-        "https://www.khanacademy.org/math/statistics-probability"
+        "https://search.r-project.org/CRAN/refmans/fitdistrplus/html/danish.html",
+        "https://www.casact.org/library/astin/vol27no1/117.pdf",
+        "https://www.youtube.com/watch?v=XepXtl9YKwc",
+        "https://ftp.fau.de/cran/web/packages/fitdistrplus/vignettes/fitdistrplus_vignette.html",
+        "https://cran.r-project.org/package=evir"
       ],
       "status": "pending"
     },
     {
       "lesson": 3,
-      "module": "Foundations",
-      "title": "What happens when we transform a random variable?",
-      "concepts": ["transformation method", "Jacobian", "change of variables"],
+      "module": "Loss Severity and the Data You Actually Have",
+      "title": "What does 'heavy-tailed' actually mean?",
+      "concepts": [
+        "existence of moments",
+        "regular variation",
+        "mean-excess function",
+        "subexponential intuition"
+      ],
       "difficulty": 3,
       "type": "mini-lesson",
       "resources": [
-        "https://ocw.mit.edu/courses/mathematics/18-05-introduction-to-probability-and-statistics-spring-2014/"
+        "https://m.youtube.com/watch?v=Wcqt49dXtm8",
+        "https://www.youtube.com/watch?v=t7Fr6iGhmBM",
+        "https://www.di.ens.fr/~simsekli/ht_ml_2023/wierman.pdf",
+        "https://en.wikipedia.org/wiki/Heavy-tailed_distribution"
       ],
       "status": "pending"
     },
     {
       "lesson": 4,
-      "module": "Foundations",
-      "title": "Why does the survival function reveal more than the CDF?",
-      "concepts": ["survival function", "hazard rate", "force of mortality"],
-      "difficulty": 2,
-      "type": "real-world",
+      "module": "Loss Severity and the Data You Actually Have",
+      "title": "Why is shifting the data not the same as truncating it?",
+      "concepts": [
+        "left truncation f(x)/(1 − F(1)) for a lognormal on X",
+        "three fits to the same Danish data: naive (threshold ignored), shifted (X − 1), truncated",
+        "same threshold, different models: compare parameters, P(X > 10), 99% and 99.9% quantiles",
+        "key and weak identification of truncated μ and σ: pack L4"
+      ],
+      "difficulty": 4,
+      "type": "question",
       "resources": [
-        "https://www.soa.org/education/resources/",
-        "https://mort.soa.org/"
+        "https://openacttexts.github.io/Loss-Data-Analytics/ChapModelSelection.html",
+        "https://en.wikipedia.org/wiki/Truncated_distribution",
+        "https://mirror.linux.duke.edu/pub/cran/web/packages/actuar/vignettes/modeling.pdf"
       ],
       "status": "pending"
     },
     {
       "lesson": 5,
-      "module": "Foundations",
-      "title": "Can you explain the memoryless property to a skeptical underwriter?",
-      "concepts": ["exponential distribution", "memoryless property", "constant hazard"],
-      "difficulty": 2,
-      "type": "teach-back",
+      "module": "Loss Severity and the Data You Actually Have",
+      "title": "Does the lognormal still miss the Danish tail once the threshold is in the likelihood?",
+      "concepts": [
+        "QQ plots",
+        "empirical mean-excess plot (defined in L3)",
+        "shifted and truncated lognormal against Lomax and Pareto I",
+        "how much of the tail misfit survives, and how uncertain it is (pack L5)"
+      ],
+      "difficulty": 3,
+      "type": "question",
       "resources": [
-        "https://www.beanactuary.org/study/"
+        "https://www.youtube.com/watch?v=okjYjClSjOg&vl=fr",
+        "https://rls.sites.oasis.unc.edu/s890/BorysovWriteup.pdf",
+        "https://search.r-project.org/CRAN/refmans/evir/html/qplot.html",
+        "https://actuaries.org/app/uploads/2025/07/Fackler_Paper_Hague2013.pdf",
+        "https://cran.r-project.org/package=fitdistrplus"
       ],
       "status": "pending"
     },
     {
       "lesson": 6,
-      "module": "Foundations",
-      "title": "What patterns connect tail behavior, estimation, and survival analysis?",
-      "concepts": ["distribution fitting", "parameter estimation", "survival models"],
-      "difficulty": 1,
-      "type": "review",
+      "module": "Loss Severity and the Data You Actually Have",
+      "title": "What happens to the tail if you ignore a deductible?",
+      "concepts": [
+        "deductible d = 2 on the ground-up loss X (million DKK): keep X > 2, n = 903",
+        "naive, shifted (X − 2) and truncated f(x)/(1 − F(2)) fits compared in the tail",
+        "direction of the bias depends on the family (lognormal vs Pareto)",
+        "custom truncated density in fitdistrplus or optim (key: pack L6)"
+      ],
+      "difficulty": 4,
+      "type": "mini-lesson",
       "resources": [
-        "https://www.soa.org/education/exam-req/syllabus-study-materials/edu-multiple-choice-exam.html"
+        "https://openacttexts.github.io/Loss-Data-Analytics/ChapModelSelection.html",
+        "https://mirror.linux.duke.edu/pub/cran/web/packages/actuar/vignettes/modeling.pdf",
+        "https://en.wikipedia.org/wiki/Truncated_distribution"
       ],
       "status": "pending"
     },
     {
       "lesson": 7,
-      "module": "Life Contingencies",
-      "title": "How do actuaries price the unpriceable: your life?",
-      "concepts": ["life tables", "mortality rates", "qx notation", "cohort analysis"],
-      "difficulty": 2,
-      "type": "mini-lesson",
+      "module": "Loss Severity and the Data You Actually Have",
+      "title": "What changes when a policy limit hides the size of a loss?",
+      "concepts": [
+        "policy limit 20 on the ground-up loss X: record min(X, 20), censored if X > 20 (36 claims)",
+        "right censoring combined with the d = 2 truncation",
+        "fitdistcens handles censoring, not truncation: pass custom truncated d/p functions",
+        "capped values treated as exact, or dropped, bias the tail (key: pack L7)"
+      ],
+      "difficulty": 4,
+      "type": "question",
       "resources": [
-        "https://mort.soa.org/",
-        "https://www.ssa.gov/oact/STATS/table4c6.html"
+        "https://search.r-project.org/CRAN/refmans/fitdistrplus/html/fitdistcens.html",
+        "https://openacttexts.github.io/Loss-Data-Analytics/ChapModelSelection.html",
+        "https://en.wikipedia.org/wiki/Censoring_(statistics)"
       ],
       "status": "pending"
     },
     {
       "lesson": 8,
-      "module": "Life Contingencies",
-      "title": "Why is the expected present value of death payments not enough?",
-      "concepts": ["APV", "actuarial present value", "life insurance premiums", "net single premium"],
+      "module": "Loss Severity and the Data You Actually Have",
+      "title": "Which model wins, and what does a deductible remove?",
+      "concepts": [
+        "AIC and BIC for models of the same X > 1 sample",
+        "KS and Anderson–Darling on a truncated sample",
+        "loss elimination ratio for d = 2 among losses above 1M DKK",
+        "expected payment per loss vs per payment (key: pack L8)"
+      ],
       "difficulty": 3,
       "type": "question",
       "resources": [
-        "https://www.soa.org/education/exam-req/edu-fam-detail/"
+        "https://m.youtube.com/watch?pp=ygUJI2FpY21vdWxk&v=HOqHI53x9Go",
+        "https://users.ssc.wisc.edu/~ewfrees/loss-data-analytics/chapter-3-modeling-loss-severity/coverage-modifications",
+        "https://www.mdpi.com/2227-9091/11/11/188",
+        "https://www.youtube.com/watch?v=we4p332VoPQ",
+        "https://en.wikipedia.org/wiki/Akaike_information_criterion"
       ],
       "status": "pending"
     },
     {
       "lesson": 9,
-      "module": "Life Contingencies",
-      "title": "What changes when we promise to pay only if you survive?",
-      "concepts": ["annuities", "life annuities", "annuity-due vs immediate", "whole life annuity"],
+      "module": "Loss Severity and the Data You Actually Have",
+      "title": "How sure are you about the tail index you just fitted?",
+      "concepts": [
+        "standard error of the Pareto I shape: α̂/√n",
+        "Wald interval and parametric bootstrap with fitdistrplus::bootdist (1,000 replicates, seed 2026)",
+        "carrying the interval through to a 99.9% quantile",
+        "parameter uncertainty is not model uncertainty (key: pack L9)"
+      ],
       "difficulty": 3,
-      "type": "mini-lesson",
+      "type": "question",
       "resources": [
-        "https://www.soa.org/education/exam-req/edu-fam-detail/"
+        "https://search.r-project.org/CRAN/refmans/fitdistrplus/html/bootdist.html",
+        "https://ftp.fau.de/cran/web/packages/fitdistrplus/vignettes/fitdistrplus_vignette.html"
       ],
       "status": "pending"
     },
     {
       "lesson": 10,
-      "module": "Life Contingencies",
-      "title": "Where does the money come from to pay future claims?",
-      "concepts": ["reserves", "policy values", "prospective vs retrospective", "Thiele's equation"],
-      "difficulty": 4,
-      "type": "real-world",
+      "module": "Loss Severity and the Data You Actually Have",
+      "title": "Review: can you say how your loss data were collected before you fit them?",
+      "concepts": [
+        "severity model choice",
+        "shifting vs truncation vs censoring",
+        "heavy tails",
+        "intervals and model comparison"
+      ],
+      "difficulty": 2,
+      "type": "review",
       "resources": [
-        "https://www.soa.org/globalassets/assets/files/edu/edu-2018-10-ltam-syllabus.pdf"
+        "https://m.youtube.com/watch?v=Wcqt49dXtm8",
+        "https://openacttexts.github.io/Loss-Data-Analytics/ChapModelSelection.html",
+        "https://arxiv.org/html/2401.17518v1",
+        "https://arxiv.org/pdf/1306.0100"
       ],
       "status": "pending"
     },
     {
       "lesson": 11,
-      "module": "Life Contingencies",
-      "title": "How do we handle lives that fail faster than expected?",
-      "concepts": ["select mortality", "mortality improvement", "substandard lives"],
+      "module": "Frequency and Aggregate Loss",
+      "title": "How many claims will arrive, and why isn't Poisson always enough?",
+      "concepts": [
+        "Poisson claim counts",
+        "negative binomial and overdispersion",
+        "the (a,b,0) class",
+        "exposure"
+      ],
       "difficulty": 3,
       "type": "mini-lesson",
       "resources": [
-        "https://www.soa.org/research/experience-studies/"
+        "https://youtube.com/watch?pp=ygUPI292ZXJkaXNwZXJzaW9u&v=uGKnoAw-PFQ",
+        "https://grodri.github.io/glms/notes/overdispersion",
+        "https://en.wikipedia.org/wiki/(a,b,0)_class_of_distributions",
+        "https://openacttexts.github.io/LDAVer2/ChapFrequency-Modeling.html",
+        "http://cas.uqam.ca/"
       ],
       "status": "pending"
     },
     {
       "lesson": 12,
-      "module": "Loss and Frequency Models",
-      "title": "Why do insurance losses never follow a normal distribution?",
-      "concepts": ["loss distributions", "right-skewness", "parametric families", "gamma and lognormal"],
-      "difficulty": 2,
-      "type": "question",
+      "module": "Frequency and Aggregate Loss",
+      "title": "How do you add up a random number of random losses?",
+      "concepts": [
+        "compound Poisson: N ~ Poisson(50), X ~ lognormal(0, 1.2) in millions",
+        "Panjer recursion after discretisation (step 0.05)",
+        "normal approximation",
+        "100,000 simulations, set.seed(2026) (key: pack L12)"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
       "resources": [
-        "https://instruction.bus.wisc.edu/jfrees/jfreesbooks/Regression%20Modeling/BookWebDec2010/data.html"
+        "https://www.youtube.com/watch?v=7_jluCqWhrk",
+        "https://www.youtube.com/watch?v=psOYFdx838E",
+        "https://stat.ethz.ch/CRAN/web/packages/actuar/vignettes/risk.pdf",
+        "https://arxiv.org/pdf/1008.1108",
+        "https://en.wikipedia.org/wiki/Panjer_recursion"
       ],
       "status": "pending"
     },
     {
       "lesson": 13,
-      "module": "Loss and Frequency Models",
-      "title": "How do mortality tables, present values, and reserves work together?",
-      "concepts": ["mortality", "APV", "life insurance", "annuities"],
-      "difficulty": 1,
-      "type": "review",
+      "module": "Measuring Risk",
+      "title": "When does VaR punish diversification?",
+      "concepts": [
+        "Value-at-Risk",
+        "failure of subadditivity",
+        "two independent 4% bonds, loss 100 each; 1,000,000 simulations, set.seed(2026)",
+        "quantile discontinuity (key: pack L13)"
+      ],
+      "difficulty": 3,
+      "type": "question",
       "resources": [
-        "https://www.coachingactuaries.com/"
+        "https://en.wikipedia.org/wiki/Coherent_risk_measure",
+        "https://www.karlin.mff.cuni.cz/~vitali/documentsCourses/ValueatRisk_notSubadd.pdf",
+        "https://www.youtube.com/watch?v=2SMkbMDypXI",
+        "https://arxiv.org/pdf/1609.02774",
+        "https://en.wikipedia.org/wiki/Value_at_risk"
       ],
       "status": "pending"
     },
     {
       "lesson": 14,
-      "module": "Loss and Frequency Models",
-      "title": "What happens when the insurer only pays part of a claim?",
-      "concepts": ["policy modifications", "deductibles", "policy limits", "coinsurance"],
-      "difficulty": 3,
+      "module": "Measuring Risk",
+      "title": "What makes a risk measure coherent?",
+      "concepts": [
+        "coherence axioms (Artzner et al. 1999)",
+        "expected shortfall",
+        "empirical VaR and ES on S&P 500 returns",
+        "PerformanceAnalytics cross-check"
+      ],
+      "difficulty": 4,
       "type": "mini-lesson",
       "resources": [
-        "https://www.casact.org/sites/default/files/2021-02/pubs_proceed_proceed96_96201.pdf"
+        "https://risknet.de/elibrary/paper/coherent-measures-of-risk",
+        "https://www.man.com/insights/ahl-explains-risk",
+        "https://www.r-bloggers.com/the-estimation-of-value-at-risk-and-expected-shortfall/",
+        "https://arxiv.org/pdf/cond-mat/0104295",
+        "https://doi.org/10.1111/1467-9965.00068"
       ],
       "status": "pending"
     },
     {
       "lesson": 15,
-      "module": "Loss and Frequency Models",
-      "title": "Can you derive the distribution of losses above a threshold?",
-      "concepts": ["excess distributions", "limited expected value", "mean residual life"],
-      "difficulty": 4,
-      "type": "teach-back",
+      "module": "Measuring Risk",
+      "title": "Why does yesterday's calm make a poor forecast of tomorrow's risk?",
+      "concepts": [
+        "volatility clustering in qrmdata::SP500 log-returns, 2000–2015",
+        "rolling 500-day historical and normal 99% VaR and 97.5% ES forecasts from 2005",
+        "one-day-ahead forecasts use past data only",
+        "exceedances that bunch in 2008 (pack L15)"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
       "resources": [
-        "https://www.soa.org/education/exam-req/edu-fam-detail/"
+        "https://en.wikipedia.org/wiki/Volatility_clustering",
+        "https://cran.r-project.org/package=qrmdata",
+        "https://arxiv.org/pdf/2505.05646"
       ],
       "status": "pending"
     },
     {
       "lesson": 16,
-      "module": "Loss and Frequency Models",
-      "title": "How many claims arrive in a year, and why does it matter?",
-      "concepts": ["frequency models", "Poisson distribution", "negative binomial", "overdispersion"],
-      "difficulty": 3,
-      "type": "mini-lesson",
+      "module": "Measuring Risk",
+      "title": "Can GARCH and filtered historical simulation keep up with the market?",
+      "concepts": [
+        "GARCH(1,1) with Student-t innovations in rugarch",
+        "rolling forecasts refitted every 20 days (ugarchroll)",
+        "filtered historical simulation: rescale empirical standardised residuals by forecast volatility",
+        "same series and test window as L15 (pack L16)"
+      ],
+      "difficulty": 4,
+      "type": "question",
       "resources": [
-        "https://www.casact.org/exams-admissions/exam-study-resources"
+        "https://search.r-project.org/CRAN/refmans/rugarch/html/ugarchroll-methods.html",
+        "https://arxiv.org/pdf/2505.05646",
+        "https://cran.r-project.org/package=rugarch"
       ],
       "status": "pending"
     },
     {
       "lesson": 17,
-      "module": "Loss and Frequency Models",
-      "title": "What if we only observe claims that were actually reported?",
-      "concepts": ["truncation", "censoring", "zero-truncated models", "observational bias"],
+      "module": "Measuring Risk",
+      "title": "How do you know your VaR is wrong?",
+      "concepts": [
+        "VaR exceedances of the L15–L16 forecast series",
+        "Kupiec proportion-of-failures test (worked check: 7 in 250 at 99%, pack L17)",
+        "Christoffersen independence test",
+        "rugarch::VaRTest"
+      ],
       "difficulty": 4,
-      "type": "real-world",
+      "type": "question",
       "resources": [
-        "https://www.soa.org/sections/technology/technology-newsletter/"
+        "https://www.youtube.com/watch?v=vexOMdoCsxY",
+        "https://de.mathworks.com/help/risk/overview-of-var-backtesting.html",
+        "https://search.r-project.org/CRAN/refmans/rugarch/html/VaRTest.html",
+        "https://arxiv.org/pdf/2505.05646",
+        "https://cran.r-project.org/package=rugarch"
       ],
       "status": "pending"
     },
     {
       "lesson": 18,
-      "module": "Loss and Frequency Models",
-      "title": "How do we build the total loss distribution from parts?",
-      "concepts": ["aggregate loss models", "compound distributions", "convolution", "Panjer recursion"],
+      "module": "Measuring Risk",
+      "title": "How do you backtest an average you only see on bad days?",
+      "concepts": [
+        "Acerbi–Székely Z2 statistic for expected shortfall",
+        "sign convention: negative Z2 means risk was underestimated",
+        "p-value by simulating from the forecast model (10,000 paths, seed 2026)",
+        "worked case: T = 250, α = 2.5%, 10 exceptions (key: pack L18)"
+      ],
       "difficulty": 4,
-      "type": "mini-lesson",
+      "type": "question",
       "resources": [
-        "https://cran.r-project.org/web/packages/actuar/index.html"
+        "https://www.msci.com/documents/10199/22aa9922-f874-4060-b77a-0f0e267a489b",
+        "https://www.mathworks.com/help/risk/overview-of-expected-shortfall-backtesting.html"
       ],
       "status": "pending"
     },
     {
       "lesson": 19,
-      "module": "Loss and Frequency Models",
-      "title": "Can you calculate aggregate losses when frequency is negative binomial?",
-      "concepts": ["Panjer's algorithm", "recursive methods", "computational efficiency"],
-      "difficulty": 4,
+      "module": "Measuring Risk",
+      "title": "How wide is the error bar on your VaR?",
+      "concepts": [
+        "distribution-free order-statistic interval for VaR (n = 1,000, 99%)",
+        "block bootstrap for ES: block 20 days, 2,000 replicates, seed 2026",
+        "few tail points make wide intervals",
+        "sampling error vs forecast-model error (key: pack L19)"
+      ],
+      "difficulty": 3,
       "type": "question",
       "resources": [
-        "https://www.soa.org/education/resources/",
-        "https://github.com/open-actuarial/computational-actuarial-models"
+        "https://cran.r-project.org/package=boot",
+        "https://en.wikipedia.org/wiki/Value_at_risk"
       ],
       "status": "pending"
     },
     {
       "lesson": 20,
-      "module": "Risk Theory",
-      "title": "Can you trace a claim from arrival to aggregate loss distribution?",
-      "concepts": ["severity", "frequency", "policy modifications", "compound distributions"],
+      "module": "Measuring Risk",
+      "title": "Review: from claim counts to a backtested tail forecast",
+      "concepts": [
+        "frequency and aggregate loss",
+        "VaR, ES and coherence",
+        "forecasting and backtesting",
+        "intervals on risk measures"
+      ],
       "difficulty": 2,
       "type": "review",
       "resources": [
-        "https://www.coachingactuaries.com/"
+        "https://www.youtube.com/watch?v=MrVJSizFJhs",
+        "https://ryanoconnellfinance.com/backtesting-var/"
       ],
       "status": "pending"
     },
     {
       "lesson": 21,
-      "module": "Risk Theory",
-      "title": "Why does the insurance company care about ruin probability?",
-      "concepts": ["ruin theory", "surplus process", "adjustment coefficient", "Cramér-Lundberg model"],
+      "module": "Reinsurance, Ratemaking and Ruin",
+      "title": "What does reinsurance actually buy?",
+      "concepts": [
+        "on the L12 portfolio: 40% quota share vs 5 xs 2 per claim, unlimited free reinstatements, no aggregate cap or deductible",
+        "ceded premium = 1.2 × expected ceded loss",
+        "net 99.5% VaR and TVaR; tail capital = net TVaR − net expected loss (premium not deducted)",
+        "tail-capital reduction per unit of ceded premium (key: pack L21)"
+      ],
       "difficulty": 4,
-      "type": "real-world",
+      "type": "question",
       "resources": [
-        "https://www.casact.org/sites/default/files/2021-02/ratemaking_werner_modlin_1.pdf"
+        "https://m.youtube.com/watch?v=tnN6em1ChaM",
+        "https://www.youtube.com/watch?v=ldeXLx8oStU",
+        "https://www.swissre.com/dam/jcr:1ec8b4cd-dafc-411f-aafd-385d6517ccfd/pub_proportional_non_proportional_en.pdf",
+        "https://www.youtube.com/watch?v=SwdEnAoW_1Q",
+        "https://en.wikipedia.org/wiki/Reinsurance"
       ],
       "status": "pending"
     },
     {
       "lesson": 22,
-      "module": "Risk Theory",
-      "title": "How does the adjustment coefficient bound ruin probability?",
-      "concepts": ["Lundberg inequality", "exponential bound", "safety loading"],
-      "difficulty": 5,
-      "type": "mini-lesson",
+      "module": "Reinsurance, Ratemaking and Ruin",
+      "title": "How does a GLM price a motor policy?",
+      "concepts": [
+        "Poisson frequency GLM with an exposure offset",
+        "gamma severity GLM with a log link",
+        "rating factors and relativities",
+        "pure premium as frequency × severity"
+      ],
+      "difficulty": 3,
+      "type": "real-world",
       "resources": [
-        "https://www.soa.org/education/exam-req/edu-asm-detail/"
+        "https://www.youtube.com/watch?v=EyKba_sOp0k",
+        "https://scikit-learn.org/stable/auto%5Fexamples/linear%5Fmodel/plot_tweedie_regression_insurance_claims.html",
+        "https://www.casact.org/sites/default/files/2021-03/8_GLM.pdf",
+        "http://cas.uqam.ca/",
+        "https://en.wikipedia.org/wiki/Generalized_linear_model"
       ],
       "status": "pending"
     },
     {
       "lesson": 23,
-      "module": "Risk Theory",
-      "title": "What breaks when claim sizes are infinite in expectation?",
-      "concepts": ["heavy-tailed claims", "subexponential distributions", "net profit condition"],
-      "difficulty": 5,
-      "type": "question",
+      "module": "Reinsurance, Ratemaking and Ruin",
+      "title": "How much should you trust one policyholder's own claims history?",
+      "concepts": [
+        "Bühlmann credibility",
+        "credibility factor Z",
+        "within- vs between-group variance",
+        "Hachemeister data with actuar::cm"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
       "resources": [
-        "https://www.casact.org/monographs-and-textbooks"
+        "https://www.youtube.com/watch?v=64p9tE2v9ew",
+        "https://www.youtube.com/watch?v=TsH_6alZWhs",
+        "https://stat.ethz.ch/CRAN/web/packages/actuar/vignettes/credibility.pdf",
+        "https://openacttexts.github.io/Loss-Data-Analytics/ChapCredibility.html",
+        "https://en.wikipedia.org/wiki/B%C3%BChlmann_model"
       ],
       "status": "pending"
     },
     {
       "lesson": 24,
-      "module": "Credibility and Pricing",
-      "title": "How much should we trust last year's claims data?",
-      "concepts": ["credibility theory", "limited fluctuation", "full credibility", "partial credibility"],
-      "difficulty": 3,
+      "module": "Reinsurance, Ratemaking and Ruin",
+      "title": "Will the insurer ever go broke?",
+      "concepts": [
+        "Cramér–Lundberg surplus: λ = 1, Exp(1) claims, 10% loading, u = 0, 5, 10, 15, 20",
+        "adjustment coefficient, Lundberg bound and closed-form ruin probability",
+        "20,000 paths per u, seed 2026; stop at ruin or when surplus reaches 100",
+        "simulated vs exact ruin probability (key: pack L24)"
+      ],
+      "difficulty": 4,
       "type": "mini-lesson",
       "resources": [
-        "https://www.casact.org/sites/default/files/2021-02/pubs_proceed_proceed01_01103.pdf"
+        "https://demonstrations.wolfram.com/InsurerRuin/",
+        "https://en.wikipedia.org/wiki/Ruin_theory",
+        "https://demonstrations.wolfram.com/SimulatingACatastropheInsurer/"
       ],
       "status": "pending"
     },
     {
       "lesson": 25,
-      "module": "Credibility and Pricing",
-      "title": "Why is the credibility-weighted premium a Bayesian posterior mean?",
-      "concepts": ["Bühlmann credibility", "empirical Bayes", "greatest accuracy", "credibility factor Z"],
-      "difficulty": 4,
-      "type": "question",
+      "module": "Reinsurance, Ratemaking and Ruin",
+      "title": "Review: pricing, transferring and surviving risk",
+      "concepts": [
+        "reinsurance effects",
+        "GLM ratemaking",
+        "credibility",
+        "ruin"
+      ],
+      "difficulty": 2,
+      "type": "review",
       "resources": [
-        "https://www.casact.org/exams-admissions/exam-mas-i"
+        "https://www.youtube.com/watch?v=9eJ7rVlDGh4",
+        "https://www.youtube.com/watch?v=ldeXLx8oStU",
+        "https://www.youtube.com/watch?v=64p9tE2v9ew",
+        "https://arxiv.org/pdf/1808.06718"
       ],
       "status": "pending"
     },
     {
       "lesson": 26,
-      "module": "Credibility and Pricing",
-      "title": "Can you price a new driver's insurance using group experience?",
-      "concepts": ["experience rating", "class rating", "merit rating", "bonus-malus systems"],
+      "module": "Extreme Value Theory",
+      "title": "How high should you build the sea wall?",
+      "concepts": [
+        "block maxima",
+        "GEV distribution and the Fisher–Tippett–Gnedenko theorem",
+        "return levels with confidence intervals",
+        "ismev::portpirie"
+      ],
       "difficulty": 3,
-      "type": "real-world",
+      "type": "mini-lesson",
       "resources": [
-        "https://www.casact.org/exams-admissions/exam-study-resources"
+        "https://www.youtube.com/watch?v=iVovT1Rsfec",
+        "https://www.youtube.com/watch?v=DLkwPDWMfaM",
+        "https://openturns.github.io/openturns/1.24/auto_data_analysis/distribution_fitting/plot_estimate_gev_pirie.html",
+        "https://Www.wikipedia.org/wiki/Delta_Works",
+        "https://en.wikipedia.org/wiki/Generalized_extreme_value_distribution"
       ],
       "status": "pending"
     },
     {
       "lesson": 27,
-      "module": "Credibility and Pricing",
-      "title": "When does an insurer face ruin, and how do we price against it?",
-      "concepts": ["ruin", "adjustment coefficient", "credibility", "experience rating"],
-      "difficulty": 2,
-      "type": "review",
+      "module": "Extreme Value Theory",
+      "title": "Where does the tail start?",
+      "concepts": [
+        "peaks over threshold",
+        "generalised Pareto distribution",
+        "mean residual life and parameter-stability plots",
+        "Danish excesses and ismev::rain"
+      ],
+      "difficulty": 4,
+      "type": "mini-lesson",
       "resources": [
-        "https://www.soa.org/education/exam-req/syllabus-study-materials/"
+        "https://www.youtube.com/watch?v=5HGsnhPtiA8",
+        "https://www.casact.org/library/astin/vol27no1/117.pdf",
+        "https://openturns.github.io/openturns/latest/auto_data_analysis/distribution_fitting/plot_estimate_gpd_rain.html",
+        "https://en.wikipedia.org/wiki/Generalized_Pareto_distribution",
+        "https://cran.r-project.org/package=ismev"
       ],
       "status": "pending"
     },
     {
       "lesson": 28,
-      "module": "Enterprise Risk Management",
-      "title": "How does an insurer think about all risks at once?",
-      "concepts": ["ERM framework", "risk taxonomy", "risk appetite", "COSO framework"],
-      "difficulty": 3,
-      "type": "mini-lesson",
+      "module": "Extreme Value Theory",
+      "title": "What changes when extremes cluster?",
+      "concepts": [
+        "serial dependence in market returns",
+        "runs declustering",
+        "extremal index",
+        "extRemes on ismev::dowjones"
+      ],
+      "difficulty": 4,
+      "type": "question",
       "resources": [
-        "https://www.soa.org/professional-development/e-learning/erm/",
-        "https://www.casact.org/exams-admissions/exam-7"
+        "https://www.youtube.com/watch?v=iAfmtUEmQFo",
+        "https://openturns.github.io/openturns/latest/auto_data_analysis/distribution_fitting/plot_estimate_gpd_dowjones.html",
+        "https://jstatsoft.org/v72/i08",
+        "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10064624/",
+        "https://cran.r-project.org/package=extRemes"
       ],
       "status": "pending"
     },
     {
       "lesson": 29,
-      "module": "Enterprise Risk Management",
-      "title": "What's the minimum capital needed to survive extreme events?",
-      "concepts": ["economic capital", "VaR", "Tail-VaR", "solvency requirements"],
-      "difficulty": 4,
-      "type": "real-world",
+      "module": "Extreme Value Theory",
+      "title": "Review: modelling the extreme tail",
+      "concepts": [
+        "GEV vs GPD",
+        "threshold choice",
+        "return-level intervals",
+        "declustering"
+      ],
+      "difficulty": 2,
+      "type": "review",
       "resources": [
-        "https://www.soa.org/sections/financial-reporting/financial-reporting-newsletter/",
-        "https://eiopa.europa.eu/browse/solvency-2_en"
+        "https://www.youtube.com/watch?v=suWveY08DNY",
+        "https://www.youtube.com/watch?v=5HGsnhPtiA8",
+        "https://www.youtube.com/watch?v=iAfmtUEmQFo"
       ],
       "status": "pending"
     },
     {
       "lesson": 30,
-      "module": "Enterprise Risk Management",
-      "title": "How do climate risk and pandemics challenge traditional actuarial models?",
-      "concepts": ["emerging risks", "model uncertainty", "parameter uncertainty", "tail dependence"],
-      "difficulty": 4,
-      "type": "resource-drop",
+      "module": "Dependence, Credit and Systemic Failure",
+      "title": "Why does correlation lie about joint risk?",
+      "concepts": [
+        "linear correlation and its fallacies",
+        "attainable correlations",
+        "zero correlation is not independence",
+        "marginals plus correlation do not fix the joint distribution"
+      ],
+      "difficulty": 3,
+      "type": "question",
       "resources": [
-        "https://www.soa.org/resources/research-reports/2020/climate-change-scenarios/",
-        "https://www.casact.org/newsletter/article/advancing-actuarial-profession-age-climate-change"
+        "https://www.youtube.com/shorts/dkClO4OgVVw",
+        "https://www.youtube.com/watch?v=mhsTeZgip_k",
+        "https://risknet.de/fileadmin/eLibrary/Embrechts-Correlations-1999-ETH-Paper.pdf",
+        "https://www.research.autodesk.com/publications/same-stats-different-graphs/",
+        "https://en.wikipedia.org/wiki/Copula_(probability_theory)"
       ],
       "status": "pending"
     },
     {
       "lesson": 31,
-      "module": "Enterprise Risk Management",
-      "title": "How do we model dependence when all risks fail together?",
-      "concepts": ["copulas", "tail dependence", "multivariate risk", "catastrophe modeling", "systemic risk"],
+      "module": "Dependence, Credit and Systemic Failure",
+      "title": "How does Sklar's theorem split marginals from dependence?",
+      "concepts": [
+        "Sklar's theorem",
+        "Gaussian, t and Gumbel copulas",
+        "tail dependence coefficients",
+        "why the Gaussian copula has zero tail dependence"
+      ],
       "difficulty": 4,
       "type": "mini-lesson",
       "resources": [
-        "https://www.soa.org/professional-development/e-learning/erm/",
-        "https://www.casact.org/monographs-and-textbooks",
-        "https://people.math.ethz.ch/~embrechts/"
+        "https://www.youtube.com/watch?v=2MN2eQOGWbs",
+        "https://www.youtube.com/watch?v=JR_z2rBWVE8",
+        "https://hmaquant.substack.com/p/tail-dependence-why-correlations",
+        "https://en.wikipedia.org/wiki/Copula_(probability_theory)",
+        "https://cran.r-project.org/package=copula"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 32,
+      "module": "Dependence, Credit and Systemic Failure",
+      "title": "How do you fit a copula when some claims are capped?",
+      "concepts": [
+        "copula::loss indemnity vs ALAE, with 34 claims censored at the policy limit",
+        "censored pair likelihood: log of 1 − C(u | v) from cCopula, Kaplan–Meier ranks for indemnity",
+        "Gaussian, t and Gumbel fits",
+        "sensitivity: censored likelihood vs rows dropped vs flag ignored (pack L32)"
+      ],
+      "difficulty": 4,
+      "type": "question",
+      "resources": [
+        "https://search.r-project.org/CRAN/refmans/copula/html/loss.html",
+        "https://search.r-project.org/CRAN/refmans/copula/html/cCopula.html",
+        "https://openacttexts.github.io/Loss-Data-Analytics/ChapDependenceModel.html",
+        "https://search.r-project.org/CRAN/refmans/copula/html/fitCopula.html",
+        "https://cran.r-project.org/package=copula"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 33,
+      "module": "Dependence, Credit and Systemic Failure",
+      "title": "Does your best copula actually fit?",
+      "concepts": [
+        "best by AIC is not the same as adequate",
+        "copula::gofCopula parametric bootstrap (N = 1,000, seed 2026)",
+        "the standard test assumes complete data: run on uncensored rows and name the selection bias",
+        "ties in loss data (pack L33)"
+      ],
+      "difficulty": 4,
+      "type": "question",
+      "resources": [
+        "https://search.r-project.org/CRAN/refmans/copula/html/gofCopula.html",
+        "https://search.r-project.org/CRAN/refmans/copula/html/loss.html"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 34,
+      "module": "Dependence, Credit and Systemic Failure",
+      "title": "Review: what can dependence models claim?",
+      "concepts": [
+        "correlation fallacies",
+        "tail dependence",
+        "censored copula fitting",
+        "goodness of fit"
+      ],
+      "difficulty": 2,
+      "type": "review",
+      "resources": [
+        "https://www.youtube.com/watch?v=XZcoA1rGbgE",
+        "https://arxiv.org/pdf/1607.04736"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 35,
+      "module": "Dependence, Credit and Systemic Failure",
+      "title": "When is a company's debt a bet on its asset value?",
+      "concepts": [
+        "Merton structural model",
+        "equity as a call on firm assets",
+        "risk-neutral vs real-world default probability",
+        "example: V = 120, D = 100, T = 1, r = 3%, σ = 25%, μ = 8% (key: pack L35)"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
+      "resources": [
+        "https://en.wikipedia.org/wiki/Merton_model",
+        "https://www.youtube.com/watch?v=E4A0SOiasAM"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 36,
+      "module": "Dependence, Credit and Systemic Failure",
+      "title": "How does one common factor turn firm values into a loss distribution?",
+      "concepts": [
+        "Vasicek one-factor model",
+        "conditional default probability, derived",
+        "asymptotic single risk factor (ASRF) loss quantile",
+        "asset correlation vs default correlation"
+      ],
+      "difficulty": 4,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.federalreserve.gov/econres/feds/a-risk-factor-model-foundation-for-ratings-based-bank-capital-rules.htm",
+        "https://www.bis.org/bcbs/irbriskweight.pdf"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 37,
+      "module": "Dependence, Credit and Systemic Failure",
+      "title": "How did the Vasicek formula become bank capital?",
+      "concepts": [
+        "IRB capital K = (LGD × conditional PD − PD × LGD) × maturity adjustment",
+        "supervisory corporate correlation formula",
+        "RWA = 12.5 × K × EAD",
+        "PD 2%, LGD 45%, M = 2.5 worked (key: pack L37)"
+      ],
+      "difficulty": 4,
+      "type": "question",
+      "resources": [
+        "https://www.bis.org/basel_framework/",
+        "https://www.bis.org/bcbs/irbriskweight.pdf",
+        "https://www.youtube.com/watch?v=1UXfDvsnMxg"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 38,
+      "module": "Dependence, Credit and Systemic Failure",
+      "title": "Why did correlation assumptions misprice CDO tranches, and why did AIG still run out of cash?",
+      "concepts": [
+        "Li's (2000) Gaussian copula as a market convention and the correlation smile",
+        "AIG Financial Products' CDS on super-senior multi-sector CDO tranches",
+        "collateral calls after market-value falls and downgrades",
+        "a credit-loss model that ignored collateral and liquidity exposure"
+      ],
+      "difficulty": 5,
+      "type": "real-world",
+      "resources": [
+        "https://www.govinfo.gov/content/pkg/GPO-FCIC/pdf/GPO-FCIC.pdf",
+        "https://www.govinfo.gov/content/pkg/CPRT-111JPRT56698/pdf/CPRT-111JPRT56698.pdf",
+        "https://doi.org/10.3905/jfi.2000.319253",
+        "https://core.ac.uk/download/28977526.pdf",
+        "https://insight.kellogg.northwestern.edu/article/what-went-wrong-at-aig/amp",
+        "https://www.youtube.com/watch?v=z43_pf5Y6A8",
+        "https://www.youtube.com/watch?v=RB12vExkVtw"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 39,
+      "module": "Dependence, Credit and Systemic Failure",
+      "title": "Does the IRB formula match a simulated credit portfolio?",
+      "concepts": [
+        "one-factor Monte Carlo: 1,000 obligors, PD 2%, fixed ρ = 0.15, LGD 45%, EAD 1, 100,000 scenarios, set.seed(2026)",
+        "99.9% loss quantile (includes expected loss) against the ASRF quantile at the same ρ",
+        "mapping to IRB K: subtract PD × LGD, supervisory ρ, maturity adjustment",
+        "granularity (key: pack L39)"
+      ],
+      "difficulty": 4,
+      "type": "question",
+      "resources": [
+        "https://www.github.com/open-risk/portfolioAnalytics",
+        "https://arxiv.org/pdf/1412.1183",
+        "https://www.federalreserve.gov/econres/feds/a-risk-factor-model-foundation-for-ratings-based-bank-capital-rules.htm",
+        "https://www.bis.org/bcbs/irbriskweight.pdf"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 40,
+      "module": "Dependence, Credit and Systemic Failure",
+      "title": "Why is operational-risk capital all about the severity tail?",
+      "concepts": [
+        "loss distribution approach: Poisson(20) frequency, lognormal(10, 2) severity",
+        "1,000,000 simulated years, set.seed(2026); capital quantile: annual 99.9% VaR",
+        "single-loss approximation",
+        "capital driven by the severity tail (key: pack L40)"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=IOVBraoBFc8",
+        "https://arxiv.org/pdf/1303.2910",
+        "https://arxiv.org/pdf/1607.02319",
+        "https://en.wikipedia.org/wiki/Operational_risk"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 41,
+      "module": "Dependence, Credit and Systemic Failure",
+      "title": "Review: credit, systemic failure and operational risk",
+      "concepts": [
+        "Merton, Vasicek and IRB",
+        "CDOs and AIG",
+        "credit portfolio simulation",
+        "operational risk"
+      ],
+      "difficulty": 2,
+      "type": "review",
+      "resources": [
+        "https://www.pbs.org/newshour/show/risky-credit-default-swaps-linked-to-financial-troubles",
+        "https://arxiv.org/pdf/0912.5427",
+        "https://www.marketplace.org/story/2009/02/24/did-math-formula-cause-financial-crisis"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 42,
+      "module": "Life Contingencies",
+      "title": "What are the chances a 65-year-old sees 75?",
+      "concepts": [
+        "survival function and force of mortality",
+        "life-table notation: l_x, q_x, t_p_x",
+        "Standard Ultimate Survival Model: μ_x = A + Bc^x, A = 0.00022, B = 2.7e-6, c = 1.124",
+        "10_p_65 and curtate life expectancy (key: pack L42)"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
+      "resources": [
+        "https://en.wikipedia.org/wiki/Life_table",
+        "https://en.wikipedia.org/wiki/Gompertz%E2%80%93Makeham_law_of_mortality",
+        "https://cran.r-project.org/package=lifecontingencies"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 43,
+      "module": "Life Contingencies",
+      "title": "What is a promise to pay for life worth today?",
+      "concepts": [
+        "annuity-due present value ä_x",
+        "whole-life and term assurance present values",
+        "identity A_x = 1 − d ä_x",
+        "Standard Ultimate Survival Model at 5%, ages 45, 55, 65 (key: pack L43)"
+      ],
+      "difficulty": 3,
+      "type": "question",
+      "resources": [
+        "https://en.wikipedia.org/wiki/Actuarial_present_value",
+        "https://cran.r-project.org/package=lifecontingencies"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 44,
+      "module": "Life Contingencies",
+      "title": "How much must the insurer hold for a policy it sold ten years ago?",
+      "concepts": [
+        "equivalence principle and net annual premium",
+        "prospective net premium reserve",
+        "100,000 whole life on (45), 5%: premium and reserve at year 10",
+        "why the reserve builds up (key: pack L44)"
+      ],
+      "difficulty": 4,
+      "type": "question",
+      "resources": [
+        "https://en.wikipedia.org/wiki/Actuarial_reserves",
+        "https://cran.r-project.org/package=lifecontingencies"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 45,
+      "module": "Mortality and Longevity",
+      "title": "How does Lee–Carter squeeze a mortality table into three sets of numbers?",
+      "concepts": [
+        "log m(x,t) = a_x + b_x k_t, hand-coded svd() on centred log rates",
+        "identifiability constraints Σ_x b_x = 1 and Σ_t k_t = 0",
+        "contrast with the Poisson maximum-likelihood fit of StMoMo lc()",
+        "StMoMo::EWMaleData (data end in 2011), ages 55–89 (key: pack L45)"
+      ],
+      "difficulty": 4,
+      "type": "mini-lesson",
+      "resources": [
+        "https://doi.org/10.1080/01621459.1992.10475265",
+        "https://search.r-project.org/CRAN/refmans/StMoMo/html/lc.html",
+        "https://openaccess.city.ac.uk/id/eprint/17378/7/StMoMoVignette.pdf",
+        "https://www.youtube.com/watch?v=U7XAEz4E3do",
+        "https://m.youtube.com/watch?v=prk-0G689GU",
+        "https://gking.harvard.edu/publication/understanding-the-lee-carter-mortality-forecasting-method/"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 46,
+      "module": "Mortality and Longevity",
+      "title": "How wrong could next decade's mortality index be?",
+      "concepts": [
+        "random walk with drift for k_t",
+        "process-only prediction interval to 2031",
+        "adding drift estimation uncertainty",
+        "why this is still too narrow (key: pack L46)"
+      ],
+      "difficulty": 4,
+      "type": "question",
+      "resources": [
+        "https://doi.org/10.1080/01621459.1992.10475265",
+        "https://gking.harvard.edu/publication/understanding-the-lee-carter-mortality-forecasting-method/",
+        "https://cran.r-project.org/package=StMoMo"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 47,
+      "module": "Mortality and Longevity",
+      "title": "What if the Lee–Carter parameters themselves are wrong?",
+      "concepts": [
+        "residual bootstrap: StMoMo bootstrap(type = \"residual\", nBoot = 1000), set.seed(2026)",
+        "one simulated path per bootstrap sample (nsim = 1), h = 20",
+        "parameter plus process uncertainty",
+        "compare interval widths with L46 (pack L47)"
+      ],
+      "difficulty": 5,
+      "type": "question",
+      "resources": [
+        "https://search.r-project.org/CRAN/refmans/StMoMo/html/bootstrap.fitStMoMo.html",
+        "https://openaccess.city.ac.uk/id/eprint/17378/7/StMoMoVignette.pdf",
+        "https://www.youtube.com/watch?v=Xz0x-8-cgaQ"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 48,
+      "module": "Mortality and Longevity",
+      "title": "What pattern do the mortality residuals refuse to hide?",
+      "concepts": [
+        "deviance residual heatmaps by age and year",
+        "diagonal bands as cohort effects",
+        "what an age–period model cannot represent",
+        "EWMaleData Poisson fit, ages 55–89 (pack L48)"
+      ],
+      "difficulty": 3,
+      "type": "question",
+      "resources": [
+        "https://arxiv.org/pdf/1703.08282",
+        "https://openaccess.city.ac.uk/id/eprint/17378/7/StMoMoVignette.pdf"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 49,
+      "module": "Mortality and Longevity",
+      "title": "Would the 1995 forecast have survived the next sixteen years?",
+      "concepts": [
+        "out-of-sample backtest: fit 1961–1995, forecast 1996–2011, ages 55–89",
+        "interval coverage cell by cell",
+        "direction of the misses",
+        "key: pack L49"
+      ],
+      "difficulty": 4,
+      "type": "question",
+      "resources": [
+        "https://www.gov.uk/government/publications/calibrating-tomorrow-the-future-mortality-improvement-assumption/calibrating-tomorrow-the-future-mortality-improvement-assumption",
+        "https://ideas.repec.org/p/osf/socarx/8u34d.html"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 50,
+      "module": "Mortality and Longevity",
+      "title": "Review: from life tables to forecasts you can test",
+      "concepts": [
+        "survival and annuity values",
+        "net premium reserves",
+        "Lee–Carter and its constraints",
+        "intervals and backtesting"
+      ],
+      "difficulty": 2,
+      "type": "review",
+      "resources": [
+        "https://www.youtube.com/watch?v=NF3poHz40Sc",
+        "https://ideas.repec.org/p/osf/socarx/8u34d.html"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 51,
+      "module": "Mortality and Longevity",
+      "title": "What can two period factors capture that one cannot?",
+      "concepts": [
+        "Cairns–Blake–Dowd model for logit q(x,t) at older ages",
+        "level and slope period factors",
+        "fitting with StMoMo cbd(link = \"logit\") on binomial initial exposures",
+        "what changes against Lee–Carter"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
+      "resources": [
+        "https://doi.org/10.1111/j.1539-6975.2006.00195.x",
+        "https://openaccess.city.ac.uk/id/eprint/17378/7/StMoMoVignette.pdf",
+        "https://cambridge.org/core/services/aop-cambridge-core/content/view/4D130C0834DCC0AFD52673457511994B/S1748499520000159a.pdf/cbdx_a_workhorse_mortality_model_from_the_cairnsblakedowd_family.pdf",
+        "https://www.youtube.com/watch?v=prk-0G689GU"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 52,
+      "module": "Mortality and Longevity",
+      "title": "How do you stop two populations' forecasts drifting apart?",
+      "concepts": [
+        "Li–Lee common factor plus population-specific factor",
+        "demography::fr.mort female and male, ages 55–89, years 1961–2005",
+        "hand-coded two-stage svd() with constraints",
+        "stationary AR(1) for each population factor (pack L52)"
+      ],
+      "difficulty": 4,
+      "type": "question",
+      "resources": [
+        "https://doi.org/10.1353/dem.2005.0021",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC1356525",
+        "https://search.r-project.org/CRAN/refmans/demography/html/fr.mort.html",
+        "https://cran.r-project.org/package=demography"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 53,
+      "module": "Mortality and Longevity",
+      "title": "Does a neural network really beat Li–Lee?",
+      "concepts": [
+        "claim under test (Rindori 2026, unreviewed preprint): Hybrid-Lift beats Li–Lee by 17.40% in Sweden and 12.57% in West Germany on 2012–2020",
+        "evidence: reported RMSE for six HMD populations (table in pack L53)",
+        "calibration window equals evaluation window",
+        "what one seed, nine years and a point metric cannot show"
+      ],
+      "difficulty": 4,
+      "type": "resource-drop",
+      "resources": [
+        "http://arxiv.org/abs/2605.06438v1",
+        "https://arxiv.org/html/2605.06438v1",
+        "https://arxiv.org/pdf/1909.05501"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 54,
+      "module": "Mortality and Longevity",
+      "title": "What does longevity risk cost an annuity book?",
+      "concepts": [
+        "book: 600 men aged 65 and 400 aged 75, 10,000 a year each in arrears from 2012",
+        "discount spot rate 3.0% in year 1, rising 0.1% a year to 4.0% from year 11",
+        "Lee–Carter on EWMaleData ages 55–100: central value vs simulated 99.5% (run-off basis)",
+        "longevity swap with fixed leg at 102% of central payments (key: pack L54)"
+      ],
+      "difficulty": 4,
+      "type": "real-world",
+      "resources": [
+        "https://www.youtube.com/watch?v=wwzejHjbcHs",
+        "https://aon.com/unitedkingdom/retirement-investment/risk-settlement/longevity-swaps-explained.jsp",
+        "https://www.artemis.bm/news/bt-pension-scheme-in-record-16-billion-longevity-swap-transaction/",
+        "https://arxiv.org/pdf/1508.00090",
+        "https://en.wikipedia.org/wiki/Longevity_risk"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 55,
+      "module": "Loss Reserving",
+      "title": "How much do we still owe on claims that already happened?",
+      "concepts": [
+        "run-off triangles",
+        "age-to-age development factors",
+        "chain ladder",
+        "ChainLadder::RAA"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=wyYp2R1toW8",
+        "https://en.wikipedia.org/wiki/Chain-ladder_method",
+        "https://cran.rstudio.com/web/packages/ChainLadder/vignettes/ChainLadder.html",
+        "https://cran.r-project.org/package=ChainLadder"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 56,
+      "module": "Loss Reserving",
+      "title": "When should you trust a prior loss ratio over the triangle?",
+      "concepts": [
+        "Bornhuetter–Ferguson on ChainLadder::GenIns",
+        "premiums by origin year (invented): 4.8, 5.6, 5.7, 5.8, 5.1, 5.5, 6.0, 6.4, 6.7, 7.0 million",
+        "expected loss ratio 85%, with 75% and 95% as sensitivities",
+        "link to credibility (key: pack L56)"
+      ],
+      "difficulty": 3,
+      "type": "question",
+      "resources": [
+        "https://www.youtube.com/watch?v=w8QLvu1bS4w",
+        "https://www.youtube.com/watch?v=UUTEwj8c9oU",
+        "https://chainladder-python.readthedocs.io/main/friedland/chapter_9.html",
+        "https://www.casact.org/library/astin/vol30no2/333.pdf",
+        "https://en.wikipedia.org/wiki/Bornhuetter%E2%80%93Ferguson_method"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 57,
+      "module": "Loss Reserving",
+      "title": "How uncertain is the reserve?",
+      "concepts": [
+        "Mack's distribution-free model",
+        "mean squared error of prediction",
+        "process vs parameter error",
+        "MackChainLadder(GenIns, est.sigma = \"Mack\") (key: pack L57)"
+      ],
+      "difficulty": 4,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.casact.org/library/astin/vol23no2/213.pdf",
+        "https://doi.org/10.2143/AST.23.2.2005092",
+        "https://search.r-project.org/CRAN/refmans/ChainLadder/html/MackChainLadder.html",
+        "https://www.youtube.com/watch?v=IA8kIl2v0yc",
+        "https://cran.r-project.org/package=ChainLadder"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 58,
+      "module": "Loss Reserving",
+      "title": "Did the reserve interval hold when the claims actually ran off?",
+      "concepts": [
+        "over-dispersed Poisson bootstrap: BootChainLadder, R = 10,000, set.seed(2026), gamma process error",
+        "CAS Schedule P workers' compensation file wkcomp_pos.csv, GRCODE 86 (Allstate Ins Co Grp), cumulative paid, AY 1988–1997",
+        "reserve at end-1997 backtested against realised payments to lag 10",
+        "why the interval failed (key: pack L58)"
+      ],
+      "difficulty": 4,
+      "type": "real-world",
+      "resources": [
+        "https://www.casact.org/publications-research/research/research-resources/loss-reserving-data-pulled-naic-schedule-p",
+        "https://www.casact.org/sites/default/files/2021-04/wkcomp_pos.csv",
+        "https://www.casact.org/sites/default/files/2021-07/Back-Testing-ODP-Leong-Wang-Chen.pdf",
+        "https://cran.rstudio.com/web/packages/ChainLadder/vignettes/ChainLadder.html",
+        "https://www.youtube.com/watch?v=wyYp2R1toW8"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 59,
+      "module": "Loss Reserving",
+      "title": "Review: longevity cost and reserves, with their error bars",
+      "concepts": [
+        "CBD, Li–Lee and model critique",
+        "longevity cost",
+        "chain ladder and BF",
+        "Mack and bootstrap intervals"
+      ],
+      "difficulty": 2,
+      "type": "review",
+      "resources": [
+        "https://www.youtube.com/watch?v=NF3poHz40Sc",
+        "https://www.youtube.com/watch?v=yEGaCnHpGOY",
+        "https://ideas.repec.org/p/osf/socarx/8u34d.html",
+        "https://www.casact.org/pubs/monographs/papers/01-Meyers.PDF"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 60,
+      "module": "ALM, Interest Rates and Guarantees",
+      "title": "What happens when assets and liabilities move differently?",
+      "concepts": [
+        "asset-liability mismatch",
+        "cash-flow matching",
+        "reinvestment and liquidity risk"
+      ],
+      "difficulty": 2,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=FcpcCztCZoo",
+        "https://www.youtube.com/watch?v=pyLBT2PufZQ",
+        "https://www.federalreserve.gov/publications/2023-april-svb-executive-summary.htm",
+        "https://soa.org/globalassets/assets/Files/resources/research-report/2018/2018-reinvestment-strategies-life-insurance-prod-report.pdf",
+        "https://en.wikipedia.org/wiki/Asset_and_liability_management"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 61,
+      "module": "ALM, Interest Rates and Guarantees",
+      "title": "Can you immunise a liability against rate moves?",
+      "concepts": [
+        "liabilities 20, 30, 25 (EUR m) at years 5, 10, 15; flat 4% annual curve; zero-coupon bonds of 3 and 20 years",
+        "match present value and duration, then check Redington's convexity condition",
+        "±100bp parallel shocks",
+        "twist: −100bp up to year 3, rising linearly to +100bp from year 20 (key: pack L61)"
+      ],
+      "difficulty": 4,
+      "type": "question",
+      "resources": [
+        "https://www.youtube.com/watch?v=gNtOIaDYrRo",
+        "https://www.youtube.com/watch?v=KdJKCA_0Rig",
+        "https://www.youtube.com/watch?v=6PNUEHf1ACQ",
+        "https://en.wikipedia.org/wiki/Immunization_(finance)",
+        "https://en.wikipedia.org/wiki/Bond_duration"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 62,
+      "module": "ALM, Interest Rates and Guarantees",
+      "title": "Why is a guarantee an option?",
+      "concepts": [
+        "guaranteed annuity options (GAOs)",
+        "payoff F × max(g·a65(T) − 1, 0) with g = 1/9",
+        "moneyness across 11%, 8%, 5% and 3% rates and lighter mortality",
+        "embedded guarantees in insurance contracts (key: pack L62)"
+      ],
+      "difficulty": 4,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.casact.org/library/astin/vol33no2/125.pdf",
+        "https://www.youtube.com/watch?v=Q4750N-lqgs",
+        "https://www.youtube.com/shorts/yv-VI5f_Qt4",
+        "https://en.wikipedia.org/wiki/Equitable_Life_Assurance_Society"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 63,
+      "module": "ALM, Interest Rates and Guarantees",
+      "title": "What was that 'worthless' guarantee actually worth ten years early?",
+      "concepts": [
+        "Black-type value g·F·P(0,T)·[f·N(d1) − K·N(d2)] on a lognormal annuity factor",
+        "inputs: F = 100,000, g = 1/9, T = 10, forward factor from the survival model, volatility 10%",
+        "time value of an out-of-the-money guarantee",
+        "simplifications against Boyle and Hardy (key: pack L63)"
+      ],
+      "difficulty": 4,
+      "type": "question",
+      "resources": [
+        "https://www.casact.org/library/astin/vol33no2/125.pdf"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 64,
+      "module": "ALM, Interest Rates and Guarantees",
+      "title": "How did unreserved annuity guarantees and a bonus policy the courts struck down sink Equitable Life?",
+      "concepts": [
+        "GAOs on with-profits pensions",
+        "the differential terminal bonus policy and Equitable Life v Hyman (House of Lords, 2000)",
+        "no reserving or hedging for the GAO liability",
+        "the Penrose Report (2004) on over-allocated bonuses and inadequate financial strength"
+      ],
+      "difficulty": 4,
+      "type": "real-world",
+      "resources": [
+        "https://www.bailii.org/uk/cases/UKHL/2000/39.html",
+        "https://webarchive.nationalarchives.gov.uk/ukgwa/20080910141039mp_/http://www.hm-treasury.gov.uk/media/3/4/penrose_part1amendhs.pdf",
+        "https://gov.uk/government/publications/equitable-life-a-decade-of-regulatory-failure-fourth-report-session-2007-to-2008",
+        "https://en.wikipedia.org/wiki/Equitable_Life_Assurance_Society_v_Hyman",
+        "https://www.professionaladviser.com/news/1353222/key-findings-penrose-report-policyholders-blindfolded",
+        "https://www.youtube.com/watch?v=W8zMynhVm2M",
+        "https://en.wikipedia.org/wiki/Equitable_Life_Assurance_Society"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 65,
+      "module": "ALM, Interest Rates and Guarantees",
+      "title": "Review: the balance sheet under rate and longevity shocks",
+      "concepts": [
+        "mismatch",
+        "immunisation",
+        "guarantees as options",
+        "Equitable Life causal chain"
+      ],
+      "difficulty": 2,
+      "type": "review",
+      "resources": [
+        "https://www.youtube.com/watch?v=hcpOz9n-6ag",
+        "https://www.genevaassociation.org/sites/default/files/research-topics-document-type/pdf_public//20161006_equitablelife_full.pdf",
+        "https://en.wikipedia.org/wiki/The_Equitable_Life_Assurance_Society"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 66,
+      "module": "Capital, Regulation and Governance",
+      "title": "What does a Solvency II balance sheet actually show?",
+      "concepts": [
+        "market-consistent assets and liabilities",
+        "technical provisions = best estimate + risk margin (cost of capital)",
+        "own funds as the excess of assets over liabilities plus subordinated debt",
+        "Meridian Mutual (invented), EUR m: assets 1,000; best estimate 600; risk margin 45; other liabilities 55 (key: pack L66)"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.legislation.gov.uk/eudr/2009/138/article/77?view=plain",
+        "https://www.legislation.gov.uk/eudr/2009/138/article/88?view=plain",
+        "https://www.legislation.gov.uk/eur/2015/35/article/39/adopted"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 67,
+      "module": "Capital, Regulation and Governance",
+      "title": "How much capital is enough, and when does the supervisor step in?",
+      "concepts": [
+        "SCR: one-year 99.5% VaR of basic own funds (Article 101)",
+        "MCR: 85% calibration, held between 25% and 45% of SCR (Article 129)",
+        "coverage ratios and the Article 138 and 139 breach ladder",
+        "Meridian: SCR 198.0, linear MCR 70 (key: pack L67)"
+      ],
+      "difficulty": 3,
+      "type": "question",
+      "resources": [
+        "https://www.legislation.gov.uk/eudr/2009/138/article/101?view=plain",
+        "https://www.legislation.gov.uk/eudr/2009/138/article/129?view=plain",
+        "https://eur-lex.europa.eu/eli/dir/2009/138/oj"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 68,
+      "module": "Capital, Regulation and Governance",
+      "title": "How does the Solvency II standard formula add up risks?",
+      "concepts": [
+        "Meridian standalone SCRs, EUR m: market 80, default 25, life 10, health 20, non-life 150",
+        "five-module square root sqrt(SCR' C SCR)",
+        "diversification benefit vs the simple sum",
+        "correlation matrix in Annex IV of Directive 2009/138/EC (key: pack L68)"
+      ],
+      "difficulty": 5,
+      "type": "question",
+      "resources": [
+        "https://www.legislation.gov.uk/eudr/2009/138/annex/IV/adopted?view=plain",
+        "https://eur-lex.europa.eu/eli/dir/2009/138/oj",
+        "https://www.youtube.com/watch?v=EY3CSAaN3cQ",
+        "https://arxiv.org/pdf/1801.09004"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 69,
+      "module": "Capital, Regulation and Governance",
+      "title": "Why is the Basic SCR not the SCR?",
+      "concepts": [
+        "intangible asset module added to the BSCR: 0.8 × recognised intangibles (5)",
+        "operational-risk SCR (18), capped relative to the BSCR",
+        "loss-absorbing adjustment for technical provisions and deferred taxes (−30)",
+        "SCR = BSCR + operational + adjustment (key: pack L69)"
+      ],
+      "difficulty": 3,
+      "type": "question",
+      "resources": [
+        "https://www.legislation.gov.uk/eudr/2009/138/article/103?view=plain",
+        "https://www.legislation.gov.uk/eur/2015/35/article/203/adopted",
+        "https://skadden.com/insights/publications/2024/06/the-standard-formula-a-guide-to-solvency-ii-chapter-8"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 70,
+      "module": "Capital, Regulation and Governance",
+      "title": "What does correlation-matrix aggregation miss?",
+      "concepts": [
+        "two risks with identical skewed marginals, standalone 80 and 150",
+        "matrix aggregation (ρ = 0.25) vs Gaussian, t(4) and Gumbel copulas",
+        "2,000,000 simulations, set.seed(2026)",
+        "tail dependence and model-implied diversification (key: pack L70)"
+      ],
+      "difficulty": 5,
+      "type": "question",
+      "resources": [
+        "https://eur-lex.europa.eu/eli/dir/2009/138/oj",
+        "https://cran.r-project.org/package=copula",
+        "https://arxiv.org/pdf/1801.09004",
+        "https://www.youtube.com/watch?v=2MN2eQOGWbs"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 71,
+      "module": "Capital, Regulation and Governance",
+      "title": "How else can a regulator set capital?",
+      "concepts": [
+        "NAIC risk-based capital: factor charges and action levels",
+        "IAIS Insurance Capital Standard for internationally active groups",
+        "contrast with the Solvency II VaR calibration",
+        "which questions each design answers"
+      ],
+      "difficulty": 3,
+      "type": "resource-drop",
+      "resources": [
+        "https://content.naic.org/insurance-topics/risk-based-capital",
+        "https://iais.org/activities-topics/standard-setting/insurance-capital-standard"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 72,
+      "module": "Capital, Regulation and Governance",
+      "title": "What does a regulator mean by the 'use test'?",
+      "concepts": [
+        "internal models under Solvency II Articles 120–126",
+        "the use test",
+        "Own Risk and Solvency Assessment (ORSA)",
+        "forward-looking solvency"
+      ],
+      "difficulty": 4,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.legislation.gov.uk/eudr/2009/138/article/120?view=plain",
+        "https://eur-lex.europa.eu/eli/dir/2009/138/oj",
+        "https://dnb.nl/en/sector-information/open-book-supervision/open-book-supervision-sectors/insurers/riskmanagement-and-governance-pillar-2/solvency-ii-pillar-2-orsa",
+        "https://www.youtube.com/watch?v=1D7Gamnmmzs"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 73,
+      "module": "Capital, Regulation and Governance",
+      "title": "Can you write a risk appetite statement a board could actually enforce?",
+      "concepts": [
+        "Meridian: own funds 300, SCR 198.0 (EUR m); net 1-in-200 cat loss 60",
+        "liquid assets 180 vs stressed outflow 90; motor reserve 18.7 with Mack standard error 2.4",
+        "3 to 5 metrics, each with limit, early-warning trigger, owner and escalation",
+        "risk appetite vs tolerance vs limits (rubric and key: pack L73)"
+      ],
+      "difficulty": 4,
+      "type": "teach-back",
+      "resources": [
+        "https://www.youtube.com/watch?v=-zN9xpXUWKE",
+        "https://www.apra.gov.au/news-and-publications/apras-view-risk-appetite",
+        "https://prarulebook.co.uk/guidance/supervisory-statements/ss04-18-financial-management-and-planning-by-insurers/2-risk-appetite-statement/17-05-2018?p=1",
+        "https://casact.org/sites/default/files/2022-04/16_ERM_C16-Ordowich.pdf",
+        "https://en.wikipedia.org/wiki/Risk_appetite"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 74,
+      "module": "Capital, Regulation and Governance",
+      "title": "Who checks the model?",
+      "concepts": [
+        "current US interagency model-risk guidance, with SR 11-7 as its historical predecessor",
+        "PRA SS1/23 (a bank standard, borrowed by analogy)",
+        "Solvency II Article 124 validation standards",
+        "independent validation and effective challenge"
+      ],
+      "difficulty": 4,
+      "type": "question",
+      "resources": [
+        "https://www.federalreserve.gov/supervisionreg/srletters/SR2602.htm",
+        "https://www.bankofengland.co.uk/prudential-regulation/publication/2023/may/model-risk-management-principles-for-banks-ss",
+        "https://www.eiopa.europa.eu/rulebook/solvency-ii-single-rulebook/article-2211_en",
+        "https://www.federalreserve.gov/supervisionreg/srletters/srletters.htm",
+        "https://www.youtube.com/watch?v=TEfMb4bogEg"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 75,
+      "module": "Capital, Regulation and Governance",
+      "title": "Review: capital, regulation and governance",
+      "concepts": [
+        "balance sheet, SCR and MCR",
+        "aggregation and its limits",
+        "ORSA and the use test",
+        "risk appetite and model governance"
+      ],
+      "difficulty": 2,
+      "type": "review",
+      "resources": [
+        "https://www.youtube.com/watch?v=ceWKmLojnww",
+        "https://www.youtube.com/watch?v=DtRaQqOpqFs",
+        "https://baselinescenario.com/2013/02/09/the-importance-of-excel",
+        "https://actuaries.org/app/uploads/2025/08/IAARiskBook_ORSA_2023-05.pdf"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 76,
+      "module": "Capital, Regulation and Governance",
+      "title": "Capstone 1: what can you say about the loss tail?",
+      "concepts": [
+        "severity tail index with its interval (L9)",
+        "gross and net aggregate 99.5% VaR (L12, L21)",
+        "assumed parameters get a sensitivity range, not a confidence interval",
+        "draft the loss panel of a one-page profile (key: pack L76)"
+      ],
+      "difficulty": 5,
+      "type": "teach-back",
+      "resources": [
+        "https://actuary.org/wp-content/uploads/2017/11/range_sept08.4.pdf",
+        "https://plus.maths.org/content/be-clear-be-trustworthy"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 77,
+      "module": "Capital, Regulation and Governance",
+      "title": "Capstone 2: how uncertain are the long-term promises?",
+      "concepts": [
+        "reserve with Mack and bootstrap intervals",
+        "annuity book value with its longevity interval",
+        "what each interval leaves out",
+        "draft the liabilities panel (key: pack L77)"
+      ],
+      "difficulty": 5,
+      "type": "teach-back",
+      "resources": [
+        "https://actuary.org/wp-content/uploads/2017/11/range_sept08.4.pdf",
+        "https://www.youtube.com/watch?v=BDrNFChw-Uo"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 78,
+      "module": "Capital, Regulation and Governance",
+      "title": "Capstone 3: can you put the whole insurer on one page?",
+      "concepts": [
+        "standard-formula SCR as a deterministic figure with input sensitivities",
+        "solvency ratio against risk appetite",
+        "validation notes",
+        "stated limitations (key: pack L78)"
+      ],
+      "difficulty": 5,
+      "type": "teach-back",
+      "resources": [
+        "https://www.allianz.com/en/investor_relations/results-reports/SFCR/",
+        "https://plus.maths.org/content/be-clear-be-trustworthy",
+        "https://www.youtube.com/watch?v=BDrNFChw-Uo"
       ],
       "status": "pending"
     }
-  ]
+  ],
+  "level": "advanced",
+  "prerequisites": [
+    "university probability and statistics (distributions, maximum likelihood, hypothesis tests)",
+    "multivariable calculus",
+    "linear algebra (matrices, quadratic forms, SVD)",
+    "working R (data frames, writing functions, installing packages)",
+    "basic financial mathematics (present value, bond pricing, interest rates)"
+  ],
+  "preliminary": false
 }

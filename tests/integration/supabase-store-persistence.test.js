@@ -154,6 +154,9 @@ describe('on a read-only filesystem, as on Vercel', () => {
     const done = curriculum.lessons.filter((l) => l.status === 'completed');
     expect(done, 'the lesson the student just finished').toHaveLength(1);
     expect(done[0].lesson).toBe(1);
+    const [entry] = (await s.readProgress()).history;
+    expect(entry.at).toBe(new Date(Date.parse(entry.at)).toISOString()); // #310: when, not only which UTC date
+    expect(entry.date).toBe(entry.at.slice(0, 10));
   });
 
   it('keeps the completion across a restart', async () => {

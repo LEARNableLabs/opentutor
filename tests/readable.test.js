@@ -1,6 +1,5 @@
 import { it, expect, vi, afterEach } from 'vitest';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { inventedLink, keepTrustedLinks, keepVerifiedSources, sourceFilter } from '../lib/core/links.js';
 import { buildSocraticResponsePrompt, buildOnboardingPrompt, FORMAT, LINKS, SOURCES } from '../lib/core/prompts.js';
@@ -8,6 +7,7 @@ import { chatTurn } from '../api/chat.js';
 import { lessonTurn } from '../api/lesson.js';
 import { formatPracticeFeedback } from '../lib/core/deliberate-practice.js';
 import { withoutInvented } from '../scripts/check-resource-links.js';
+import { tmpRoot } from './helpers/tmp.js';
 
 // #271: replies that help the reader read, and only links a student can trust.
 const RESOURCE = 'https://ocw.mit.edu/courses/14-126-game-theory-spring-2024/pages/lecture-notes/';
@@ -77,7 +77,7 @@ it('unlinks an invented link in a chat reply, and asks the chat for the format',
 
 // A one-lesson topic on disk, its state in memory, and a model that answers a plan or a reply.
 function demoLesson({ diagnostic = 'Why?', feedback = null, resources = [RESOURCE], reply = `Good. See [the notes](${RESOURCE}) and [my blog](https://invented.example/b).` } = {}) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ot-links-'));
+  const root = tmpRoot('ot-links-');
   const dir = path.join(root, 'skills', 'tutor', 'domains', 'demo');
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, 'curriculum.json');

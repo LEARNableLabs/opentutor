@@ -12,16 +12,13 @@ import { createHash } from 'crypto';
 import { generate } from './claude.js';
 import { generateQuickStart } from '../../lib/core/quick-start.js';
 import { PATHS } from './config.js';
-import { updateProgress, writeCurriculum, writeDomainFile, readDomainFile, appendMemory } from './state.js';
+import { updateProgress, writeCurriculum, writeDomainFile, readDomainFile, appendMemory, coreState } from './state.js';
 import { researchTopic, formatResearchContext, verifyUrls } from '../../lib/core/research.js';
 import { CurriculumPipeline } from '../../lib/core/pipeline.js';
 import { parseFirstJson } from '../../lib/core/json.js';
 import { createPipelineAdapterFromEnv } from '../../lib/adapters/index.js';
-import { TutorState } from '../../lib/core/state.js';
 import { TutorStore } from '../../lib/core/store.js';
 import { log } from './logger.js';
-
-const coreState = new TutorState(PATHS.root);
 
 let _store;
 function getStore() {
@@ -43,7 +40,8 @@ export async function generateAndRegisterTopic(topic, skills, chatId, channel, l
   // Already exists — register and check for stale research
   const existingCurriculum = readExistingCurriculum(slug);
   if (existingCurriculum?.lessons?.length) {
-    registerTopic(slug);
+    // Asking for a course makes it the one /next teaches (#316).
+    registerTopic(slug, { front: true });
 
     refreshResearchIfStale(slug, topic).catch((err) => {
       log.error({ err, slug }, 'research refresh failed');
@@ -182,6 +180,10 @@ async function buildCurriculumPipeline(topic, slug, studentLevel, skills, chatId
  * If stale, re-runs research APIs and flags curriculum for review.
  */
 async function refreshResearchIfStale(slug, topic) {
+  // Only a topic the pipeline built here has a plan.md; none ship with one. A shipped
+  // research.md is tracked content and must not be rewritten (#316).
+  if (!readDomainFile(slug, 'plan.md')) return;
+
   const existing = readDomainFile(slug, 'research.md');
   if (!existing) return;
 
@@ -238,10 +240,14 @@ export async function enrichExistingTopic(slug, skills) {
 
 // ── Helpers ────────────────────────────────────────────────
 
-function registerTopic(slug) {
+function registerTopic(slug, { front = false } = {}) {
   updateProgress((p) => {
     if (!p.active_topics) p.active_topics = [];
-    if (!p.active_topics.includes(slug)) {
+    const idx = p.active_topics.indexOf(slug);
+    if (front) {
+      if (idx >= 0) p.active_topics.splice(idx, 1);
+      p.active_topics.unshift(slug);
+    } else if (idx < 0) {
       p.active_topics.push(slug);
     }
   });

@@ -47,6 +47,7 @@ beforeEach(() => {
   fs.writeFileSync(path.join(dir, 'teacher.md'), 'TEACHER-CONFIG: use payoff matrices');
   fs.writeFileSync(path.join(dir, 'teaching-notes.md'), 'TEACHING-NOTES: open with a story');
   fs.writeFileSync(path.join(dir, 'concept-map.md'), 'CONCEPT-MAP: alpha before beta');
+  fs.writeFileSync(path.join(dir, 'resources.md'), '### Pack L1: FROZEN DATA\n### Pack L10: OTHER DATA');
   store = new TutorStore(root);
   store.writeUser('STUDENT-PROFILE: prefers worked examples');
 });
@@ -84,6 +85,12 @@ describe.each([
     const { system } = await start();
     expect(system).not.toContain('[object Promise]');
     for (const text of ['TEACHER-CONFIG', 'TEACHING-NOTES', 'CONCEPT-MAP', 'STUDENT-PROFILE']) expect(system).toContain(text);
+  });
+
+  it('reads the current lesson’s resource pack for planning (#380)', async () => {
+    const { system } = await start();
+    expect(system.includes('FROZEN DATA')).toBe(true);
+    expect(system.includes('OTHER DATA')).toBe(false);
   });
 
   it('gets the REVISIT and BLOCK concepts from practice-feedback.md', async () => {

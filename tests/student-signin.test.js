@@ -5,7 +5,7 @@ import path from 'node:path';
 import { TutorStore } from '../lib/core/store.js';
 import { provisionStudent, decommissionStudent, listStudents } from '../lib/core/students.js';
 import { issueStudentToken } from '../lib/core/student-auth.js';
-import { authenticateRequest } from '../api/_lib/auth.js';
+import { authenticateRequest, authFailure } from '../api/_lib/auth.js';
 import { lessonTurn } from '../api/lesson.js';
 
 let root, store;
@@ -39,7 +39,10 @@ it('revokes the previous token on rotation and rejects forged ids', async () => 
   expect((await auth(old)).ok).toBe(false);
   expect((await auth(next)).ok).toBe(true);
   expect((await auth(next.replace('otst_alice.', 'otst_bob.'))).ok).toBe(false);
-  expect((await auth('otst_../../bob.bad')).ok).toBe(false);
+  // A malformed token is the caller's error (401), not a sign-in outage (503) (#318).
+  const malformed = await auth('otst_../../bob.bad');
+  expect(malformed.ok).toBe(false);
+  expect(authFailure(malformed).status).toBe(401);
 });
 
 it('does not downgrade invalid credentials to anonymous use on localhost', async () => {
@@ -108,6 +111,19 @@ describe('two students on the same lesson', () => {
     expect((await lessonTurn({ state }, { topicSlug: '../../bob/tutor/domains/math' })).status).toBe(400);
     expect(state.readKV).not.toHaveBeenCalled();
   });
+});
+
+// #314: the same check guards cookie-authenticated writes, so a proxied lesson needs it too.
+it('accepts a cookie write through an HTTPS proxy only when the proxy says it was https', async () => {
+  vi.stubEnv('VERCEL', '');
+  vi.stubEnv('OPENTUTOR_PUBLIC_URL', '');
+  const write = (headers) => authenticateRequest({
+    method: 'POST',
+    headers: { host: 'tutor.example.com', origin: 'https://tutor.example.com', cookie: 'ot_legacy=shared-password', ...headers },
+  }, () => store);
+  expect(await write({ 'x-forwarded-proto': 'https' })).toMatchObject({ ok: true, userId: null });
+  expect(await write({})).toMatchObject({ ok: false, forbidden: true });
+  expect(await write({ 'x-forwarded-proto': 'https', origin: 'https://evil.test' })).toMatchObject({ ok: false, forbidden: true });
 });
 
 it('preserves existing shared passwords even if they use the student-token prefix', async () => {

@@ -19,7 +19,9 @@ vi.mock('../../scripts/bot/context.js', () => ({
   buildTeacherPrompt: vi.fn(() => ({ system: 'test', model: 'cheap' })),
 }));
 
-vi.mock('../../scripts/bot/state.js', () => ({
+vi.mock('../../scripts/bot/state.js', async () => ({
+  // The bot's core state (#315): an instance of the mocked TutorState below.
+  coreState: new (await import('../../lib/core/state.js')).TutorState(),
   getNextLesson: vi.fn(),
   markLessonComplete: vi.fn(),
   readCurriculum: vi.fn(),
@@ -165,6 +167,7 @@ describe('deliverNextLesson', () => {
 
     expect(buildLessonPlanPrompt).toHaveBeenCalledWith(skills, expect.objectContaining({ title: 'Sets' }), expect.objectContaining({
       teacherConfig: 'teacher.md of math',
+      resources: 'resources.md of math', // #380: the planner picks the current pack from this file.
       teachingNotes: 'teaching-notes.md of math',
       conceptMap: 'concept-map.md of math',
       user: 'PROFILE',

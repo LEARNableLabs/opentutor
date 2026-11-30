@@ -9,7 +9,7 @@ import { stdin as input, stdout as output } from 'process';
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
-import { fileURLToPath, pathToFileURL } from 'url';
+import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.join(__dirname, '..');
@@ -46,7 +46,7 @@ function expandHome(p) {
 function appendIfMissing(file, marker, content) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   if (fs.existsSync(file)) {
-    if (fs.readFileSync(file, 'utf-8').includes(marker)) return false;
+    if (marker.test(fs.readFileSync(file, 'utf-8'))) return false;
     fs.appendFileSync(file, '\n' + content);
   } else {
     fs.writeFileSync(file, content);
@@ -58,18 +58,27 @@ function tick(msg) { console.log(`  ✓ ${msg}`); }
 function warn(msg) { console.log(`  ⚠ ${msg}`); }
 function fail(msg) { console.log(`  ✗ ${msg}`); }
 
-const TUTOR_BOOT_MD = `
+// The boot section names the installed workspace, relative to the boot file, so the agent
+// reads the student's real profile and progress rather than guessing where they are (#350).
+// It also routes runtime state out of the shipped curricula, which a reinstall overwrites.
+export function tutorBootMd(ws) {
+  return `
 ## Tutor
 
-You are a personalized tutor. At the start of every session:
+You are a personalized tutor. Your workspace is \`${ws}/\`. At the start of every session:
 
 1. Read your \`tutor\` skill (SKILL.md) — teaching methodology
-2. Read \`USER.md\` — who you're teaching
-3. Read \`tutor/progress.json\` — current learning state
-4. Read \`memory/YYYY-MM-DD.md\` (today + yesterday) for recent context
+2. Read \`${ws}/USER.md\` — who you're teaching
+3. Read \`${ws}/tutor/progress.json\` — current learning state
+4. Read \`${ws}/memory/YYYY-MM-DD.md\` (today + yesterday) for recent context
+
+Write everything a student changes inside \`${ws}/\`: a topic's \`learning.md\` and
+\`practice-feedback.md\` go in \`${ws}/tutor/domains/<slug>/\`, and lesson completion in
+\`${ws}/tutor/progress.json\`. The curricula in the skill's \`domains/\` folder are read-only.
 
 Never narrate your boot-up. Use these files silently and jump straight into the conversation.
 `;
+}
 
 // ─── workspace installer ─────────────────────────────────────────────────────
 
@@ -130,8 +139,16 @@ export function setupAgentSkills(platformId, isGlobal, student) {
   const dirs = {
     'claude-code': ['.claude',  path.join(os.homedir(), '.claude'), 'CLAUDE.md'],
     'codex':       ['.codex',   path.join(os.homedir(), '.codex'),  'AGENTS.md'],
+    // Antigravity (agy) reads project skills from .agents/skills and boots from AGENTS.md (#350).
+    // Project installs only: no user-wide location has been verified.
+    'antigravity': ['.agents',  null,                               'AGENTS.md'],
   };
   const [projectDir, globalDir, bootFile] = dirs[platformId];
+  if (isGlobal && !globalDir) throw new Error(`${platformId} supports project installs only`);
+  // #325: project setup from the checkout can edit the maintainer's boot file.
+  if (!isGlobal && process.cwd() === REPO_ROOT) {
+    warn(`Project setup in the OpenTutor checkout can modify the tracked ${bootFile} file.`);
+  }
   const baseDir = isGlobal ? globalDir : path.join(process.cwd(), projectDir);
 
   const skillDst = path.join(baseDir, 'skills', 'tutor');
@@ -149,12 +166,16 @@ export function setupAgentSkills(platformId, isGlobal, student) {
   const bootPath = isGlobal
     ? path.join(baseDir, bootFile)
     : path.join(process.cwd(), bootFile);
-  const added = appendIfMissing(bootPath, '## Tutor', TUTOR_BOOT_MD);
+  // Relative in a project, where the agent starts beside the boot file; absolute for a global
+  // install, whose boot file is read from whatever folder the agent starts in.
+  const ws = isGlobal ? wsDir : path.relative(path.dirname(bootPath), wsDir).split(path.sep).join('/');
+  // #325: a Tutorials heading belongs to the user, and existing Tutor headings can use CRLF.
+  const added = appendIfMissing(bootPath, /^## Tutor[ \t]*\r?$/m, tutorBootMd(ws));
   if (added) tick(`boot instructions → ${bootPath}`);
   else warn(`tutor section already in ${bootPath}, skipped`);
 }
 
-function setupOpenClawLike(platformId, student) {
+export function setupOpenClawLike(platformId, student) {
   const root = path.join(os.homedir(), `.${platformId}`);
 
   const skillDst = path.join(root, 'skills', 'tutor');
@@ -172,12 +193,40 @@ function setupOpenClawLike(platformId, student) {
     student,
   });
 
-  const configFile = path.join(root, `${platformId}.json`);
+  registerTutorAgent(path.join(root, `${platformId}.json`), wsDst);
+}
+
+function registerTutorAgent(configFile, workspace) {
+  const agent = {
+    id: 'tutor',
+    name: 'OpenTutor',
+    skills: ['tutor', 'tutor-onboarding'],
+    workspace,
+    model: { primary: 'anthropic/claude-opus-4-6' },
+  };
+
+  // #317 — only a missing file may be treated as empty. Writing after any other
+  // failure replaces the user's whole config (gateway, channel tokens) with ours.
   let config = {};
+  let problem;
   try {
     config = JSON.parse(fs.readFileSync(configFile, 'utf-8'));
+    if (config === null || typeof config !== 'object' || Array.isArray(config)) {
+      problem = 'it does not hold a JSON object';
+    }
   } catch (e) {
-    if (e.code !== 'ENOENT') warn(`Could not parse ${platformId}.json — skipping config merge`);
+    // The parser's message quotes the file, which holds tokens: never print it.
+    if (e.code !== 'ENOENT') problem = e.code ?? 'it is not plain JSON';
+  }
+  if (problem) {
+    warn(`Could not use ${configFile} (${problem}), left unchanged. Tutor agent NOT registered.`);
+    console.log('  Merge this into it by hand (if a tutor agent is already listed, add "tutor-onboarding" to its skills):');
+    const snippet = {
+      agents: { list: [agent] },
+      tools: { web: { search: { enabled: true }, fetch: { enabled: true } } },
+    };
+    console.log(`\n${JSON.stringify(snippet, null, 2)}`);
+    return;
   }
 
   config.agents ??= {};
@@ -185,31 +234,31 @@ function setupOpenClawLike(platformId, student) {
 
   const existingTutor = config.agents.list.find((a) => a.id === 'tutor');
   if (!existingTutor) {
-    config.agents.list.push({
-      id: 'tutor',
-      name: 'OpenTutor',
-      skills: ['tutor', 'tutor-onboarding'],
-      workspace: wsDst,
-      model: { primary: 'anthropic/claude-opus-4-6' },
-    });
+    config.agents.list.push(agent);
     config.tools ??= {};
     config.tools.web ??= {};
     config.tools.web.search ??= { enabled: true };
     config.tools.web.fetch ??= { enabled: true };
 
-    fs.writeFileSync(configFile, JSON.stringify(config, null, 2) + '\n');
+    writeConfig(configFile, config);
     tick(`agent registered → ${configFile}`);
   } else {
     existingTutor.skills ??= [];
     if (!existingTutor.skills.includes('tutor-onboarding')) {
       existingTutor.skills.push('tutor-onboarding');
-      fs.writeFileSync(configFile, JSON.stringify(config, null, 2) + '\n');
+      writeConfig(configFile, config);
       tick(`onboarding skill registered → ${configFile}`);
     } else {
       warn(`tutor agent already in ${configFile}, skipped`);
     }
   }
+}
 
+// Backstop for the cases the checks above do not foresee: a hand-edited config
+// is always recoverable from <file>.bak (#317).
+function writeConfig(file, config) {
+  if (fs.existsSync(file)) fs.copyFileSync(file, `${file}.bak`);
+  fs.writeFileSync(file, JSON.stringify(config, null, 2) + '\n');
 }
 
 async function setupNanoClaw(student) {
@@ -250,6 +299,7 @@ async function setupNanoClaw(student) {
 const PLATFORMS = [
   { id: 'claude-code', name: 'Claude Code', hasScope: true,  run: (isGlobal, student) => setupAgentSkills('claude-code', isGlobal, student) },
   { id: 'codex',       name: 'Codex',       hasScope: true,  run: (isGlobal, student) => setupAgentSkills('codex', isGlobal, student) },
+  { id: 'antigravity', name: 'Antigravity', hasScope: false, run: (_ig, student) => setupAgentSkills('antigravity', false, student) },
   { id: 'openclaw',   name: 'OpenClaw',    hasScope: false, run: (_ig, student) => setupOpenClawLike('openclaw', student) },
   { id: 'nemoclaw',   name: 'NemoClaw',    hasScope: false, run: (_ig, student) => setupOpenClawLike('nemoclaw', student) },
   { id: 'nanoclaw',   name: 'NanoClaw',    hasScope: false, run: (_ig, student) => setupNanoClaw(student) },
@@ -309,8 +359,9 @@ async function main() {
   rl?.close();
 }
 
-// Only prompt when run as a command — tests import setupAgentSkills directly.
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// #325: npm links the bin by symlink, while Node loads the module by its real path.
+if (process.argv[1] && fs.existsSync(process.argv[1])
+    && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   main().catch((err) => {
     console.error('\nSetup failed:', err.message);
     rl?.close();

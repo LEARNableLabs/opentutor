@@ -28,8 +28,18 @@
       "destination": "/api/catalog?via=demo"
     },
     {
+      "source": "/api/keepalive",
+      "destination": "/api/catalog?via=keepalive"
+    },
+    {
       "source": "/api/:path*",
       "destination": "/api/:path*"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/keepalive",
+      "schedule": "17 9 * * *"
     }
   ],
   "regions": [

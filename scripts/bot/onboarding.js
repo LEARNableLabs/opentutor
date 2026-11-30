@@ -5,10 +5,10 @@
 
 import { generate } from './claude.js';
 import { buildOnboardingPrompt } from './context.js';
-import { readProgress, updateProgress } from './state.js';
+import { readProgress, updateProgress, getTopicProgress } from './state.js';
 import { appendMessage, clearSession, getRecentHistory } from './session.js';
 import { generateAndRegisterTopic } from './curriculum.js';
-import { buildNumberChoiceButtons, sendStructuredMessage } from './message.js';
+import { buildNumberChoiceButtons, sendStructuredMessage, existingCourseMessage } from './message.js';
 import { keepTyping } from './typing.js';
 import { log } from './logger.js';
 
@@ -91,7 +91,7 @@ export async function handleOnboarding(text, chatId, channel, skills) {
       await channel.sendTyping(chatId);
 
       try {
-        const { intro } = await generateAndRegisterTopic(detectedTopic, skills, chatId, channel);
+        const { slug, intro } = await generateAndRegisterTopic(detectedTopic, skills, chatId, channel);
         updateProgress((p) => {
           p.onboarding = { active: false, completedAt: Date.now() };
         });
@@ -100,6 +100,8 @@ export async function handleOnboarding(text, chatId, channel, skills) {
         if (intro) {
           await channel.sendMessage(chatId, intro);
           await channel.sendMessage(chatId, '🔬 Researching and building your full curriculum — I\'ll let you know when it\'s ready.');
+        } else if (intro === null) {
+          await channel.sendMessage(chatId, existingCourseMessage(getTopicProgress(slug)));
         }
       } catch (err) {
         log.error({ err, topic: detectedTopic }, 'onboarding curriculum error');

@@ -229,9 +229,12 @@ Environment variables in `.env`:
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `CLAUDE_BACKEND` | `cli` | `cli` or `sdk`. Web search only available with `sdk`. |
-| `CLAUDE_STRONG_MODEL` | `claude-sonnet-4-20250514` | Model used for curriculum generation |
-| `ANTHROPIC_API_KEY` | — | Required for `sdk` backend |
+| `OPENTUTOR_PIPELINE_LLM` | as `OPENTUTOR_LLM` | Backend for the pipeline: `claude-sdk`, `cli`, `openai`, `openrouter`, `ollama` |
+| `OPENTUTOR_LLM` | from the API key present, else `cli` | Backend for lessons, and for the pipeline when the above is unset |
+| `ANTHROPIC_API_KEY` / `OPENROUTER_API_KEY` / `OPENAI_API_KEY` | — | The key for the chosen backend |
+| `CLAUDE_STRONG_MODEL`, `CLAUDE_CHEAP_MODEL` | see `.env.example` | Models for the `claude-sdk` backend (other backends have their own `*_MODEL` variables) |
+
+`CLAUDE_BACKEND` and `CLAUDE_PIPELINE_BACKEND` are older names, read only when the `OPENTUTOR_` variables are unset (#344).
 
 ## Code References
 
