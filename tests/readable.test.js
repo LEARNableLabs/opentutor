@@ -132,7 +132,7 @@ it('lets a lesson link its own resources and nothing invented', async () => {
   const start = await lessonTurn(ctx, { topicSlug: 'demo' });
   expect(start.body.reply).toContain('Read this post first.'); // the planner's invented link is unlinked too
   const next = await lessonTurn(ctx, { topicSlug: 'demo', answer: 'because', lessonId: start.body.lessonId, step: start.body.step });
-  expect(next.body.reply).toBe(`Good. See [the notes](${RESOURCE}) and my blog.`);
+  expect(next.body.reply).toBe(`Good. See [the notes](${RESOURCE}) and my blog.\n\n${PLAN.followUp}`);
   expect(prompts.at(-1)).toContain(RESOURCE); // the reply prompt was given the lesson's resources
 
   // A reload shows the saved reply, which may predate the filter (a lesson in flight at deploy).
@@ -287,7 +287,7 @@ it('neither offers nor keeps a lesson resource whose shape cannot be real', asyn
   expect(start.body.reply).toContain('Watch this first.');
   expect(kv.get('web_lesson:demo').resources).toEqual([RESOURCE]);
   const next = await lessonTurn(ctx, { topicSlug: 'demo', answer: 'because', lessonId: start.body.lessonId, step: start.body.step });
-  expect(next.body.reply).toBe(`Good. See [the notes](${RESOURCE}) and the video.`);
+  expect(next.body.reply).toBe(`Good. See [the notes](${RESOURCE}) and the video.\n\n${PLAN.followUp}`);
   expect(offered(prompts.at(-1))).toEqual([RESOURCE]);
 });
 
@@ -299,7 +299,7 @@ it('stops trusting an invented resource saved with a lesson already in flight', 
   kv.set(key, JSON.stringify({ ...kv.get(key), resources: [RESOURCE, INVENTED], reply: `Watch [the video](${INVENTED}).` }));
   expect((await lessonTurn(ctx, { topicSlug: 'demo' })).body).toMatchObject({ resumed: true, reply: 'Watch the video.' });
   const next = await lessonTurn(ctx, { topicSlug: 'demo', answer: 'because', lessonId: start.body.lessonId, step: start.body.step });
-  expect(next.body.reply).toBe('Good. See the video.');
+  expect(next.body.reply).toBe(`Good. See the video.\n\n${PLAN.followUp}`);
   expect(offered(prompts.at(-1))).toEqual([RESOURCE]);
 });
 
@@ -480,7 +480,7 @@ it('resumes an already-verified footer without fetching, and drops legacy footer
   const key = 'web_lesson:demo';
   const legacy = JSON.stringify({ ...kv.get(key), sourcesVerified: undefined });
   kv.set(key, legacy);
-  expect((await lessonTurn(ctx, { topicSlug: 'demo' })).body.reply).toBe('Facts.');
+  expect((await lessonTurn(ctx, { topicSlug: 'demo' })).body.reply).toBe(`Facts.\n\n${PLAN.followUp}`);
   expect(check).toHaveBeenCalledTimes(1);
   expect(kv.get(key)).toBe(legacy);
 });
@@ -505,13 +505,13 @@ it('delivers verified sources only in the final lesson response, never in stream
   const { ctx } = demoLesson();
   const start = await lessonTurn(ctx, { topicSlug: 'demo' });
   const adapter = await ctx.getAdapter();
-  const text = `<assessment>{"score":0.8}</assessment>\nA fact. What next?\n> 📚 Sources: [Notes](${RESOURCE})`;
+  const text = `<assessment>{"score":0.8}</assessment>\nA fact.\n> 📚 Sources: [Notes](${RESOURCE})`;
   adapter.generate.mockImplementation(async (_system, _messages, options) => {
     for (const ch of text) options.onToken(ch);
     return { text };
   });
   const tokens = [];
   const next = await lessonTurn(ctx, { topicSlug: 'demo', answer: 'because', lessonId: start.body.lessonId, step: start.body.step }, { onToken: (t) => tokens.push(t) });
-  expect(tokens.join('')).toBe('A fact. What next?\n');
+  expect(tokens.join('')).toBe('A fact.\n');
   expect(next.body.reply).toContain(`> 📚 Sources: [Notes](${RESOURCE})`);
 });

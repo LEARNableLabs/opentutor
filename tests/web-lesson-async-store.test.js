@@ -90,7 +90,7 @@ describe('lesson route on an async, db-less store', () => {
   it('runs a whole lesson through to completion', async () => {
     await lessonTurn(ctx, { topicSlug: 'demo' });
     let last;
-    for (const a of ['a1', 'a2', 'a3', 'a4']) last = await lessonTurn(ctx, { topicSlug: 'demo', answer: a });
+    for (const a of ['a1', 'a2', 'a3']) last = await lessonTurn(ctx, { topicSlug: 'demo', answer: a });
 
     expect(last.body.done).toBe(true);
     expect(ctx.state.getNextLesson('demo').lesson).toBe(2);
@@ -98,7 +98,7 @@ describe('lesson route on an async, db-less store', () => {
 
   it('clears the stored lesson when it finishes', async () => {
     await lessonTurn(ctx, { topicSlug: 'demo' });
-    for (const a of ['a1', 'a2', 'a3', 'a4']) await lessonTurn(ctx, { topicSlug: 'demo', answer: a });
+    for (const a of ['a1', 'a2', 'a3']) await lessonTurn(ctx, { topicSlug: 'demo', answer: a });
     expect(await ctx.state.readKV('web_lesson:demo')).toEqual({ turnVersion: expect.any(String) });
     expect([...ctx.state._kv.keys()]).toContainEqual(expect.stringMatching(/^lesson_done:/));
   });

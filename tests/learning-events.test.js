@@ -169,13 +169,46 @@ it('cannot publish a delayed opener after the winning attempt has completed', as
   expect(events().filter(({ event }) => event === 'lesson_started')).toHaveLength(1);
 });
 
-it.each(['skip', 'move on'])('grades "%s" as a normal web answer (#299)', async (answer) => {
+it.each(['skip', 'move on'])('records "%s" as a skip and finishes the course (#291, #299)', async (answer) => {
   const start = (await turn()).body;
-  const { status, body } = await turn({ answer, lessonId: start.lessonId, step: 0 });
-  expect(status).toBe(200);
-  expect(body).toMatchObject({ reply: 'Private tutor reply', step: 1, done: false, lessonId: start.lessonId });
-  expect(events().map(({ event }) => event)).toEqual(['lesson_started', 'step_answered']);
+  const request = { answer, lessonId: start.lessonId, step: 0 };
+  const results = await Promise.all([turn(request), turn(request)]);
+  expect(results.map(({ status }) => status).sort()).toEqual([200, 409]);
+  expect(results.find(({ status }) => status === 200).body).toMatchObject({
+    done: true, lessonId: start.lessonId, message: 'All lessons completed!',
+  });
+  const rows = events();
+  expect(rows.map(({ event }) => event)).toEqual(['lesson_started', 'lesson_skipped', 'topic_finished']);
+  expect(rows[1].data).toMatchObject({ attempt_id: start.lessonId, steps_done: 0 });
+  expect(state.getNextLesson(topicSlug)).toBeNull();
+  expect((await readLearningReport(store, Date.now() + LEARNING_IDLE_MS)).funnel)
+    .toMatchObject({ started: 1, completed: 0, skipped: 1, abandoned: 0 });
+});
+
+it('does not report a skip when its completion write fails', async () => {
+  const { lessonId } = (await turn()).body;
+  vi.spyOn(state, 'markLessonComplete').mockRejectedValueOnce(new Error('completion write failed'));
+  expect(await turn({ answer: 'skip', lessonId, step: 0 })).toMatchObject({
+    status: 200, body: { done: true, warning: expect.stringContaining('could not be saved') },
+  });
+  expect(events().map(({ event }) => event)).toEqual(['lesson_started']);
   expect(state.getNextLesson(topicSlug).day).toBe(1);
+});
+
+it('records a skipped BLOCK review and keeps its review requirement', async () => {
+  state.writeCurriculum(topicSlug, {
+    topic: 'Demo',
+    lessons: Array.from({ length: 7 }, (_, i) => ({ day: i + 1, title: `Lesson ${i + 1}`, concepts: [i ? `concept ${i + 1}` : 'alpha'] })),
+  });
+  for (let day = 1; day < 7; day++) state.markLessonComplete(topicSlug, day, day === 1 ? 'incorrect' : 'correct');
+  state.writeDomainFile(topicSlug, 'practice-feedback.md', '## Directives\n- **BLOCK** [critical]: alpha\n');
+  const { lessonId, lesson } = (await turn()).body;
+  expect(lesson.review).toBe(true);
+  expect(await turn({ answer: 'skip', lessonId, step: 0 })).toMatchObject({ status: 200, body: { done: true } });
+  expect(events().map(({ event }) => event)).toEqual(['lesson_started', 'lesson_skipped']);
+  expect(state.getNextLesson(topicSlug).day).toBe(7);
+  expect((await turn()).body.lesson.review).toBe(true);
+  expect(JSON.parse(state.readKV(`web_lesson:${topicSlug}`)).reviews.count).toBe(2);
 });
 
 it('continues an idle lesson and infers abandonment only in the report (#299)', async () => {

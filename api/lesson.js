@@ -30,7 +30,9 @@ import { lessonVideoResources, selectLessonVideo, videoIsAvailable } from '../li
 import { learningEvent, recordLearningEvents } from '../lib/core/learning-events.js';
 import { finishedCourse, nextCourses, priorCourseConcept } from '../lib/core/course-continuation.js';
 
-const STEPS = ['retrieval', 'diagnostic', 'followUp', 'application'];
+import { MODE_STEPS, selectMode } from '../lib/core/lesson-mode.js';
+
+const STEPS = MODE_STEPS.standard;
 // Review lessons in a row before the next lesson goes ahead (#149), whichever concepts they
 // review: counted per concept, two blocked concepts in turn gave four (#227).
 const MAX_REVIEWS = 2;
@@ -96,7 +98,7 @@ async function handler(req, res) {
  * (scripts/web/server.js) so the two cannot drift apart again.
  * `getAdapter` is called only for a model call, the way onboardTurn does it.
  */
-export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, answer, lessonId, step: at, hint, confidence, recover }, { onToken } = {}) {
+export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, answer, lessonId, step: at, hint, confidence, recover, revision }, { onToken } = {}) {
   // The grading block streams first, so it is filtered before the student sees anything.
   const sources = onToken ? sourceFilter(onToken) : null;
   const stream = sources ? { onToken: assessmentFilter(sources) } : {};
@@ -122,7 +124,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   const record = await readRecord();
   const active = activeLesson(record);
   // A lesson saved before #148 has no step list of its own.
-  const steps = active?.steps || STEPS;
+  let steps = active?.steps || STEPS;
 
   // #194: resolve an interrupted send without starting a lesson, claiming a turn, or using the model.
   if (recover === true) {
@@ -134,10 +136,15 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     const receipt = completionReceipt(completion);
     const checked = (recovery, data) => ({ status: 200, body: { ...data, recovery } });
     if (receipt?.topicSlug === topicSlug && receipt.step >= at) {
-      return checked('finished', { ...receipt.result, matched: at === receipt.step && !!said && receipt.answerHash === answerHash(said) });
+      return checked('finished', { ...receipt.result, matched: at === receipt.step && !!said && receipt.revision === revision && receipt.answerHash === answerHash(said) });
     }
     const resumed = resumeLesson(active);
     if (!resumed || active.id !== lessonId || active.step < at) return checked('unavailable');
+    // #291: an inserted question occupies the old slot until it is answered.
+    if (active.deeper?.step === at && revision !== active.deeper.revision) {
+      return !revision && !!said && active.deeper.answerHash === answerHash(said)
+        ? checked('advanced', { ...resumed.body, matched: true }) : checked('unavailable');
+    }
     if (active.step > at) {
       const accepted = active.history?.filter(({ role }) => role === 'user')[at]?.content;
       return checked('advanced', { ...resumed.body, matched: !!said && accepted === said });
@@ -161,7 +168,9 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       return { status: 409, body: STALE };
     }
 
-    if (active.turnExpires > Date.now()) return { status: 409, body: STALE };
+    if ((at != null && questionRevision(active) !== revision) || active.turnExpires > Date.now()) {
+      return { status: 409, body: STALE };
+    }
 
     const stepName = steps[active.step];
     if (!stepName) {
@@ -198,6 +207,77 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     const claimed = { ...active, turnVersion: claim, turnExpires: now + TURN_LEASE_MS };
     if (!await state.compareAndSetLesson(kvKey, active.turnVersion ?? null, claimed)) return { status: 409, body: STALE };
 
+    active.eventId ??= active.id || randomUUID();
+
+    async function publish() {
+      const advanced = { ...active, questionAt: Date.now(), turnVersion: randomUUID(), turnExpires: null };
+      if (!await state.compareAndSetLesson(kvKey, claim, advanced)) return false;
+      claim = null;
+      return true;
+    }
+
+    async function finish(result, rows, { skipped = false } = {}) {
+      // Confirm ownership and renew the lease before saving across multiple records (#322).
+      const finishing = { ...claimed, turnVersion: randomUUID(), turnExpires: Date.now() + TURN_LEASE_MS };
+      if (!await state.compareAndSetLesson(kvKey, claim, finishing)) return { status: 409, body: STALE };
+      claim = finishing.turnVersion;
+      // The completion claim is permanent, as a completion is (#228).
+      const token = randomUUID();
+      await state.insertKV(completion, token);
+      if (String(await state.readKV(completion)) !== token) return { status: 409, body: STALE };
+      const day = active.lessonDay;
+      // Grade the session, write the learning log, run the practitioner — the
+      // adaptive half the web path used to skip entirely (#106).
+      let completionPersisted = false;
+      const saved = await safely(() => completeLesson({
+        state,
+        topicSlug: active.topicSlug,
+        lesson: { ...active.lesson, lesson: day },
+        session: active,
+        skipped,
+        onCompletionPersisted: () => { completionPersisted = true; },
+      }), FAILED, 'completeLesson');
+      if (saved === FAILED) result.warning = SAVE_WARNING;
+      let completedCourse;
+      if (finishedCourse(saved?.curriculum)) {
+        completedCourse = await safely(async () => {
+          const feedback = await state.readDomainFile(topicSlug, 'practice-feedback.md');
+          const reviews = active.isReview ? active.reviews?.count : 0;
+          // The final answer can close the course as soon as its last required review is settled (#213).
+          if (!parseDirectives(feedback).some((d) => d.type === 'BLOCK') || reviews >= MAX_REVIEWS) {
+            return courseCompletion(state, topicSlug, saved.curriculum);
+          }
+        }, null, 'course completion');
+        Object.assign(result, completedCourse);
+      }
+      // #194: preserve the sanitized closing reply and save outcome on the existing completion
+      // marker. The marker claimed above, by itself, cannot tell a reconnecting browser either.
+      if (active.id) {
+        await state.writeKV(completion, { topicSlug, step: claimed.step, revision: questionRevision(claimed), answerHash: answerHash(said), result });
+      }
+      if (!await state.compareAndSetLesson(kvKey, claim, closedLesson(active))) return { status: 409, body: STALE };
+      claim = null;
+
+      // #299: Only report the outcome after closing the attempt. Later bookkeeping
+      // can warn the student even after the completion was persisted.
+      if (saved === FAILED && !completionPersisted) return { status: 200, body: result };
+      const eventId = active.eventId;
+      const base = lessonFields(active);
+      rows.push(learningEvent(skipped ? 'lesson_skipped' : 'lesson_completed', `${eventId}:end`, {
+        ...base, steps_done: active.step, total_seconds: elapsed(active.startedAt, now),
+      }, now));
+      if (saved?.retest) {
+        rows.push(learningEvent('review_done', `${eventId}:review`, {
+          ...base, concept: saved.retest.concept, result: saved.retest.passed ? 'passed' : 'needs_review',
+        }));
+      }
+      if (completedCourse && !saved.curriculum.preliminary) {
+        rows.push(learningEvent('topic_finished', `topic_finished:${topicSlug}`, { topic: topicSlug }));
+      }
+      await recordLearningEvents(state, ...rows);
+      return { status: 200, body: result };
+    }
+
     try {
       if (wantsHint) {
         const question = lastShown(active);
@@ -222,16 +302,47 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
         return { status: 200, body: { hint: clue, lessonId: active.id, step: active.step } };
       }
 
+      const command = said.toLowerCase();
+      if (command === 'skip' || command === 'move on') {
+        // #291: an opt-out shares the completion claim and receipt without grading a command.
+        return await finish({
+          reply: "Got it — moving on.", step: active.step + 1, totalSteps: steps.length,
+          done: true, lesson: active.lesson, lessonId: active.id,
+        }, [], { skipped: true });
+      }
+      if (command === 'go deeper' || command === 'explain more') {
+        if (!canGoDeeper(active)) {
+          return { status: 409, body: { error: 'Go deeper is unavailable for this question.' } };
+        }
+        // #291: insert before the current question so its answer (and application rating)
+        // still has a slot. The revision distinguishes the two questions at the same index.
+        const extra = steps.includes('scaffolding');
+        const planned = extra ? active.plan.extraScaffolding : active.plan.scaffolding;
+        const question = hasText(planned) ? planned : scaffoldPrompt(active.lesson, extra);
+        steps = [...steps.slice(0, active.step), 'scaffolding', ...steps.slice(active.step)];
+        active.steps = steps;
+        active.mode = 'deep';
+        active.deeper = { step: active.step, revision: randomUUID(), answerHash: answerHash(said) };
+        active.reply = keepTrustedLinks(withoutSources(active.step === 0 ? withGoal(active.plan, question) : question), active.resources);
+        active.history = [...active.history, { role: 'assistant', content: active.reply }];
+        if (!await publish()) return { status: 409, body: STALE };
+        return lessonView(active);
+      }
+
       const final = active.step === steps.length - 1;
       active.history = [...active.history, { role: 'user', content: said }];
 
       const user = await safely(() => state.readUser(), '');
       const course = active.course || String(active.topicSlug || '').replace(/-/g, ' '); // saved before #225: the slug
       // Use the same next step for the tutor's one prompt and its suggested answers (#352, #255).
-      const nextStep = steps[active.step + 1];
+      let nextStep = steps[active.step + 1];
       // #363: the scene and the next question must agree even when feedback varies.
       const scene = active.lesson?.scene === moonPhases.id;
-      const deferQuestion = scene && !final;
+      // #291: grade before deciding which question to append. A streamed reply can
+      // contain feedback, but it cannot promise a follow-up that the score removes.
+      const canShorten = active.mode === 'standard' && stepName === 'diagnostic' && nextStep === 'followUp';
+      const afterScaffold = questionRevision(active);
+      const deferQuestion = !final && (scene || canShorten || afterScaffold);
       const askAsPlanned = !deferQuestion && !!suggestedAnswers(active.plan, nextStep);
       const explainer = stepName === 'diagnostic' ? active.explainer : undefined;
       const responsePrompt = buildSocraticResponsePrompt(active.plan, said, stepName, user, {
@@ -248,21 +359,27 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       } finally { sources?.flush(); } // ordinary source-like prefixes survive completion and errors
 
       const { assessment, visible } = parseAssessment(response.text);
+      if (canShorten && assessment?.score >= 0.85) {
+        steps = steps.filter((_step, index) => index !== active.step + 1);
+        active.steps = steps;
+        nextStep = steps[active.step + 1];
+      }
       // A reply that was nothing but a broken grade still says something, never an empty bubble.
       // Only links a student can trust stay links: the lesson's resources, Wikipedia, a YouTube search (#271).
       const feedback = keepTrustedLinks(await keepVerifiedSources(visible, active.resources), active.resources) || (final ? "Thanks, noted. That's the end of this lesson." : "Thanks, noted. Let's keep going.");
       let reply = feedback;
       if (deferQuestion) {
         const prose = withoutSources(feedback);
-        // Keep a verified footer at the end for the explainer renderer.
-        const footer = explainer ? feedback.match(/\n> 📚 Sources: [^\n]+$/)?.[0] ?? '' : '';
-        reply = `${prose}\n\n${active.plan[nextStep]}${footer}`;
+        // Keep the verified footer after the question so it can still be rendered (#281, #284).
+        const footer = feedback.match(/\n> 📚 Sources: [^\n]+$/)?.[0] ?? '';
+        const question = keepTrustedLinks(withoutSources(active.plan[nextStep]), active.resources);
+        reply = `${prose}\n\n${question}${footer}`;
       }
       // #210: the rating is the student's own, sent with the application answer, before any feedback
       // on it. A "confidence" the model put in its grade is not theirs, so it is replaced.
       if (assessment) {
         const rated = stepName === 'application' ? confidence ?? undefined : undefined;
-        active.assessments = [...(active.assessments || []), { step: stepName, ...assessment, confidence: rated }];
+        active.assessments = [...(active.assessments || []), { ...assessment, step: stepName, confidence: rated }];
       }
       // The companion's moment (#263): a clearly right answer, or a second miss in a row. The grade itself
       // stays hidden; a reply without one says nothing and leaves the run of misses as it was.
@@ -274,13 +391,14 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       }
       // The tutor's turns keep their grade in the history it is sent: turns shown to it without one
       // taught it to stop grading, about 1 step in 6 (#224). The student only ever sees `reply`.
-      active.history.push({ role: 'assistant', content: response.text });
+      active.history.push({
+        role: 'assistant',
+        content: deferQuestion ? `${response.text}\n\n${active.plan[nextStep]}` : response.text,
+      });
       active.reply = reply;
       active.sourcesVerified = true;
       active.step++;
 
-      const answeredQuestionAt = active.questionAt;
-      active.eventId ??= active.id || randomUUID();
       const done = active.step >= steps.length;
       const result = {
         reply, step: active.step, totalSteps: steps.length, done, lesson: active.lesson, lessonId: active.id,
@@ -289,57 +407,6 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
         ...(mood && { mood }),
       };
 
-      let saved;
-      let completionPersisted = false;
-      let completedCourse;
-      if (done) {
-        // Confirm ownership and renew the lease before saving across multiple records (#322).
-        const finishing = { ...claimed, turnVersion: randomUUID(), turnExpires: Date.now() + TURN_LEASE_MS };
-        if (!await state.compareAndSetLesson(kvKey, claim, finishing)) return { status: 409, body: STALE };
-        claim = finishing.turnVersion;
-        // The completion claim is permanent, as a completion is (#228).
-        const token = randomUUID();
-        await state.insertKV(completion, token);
-        if (String(await state.readKV(completion)) !== token) return { status: 409, body: STALE };
-        const day = active.lessonDay;
-        // Grade the session, write the learning log, run the practitioner — the
-        // adaptive half the web path used to skip entirely (#106).
-        saved = await safely(() => completeLesson({
-          state,
-          topicSlug: active.topicSlug,
-          lesson: { ...active.lesson, lesson: day },
-          session: active,
-          onCompletionPersisted: () => { completionPersisted = true; },
-        }), FAILED, 'completeLesson');
-        if (saved === FAILED) result.warning = SAVE_WARNING;
-        if (finishedCourse(saved?.curriculum)) {
-          completedCourse = await safely(async () => {
-            const feedback = await state.readDomainFile(topicSlug, 'practice-feedback.md');
-            const reviews = active.isReview ? active.reviews?.count : 0;
-            // The final answer can close the course as soon as its last required review is settled (#213).
-            if (!parseDirectives(feedback).some((d) => d.type === 'BLOCK') || reviews >= MAX_REVIEWS) {
-              return courseCompletion(state, topicSlug, saved.curriculum);
-            }
-          }, null, 'course completion');
-          Object.assign(result, completedCourse);
-        }
-        // #194: preserve the sanitized closing reply and save outcome on the existing completion
-        // marker. The marker claimed above, by itself, cannot tell a reconnecting browser either.
-        if (active.id) {
-          await state.writeKV(completion, { topicSlug, step: active.step - 1, answerHash: answerHash(said), result });
-        }
-        if (!await state.compareAndSetLesson(kvKey, claim, closedLesson(active))) return { status: 409, body: STALE };
-      } else {
-        // An expired worker can no longer publish over a retry that took ownership (#322).
-        const advanced = { ...active, questionAt: Date.now(), turnVersion: randomUUID(), turnExpires: null };
-        if (!await state.compareAndSetLesson(kvKey, claim, advanced)) return { status: 409, body: STALE };
-      }
-      claim = null;
-
-      // Later bookkeeping can warn the student even after the completion was persisted.
-      if (saved === FAILED && !completionPersisted) return { status: 200, body: result };
-
-      // #299: Publish metadata only after the owning turn has advanced or closed the lesson.
       const eventId = active.eventId;
       const base = lessonFields(active);
       // #299: A tap submits the same text as typing, so an exact match is the proxy for a tap.
@@ -350,21 +417,11 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
         ...base, step: stepName, grade: assessment?.score ?? null,
         ...(misconception && { misconception }),
         answered_by: answeredByButton ? 'button' : 'typed',
-        seconds_since_question: elapsed(answeredQuestionAt, now),
+        seconds_since_question: elapsed(active.questionAt, now),
       }, now)];
-      if (done) {
-        rows.push(learningEvent('lesson_completed', `${eventId}:end`, {
-          ...base, steps_done: active.step, total_seconds: elapsed(active.startedAt, now),
-        }, now));
-        if (saved?.retest) {
-          rows.push(learningEvent('review_done', `${eventId}:review`, {
-            ...base, concept: saved.retest.concept, result: saved.retest.passed ? 'passed' : 'needs_review',
-          }));
-        }
-        if (completedCourse && !saved.curriculum.preliminary) {
-          rows.push(learningEvent('topic_finished', `topic_finished:${topicSlug}`, { topic: topicSlug }));
-        }
-      }
+      if (done) return await finish(result, rows);
+      // An expired worker can no longer publish over a retry that took ownership (#322).
+      if (!await publish()) return { status: 409, body: STALE };
       await recordLearningEvents(state, ...rows);
 
       return { status: 200, body: result };
@@ -493,6 +550,8 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   const learner = await safely(() => readLearnerRecord(state), null, 'read learner record'); // #211
   const studentModel = buildStudentModel(learningMd, curriculum, learner, parseRetested(feedback)); // #227
   const modelText = formatStudentModel(studentModel);
+  // #291: authored scenes keep their own sequence even when the learner model changes.
+  const mode = scene ? 'standard' : selectMode(studentModel, { blocked: !!block });
 
   // Awaited here, never read by the planner from the store: on SupabaseStore an
   // unawaited read is a Promise, and the planner got "[object Promise]" (#146).
@@ -508,7 +567,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   const priorConcept = retest ? null
     : await safely(() => priorCourseConcept(state, topicSlug, lessonDay), null, 'cross-course retrieval');
   const planPrompt = buildLessonPlanPrompt(skills, lesson, {
-    teacherConfig, teachingNotes, conceptMap, resources, user, studentModel: modelText, directives, web: true, videoResources, priorConcept,
+    teacherConfig, teachingNotes, conceptMap, resources, user, studentModel: modelText, directives, web: true, videoResources, priorConcept, mode: scene ? undefined : mode,
   });
   const adapter = await getAdapter('lesson-start');
   const planResponse = await adapter.generate(
@@ -524,7 +583,6 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     application: 'How would you apply this?',
     commonMisconceptions: [],
   };
-  const hasText = (value) => typeof value === 'string' && value.trim().length > 0;
   const parsed = parseFirstJson(planResponse.text);
   // A valid JSON object can still lack the question the student has to answer (#322).
   const plan = scene
@@ -560,7 +618,14 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   }
   // #148: no retrieval question, no retrieval step. The lesson opens on the diagnostic,
   // and the first answer is graded as the diagnostic, not as a retrieval check.
-  const lessonSteps = hasRetrieval || retrievalConcept ? STEPS : STEPS.filter((s) => s !== 'retrieval');
+  const modeSteps = MODE_STEPS[mode];
+  const lessonSteps = hasRetrieval || retrievalConcept ? modeSteps : modeSteps.filter((s) => s !== 'retrieval');
+  // #291: a partial plan still needs usable questions for the adaptive steps.
+  if (!scene && !hasText(plan.scaffolding)) plan.scaffolding = scaffoldPrompt(lesson);
+  if (mode === 'deep') {
+    if (!hasText(plan.extraScaffolding)) plan.extraScaffolding = scaffoldPrompt(lesson, true);
+    if (!hasText(plan.teachBack)) plan.teachBack = `How would you explain ${lesson.concepts?.[0] || lesson.title} to a beginner?`;
+  }
   settleOptions(plan);
 
   const glossary = await keepVerifiedGlossary(plan.glossary, lessonResources);
@@ -581,6 +646,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     plan,
     ...(explainer && { explainer }),
     ...(visual && { visual }),
+    ...(!scene && { mode }),
     steps: lessonSteps,
     step: 0,
     reply: keepTrustedLinks(await keepVerifiedSources(withGoal(plan, plan[lessonSteps[0]]), lessonResources), lessonResources),
@@ -648,6 +714,12 @@ function activeLesson(record) {
 }
 
 function resumeLesson(active) {
+  const view = lessonView(active);
+  if (view) view.body.resumed = true;
+  return view;
+}
+
+function lessonView(active) {
   const shown = active && lastShown(active);
   if (shown == null) return null;
   const steps = active.steps || STEPS;
@@ -662,7 +734,6 @@ function resumeLesson(active) {
       done: false,
       lesson: active.lesson,
       lessonId: active.id,
-      resumed: true,
       ...glossaryForReply(active.plan),
       ...lessonStepView(active, steps[active.step]),
     },
@@ -685,7 +756,10 @@ function lessonStepView(active, step) {
   // #363: a retest can precede the prediction. Mount at the diagnostic and
   // reveal from the committed step, including when the browser resumes.
   const scene = active.lesson?.scene === moonPhases.id && step !== 'retrieval';
+  const revision = questionRevision(active);
   return {
+    ...(active.deeper && { canGoDeeper: false }),
+    ...(revision && { revision }),
     ...(options && { options }),
     ...(explainer && { explainer }),
     ...(showVideo && active.visual && { visual: active.visual }),
@@ -693,6 +767,14 @@ function lessonStepView(active, step) {
     ...confidenceAsk(step),
   };
 }
+
+// #291: fixed review and scene questions cannot grow, and each lesson can expand once.
+const canGoDeeper = (active) => !active.deeper && !active.isReview && active.lesson?.scene !== moonPhases.id;
+const questionRevision = (active) => active.deeper?.step === active.step ? active.deeper.revision : undefined;
+const hasText = (value) => typeof value === 'string' && value.trim().length > 0;
+const scaffoldPrompt = (lesson, extra = false) => extra
+  ? `What is one detail you would look for in a simple example of ${lesson.concepts?.[0] || lesson.title}?`
+  : `What is one small example of ${lesson.concepts?.[0] || lesson.title}?`;
 
 // #210: confidence is rated beside the application answer, a control of its own rather than a
 // second question from the tutor (#352).

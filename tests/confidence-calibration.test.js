@@ -29,7 +29,7 @@ beforeEach(() => {
     lessons: ['alpha', 'beta', 'gamma'].map((concept, i) => ({ lesson: i + 1, module: 'Basics', title: `Lesson ${i + 1}`, concepts: [concept], status: 'pending' })),
   }));
   state = new TutorStore(root);
-  scores = { diagnostic: 1, followUp: 1, application: 0.2, retrieval: 1 };
+  scores = { diagnostic: 0.8, followUp: 1, application: 0.2, retrieval: 1 };
   const adapter = {
     generate: vi.fn(async (system) => {
       const step = system.match(/## Current Step: (\w+)/)?.[1];
@@ -73,7 +73,7 @@ describe('the web lesson', () => {
     const last = await toApplication();
     expect((await turn(last, { confidence: 5 })).done).toBe(true);
     const learning = state.readDomainFile('demo', 'learning.md');
-    expect(learning).toContain('**Step scores:** diagnostic=1, followUp=1, application=0.2 (confidence 5/5)');
+    expect(learning).toContain('**Step scores:** diagnostic=0.8, followUp=1, application=0.2 (confidence 5/5)');
     expect(learning).toContain('- 5/5 scored 0.2 on ["alpha"]');
     // The lesson averages "correct", so only the rating says alpha needs another look.
     expect(parseDirectives(state.readDomainFile('demo', 'practice-feedback.md'))[0]).toMatchObject({ type: 'REVISIT', target: 'alpha' });

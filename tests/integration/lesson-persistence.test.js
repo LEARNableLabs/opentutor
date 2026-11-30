@@ -75,8 +75,7 @@ describe('a lesson that cannot be saved', () => {
     const state = readOnlyStore();
 
     let turn = await lessonTurn(ctx(state), { topicSlug: 'game-theory' });
-    const steps = turn.body.totalSteps;
-    for (let i = 0; i < steps; i++) {
+    for (let step = 0; step < turn.body.totalSteps; step++) {
       turn = await lessonTurn(ctx(state), { topicSlug: 'game-theory', answer: 'an answer' });
     }
 
@@ -121,15 +120,14 @@ describe('a lesson that saves normally', () => {
     state.readUser = async () => { throw new Error('relation "kv" does not exist'); };
 
     let turn = await lessonTurn(ctx(state), { topicSlug: 'game-theory' });
-    const steps = turn.body.totalSteps;
-    for (let i = 0; i < steps; i++) {
+    for (let step = 0; step < turn.body.totalSteps; step++) {
       turn = await lessonTurn(ctx(state), { topicSlug: 'game-theory', answer: 'an answer' });
     }
 
     expect(turn.body).toMatchObject({ done: true });
     expect(turn.body.warning).toBeUndefined();
     expect(warned).toHaveBeenCalledWith('[lesson] step failed: relation "kv" does not exist');
-    expect(warned).toHaveBeenCalledTimes(steps + 1); // The planner and each grade use the profile (#322).
+    expect(warned).toHaveBeenCalledTimes(turn.body.totalSteps + 1); // The planner and each grade use the profile (#322).
     expect(state.writeDomainFile).toHaveBeenCalledWith('game-theory', 'practice-feedback.md', expect.stringContaining('GOAL'));
   });
 });

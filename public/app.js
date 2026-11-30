@@ -336,8 +336,10 @@ let answerRequest;
 
 $('#btn-next').addEventListener('click', startLesson);
 $('#active-topic').addEventListener('change', showLessonAction);
-$('#btn-lesson-answer').addEventListener('click', sendLessonAnswer);
+$('#btn-lesson-answer').addEventListener('click', () => sendLessonAnswer());
 $('#btn-lesson-hint').addEventListener('click', requestLessonHint);
+$('#btn-lesson-skip').addEventListener('click', () => sendLessonAnswer('skip'));
+$('#btn-lesson-deeper').addEventListener('click', () => sendLessonAnswer('go deeper'));
 $('#btn-lesson-recover').addEventListener('click', () => {
   if (recoveryUnavailable) {
     rememberLessonDraft(activeTopicSlug, null, recoveryDraft);
@@ -655,7 +657,9 @@ async function startLesson() {
 
 function showLessonStep(data, confidence) {
   lessonActive = true;
-  lessonAt = { lessonId: data.lessonId, step: data.step };
+  // #291: Go deeper can replace the question at the same displayed step.
+  lessonAt = { lessonId: data.lessonId, step: data.step, ...(data.revision && { revision: data.revision }) };
+  $('#btn-lesson-deeper').classList.toggle('hidden', data.canGoDeeper === false || Boolean(data.lesson?.review || data.lesson?.scene));
   const { step, totalSteps } = data;
   $('#lesson-progress').textContent = Number.isInteger(step) && Number.isInteger(totalSteps) && step >= 0 && step < totalSteps
     ? `Step ${step + 1} of ${totalSteps}` : '';
@@ -709,6 +713,8 @@ function setLessonRequestPending(pending) {
   $('#lesson-input').disabled = pending;
   $('#btn-lesson-answer').disabled = pending;
   $('#btn-lesson-hint').disabled = pending;
+  $('#btn-lesson-skip').disabled = pending;
+  $('#btn-lesson-deeper').disabled = pending;
   for (const option of $('#answer-options').children) option.disabled = pending;
   for (const choice of $('#confidence-choices').children) choice.disabled = pending;
 }
@@ -791,10 +797,11 @@ async function checkInterruptedAnswer() {
   setLessonRequestPending(true);
   status.textContent = 'Checking saved lesson…';
   try {
-    const { lessonId, step, text, submitted, confidence } = draft;
+    const { lessonId, step, revision, text, submitted, confidence } = draft;
+    const question = { lessonId, step, ...(revision && { revision }) };
     // #194: check the claimed step without resending the turn. The next Send still
     // has to win the server's turn claim if another tab answers in the meantime.
-    const data = await streamLesson({ topicSlug: topic, lessonId, step, recover: true, ...(submitted && { answer: text }) });
+    const data = await streamLesson({ topicSlug: topic, ...question, recover: true, ...(submitted && { answer: text }) });
     if (started !== lessonStart) return;
     if (data.lesson && (data.matched || data.recovery === 'ready' || data.recovery === 'pending')) {
       $('#lesson-meta').textContent = `${data.lesson.module} — Day ${data.lesson.day}: ${data.lesson.title}`;
@@ -811,7 +818,7 @@ async function checkInterruptedAnswer() {
     if (data.recovery === 'ready') {
       clearLessonPreview();
       showAnswerRecovery(null);
-      rememberLessonDraft(topic, { lessonId, step, text, ...lessonRating() }, draft);
+      rememberLessonDraft(topic, { ...question, text, ...lessonRating() }, draft);
       status.textContent = submitted ? 'Your answer did not go through. You can send it again.' : 'Draft restored.';
       setLessonRequestPending(false);
       return;
@@ -866,9 +873,9 @@ function applyLessonAnswer(topic, answer, data, draft) {
   setLessonRequestPending(false);
 }
 
-async function sendLessonAnswer() {
+async function sendLessonAnswer(command) {
   const input = $('#lesson-input');
-  const answer = input.value.trim();
+  const answer = command ?? input.value.trim();
   if (!answer || !activeTopicSlug || !lessonActive || input.disabled || recoveryDraft) return;
   const status = $('#lesson-status');
   if (answer.length > TURN_LIMIT) {
