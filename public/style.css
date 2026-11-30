@@ -301,6 +301,10 @@ input::placeholder {
 
 /* ── Learn ──────────────────────────────────────────── */
 
+#demo-recap:not([hidden]) ~ :is(#topic-select, #empty-state) {
+  display: none;
+}
+
 #topic-select {
   margin-bottom: 20px;
 }
@@ -560,6 +564,34 @@ input::placeholder {
 .lesson-msg.tutor > div,
 .chat-msg.assistant > div {
   min-width: 0;
+}
+
+.lesson-msg.tutor > div:has(.lesson-video) {
+  flex: 1;
+}
+
+.lesson-video {
+  width: min(100%, 32rem);
+  margin: 12px 0 0;
+}
+
+.lesson-video-poster,
+.lesson-video-player {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: 8px;
+  background: #1e2430;
+  color: #fff;
+}
+
+.lesson-video-poster:hover {
+  background: #2c3546;
+}
+
+.lesson-video figcaption {
+  margin-top: 6px;
 }
 
 .tutor-avatar {

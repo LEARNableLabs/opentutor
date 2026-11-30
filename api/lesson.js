@@ -22,6 +22,7 @@ import { suggestedAnswers, settleOptions } from '../lib/core/answer-options.js';
 import { parseDirectives, parseRetested, reviewLesson, namesConcept } from '../lib/core/deliberate-practice.js';
 import { parseAssessment, assessmentFilter, stripGrades } from '../lib/core/assessment.js';
 import { parseFirstJson } from '../lib/core/json.js';
+import { lessonVideoResources, selectLessonVideo, videoIsAvailable } from '../lib/core/lesson-video.js';
 
 const STEPS = ['retrieval', 'diagnostic', 'followUp', 'application'];
 // Review lessons in a row before the next lesson goes ahead (#149), whichever concepts they
@@ -294,7 +295,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     // Saved new replies were already verified. Legacy replies lose an unverified footer
     // without a network request or a write that could race with a progressing lesson.
     const reply = keepTrustedLinks(active.sourcesVerified === true ? shown : withoutSources(shown), active.resources);
-    return { status: 200, body: { reply, step: active.step, totalSteps: steps.length, done: false, lesson: active.lesson, lessonId: active.id, resumed: true, ...suggested(active.plan, steps[active.step]) } };
+    return { status: 200, body: { reply, step: active.step, totalSteps: steps.length, done: false, lesson: active.lesson, lessonId: active.id, resumed: true, ...(active.step === 0 && active.visual && { visual: active.visual }), ...suggested(active.plan, steps[active.step]) } };
   }
 
   // ── Start new lesson ──────────────────────────────────────
@@ -388,8 +389,10 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       .map((file) => safely(() => state.readDomainFile(topicSlug, file), null, `read ${file}`)),
   );
 
+  const lessonResources = lessonLinks(lesson.resources);
+  const videoResources = lessonVideoResources(lessonResources);
   const planPrompt = buildLessonPlanPrompt(skills, lesson, {
-    teacherConfig, teachingNotes, conceptMap, resources, user, studentModel: modelText, directives, web: true,
+    teacherConfig, teachingNotes, conceptMap, resources, user, studentModel: modelText, directives, web: true, videoResources,
   });
   const adapter = await getAdapter('lesson-start');
   const planResponse = await adapter.generate(
@@ -432,7 +435,10 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   const lessonSteps = hasRetrieval || retest ? STEPS : STEPS.filter((s) => s !== 'retrieval');
   settleOptions(plan);
 
-  const lessonResources = lessonLinks(lesson.resources);
+  // #286: Only validated player metadata survives the plan. An unavailable video never blocks the opener.
+  const video = selectLessonVideo(plan.visual, videoResources);
+  delete plan.visual;
+  const visual = video && await videoIsAvailable(video.visual.id) ? video.visual : null;
   const started = {
     id: randomUUID(),
     turnVersion: randomUUID(),
@@ -440,6 +446,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     lessonDay,
     lesson: { day: lessonDay, title: lesson.title, module: lesson.module, concepts: lesson.concepts },
     plan,
+    ...(visual && { visual }),
     steps: lessonSteps,
     step: 0,
     reply: keepTrustedLinks(await keepVerifiedSources(withGoal(plan, plan[lessonSteps[0]]), lessonResources), lessonResources),
@@ -455,7 +462,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
 
   await state.writeKV(kvKey, started);
 
-  return { status: 200, body: { reply: started.reply, step: 0, totalSteps: lessonSteps.length, done: false, lesson: started.lesson, lessonId: started.id, ...(note ? { note } : {}), ...suggested(plan, lessonSteps[0]) } };
+  return { status: 200, body: { reply: started.reply, step: 0, totalSteps: lessonSteps.length, done: false, lesson: started.lesson, lessonId: started.id, ...(visual && { visual }), ...(note ? { note } : {}), ...suggested(plan, lessonSteps[0]) } };
 }
 
 // ── Helpers ────────────────────────────────────────────────

@@ -25,6 +25,7 @@ const { PATHS } = await vi.hoisted(async () => {
 
 vi.mock('../../scripts/bot/config.js', () => ({ PATHS }));
 vi.mock('../../scripts/bot/claude.js', () => ({ generate: vi.fn() }));
+vi.mock('../../lib/adapters/index.js', () => ({ createPipelineAdapterFromEnv: () => ({ generate }) }));
 vi.mock('../../scripts/bot/context.js', () => ({ buildOnboardingPrompt: vi.fn(() => ({})) }));
 vi.mock('../../scripts/bot/session.js', () => ({ appendMessage: vi.fn(), clearSession: vi.fn(), getRecentHistory: vi.fn(() => []) }));
 vi.mock('../../scripts/bot/lesson.js', () => ({ deliverNextLesson: vi.fn() }));
@@ -46,6 +47,7 @@ const { generate } = await import('../../scripts/bot/claude.js');
 const { researchTopic } = await import('../../lib/core/research.js');
 const { handleCommand } = await import('../../scripts/bot/commands.js');
 const { handleOnboarding } = await import('../../scripts/bot/onboarding.js');
+const { generateAndRegisterTopic } = await import('../../scripts/bot/curriculum.js');
 
 const SLUG = 'game-theory';
 const topicDir = path.join(PATHS.domains, SLUG);
@@ -61,6 +63,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 
 beforeEach(() => {
   vi.clearAllMocks();
+  generate.mockReset();
   channel = { sendMessage: vi.fn(), sendTyping: vi.fn() };
   fs.rmSync(topicDir, { recursive: true, force: true });
   fs.mkdirSync(topicDir, { recursive: true });
@@ -80,6 +83,27 @@ beforeEach(() => {
 afterAll(() => fs.rmSync(PATHS.root, { recursive: true, force: true }));
 
 describe('/add of an existing course (#316)', () => {
+  it('reopens the original name after the background builder changes the title', async () => {
+    const title = 'Python Programming: A Practical Course';
+    generate.mockResolvedValueOnce({ text: JSON.stringify({
+      taster: 'Welcome',
+      quickCurriculum: Array.from({ length: 5 }, (_, i) => ({ title: `Starter ${i + 1}` })),
+    }) }).mockResolvedValueOnce({ text: '{"plan":"Plan"}' })
+      .mockResolvedValueOnce({ text: JSON.stringify({ curriculum: { topic: title, lessons: [{ title: 'Learn Python' }] } }) })
+      .mockResolvedValueOnce({ text: '{"teacher":"Teacher"}' })
+      .mockResolvedValueOnce({ text: '{"status":"APPROVED"}' });
+
+    const { slug } = await generateAndRegisterTopic('Python', new Map(), 1, channel, 'beginner');
+    expect(slug).toBe('python');
+    await vi.waitFor(() => expect(sent()).toContain('Your full curriculum is ready!'));
+    const saved = JSON.parse(fs.readFileSync(path.join(PATHS.domains, slug, 'curriculum.json'), 'utf8'));
+    expect(saved).toMatchObject({ topic: title, preliminary: false });
+
+    generate.mockReset().mockRejectedValue(new Error('Unexpected model call for an existing course'));
+    await expect(generateAndRegisterTopic('Python', new Map())).resolves.toEqual({ slug, intro: null });
+    expect(generate).not.toHaveBeenCalled();
+  });
+
   it('replies with the course and the student\'s progress, and makes it the default', async () => {
     await handleCommand('/add game theory', 1, channel, new Map());
 

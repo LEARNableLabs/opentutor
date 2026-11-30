@@ -73,12 +73,16 @@ const outcome = async (promise) => {
   catch (err) { return err instanceof KeyRequired ? err.reason : `other: ${err.message}`; }
 };
 
-it('keeps the owner and admin-created students on the deployment key for everything, without touching the store', async () => {
+it('keeps the owner and admin-created students on the deployment key without reading trial or key state', async () => {
   for (const state of [store, store.forStudent('alice')]) {
     const reads = [vi.spyOn(state, 'readKV'), vi.spyOn(state, 'listKV')];
-    for (const use of USES) expect(await adapterFor({ state, use, host: () => host })).toBe(host);
+    for (const use of USES) {
+      const adapter = await adapterFor({ state, use, host: () => host });
+      await adapter.generate('fixture', []);
+    }
     for (const read of reads) expect(read).not.toHaveBeenCalled();
   }
+  expect(host.generate).toHaveBeenCalledTimes(2 * USES.length);
 });
 
 it('gives a self-signup account 3 lessons, then asks for its own key; a lesson in progress finishes', async () => {
@@ -279,5 +283,10 @@ it('pays for a trial account\'s greeting from the day\'s shared calls, and from 
   expect(host.generate).toHaveBeenCalledTimes(1);
 
   await saveKey(state, 'sk-or-own');
-  expect((await adapterFor({ state, use: 'greeting', host: () => host })).constructor.name).toBe('StudentOpenRouterAdapter');
+  const fetch = vi.fn(async () => new Response(JSON.stringify({ choices: [{ message: { content: 'hello' } }] })));
+  vi.stubGlobal('fetch', fetch);
+  const adapter = await adapterFor({ state, use: 'greeting', host: () => host });
+  expect((await adapter.generate('x', [])).text).toBe('hello');
+  expect(fetch.mock.calls[0][1].headers.Authorization).toBe('Bearer sk-or-own');
+  expect(host.generate).toHaveBeenCalledTimes(1);
 });
