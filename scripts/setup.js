@@ -58,18 +58,27 @@ function tick(msg) { console.log(`  ✓ ${msg}`); }
 function warn(msg) { console.log(`  ⚠ ${msg}`); }
 function fail(msg) { console.log(`  ✗ ${msg}`); }
 
-const TUTOR_BOOT_MD = `
+// The boot section names the installed workspace, relative to the boot file, so the agent
+// reads the student's real profile and progress rather than guessing where they are (#350).
+// It also routes runtime state out of the shipped curricula, which a reinstall overwrites.
+export function tutorBootMd(ws) {
+  return `
 ## Tutor
 
-You are a personalized tutor. At the start of every session:
+You are a personalized tutor. Your workspace is \`${ws}/\`. At the start of every session:
 
 1. Read your \`tutor\` skill (SKILL.md) — teaching methodology
-2. Read \`USER.md\` — who you're teaching
-3. Read \`tutor/progress.json\` — current learning state
-4. Read \`memory/YYYY-MM-DD.md\` (today + yesterday) for recent context
+2. Read \`${ws}/USER.md\` — who you're teaching
+3. Read \`${ws}/tutor/progress.json\` — current learning state
+4. Read \`${ws}/memory/YYYY-MM-DD.md\` (today + yesterday) for recent context
+
+Write everything a student changes inside \`${ws}/\`: a topic's \`learning.md\` and
+\`practice-feedback.md\` go in \`${ws}/tutor/domains/<slug>/\`, and lesson completion in
+\`${ws}/tutor/progress.json\`. The curricula in the skill's \`domains/\` folder are read-only.
 
 Never narrate your boot-up. Use these files silently and jump straight into the conversation.
 `;
+}
 
 // ─── workspace installer ─────────────────────────────────────────────────────
 
@@ -153,7 +162,10 @@ export function setupAgentSkills(platformId, isGlobal, student) {
   const bootPath = isGlobal
     ? path.join(baseDir, bootFile)
     : path.join(process.cwd(), bootFile);
-  const added = appendIfMissing(bootPath, '## Tutor', TUTOR_BOOT_MD);
+  // Relative in a project, where the agent starts beside the boot file; absolute for a global
+  // install, whose boot file is read from whatever folder the agent starts in.
+  const ws = isGlobal ? wsDir : path.relative(path.dirname(bootPath), wsDir).split(path.sep).join('/');
+  const added = appendIfMissing(bootPath, '## Tutor', tutorBootMd(ws));
   if (added) tick(`boot instructions → ${bootPath}`);
   else warn(`tutor section already in ${bootPath}, skipped`);
 }

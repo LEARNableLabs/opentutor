@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -48,6 +48,31 @@ describe('installing for an agent', () => {
     const boot = fs.readFileSync(path.join(root, 'AGENTS.md'), 'utf-8');
     expect(boot).toContain('## Tutor');
     expect(boot.length).toBeGreaterThan(100);
+  });
+
+  // #350 review: the boot section named USER.md and tutor/progress.json at the project root,
+  // while setup installs them under .tutor/. Every path it names must exist.
+  it.each(['codex', 'claude-code', 'antigravity'])('%s: every workspace path in the boot section exists, project install', (platform) => {
+    const bootFile = bootFileFor(platform)[0];
+    const boot = fs.readFileSync(path.join(root, bootFile), 'utf-8');
+    expect(boot).toContain('`.tutor/USER.md`');
+    for (const p of ['.tutor/USER.md', '.tutor/tutor/progress.json', '.tutor/memory']) {
+      expect(boot).toContain(p);
+      expect(fs.existsSync(path.join(root, p))).toBe(true);
+    }
+    expect(boot).toContain('`.tutor/tutor/domains/<slug>/`');
+    expect(boot).toMatch(/read-only/);
+  });
+
+  it('names absolute workspace paths for a global install', () => {
+    vi.stubEnv('HOME', root);
+    setupAgentSkills('codex', true, { name: 'Ada', timezone: 'Europe/Rome', level: '' });
+    const ws = path.join(root, '.codex', 'tutor');
+    const boot = fs.readFileSync(path.join(root, '.codex', 'AGENTS.md'), 'utf-8');
+    expect(boot).toContain(`\`${ws}/USER.md\``);
+    expect(fs.existsSync(path.join(ws, 'USER.md'))).toBe(true);
+    expect(fs.existsSync(path.join(ws, 'tutor', 'progress.json'))).toBe(true);
+    vi.unstubAllEnvs();
   });
 
   it('does not duplicate the section when run twice', () => {
