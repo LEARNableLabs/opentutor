@@ -44,7 +44,10 @@ export function checkoutTree(ref, scratch) {
   const sha = git('rev-parse', '--verify', '--end-of-options', `${ref}^{commit}`);
   const dir = fs.mkdtempSync(path.join(scratch, 'base-'));
   const archive = `${dir}.tar`;
-  git('archive', '--format=tar', `--output=${archive}`, sha, '--', 'package.json', 'api', 'lib', 'skills/tutor', 'workspace/templates');
+  // public/lessons holds scripts the lesson route shares with the browser (#363); older refs lack it.
+  const exists = (item) => { try { git('cat-file', '-e', `${sha}:${item}`); return true; } catch { return false; } };
+  const items = ['package.json', 'api', 'lib', 'skills/tutor', 'workspace/templates', 'public/lessons'].filter(exists);
+  git('archive', '--format=tar', `--output=${archive}`, sha, '--', ...items);
   execFileSync('tar', ['-xf', archive, '-C', dir]);
   fs.rmSync(archive);
   fs.symlinkSync(fs.realpathSync(path.join(ROOT, 'node_modules')), path.join(dir, 'node_modules'), 'dir');
