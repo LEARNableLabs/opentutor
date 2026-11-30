@@ -33,9 +33,8 @@
 ### Books & Manuals
 - **The Art of Hand Sewing Leather** by Al Stohlman (Tandy Leather)
 - **The Leatherworking Handbook** by Valerie Michael
-- **Carving Leather** by Al Stohlman
+- **How to Carve Leather** by Al Stohlman
 - **Figure Carving Finesse** by Al Stohlman
-- **How to Dye Leather** by Chris Gronski (Weaver Leather)
 
 ### Online Resources
 - **Tandy Leather Library** — free PDFs, video tutorials, technique guides

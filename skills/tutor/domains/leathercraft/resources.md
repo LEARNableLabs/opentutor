@@ -4,10 +4,9 @@
 
 ### Books
 - **The Art of Hand Sewing Leather** by Al Stohlman — Comprehensive guide to stitching techniques, essential for pattern construction understanding. Classic reference, suitable for intermediate students building on basic sewing knowledge.
-- **Carving Leather** by Al Stohlman — Definitive text on tooling techniques. Covers swivel knife use, beveling, shading, backgrounding with clear photo sequences. Perfect for lessons 1-11.
+- **How to Carve Leather** by Al Stohlman — Short introductory book on leather carving. A supplement for the tooling lessons (1-11).
 - **Figure Carving Finesse** by Al Stohlman — Advanced carving techniques including organic forms, shading, and complex compositions. Use for lessons 7-9 when students are ready for artistic tooling.
 - **The Leatherworking Handbook** by Valerie Michael — Broad coverage of techniques including dyeing, finishing, and pattern design. Good all-around reference for intermediate students.
-- **How to Dye Leather** by Chris Gronski (Weaver Leather) — Focused guide on dye types, application methods, and troubleshooting. Essential for lessons 13-17.
 
 ### Courses & Structured Programs
 - **Leathercraft Masterclass** (https://leathercraftmasterclass.com/) — Phil Hobson's modular courses cover tooling, construction, and finishing at intermediate-advanced level. Well-structured video lessons with project-based learning.

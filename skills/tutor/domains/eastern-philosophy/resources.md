@@ -242,7 +242,7 @@
 ### Important critical perspectives:
 - **Luis Gómez** — critiques of Western Zen romanticism
 - **Bernard Faure** — critical history of Chan/Zen
-- **Robert Sharf** — "Buddhist Modernism" and Western misconceptions
+- **Robert Sharf** — "Buddhist Modernism and the Rhetoric of Meditative Experience" (1995 article), in *Numen*
 - **David McMahan** — *The Making of Buddhist Modernism*
 - **Donald Lopez** — *Prisoners of Shangri-La* (Tibetan Buddhism romanticization)
 
