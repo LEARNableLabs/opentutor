@@ -1,11 +1,12 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import {
   parseCitations, parseNames, titleMatches, judge, createClient, checkCitation, chainFor,
-  tally, renderReport, mergeReport, SOURCES, SAMPLE, USER_AGENT,
-} from '../scripts/audit-citations.js';
+  SOURCES, USER_AGENT, verifyBibliography,
+} from '../lib/core/citations.js';
+import { tally, renderReport, mergeReport, SAMPLE } from '../scripts/audit-citations.js';
 import { formatResearchContext } from '../lib/core/research.js';
 
 // #301: the content audit. Every network answer here is a stub.
@@ -212,6 +213,72 @@ describe('parseCitations (#301)', () => {
   });
 });
 
+describe('build verification budget (#301)', () => {
+  const books = '## Books\n- **First Novel** by Ada Smith\n- **Second Novel** by Ada Smith';
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it('caps new lookups and reuses verified records on the next round', async () => {
+    const fetchBook = vi.fn(async (url) => Response.json({ docs: [{
+      title: new URL(url).searchParams.get('title'), author_name: ['Ada Smith'],
+    }] }));
+    vi.stubGlobal('fetch', fetchBook);
+    const checked = new Map();
+    for (const title of ['First Novel', 'Second Novel']) {
+      expect(await verifyBibliography('', books, checked, { maxCitations: 1 })).toEqual([]);
+      expect(new URL(fetchBook.mock.lastCall[0]).searchParams.get('title')).toBe(title);
+    }
+    expect(fetchBook).toHaveBeenCalledTimes(2);
+    expect(checked.size).toBe(2);
+  });
+
+  it('abandons a stalled lookup at the deadline without treating it as a miss', async () => {
+    vi.useFakeTimers();
+    const fetchBook = vi.fn(() => new Promise(() => {}));
+    vi.stubGlobal('fetch', fetchBook);
+    const checked = new Map();
+    const result = verifyBibliography('', books, checked, { timeoutMs: 5 });
+    await vi.advanceTimersByTimeAsync(5);
+    expect(await result).toEqual([]);
+    expect(fetchBook).toHaveBeenCalledTimes(1);
+    expect(fetchBook.mock.lastCall[1].signal.aborted).toBe(true);
+    expect(checked.size).toBe(0);
+  });
+
+  it('checks the second book even when every request for the first stalls', async () => {
+    const titles = [];
+    vi.stubGlobal('fetch', async (url, { signal }) => {
+      const params = new URL(url).searchParams;
+      const query = params.get('title') ?? params.get('q');
+      titles.push(query);
+      if (query.startsWith('First Novel')) {
+        return new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }));
+      }
+      return Response.json({ docs: [] });
+    });
+    const checked = new Map();
+    const missing = await verifyBibliography('', books, checked);
+    expect(titles).toContain('Second Novel');
+    expect(missing.map((citation) => citation.title)).toEqual(['Second Novel']);
+    expect(checked.size).toBe(1);
+  }, 12_000);
+
+  it('checks a later book when multiple indexes stall on a research paper', async () => {
+    const research = '## Papers\n- **Slow Paper** by Ada Smith';
+    const resources = '## Books\n- **Second Novel** by Ada Smith';
+    vi.stubGlobal('fetch', async (url, { signal }) => {
+      const params = new URL(url).searchParams;
+      if ((params.get('title') ?? params.get('q'))?.startsWith('Second Novel')) return Response.json({ docs: [] });
+      return new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }));
+    });
+    const missing = await verifyBibliography(research, resources);
+    expect(missing.map((citation) => citation.title)).toEqual(['Second Novel']);
+  }, 12_000);
+});
+
 describe('matching (#301)', () => {
   it('lets one side drop or extend a subtitle, not change it', () => {
     expect(titleMatches('The Physics of Glaciers', 'Physics of glaciers')).toBe(true);
@@ -266,7 +333,7 @@ describe('sources and client (#301)', () => {
     expect(s2).toEqual({ title: 'A', authors: ['C'], years: [2001] });
     const [oa] = SOURCES.openalex.parse(JSON.stringify({ results: [{ title: 'A', publication_year: 2002, authorships: [{ author: { display_name: 'C' } }] }] }));
     expect(oa).toEqual({ title: 'A', authors: ['C'], years: [2002] });
-    const xml = '<feed><title>query</title><entry><title>A &amp;\n B</title><published>2016-12-30T00:00:00Z</published><author><name>C</name></author><arxiv:journal_ref>CUP, 2014</arxiv:journal_ref></entry><entry><title>Error</title></entry></feed>';
+    const xml = '<feed><title>query</title><entry><title>A &amp;\n B</title><published>2016-12-30T00:00:00Z</published><author><name>C</name></author><arxiv:journal_ref>CUP, 2014</arxiv:journal_ref></entry></feed>';
     expect(SOURCES.arxiv.parse(xml)).toEqual([{ title: 'A & B', authors: ['C'], years: [2016, 2014] }]);
   });
 
@@ -298,6 +365,15 @@ describe('sources and client (#301)', () => {
     expect(new Set(s.calls.map((c) => new URL(c.url).host)).size).toBe(4);
   });
 
+  it.each([
+    '<entry><title>Error</title><summary>Search service unavailable</summary></entry>',
+    '<entry><summary>No title</summary></entry>',
+    '<entry><title>Incomplete entry</title>',
+  ])('treats an invalid arXiv entry as a failed lookup (%s)', async (entry) => {
+    const s = stub((url) => url.includes('arxiv') ? reply(200, `<feed>${entry}</feed>`) : empty(url));
+    expect(await checkCitation(paper, client(s, { retries: 0 }))).toMatchObject({ verdict: 'unchecked' });
+  });
+
   it('stops at the first full match', async () => {
     const s = stub(() => reply(200, { data: [{ title: 'Prospect theory', year: 1979, authors: [{ name: 'D. Kahneman' }] }] }));
     expect(await checkCitation(paper, client(s))).toMatchObject({ verdict: 'verified', source: 'Semantic Scholar' });
@@ -317,6 +393,17 @@ describe('sources and client (#301)', () => {
     const s = stub(() => reply(200, 'Rate exceeded.'));
     await expect(client(s, { cacheDir: dir, retries: 0 }).records('arxiv', 'https://export.arxiv.org/x')).rejects.toThrow('not an arXiv feed');
     expect(fs.readdirSync(dir)).toEqual([]);
+  });
+
+  it('treats a malformed Semantic Scholar success as unknown (#301)', async () => {
+    const s = stub((url) => (url.includes('semanticscholar') ? reply(200, { message: 'Rate exceeded' }) : empty(url)));
+    expect(await checkCitation(paper, client(s, { retries: 0 }))).toMatchObject({ verdict: 'unchecked' });
+  });
+
+  it('treats a malformed Open Library record as unknown (#301)', async () => {
+    const book = { ...paper, file: 'resources.md', kind: 'book' };
+    const s = stub(() => reply(200, { docs: [{ title: book.title, author_name: { name: 'Kahneman' } }] }));
+    expect(await checkCitation(book, client(s, { retries: 0 }))).toMatchObject({ verdict: 'unchecked' });
   });
 
   it('answers from the cache, offline too', async () => {

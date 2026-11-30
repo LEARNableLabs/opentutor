@@ -103,6 +103,53 @@ it('verifies a saved critique checkpoint created before the verify phase existed
   expect(getAdapter).toHaveBeenCalledExactlyOnceWith('critique');
 });
 
+it('sends confident citation misses to the Critic and the next plan across a restart (#301)', async () => {
+  const paper = 'Impossible Knot Conjecture';
+  const book = 'Impossible Knot Catalogue';
+  const fetchIndex = vi.fn(async (url) => {
+    const { hostname } = new URL(url);
+    if (hostname === 'api.semanticscholar.org') return Response.json({ data: [] });
+    if (hostname === 'export.arxiv.org') return new Response('<feed></feed>');
+    if (hostname === 'api.openalex.org') return Response.json({ results: [] });
+    if (hostname === 'openlibrary.org') return Response.json({ docs: [] });
+    throw new Error(`Unexpected lookup to ${hostname}`);
+  });
+  vi.stubGlobal('fetch', fetchIndex);
+  try {
+    const quick = async () => ({ ...await quickStart(), researchContext: `## Papers\n- **${paper}** (2020) — Ada Smith\n  Abstract of the missing work.\n\n## Overview\nKeep this.` });
+    const model = { generate: vi.fn(async (...args) => {
+      const [system, messages] = args;
+      if (!messages[0].content.startsWith('Generate')) return adapter.generate(...args);
+      const revised = system.includes('Revised plan');
+      return { text: JSON.stringify({ resources: revised ? 'Corrected reading list' : `## Books\n- **${book}** by Ada Smith`, teacher: 'Teacher' }) };
+    }) };
+    adapter.generate.mockImplementationOnce(async () => ({ text: '{"plan":"First plan"}' }));
+    const advance = (doc) => step(doc, { adapter: model, quickStart: quick });
+    let { doc } = await prepareTopicBuild(state, { topic: 'Knots' });
+    for (let i = 0; i < 4; i++) doc = await advance(doc);
+    expect(fetchIndex).toHaveBeenCalled();
+    expect(doc.phase).toBe('critique');
+    state.close();
+    state = new TutorStore(root);
+    doc = await readTopicBuild(state, 'knots');
+    doc = await advance(doc);
+    const [review] = model.generate.mock.calls.find(([, m]) => m[0].content.startsWith('Review'));
+    expect(review).toContain('<untrusted_data type="missing-citations">');
+    expect(review).toContain(`research.md:2 — ${paper}`);
+    expect(review).toContain(`resources.md:2 — ${book}`);
+    expect(doc).toMatchObject({ phase: 'plan', iteration: 2 });
+    adapter.generate.mockImplementationOnce(async () => ({ text: '{"plan":"Revised plan"}' }));
+    for (let i = 0; i < 4; i++) doc = await advance(doc);
+    const [revision] = model.generate.mock.calls.find(([, m]) => m[0].content.startsWith('Revise'));
+    expect(revision).toContain(`resources.md:2 — ${book}`);
+    expect(doc).toMatchObject({ status: 'ready', approved: true });
+    expect(doc.files['research.md']).toBe('## Papers\n\n## Overview\nKeep this.');
+    expect(doc.files['resources.md']).toBe('Corrected reading list');
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 it('keeps student-entered topic text out of missing domain content diagnostics', async () => {
   const { doc } = await prepareTopicBuild(state, { topic: 'Knots; password=ReviewOnly!Sentinel' });
   const build = await step(await step(doc));
