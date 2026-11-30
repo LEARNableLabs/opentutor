@@ -24,7 +24,7 @@
 15. **GARCH and filtered historical simulation**. (L16) Depends on: 14
 16. **Backtesting VaR**: Kupiec, Christoffersen. (L17) Depends on: 15
 17. **Backtesting ES**: Acerbi–Székely Z2. (L18) Depends on: 13, 16
-18. **Intervals for VaR and ES**. (L19) Depends on: 9, 13
+18. **Intervals for VaR and ES**. (L19) Depends on: 9, 13, 14, 15
 
 ### M4 — Reinsurance, Ratemaking and Ruin (L21–25)
 19. **Reinsurance**: quota share vs excess of loss; net mean, VaR, TVaR, tail capital. (L21) Depends on: 11, 12, 13
@@ -41,11 +41,11 @@
 26. **Correlation fallacies**. (L30) Depends on: 12
 27. **Copulas and tail dependence**. (L31) Depends on: 26
 28. **Fitting copulas to censored data**. (L32) Depends on: 7, 27
-29. **Copula goodness of fit**. (L33) Depends on: 28
-30. **Merton model**. (L35) Depends on: option intuition (prerequisite)
+29. **Complete-case goodness of fit** as a sensitivity check on 28, not its validation. (L33) Depends on: 28
+30. **Call payoff, risk-neutral valuation, then the Merton model**. (L35) Depends on: financial mathematics (prerequisite)
 31. **Vasicek ASRF**. (L36) Depends on: 27, 30
 32. **IRB risk weight**. (L37) Depends on: 31
-33. **CDO pricing conventions and the AIG liquidity failure**. (L38) Depends on: 27, 31
+33. **CDO pricing conventions, tranche losses, and AIG's collateral and securities-lending drains**. (L38) Depends on: 27, 31
 34. **Credit portfolio simulation**. (L39) Depends on: 32
 35. **Operational risk (LDA)**. (L40) Depends on: 3, 11, 12
 
@@ -104,4 +104,4 @@
 - **Linear algebra**: SVD for 39 and 41; quadratic forms for 55.
 - **Calculus**: truncated densities, the adjustment coefficient, duration and convexity.
 - **R programming**: every code lesson.
-- **Financial mathematics**: present value and bond pricing for 37 and 48–49; option intuition for 30 and 50.
+- **Financial mathematics**: present value and bond pricing for 30, 37 and 48–49. Option payoffs and risk-neutral valuation are taught in 30 and reused in 50–51.
