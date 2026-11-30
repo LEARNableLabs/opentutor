@@ -125,3 +125,29 @@ it('stops and says what to do about a lock a crash left behind, and changes noth
   expect(() => ensurePasswords(file)).toThrow(/left over from a run that stopped.*delete it and run again/);
   expect(fs.readFileSync(file, 'utf8')).toBe('');
 }, 10000);
+
+// #314: behind Caddy or nginx the operator has to name the public https address, so host.js says so.
+// A copy of the script runs beside an empty server.js, so it writes its own .env and listens nowhere.
+function startHost(dotenv = '') {
+  const web = path.join(dir, 'scripts', 'web');
+  fs.mkdirSync(web, { recursive: true });
+  fs.copyFileSync(path.resolve('scripts/web/host.js'), path.join(web, 'host.js'));
+  fs.writeFileSync(path.join(web, 'server.js'), '');
+  fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}');
+  fs.writeFileSync(file, dotenv);
+  const env = { ...process.env };
+  delete env.OPENTUTOR_PUBLIC_URL;
+  return new Promise((resolve, reject) => {
+    execFile(process.execPath, [path.join(web, 'host.js')], { env }, (err, stdout) => (err ? reject(err) : resolve(stdout)));
+  });
+}
+
+it('tells the operator in one line to set OPENTUTOR_PUBLIC_URL when it is unset', async () => {
+  const lines = (await startHost()).split('\n').filter((line) => line.includes('OPENTUTOR_PUBLIC_URL'));
+  expect(lines).toHaveLength(1);
+  expect(lines[0]).toMatch(/https/);
+});
+
+it('says nothing about OPENTUTOR_PUBLIC_URL once .env sets it', async () => {
+  expect(await startHost('OPENTUTOR_PUBLIC_URL=https://tutor.example.com\n')).not.toContain('OPENTUTOR_PUBLIC_URL');
+});
