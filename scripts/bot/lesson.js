@@ -235,6 +235,7 @@ export async function deliverNextLesson(topicSlug, chatId, channel, skills) {
     teacherConfig: coreState.readDomainFile(topicSlug, 'teacher.md'),
     teachingNotes: coreState.readDomainFile(topicSlug, 'teaching-notes.md'),
     conceptMap: coreState.readDomainFile(topicSlug, 'concept-map.md'),
+    resources: coreState.readDomainFile(topicSlug, 'resources.md'),
     user: coreState.readUser(),
     studentModel: modelText + directiveText,
   });

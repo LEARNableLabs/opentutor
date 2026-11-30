@@ -328,13 +328,13 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
 
   // Awaited here, never read by the planner from the store: on SupabaseStore an
   // unawaited read is a Promise, and the planner got "[object Promise]" (#146).
-  const [teacherConfig, teachingNotes, conceptMap] = await Promise.all(
-    ['teacher.md', 'teaching-notes.md', 'concept-map.md']
+  const [teacherConfig, teachingNotes, conceptMap, resources] = await Promise.all(
+    ['teacher.md', 'teaching-notes.md', 'concept-map.md', 'resources.md']
       .map((file) => safely(() => state.readDomainFile(topicSlug, file), null, `read ${file}`)),
   );
 
   const planPrompt = buildLessonPlanPrompt(skills, lesson, {
-    teacherConfig, teachingNotes, conceptMap, user, studentModel: modelText, directives, web: true,
+    teacherConfig, teachingNotes, conceptMap, resources, user, studentModel: modelText, directives, web: true,
   });
   const adapter = await getAdapter();
   const planResponse = await adapter.generate(
