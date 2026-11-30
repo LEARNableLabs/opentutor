@@ -3,6 +3,8 @@
  * A leading icon marks each independently delivered section.
  */
 
+import { createHash } from 'node:crypto';
+
 const ANCHORS = ['🧭', '🎯', '🧠', '💡', '❓', '✏️', '📌'];
 const TELEGRAM_SAFE_LIMIT = 3_900;
 const NUMBERED_OPTION = /^\s*(?:[1-9](?:\ufe0f?\u20e3)?[.)]?|[A-D][.)])\s+/i;
@@ -13,7 +15,7 @@ const BARE_AMPERSAND = /&(?!(?:lt|gt|amp|quot|#\d+|#x[\da-fA-F]+);)/g;
 const TAG_OR_LESS_THAN = new RegExp(`${TELEGRAM_TAG.source}|<`, 'gi');
 const NAMED_ENTITIES = { lt: '<', gt: '>', amp: '&', quot: '"' };
 
-export function buildNumberChoiceButtons(text) {
+function numberedChoices(text) {
   const choices = [];
   let groups = 0;
   let previous = 0;
@@ -23,21 +25,33 @@ export function buildNumberChoiceButtons(text) {
     if (!match) continue;
     const number = Number(match[1]);
     if (!choices.length || number <= previous) groups += 1;
-    choices.push(number);
+    choices.push({ number, label: match[2] });
     previous = number;
   }
 
-  if (groups !== 1 || choices.length < 2 || new Set(choices).size !== choices.length) return [];
+  const distinct = new Set(choices.map((choice) => choice.number)).size === choices.length;
+  return groups === 1 && choices.length >= 2 && distinct ? choices : [];
+}
 
-  const buttons = choices.map((number) => ({
+// #255: a button names the question it came with, as lesson answer buttons do (#259).
+const choiceData = (text, number) => `ot_${createHash('sha256').update(text).digest('hex').slice(0, 8)}_${number}`;
+
+export function buildNumberChoiceButtons(text) {
+  const buttons = numberedChoices(text).map(({ number }) => ({
     text: String(number),
-    callback_data: `ot_${number}`,
+    callback_data: choiceData(String(text), number),
   }));
   const rows = [];
   for (let index = 0; index < buttons.length; index += 4) {
     rows.push(buttons.slice(index, index + 4));
   }
   return rows;
+}
+
+/** The words of the option a tapped button stands for, or null when it isn't one of this question's (#255). */
+export function chosenOptionText(question, data) {
+  const chosen = numberedChoices(question).find(({ number }) => choiceData(String(question), number) === data);
+  return chosen ? stripTelegramHtml(normalizeTelegramText(chosen.label)).trim() : null;
 }
 
 /** The reply when a student asks for a course that already exists: nothing is built, so say where they are (#316). */
