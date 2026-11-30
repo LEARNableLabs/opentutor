@@ -555,3 +555,15 @@ it('plays the verified resource before the single quick-mode question (#289)', a
   expect(channel.sendMessage.mock.calls[1][1]).toContain('What claim does the video make?');
   expect(check).toHaveBeenCalledTimes(1);
 });
+
+it('keeps a missed retrieval opener out of the new lesson grade (#214)', async () => {
+  const { markLessonComplete, readCurriculum } = await import('../../scripts/bot/state.js');
+  writeCurriculum([lesson(1, ['alpha']), lesson(2, ['beta'])]);
+  markLessonComplete(TOPIC, 1, 'correct');
+  getDueReviews.mockReturnValue([{ topic: TOPIC, concept: 'alpha' }]);
+  await deliverNextLesson(TOPIC, 214, channel, new Map());
+  generate.mockResolvedValueOnce({ text: 'wrong' }).mockResolvedValueOnce({ text: REPLY.replace('0.8', '0') });
+  await answer(214, 'Private recall answer');
+  while (getActiveLesson(214)) await answer(214, 'Private lesson answer');
+  expect(readCurriculum(TOPIC).lessons[1].engagement).toBe('correct');
+});
