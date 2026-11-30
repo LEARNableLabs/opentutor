@@ -278,7 +278,7 @@ async function handleStudentAPI(req, res, url, state, account) {
     // GET /api/progress — the streak and each active topic's numbers, as the Vercel route answers them,
     // failures included (#292).
     if (req.method === 'GET' && url.pathname === '/api/progress') {
-      try { return json(res, await progressView(state)); }
+      try { return json(res, await progressView(state, req.headers['x-time-zone'])); } // #310
       catch (err) {
         console.error('[progress]', err.message); // database error text stays in the log (#144)
         return fail(res, 500, 'Could not load your progress.');

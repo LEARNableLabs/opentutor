@@ -268,7 +268,7 @@ function loadActiveTopics({ choice = latestChoice } = {}) {
 
 async function readActiveTopics(choice) {
   const asked = ++progressAsked;
-  const res = await fetch('/api/progress');
+  const res = await fetchProgress();
   if (!res.ok) throw new Error('Could not load your topics.'); // keep the list it has
   const data = await res.json();
   showProgress(data, asked); // the numbers go by when they were asked for, not by which choice asked
@@ -307,6 +307,8 @@ let progressShown = 0;
 const counted = (n) => Number.isInteger(n) && n > 0;
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const streakText = (days) => (counted(days) ? `🔥 ${plural(days, 'day')}` : '');
+// #310: the streak and the week are counted in the student's days, so the server is told their time zone.
+const fetchProgress = () => fetch('/api/progress', { headers: { 'X-Time-Zone': Intl.DateTimeFormat().resolvedOptions().timeZone } });
 
 function showProgress(data, asked) {
   if (asked < progressShown) return;
@@ -345,7 +347,7 @@ function refreshTopics() {
 /** The numbers now: this answer, or a newer one already on screen. Null if this request failed. */
 async function loadProgress() {
   const asked = ++progressAsked;
-  const res = await fetch('/api/progress');
+  const res = await fetchProgress();
   if (!res.ok) return null;
   showProgress(await res.json(), asked);
   return progressStats;
