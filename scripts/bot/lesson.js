@@ -18,7 +18,8 @@ import { keepVerifiedGlossary } from '../../lib/core/links.js';
 import { parseAssessment } from '../../lib/core/assessment.js';
 import { lessonResultMark, stepScores, carryRatings } from '../../lib/core/lesson-completion.js';
 import { buildStudentModel, formatStudentModel, formatConfidence, isConfidence } from '../../lib/core/student-model.js';
-import { lessonVideoResources, selectLessonVideo, videoIsAvailable } from '../../lib/core/lesson-video.js';
+import { lessonVideoResources, videoIsAvailable } from '../../lib/core/lesson-video.js';
+import { selectLessonVisual } from '../../lib/core/lesson-visual.js';
 import { MODE_STEPS, selectMode, assessEngagement } from '../../lib/core/lesson-mode.js';
 import { evaluatePractice, formatPracticeFeedback, parseDirectives, applyDirectives, reviewLesson, parseRetested, withRetest, retestOutcome, namesConcept } from '../../lib/core/deliberate-practice.js';
 import { getNextLesson, markLessonComplete, readCurriculum, readDomainFile, writeDomainFile, readUser, appendMemory, coreState } from './state.js';
@@ -268,7 +269,8 @@ export async function deliverNextLesson(topicSlug, chatId, channel, skills) {
   const glossary = await keepVerifiedGlossary(lessonPlan.glossary, lesson.resources);
   if (glossary) lessonPlan.glossary = glossary;
   else delete lessonPlan.glossary;
-  const video = selectLessonVideo(lessonPlan.visual, videoResources);
+  const selected = await selectLessonVisual(lessonPlan.visual, videoResources);
+  const visual = selected?.visual;
   delete lessonPlan.visual;
 
   // Store active lesson state with dynamic steps
@@ -278,6 +280,7 @@ export async function deliverNextLesson(topicSlug, chatId, channel, skills) {
     lessonDay,
     lesson,
     plan: lessonPlan,
+    ...(visual?.kind === 'image' && { visual }),
     steps,
     step: 0,
     mode,
@@ -310,8 +313,8 @@ export async function deliverNextLesson(topicSlug, chatId, channel, skills) {
     appendMessage(chatId, 'assistant', question);
   }
   // #286: Telegram makes its own preview for the vetted lesson link.
-  if (video && await videoIsAvailable(video.visual.id)) {
-    await channel.sendMessage(chatId, new URL(video.url).href, { disablePreview: false });
+  if (visual?.kind === 'video' && await videoIsAvailable(visual.id)) {
+    await channel.sendMessage(chatId, new URL(selected.url).href, { disablePreview: false });
   }
 }
 
@@ -355,6 +358,7 @@ export async function handleLessonAnswer(text, chatId, channel) {
     };
     persistActiveLesson(chatId);
     appendMessage(chatId, 'assistant', visible);
+    if (stepName === 'diagnostic') await sendConceptPhoto(channel, chatId, active.visual);
     return true;
   }
 
@@ -438,6 +442,11 @@ export async function handleLessonAnswer(text, chatId, channel) {
         log.warn({ err }, 'completed lesson follow-up could not be delivered');
       }
     }
+  }
+
+  // #285: The diagnostic reply introduces the concept. Quick mode teaches it in the application feedback.
+  if (stepName === 'diagnostic' || (active.mode === 'quick' && stepName === 'application')) {
+    await sendConceptPhoto(channel, chatId, active.visual);
   }
 
   return true;
@@ -662,6 +671,20 @@ export function newLessonId() {
 // too long, the message lists them in full and the buttons carry only their numbers.
 const BUTTON_TEXT = 45;
 const escapeHtml = (text) => String(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+
+async function sendConceptPhoto(channel, chatId, visual) {
+  if (visual?.kind !== 'image') return;
+  const { artist, license, fileUrl } = visual.attribution;
+  const credit = [artist, license].filter(Boolean).map(escapeHtml).join(', ');
+  const source = escapeHtml(fileUrl).replaceAll('"', '&quot;');
+  const caption = [escapeHtml(visual.caption), `Image: ${credit}, <a href="${source}">via Wikimedia Commons</a>`].filter(Boolean).join('\n\n');
+  try {
+    await channel.sendPhoto(chatId, visual.url, caption);
+  } catch {
+    // #285: The concept and its question were already delivered.
+    log.warn('lesson photo could not be delivered');
+  }
+}
 
 async function sendLessonReply(channel, chatId, text, options, glossary) {
   if (!glossary?.length) {

@@ -599,7 +599,7 @@ input::placeholder {
   min-width: 0;
 }
 
-.lesson-msg.tutor > div:has(.lesson-video, .lesson-explainer) {
+.lesson-msg.tutor > div:has(.lesson-video, .lesson-image, .lesson-explainer) {
   flex: 1;
 }
 
@@ -617,7 +617,8 @@ input::placeholder {
 .lesson-explainer > ul { margin: 8px 0 0; }
 .lesson-explainer figure.md-quote blockquote { margin: 0 0 4px; }
 
-.lesson-video {
+.lesson-video,
+.lesson-image {
   width: min(100%, 32rem);
   margin: 12px 0 0;
 }
@@ -637,9 +638,19 @@ input::placeholder {
   background: #2c3546;
 }
 
-.lesson-video figcaption {
+.lesson-video figcaption,
+.lesson-image figcaption {
   margin-top: 6px;
 }
+
+.lesson-image img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+
+.lesson-image small { display: block; }
 
 /* #303: a reply wears the same mark while it streams in (the lesson) or is on its way (the chat). */
 .tutor-avatar,

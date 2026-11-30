@@ -26,7 +26,8 @@ import { parseDirectives, parseRetested, reviewLesson, namesConcept } from '../l
 import { parseAssessment, assessmentFilter, stripGrades } from '../lib/core/assessment.js';
 import { parseFirstJson } from '../lib/core/json.js';
 import { moonPhases } from '../public/lessons/moon-phases-script.js';
-import { lessonVideoResources, selectLessonVideo, videoIsAvailable } from '../lib/core/lesson-video.js';
+import { lessonVideoResources, videoIsAvailable } from '../lib/core/lesson-video.js';
+import { selectLessonVisual } from '../lib/core/lesson-visual.js';
 import { learningEvent, recordLearningEvents } from '../lib/core/learning-events.js';
 import { finishedCourse, nextCourses, priorCourseConcept } from '../lib/core/course-continuation.js';
 
@@ -633,10 +634,11 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   else delete plan.glossary;
   const explainer = await keepVerifiedExplainer(plan.explainer);
   delete plan.explainer;
-  // #286: Only validated player metadata survives the plan. An unavailable video never blocks the opener.
-  const video = selectLessonVideo(plan.visual, videoResources);
+  // #285, #286: Save only resolved visuals so a resumed lesson needs no lookup.
+  const selected = await selectLessonVisual(plan.visual, videoResources);
   delete plan.visual;
-  const visual = video && await videoIsAvailable(video.visual.id) ? video.visual : null;
+  const visual = selected && (selected.visual.kind === 'image' || await videoIsAvailable(selected.visual.id))
+    ? selected.visual : null;
   const started = {
     id: randomUUID(),
     turnVersion: randomUUID(),
@@ -752,7 +754,7 @@ function lessonStepView(active, step) {
   const options = suggestedAnswers(active.plan, step);
   // #284: Show the saved card just after the diagnostic, including on resume.
   const explainer = (active.steps || STEPS)[active.step - 1] === 'diagnostic' && active.explainer;
-  const showVideo = explainer || (active.step === 0 && !active.explainer);
+  const showVisual = explainer || (active.step === 0 && !active.explainer);
   // #363: a retest can precede the prediction. Mount at the diagnostic and
   // reveal from the committed step, including when the browser resumes.
   const scene = active.lesson?.scene === moonPhases.id && step !== 'retrieval';
@@ -762,7 +764,7 @@ function lessonStepView(active, step) {
     ...(revision && { revision }),
     ...(options && { options }),
     ...(explainer && { explainer }),
-    ...(showVideo && active.visual && { visual: active.visual }),
+    ...(showVisual && active.visual && { visual: active.visual }),
     ...(scene && { scene: { id: moonPhases.id, stage: step } }),
     ...confidenceAsk(step),
   };

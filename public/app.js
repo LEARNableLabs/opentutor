@@ -951,7 +951,7 @@ function appendLessonMsg(classes, text, container, { visual, glossary, explainer
     if (explainer || visual) {
       const body = div.querySelector('div') || div;
       if (explainer) appendLessonExplainer(body, explainer, visual, sources?.[1]);
-      else appendLessonVideo(body, visual);
+      else appendLessonVisual(body, visual);
     }
   } else {
     div.innerHTML = md(text);
@@ -968,12 +968,46 @@ function appendLessonExplainer(container, { paragraph, keyPoints, quote }, visua
     const { title, url } = quote.source;
     card.innerHTML += `<figure class="md-quote"><blockquote>${escapeHTML(quote.text)}</blockquote><figcaption><cite><a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer">${escapeHTML(title)}</a></cite></figcaption></figure>`;
   }
-  if (visual) appendLessonVideo(card, visual);
+  if (visual) appendLessonVisual(card, visual);
   if (sources) {
     const footer = document.createElement('footer');
     footer.innerHTML = md(sources, { links: true });
     card.appendChild(footer);
   }
+  container.appendChild(card);
+}
+
+function appendLessonVisual(container, visual) {
+  if (visual.kind === 'image') appendLessonImage(container, visual);
+  else appendLessonVideo(container, visual);
+}
+
+function appendLessonImage(container, { url, caption, attribution }) {
+  const { artist, license, fileUrl } = attribution || {};
+  if (typeof url !== 'string' || !/^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\//.test(url)
+    || typeof fileUrl !== 'string' || !/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/.test(fileUrl) || !license) return;
+
+  // #285: Caption and Commons credit can contain markup. Insert them as text.
+  const card = document.createElement('figure');
+  card.className = 'lesson-image';
+  const img = document.createElement('img');
+  img.loading = 'lazy';
+  img.alt = caption || 'Lesson illustration';
+  img.src = url;
+  card.appendChild(img);
+
+  const label = document.createElement('figcaption');
+  label.textContent = caption || '';
+  const credit = document.createElement('small');
+  credit.textContent = `Image: ${[artist, license].filter(Boolean).join(', ')}, `;
+  const source = document.createElement('a');
+  source.href = fileUrl;
+  source.target = '_blank';
+  source.rel = 'noopener noreferrer';
+  source.textContent = 'via Wikimedia Commons';
+  credit.appendChild(source);
+  label.appendChild(credit);
+  card.appendChild(label);
   container.appendChild(card);
 }
 
