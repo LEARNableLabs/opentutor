@@ -97,6 +97,33 @@ it('opens a resource-drop on the lesson’s verified video (#289)', async () => 
   expect(check).toHaveBeenCalledTimes(1);
 });
 
+it.each([
+  { kind: 'article', url: article, presentation: { reply: expect.stringContaining(`[Read the lesson resource](${article})`) } },
+  { kind: 'video', url: video, presentation: { visual: { kind: 'video', id: 'dQw4w9WgXcQ', start: 90 }, resourceFirst: true } },
+])('restores the selected $kind on a resource-drop follow-up', async ({ url, presentation }) => {
+  seed('resource-drop', [url]);
+  const check = vi.fn(async () => ({ ok: true }));
+  vi.stubGlobal('fetch', check);
+  generate.mockResolvedValueOnce({ text: JSON.stringify({ ...plan, resourceUrl: url }) });
+  const { lessonId } = (await turn()).body;
+  const answer = 'My first answer';
+  const next = await turn({ lessonId, step: 0, answer });
+  expect(next.body).toMatchObject({ lessonId, step: 1, done: false });
+  const saved = active();
+  const checksAtStart = check.mock.calls.length;
+  const resumed = await turn();
+  const recovered = await turn({ recover: true, lessonId, step: 0, answer });
+
+  expect(resumed.body).toMatchObject({ lessonId, resumed: true, step: 1, ...presentation });
+  expect(recovered.body).toMatchObject({ recovery: 'advanced', matched: true, ...presentation });
+  expect(resumed.body.reply).toContain(plan.resourceFollowUp);
+  expect(resumed.body.reply).not.toContain(plan.resourceQuestion);
+  expect(resumed.body.linkResources).toContain(url);
+  expect(generate).toHaveBeenCalledTimes(2);
+  expect(check).toHaveBeenCalledTimes(checksAtStart);
+  expect(active()).toEqual(saved);
+});
+
 it('falls back when the selected video is unavailable (#289)', async () => {
   const deadVideo = 'https://youtu.be/aircAruvnKk';
   seed('resource-drop', [deadVideo]);

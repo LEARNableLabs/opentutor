@@ -742,7 +742,15 @@ function activeLesson(record) {
 
 function resumeLesson(active) {
   const view = lessonView(active);
-  if (view) view.body.resumed = true;
+  if (!view) return null;
+  view.body.resumed = true;
+  // Reload and answer recovery rebuild the prompt without the opening turn.
+  if (active.deliveryType === 'resource-drop' && active.step > 0) {
+    if (active.visual) Object.assign(view.body, { visual: active.visual, resourceFirst: true });
+    else if (active.article && active.resources?.includes(active.article)) {
+      view.body.reply = keepTrustedLinks(resourceLink(active.article), active.resources) + view.body.reply;
+    }
+  }
   return view;
 }
 
@@ -813,8 +821,9 @@ const scaffoldPrompt = (lesson, extra = false) => extra
 const confidenceAsk = (step) => (step === 'application' ? { askConfidence: true } : {});
 
 const withGoal = (plan, question) => (plan.goal ? `**Goal:** ${plan.goal}\n\n` : '') + question;
+const resourceLink = (article) => `[Read the lesson resource](${article})\n\n`;
 const openingQuestion = (plan, question, article) =>
-  (article ? `[Read the lesson resource](${article})\n\n` : '') + withGoal(plan, question);
+  (article ? resourceLink(article) : '') + withGoal(plan, question);
 
 const glossaryForReply = ({ glossary }) => glossary ? { glossary } : {};
 
