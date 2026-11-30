@@ -12,6 +12,7 @@
 
 - **StewMac Ukulele Kit Assembly Instructions** (photo-by-photo bracing, rim, linings, fretting, bridge location, finishing, setup; ukulele kit, so use it for technique): https://www.stewmac.com/globalassets/video-and-ideas/online-resources/building-instruments/stewmac-ukulele-kit-instructions/ukulele-kit-instructions
 - **Middlebury guitar-building notes** (rim and bracing photos), linked in L28, L32 and L36.
+- **StewMac OM Acoustic Kit instructions** (reference build: rim, bracing, neck fitting, finish schedule, bridge, setup): https://www.stewmac.com/globalassets/video-and-ideas/online-resources/building-instruments/om-guitar-kit-instructions/download-om-acoustic-guitar-kit-instructions
 - **Martin SC setup sheet** (relief, action, saddle protrusion): https://www.martinguitar.com/on/demandware.static/-/Library-Sites-MartinSharedLibrary/default/dwafd01159/SC-Service-Kit-2024.pdf
 
 ## Core build text
@@ -57,7 +58,7 @@
 - **Fritz, Curtin, Poitevineau, Morrel-Samuels and Tao (2012), *Player preferences among new and old violins*, PNAS** — small double-blind player study of violins. https://doi.org/10.1073/pnas.1114999109
 - **Fritz et al. (2014), *Soloist evaluations of six Old Italian and six new violins*, PNAS** — follow-up within violins. https://doi.org/10.1073/pnas.1323367111
 - **Fritz, Curtin, Poitevineau and Tao (2017), *Listener evaluations of new and Old Italian violins*, PNAS** — listener study. https://doi.org/10.1073/pnas.1619443114
-- **Carcagno, Bucknall, Woodhouse, Fazekas and Plack (2018), *Effect of back wood choice on the perceived quality of steel-string acoustic guitars*, JASA 144(6):3533** — https://doi.org/10.1121/1.5084735
+- **Carcagno, Bucknall, Woodhouse, Fritz and Plack (2018), *Effect of back wood choice on the perceived quality of steel-string acoustic guitars*, JASA 144(6):3533** — https://doi.org/10.1121/1.5084735
 - The violin studies vary no wood species or finish. The guitar study varies back and side wood only. Tops, glue and finish remain untested here.
 
 ## Trade literature and people
@@ -71,7 +72,7 @@
 
 ## Lesson by lesson
 
-This list follows the resources in `curriculum.json`, which is authoritative. Links were found by web search. Entries marked 📚 are optional further reading: the books were not opened, and their topic descriptions are not chapter titles. Some links added in this revision were seen only in search results and not opened: The Wood Database, the APHIS timber manual, the Frets.com buzz, fret, brace and crack pages, the StewMac mortise-and-tenon video and fret-buzz video, Mottola's butt-joint article, the HSE hazardous-substances page, the Somogyi thickness article, the Carcagno manuscript and DOI. Check them before relying on them.
+This list follows the resources in `curriculum.json`, which is authoritative. Links were found by web search. Entries marked 📚 are optional further reading: the books were not opened, and their topic descriptions are not chapter titles. Some links added in this revision were seen only in search results and not opened: The Wood Database, the APHIS timber manual, the StewMac mortise-and-tenon video and fret-buzz video, Mottola's butt-joint article, the HSE hazardous-substances page, the Somogyi thickness article, the Carcagno manuscript and DOI. Check them before relying on them. For #371 the StewMac OM sheet, the Frets.com brace and crack pages, the FWS certificate page, the Cornell copy of 1910.107 and the APHIS musical-instrument page were opened.
 
 ### Lesson 1: How does a plucked string become sound you can hear across a room?
 - ▶ [How Does an Acoustic Guitar Make Sound?](https://m.youtube.com/watch?v=gc_K2Lu77Nc) — It follows the energy in order, from string to bridge to soundboard to the hollow body, so each part name arrives at the moment it starts to matter\.
@@ -110,6 +111,8 @@ This list follows the resources in `curriculum.json`, which is authoritative. Li
 - ▶ [Guitar Construction: Make your own radius dish of any size easily\!](https://www.youtube.com/watch?v=0gJenftsrgs) — The dish that gives a guitar its gentle dome turns out to be something you can make yourself with basic tools\.
 - 📄 [Building and Using the Go Bar Deck \(Liutaio Mottola\)](https://liutaiomottola.com/Tools/Go.htm) — A working luthier explains how flexible sticks pressing into a dished board set the dome of the top as the braces are glued\.
 - 📄 [Jol Dantzig's Esoterica Electrica: Tooling Up \(Premier Guitar\)](https://www.premierguitar.com/pro-advice/jol-dantzigs-esoterica-electrica-tooling-up) — A veteran builder warns that badly designed tooling compounds the errors of every jig that came before it\.
+- 📄 [StewMac OM guitar plan](https://www.stewmac.com/shop-by-brand/stewmac/om-guitar-plan) — Product page for the paid full-size plan used as the reference build.
+- 📄 [StewMac OM acoustic kit instructions (PDF)](https://www.stewmac.com/globalassets/video-and-ideas/online-resources/building-instruments/om-guitar-kit-instructions/download-om-acoustic-guitar-kit-instructions) — The free assembly sheet for the same reference build.
 
 ### Lesson 8: Can you explain what the top has to survive, and stay safe while building it?
 - 📄 [Acoustically Important Construction Features (UNSW)](https://newt.phys.unsw.edu.au/music/guitaracoustics/construction.html) — The path from string to bridge to top to air.
@@ -139,7 +142,8 @@ This list follows the resources in `curriculum.json`, which is authoritative. Li
 - 📄 [Musical Instruments To Be Exempt From Restrictions On Heavily Trafficked Rosewood \(NPR\)](https://www.npr.org/2019/08/27/754509680/musical-instruments-to-be-exempt-from-restrictions-on-heavily-trafficked-rosewoo) — The news story of how a rule written to stop rosewood furniture smuggling caught guitar makers for three years, and how they got out of it\.
 - 📄 [International Traveler: Musical Instruments \(USDA-APHIS\)](https://www.aphis.usda.gov/traveling-with-ag-products/musical-instruments) — The official US page on when you need a Lacey Act declaration and which ports you must use if you fly with a protected wood\.
 
-- 📄 [Official CITES Appendices and annotation text, current version](https://cites.org) — The text to quote for lesson 12.
+- 📄 [CITES official site](https://cites.org) — Home page, not the listing text; open the current Appendices and annotations from it.
+- 📄 [FWS 3-200-88, musical instruments certificate](https://www.fws.gov/service/3-200-88-pre-convention-pre-act-antique-musical-instruments-certificate-cites-mmpa-andor) — Which instruments and residents are eligible, and the non-commercial purpose.
 
 ### Lesson 13: Which glue would you trust to hold a bridge for fifty years?
 - 📄 [Hot Hide Glue Information (Valley Woodworkers, PDF)](https://valleywoodworkers.org/wp-content/uploads/2022/03/Hot-Hide-Glue-Information-2023.pdf) — Practical strengths and weaknesses; not a scholarly source.
@@ -183,6 +187,7 @@ This list follows the resources in `curriculum.json`, which is authoritative. Li
 - ▶ [GGBO 2022 Bridge and Neck Angle Calculation](https://www.youtube.com/watch?v=FVTLGe8USrA) — A builder works out a real neck angle from the bridge it has to clear, so the right-triangle math turns into a number he actually cuts to\.
 - 🕹 [Calculating Bridge Height of the Guitar \(R\.M\. Mottola\)](https://liutaiomottola.com/formulae/bridgeHeight.htm) — Enter your scale length, action and fretboard thickness and it gives you the bridge height, or it can work backwards to the neck angle, and it says openly that it overestimates for flexible flattops\.
 - 📄 [Neck Set Gauge Instructions \(StewMac\)](https://www.stewmac.com/video-and-ideas/online-resources/learn-about-guitar-bridge-and-tailpiece-installation-and-repair/neck-set-gauge-instructions/) — Shows how a shop measures the fretboard plane's projection at the bridge by comparing straightedge height with bridge height, the same check you'll do on your own build\.
+- 📄 [StewMac OM acoustic kit instructions (PDF)](https://www.stewmac.com/globalassets/video-and-ideas/online-resources/building-instruments/om-guitar-kit-instructions/download-om-acoustic-guitar-kit-instructions) — Source of the fret-1 clearance figures and the reference neck angle.
 
 ### Lesson 20: Dovetail or bolt-on: what must you decide before the neck block exists?
 - ▶ [Why Taylor Necks Bolt On \(But Martins Don't\)](https://www.youtube.com/shorts/v7niEIlk8PI) — In under a minute it makes the whole argument about money and serviceability: one neck reset takes minutes, the other costs hundreds of dollars\.
@@ -195,6 +200,8 @@ This list follows the resources in `curriculum.json`, which is authoritative. Li
 - ▶ [Building My Own Guitar - Go-bar Deck-Radius Sanding Dishes](https://www.youtube.com/watch?v=9zKvYUNdJ58) — A first-time builder's preparation work before cutting guitar wood.
 - 📄 [StewMac tenor ukulele body shape and bracing plan (PDF)](https://www.stewmac.com/globalassets/video-and-ideas/online-resources/building-instruments/stewmac-ukulele-kit-instructions/tenor-ukulele-bracing-plan) — A real full-size plan to study for layout conventions (ukulele, not guitar).
 - 📚 Optional further reading: Cumpiano & Natelson, Guitarmaking (topic: drawing and templates)
+- 📄 [StewMac OM guitar plan](https://www.stewmac.com/shop-by-brand/stewmac/om-guitar-plan) — The paid full-size drawing to take outline, brace and bridge-plate dimensions from.
+- 📄 [StewMac OM acoustic kit instructions (PDF)](https://www.stewmac.com/globalassets/video-and-ideas/online-resources/building-instruments/om-guitar-kit-instructions/download-om-acoustic-guitar-kit-instructions) — Free sheet: scale-linked soundhole position, body length, brace radii and bridge placement. Its saddle figure (scale plus 7/64 in at the slot centre on the centreline) differs from this course's Saddlematic reading; check before routing.
 
 ### Lesson 22: Can you lay out a whole guitar on paper before touching a saw?
 - ▶ [Making a Fret Position Template plus an explanation of fret position and nut compensation](https://www.youtube.com/watch?v=a9A_yQ4Odog) — A builder makes a fret template he says is accurate to under 0\.05 mm and explains compensation as he goes, which shows how much precision a paper layout has to carry\.
@@ -220,6 +227,7 @@ This list follows the resources in `curriculum.json`, which is authoritative. Li
 - 📄 [Acoustic Guitar Curves \(Andy Powers, Premier Guitar\)](https://www.premierguitar.com/pro-advice/acoustic-soundboard/acoustic-guitar-curves) — Taylor's master guitar designer explains how a slight arch makes the top stiffer without adding weight, and how it leaves the wood room to shrink in dry weather instead of cracking\.
 - ▶ [Experimental Lutherie: How does arching the top affect a guitar's tone?](https://www.youtube.com/watch?v=A87-jIJ6des) — Instead of just claiming that curvature changes a top, this video forces an arch into a soundboard and measures what changes\.
 - ▶ [Making a 28ft radius dish](https://www.youtube.com/watch?v=2FGnYv8uEik) — Shows how builders make the spherical dish that sands every brace to the same curve, the tool that actually puts the dome into the top\.
+- 📄 [StewMac OM acoustic kit instructions (PDF)](https://www.stewmac.com/globalassets/video-and-ideas/online-resources/building-instruments/om-guitar-kit-instructions/download-om-acoustic-guitar-kit-instructions) — Reference brace radii and rim fitting.
 
 ### Lesson 26: What job does each brace under the top actually do?
 - ▶ [AMS C\.F\. Martin Guitar Factory Tour - X Brace \(3/23\)](https://www.youtube.com/watch?v=e4x2icRetNY) — At the company that made X-bracing standard, you see the braces hand-fitted to the top and hear why their position shapes volume and tone\.
@@ -237,6 +245,7 @@ This list follows the resources in `curriculum.json`, which is authoritative. Li
 - 📄 [Bracing the Back \(Middlebury guitar-building notes\)](https://community.middlebury.edu/~sax/guitar_building/back_bracing.htm) — A photo-by-photo build log shows the cross-grain center strip going down and the back braces being notched to fit over it\.
 - 📄 [Acoustic Guitar Curves \(Premier Guitar\)](https://www.premierguitar.com/pro-advice/acoustic-soundboard/acoustic-guitar-curves) — A luthier explains why makers arch the back and top at all, and how each builder treats that curve as a voicing choice and not only as structure\.
 - 📄 [Resonant Guitar Modes \(UNSW Music Acoustics\)](https://newt.phys.unsw.edu.au/music/guitaracoustics/modes.html) — It shows that the back is not a passive lid: back, top and the air inside couple into the guitar's three strong low resonances\.
+- 📄 [StewMac OM acoustic kit instructions (PDF)](https://www.stewmac.com/globalassets/video-and-ideas/online-resources/building-instruments/om-guitar-kit-instructions/download-om-acoustic-guitar-kit-instructions) — Reference brace radii and rim fitting.
 
 ### Lesson 29: Can you build a braced top in the right order, from memory?
 - ▶ [O'Brien Guitars - Luthier Tips du Jour - Top Bracing](https://www.youtube.com/watch?v=7ClFeZ769BE) — An instructor walks through the order in which he glues his top braces, so you can check the sequence you recall against his\.
@@ -270,12 +279,14 @@ This list follows the resources in `curriculum.json`, which is authoritative. Li
 - ▶ [Closing the Box on this Acoustic Guitar](https://www.youtube.com/watch?v=kfXaOuz076U) — It shows the kerfed lining being notched to take the brace ends, and then the plate going on\.
 - 📄 [Go-bar decks: fast, flexible gluing \(StewMac\)](https://www.stewmac.com/video-and-ideas/online-resources/learn-about-building-instruments-and-kits/go-bar-decks-fast-flexible-gluing) — It explains how bent dowels between two boards give even clamping pressure all around a domed top, which ordinary clamps can't do\.
 - 📄 [Radius Dish Usage \[Diagram\] \(MIMF\)](https://www.mimf.com/library/Radius_Dish_Usage__Diagram_-03-21-2011.html) — One diagram shows how a dish puts the rim's edge onto the same sphere as the plate\.
+- 📄 [StewMac OM acoustic kit instructions (PDF)](https://www.stewmac.com/globalassets/video-and-ideas/online-resources/building-instruments/om-guitar-kit-instructions/download-om-acoustic-guitar-kit-instructions) — Reference brace radii and rim fitting.
 
 ### Lesson 35: What must be right before the back goes on, since you'll never see inside again?
 - ▶ [Radiusing and Kerfing the Sides](https://www.youtube.com/watch?v=608oFVBD8NY) — The flat-looking rim gets its curve in stages: a rough radius, then the linings, then a final sand\. You can see why a dished back can only sit right on a rim shaped for it\.
 - ▶ [Sanding guitar sides on hollow form for back radius](https://www.youtube.com/watch?v=uFmv70PeWck) — An alternative to the radius dish: the builder rubs the rim against a hollow form to get the back's curve, which shows the geometry is what matters, whatever tool you use\.
 - 📄 [Fit the Back: Cut the Notches](https://guitarmaking.co.uk/?p=3829) — A close step-by-step on marking where each back brace crosses the lining and cutting a notch it only just clears\. This is the fiddly fit that decides whether the back closes without a gap\.
 - ▶ [Gluing the back on a hand built acoustic guitar](https://www.youtube.com/watch?v=6Rr891IWaYg) — You get to watch the moment the box closes for good, and the clamping setup shows how one builder pulls every inch of the edge tight at once\.
+- 📄 [StewMac OM acoustic kit instructions (PDF)](https://www.stewmac.com/globalassets/video-and-ideas/online-resources/building-instruments/om-guitar-kit-instructions/download-om-acoustic-guitar-kit-instructions) — Reference brace radii and rim fitting.
 
 ### Lesson 36: Could you close a box and explain every surface inside it?
 - ▶ [Attaching the Top and Back \(Closing the Box\)](https://www.youtube.com/watch?v=NytAI8BUpTI) — The whole closing sequence in one video, a good test of whether you can name the reason for every block, lining and radius before the box is shut\.
@@ -337,7 +348,7 @@ This list follows the resources in `curriculum.json`, which is authoritative. Li
 ### Lesson 46: Will the strings land at the right height? Dry-fitting the neck\.
 - 📄 [Neck Set Gauge Instructions \(StewMac\)](https://www.stewmac.com/video-and-ideas/online-resources/learn-about-guitar-bridge-and-tailpiece-installation-and-repair/neck-set-gauge-instructions/) — Includes a worked example for predicting bridge height during a dry fit, with real-shop tips such as allowing about \.040" for frets that aren't installed yet\.
 - ▶ [Acoustic Guitar Build - Cutting the Dovetail Tenon](https://www.youtube.com/watch?v=ndrQy2GaJZg) — Shows the dovetail option on screen, where the neck angle is built into the joint itself rather than fixed afterwards with a shim\.
-- 📄 [Shimming a guitar neck in 12 easy steps \(MusicRadar\)](https://www.musicradar.com/how-to/how-to-set-your-guitars-neck-angle-with-a-shim) — On the bolt-on route, a thin tapered shim is your fix if the dry fit misses the target, and this article shows how little it takes\.
+- 📄 [StewMac OM acoustic kit instructions (PDF)](https://www.stewmac.com/globalassets/video-and-ideas/online-resources/building-instruments/om-guitar-kit-instructions/download-om-acoustic-guitar-kit-instructions) — Pages 23-26: fitting the mortise-and-tenon heel, centreline first, then angle, with the heel-removal formula.
 
 ### Lesson 47: Can you take a neck blank all the way to a dry-fitted guitar?
 - ▶ [Building an Electric Guitar from Scratch \(with the pros\)](https://www.youtube.com/watch?v=-u3eTSxH_6s) — Its chapters for wood, machining, inlays and frets work as a checklist for the whole sequence you've just learned\.
@@ -351,30 +362,40 @@ This list follows the resources in `curriculum.json`, which is authoritative. Li
 - 📄 [Acoustic guitar saddle: how to cut the slot \(StewMac Trade Secrets\)](https://www.stewmac.com/video-and-ideas/trade-secrets/acoustic-guitar-saddle-how-to-cut-the-slot/) — It shows why the slot is cut at an angle, with the bass end farther back, so the angle reads as intonation physics rather than tradition\.
 - 📄 [Ask Bob: Bone vs\. Nut/Saddle Tone Differences \(Taylor Guitars\)](https://blog.taylorguitars.com/ask-bob-bone-vs-nut-saddle-tone-differences) — A major manufacturer gives a straight answer on bone versus synthetic saddles, a question guitar forums have argued about for years\.
 - 📚 Optional further reading: Gore & Gilet, Contemporary Acoustic Guitar Design and Build (topic: bridge and saddle)
+- 📄 [StewMac OM acoustic kit instructions (PDF)](https://www.stewmac.com/globalassets/video-and-ideas/online-resources/building-instruments/om-guitar-kit-instructions/download-om-acoustic-guitar-kit-instructions) — Pin-hole drilling and saddle blank fitting on the reference build.
 
-### Lesson 49: Why does most of a good finish happen before any finish goes on?
+### Lesson 49: Which finish, and what surface does it need before the first coat?
+- ▶ [Shellac for French-polishing a guitar finish \(StewMac / Dan Erlewine\)](https://www.youtube.com/watch?v=6d8cY087Au4) — Repair specialist Dan Erlewine gets a gloss with shellac and a rag, no spray gun, so the finish choice is also a choice about what equipment and safety setup you need\.
+- 📄 [Quick and Dirty on Guitar Finishes \(Premier Guitar\)](https://www.premierguitar.com/pro-advice/esoterica-electrica/quick-and-dirty-on-guitar-finishes) — A direct comparison of the main finish types that helps you pick one based on how it ages, how tough it is, and how it's applied\.
 - 📄 [Finishing a Blue Guitar, Wood preparation \(StewMac\)](https://www.stewmac.com/video-and-ideas/online-resources/learn-about-instrument-finishing-and-finish-repair/finishing-a-blue-guitar-wood-preparation) — Dampening the body on purpose to raise loose fibres and then sanding them off seems backwards, but it's how you prevent a fuzzy finish later\.
 - ▶ [Nitro Guitar Finish Tutorial - Part 1: Preparation & Grain Filler](https://www.youtube.com/watch?v=W7g1zw8qcdc) — An entire episode before any lacquer goes on, which is this lesson's argument in practice\.
 - 📄 [Grain Filling Methods for Guitar Bodies \(WOODWEB\)](https://woodweb.com/knowledge_base/Grain_Filling_Methods_for_Guitar_Bodies.html) — Professional finishers disagree on the details, for example whether to seal before filling, and their reasons show what can go wrong\.
+- 📚 Optional further reading: Flexner, Understanding Wood Finishing (topic: finish types, surface preparation and grain filling)
 
 ### Lesson 50: How do you mark where an unglued bridge will live, and keep finish off it?
 - 📄 [The Bridge Mask \(R\.M\. Mottola\)](https://liutaiomottola.com/PrevPubs/BridgeMask/bridgeMask.htm) — Luthier R\.M\. Mottola explains why he masks the bridge footprint before finishing, so the bridge is later glued to bare wood instead of slick lacquer\.
 - 📄 [StewMac Ukulele Kit Assembly Instructions](https://www.stewmac.com/globalassets/video-and-ideas/online-resources/building-instruments/stewmac-ukulele-kit-instructions/ukulele-kit-instructions) — Pages 14-16 show locating the bridge on a dry-fitted instrument and taping off footprints.
 - 📄 [Finding the right location for a guitar's saddle slot (StewMac)](https://www.stewmac.com/video-and-ideas/online-resources/learn-about-guitar-bridge-and-tailpiece-installation-and-repair/finding-the-right-location-for-a-guitars-saddle-slot) — Why the slot, not the bridge outline, sets the position.
+- ▶ [How to fix a loose acoustic guitar bridge (StewMac)](https://www.stewmac.com/video-and-ideas/online-resources/learn-about-guitar-bridge-and-tailpiece-installation-and-repair/how-to-fix-a-loose-acoustic-guitar-bridge/) — Fitting a bridge to its footprint, with locating pins and cauls.
 
-### Lesson 51: Which finish suits your guitar and your shop?
-- ▶ [Shellac for French-polishing a guitar finish \(StewMac / Dan Erlewine\)](https://www.youtube.com/watch?v=6d8cY087Au4) — Repair specialist Dan Erlewine gets a gloss with shellac and a rag, no spray gun, so the finish choice is also a choice about what equipment and safety setup you need\.
-- 📄 [Quick and Dirty on Guitar Finishes \(Premier Guitar\)](https://www.premierguitar.com/pro-advice/esoterica-electrica/quick-and-dirty-on-guitar-finishes) — A direct comparison of the main finish types that helps you pick one based on how it ages, how tough it is, and how it's applied\.
-
-### Lesson 52: How do you apply a finish without poisoning or burning yourself?
+### Lesson 51: How do you spray without poisoning or burning yourself?
 - 📄 [Woodworking eTool: Finishing Chemicals, Hazards and Solutions \(OSHA\)](https://osha.gov/etools/woodworking/finishing-chemicals/hazards-solutions) — The US workplace-safety agency's own guidance on solvent vapours, ventilation and spray-area fire risk, without any product to sell\.
+- 📄 [29 CFR 1910.107, spray finishing (Cornell LII copy)](https://www.law.cornell.edu/cfr/text/29/1910.107) — The workplace rule for spray areas: mechanical ventilation for flammable vapour and control of ignition sources.
 - 📄 [Fire Prevention 52: Spontaneous Combustion – Fact or Fiction? \(National Park Service\)](https://nps.gov/articles/fire-prevention-52-spontaneous-combustion.htm) — Explains how a bunched-up pile of linseed-oil rags can catch fire with no spark at all, which tends to change how people store rags after oiling\.
+- 📚 Optional further reading: NFPA 33 (spray application using flammable or combustible materials)
+
+### Lesson 52: What goes on the guitar, coat by coat?
+- 📄 [StewMac OM acoustic kit instructions (PDF)](https://www.stewmac.com/globalassets/video-and-ideas/online-resources/building-instruments/om-guitar-kit-instructions/download-om-acoustic-guitar-kit-instructions) — The reference build's complete aerosol lacquer schedule, day by day.
+- 📄 [Nitrocellulose Finishing Schedule \(StewMac\)](https://www.stewmac.com/video-and-ideas/online-resources/learn-about-instrument-finishing-and-finish-repair/nitrocellulose-finishing-schedule) — It is a real shop schedule that you can count off in days, and it explains why buffing a finish that hasn't cured makes it drag and go soft instead of shine\.
+- 📄 [Waterbase Finishing Schedule \(StewMac\)](https://www.stewmac.com/video-and-ideas/online-resources/learn-about-instrument-finishing-and-finish-repair/waterbase-finishing-schedule/) — Put it next to the nitro schedule and you'll see that the cure wait depends on the finish system you chose, not on a fixed rule\.
+- 📚 Optional further reading: Flexner, Understanding Wood Finishing (topic: application)
 
 ### Lesson 53: When is a finish actually finished?
 - ▶ [How I Level Sand And Buff The Finish On A Guitar](https://www.youtube.com/watch?v=MQZQlygYtAs) — You watch a dull, orange-peeled topcoat get sanded flat and then buffed to a mirror gloss, so you can see what levelling the film actually removes\.
 - 📄 [Nitrocellulose Finishing Schedule \(StewMac\)](https://www.stewmac.com/video-and-ideas/online-resources/learn-about-instrument-finishing-and-finish-repair/nitrocellulose-finishing-schedule) — It is a real shop schedule that you can count off in days, and it explains why buffing a finish that hasn't cured makes it drag and go soft instead of shine\.
 - 📄 [Waterbase Finishing Schedule \(StewMac\)](https://www.stewmac.com/video-and-ideas/online-resources/learn-about-instrument-finishing-and-finish-repair/waterbase-finishing-schedule/) — Put it next to the nitro schedule and you'll see that the cure wait depends on the finish system you chose, not on a fixed rule\.
 - 📄 [Wet-sand before buffing \(StewMac\)](https://www.stewmac.com/video-and-ideas/online-resources/learn-about-instrument-finishing-and-finish-repair/wet-sand-before-buffing/) — It answers the question most beginners have: why taking sandpaper to a glossy finish is the only way to get a better gloss\.
+- 📄 [StewMac OM acoustic kit instructions (PDF)](https://www.stewmac.com/globalassets/video-and-ideas/online-resources/building-instruments/om-guitar-kit-instructions/download-om-acoustic-guitar-kit-instructions) — Rub-out sequence after the cure.
 
 ### Lesson 54: Is this guitar ready to be assembled?
 - 📄 [Nitrocellulose Finishing Schedule (StewMac)](https://www.stewmac.com/video-and-ideas/online-resources/learn-about-instrument-finishing-and-finish-repair/nitrocellulose-finishing-schedule) — Cure recap.
@@ -395,8 +416,9 @@ This list follows the resources in `curriculum.json`, which is authoritative. Li
 - 📄 [StewMac Ukulele Kit Assembly Instructions](https://www.stewmac.com/globalassets/video-and-ideas/online-resources/building-instruments/stewmac-ukulele-kit-instructions/ukulele-kit-instructions) — Page 19 shows removing the mask, dry-running clamps and gluing.
 - ▶ [How to align and glue an acoustic guitar bridge](https://www.youtube.com/watch?v=WoEdUqJXep0) — It deals with the hardest part of the job, getting the bridge square to the neck centerline, before any glue is opened\.
 - ▶ [Classical Guitar Construction Part 17: Locating and Gluing the Bridge](https://www.youtube.com/watch?v=hAvbJoibvgg) — You see the bridge position worked out from scale length plus compensation and lined up with the fretboard, then glued down\.
-- 📄 [Dan Erlewine's 2-minute bridge gluing challenge \(StewMac\)](https://www.stewmac.com/video-and-ideas/trade-secrets/dan-erlewines-2-minute-bridge-gluing-challenge/) — Hot hide glue gives you about two minutes, and Erlewine shows how locating pins and cauls you've set up in advance make that enough time\.
+- ▶ [Dan Erlewine's 2-minute bridge gluing challenge (StewMac)](https://www.stewmac.com/video-and-ideas/trade-secrets/dan-erlewines-2-minute-bridge-gluing-challenge/) — The two minutes is a challenge set by the videographer, not a glue open time; watch the dry run, locating pins and prepared cauls.
 - 📄 [Fixing a loose bridge on a yard sale special \(StewMac\)](https://www.stewmac.com/video-and-ideas/online-resources/learn-about-guitar-bridge-and-tailpiece-installation-and-repair/fixing-a-loose-bridge-on-a-yard-sale-special/) — It shows the trick of pinning the bridge over tape and scribing its outline into the finish, so you remove finish only from the footprint\.
+- 📄 [Acoustic bridge locating pins (StewMac)](https://www.stewmac.com/luthier-tools-and-supplies/types-of-tools/acoustic-bridge-locating-pins-package-of-6) — One pin in each outer pin hole holds the bridge during gluing.
 
 ### Lesson 58: What shape is your top before the strings start pulling it?
 - 📄 [Acoustic Guitar Curves (Premier Guitar)](https://www.premierguitar.com/pro-advice/acoustic-soundboard/acoustic-guitar-curves) — Why the plates are curved to begin with.
@@ -408,6 +430,7 @@ This list follows the resources in `curriculum.json`, which is authoritative. Li
 - ▶ [Slotting an acoustic guitar bridge for unslotted pins](https://www.youtube.com/watch?v=1SmPbgqO89s) — You see a tapered reamer and slotting saw used together, so the pin holds the ball end against the plate instead of the string pushing the pin out\.
 - 📄 [Bridge Pin Hole Slotting \(StewMac\)](https://www.stewmac.com/video-and-ideas/online-resources/learn-about-guitar-bridge-and-tailpiece-installation-and-repair/bridge-pin-hole-slotting/) — It explains why the plain strings and wound strings need different slot widths, and how the filed ramp protects the bridge plate for decades\.
 - 📄 [Custom-fit your bridge pins for better sound \(StewMac\)](https://www.stewmac.com/video-and-ideas/online-resources/learn-about-guitar-bridge-and-tailpiece-installation-and-repair/custom-fit-your-bridge-pins-for-better-sound) — It covers reaming the holes to fit the pins, which is easy to overdo, and shows how a few turns too many leave the pins loose\.
+- 📄 [StewMac OM acoustic kit instructions (PDF)](https://www.stewmac.com/globalassets/video-and-ideas/online-resources/building-instruments/om-guitar-kit-instructions/download-om-acoustic-guitar-kit-instructions) — Pins, string slots and ball ends on the reference build.
 
 ### Lesson 60: Can you put an entire guitar build in the right order?
 - ▶ [Process of Custom Acoustic Guitar Built by Hand](https://www.youtube.com/watch?v=jzs90q1Czco) — The video is split into chapters by build stage, so you can stop at each one and check whether your sequence puts the steps in the same order\.
@@ -425,6 +448,7 @@ This list follows the resources in `curriculum.json`, which is authoritative. Li
 - 📄 [Martin SC setup and adjustment sheet (PDF)](https://www.martinguitar.com/on/demandware.static/-/Library-Sites-MartinSharedLibrary/default/dwafd01159/SC-Service-Kit-2024.pdf) — 12th-fret action and saddle protrusion figures.
 - ▶ [String Height at the Nut - Luthier Tips du Jour Mailbag \(StewMac\)](https://www.stewmac.com/video-and-ideas/tips-du-jour/mailbag-episode4-string-height-at-the-nut/) — A working luthier answers real readers' nut-height questions, including the mistakes people make once they start filing\.
 - ▶ [Adjusting the Saddle Height](https://www.youtube.com/watch?v=2fcu6Tm_nVc) — You watch the saddle bottom come down a little at a time, with a refit and test after each pass, which is how you avoid sanding off too much\.
+- 📄 [StewMac OM acoustic kit instructions (PDF)](https://www.stewmac.com/globalassets/video-and-ideas/online-resources/building-instruments/om-guitar-kit-instructions/download-om-acoustic-guitar-kit-instructions) — Nut-slot clearances and the saddle-height rule.
 
 ### Lesson 63: Why does the 12th-fret note go sharp, and how does the saddle fix it?
 - ▶ [Guitar Saddle: Compensated vs Straight Comparison in Intonation](https://www.youtube.com/watch?v=sHic2yweL2g) — One guitar, two saddles and a tuner at the open, 5th and 12th frets, so you can see for yourself whether compensation makes a difference\.
@@ -446,14 +470,14 @@ This list follows the resources in `curriculum.json`, which is authoritative. Li
 - 📄 [Keeping Frets on the Level (Premier Guitar)](https://www.premierguitar.com/keeping-frets-on-the-level) — Why a low or high fret buzzes.
 
 ### Lesson 66: A rattle and a crack: which can you handle, and which do you refer?
-- 📄 [Loose brace (Frets.com)](https://frets.com/FretsPages/Luthier/Technique/Setup/BuzzDiagnosis/Brace/brace.html) — Finding a rattling brace.
-- 📄 [Cracks (Frets.com)](https://frets.com/FretsPages/Luthier/Technique/Setup/BuzzDiagnosis/Crack/crack.html) — Cracks as a buzz source.
+- 📄 [Loose or broken braces (Frets.com)](https://www.frets.com/pages/ylkr7cj0/Loose-or-Broken-Braces.php) — How a loose brace buzzes and why it is repaired even when quiet.
+- 📄 [Looking at cracks (Frets.com)](https://frets.com/FretsPages/Musician/GenMaint/CrackID/crackid1.html) — Telling a structural crack from a crack in the finish only.
 - 📄 [Martin humidification bulletin (PDF)](https://www.martinguitar.com/on/demandware.static/-/Library-Sites-MartinSharedLibrary/default/pdf/2020-humidity-bulletin.pdf) — Dryness symptoms by humidity level.
 
 ### Lesson 67: Given these measurements, what's wrong with this guitar?
 - 📄 [Neck Resets 1: Introduction \(Haze Guitars\)](https://hazeguitars.com/blog/neck-reset-introduction) — A builder explains how they decide a reset is really needed, which is the 'evidence before intervention' habit this lesson trains\.
 - ▶ [Luthier Tips du Jour - Neck reset](https://www.youtube.com/watch?v=y6RbaKQB2pA) — A shop luthier talks through when a reset is worth its cost and risk, so you can see a professional weighing the evidence\.
-- 📄 [Neck Set Gauge Instructions \(StewMac\)](https://www.stewmac.com/video-and-ideas/online-resources/learn-about-guitar-bridge-and-tailpiece-installation-and-repair/neck-set-gauge-instructions/) — It turns the neck-angle question into a number: if the reading at the bridge is \.050–\.075" below the zero point, a reset is justified\.
+- 📄 [Neck Set Gauge Instructions (StewMac)](https://www.stewmac.com/video-and-ideas/online-resources/learn-about-guitar-bridge-and-tailpiece-installation-and-repair/neck-set-gauge-instructions/) — How to read neck projection; the reading supports a reset only after relief, setup, and top and bridge failure have been checked.
 
 ### Lesson 68: What changes when you shrink a guitar into a ukulele?
 - 📄 [StewMac Ukulele Kit Assembly Instructions](https://www.stewmac.com/globalassets/video-and-ideas/online-resources/building-instruments/stewmac-ukulele-kit-instructions/ukulele-kit-instructions) — Nut-to-saddle distances (page 14), bracing, and the whole kit sequence.
@@ -463,7 +487,7 @@ This list follows the resources in `curriculum.json`, which is authoritative. Li
 - 📄 [A look inside ukulele friction tuners \(Got A Ukulele\)](https://www.gotaukulele.com/2014/03/a-look-inside-ukulele-friction-tuners.html?m=0) — It takes friction pegs apart to show why a 1:1 peg can hold pitch on a uke when it never could on a steel-string guitar\.
 - 📄 [Ukuleles: Which size or scale length you need \(Thomann\)](https://www.thomann.co.uk/onlineexpert_page_scale_length_and_size.html) — A quick reference for the scale lengths \(about 35 cm soprano up to about 51\.5 cm baritone\) to keep next to a 25" guitar scale while you design\.
 
-### Lesson 69: Why are violin and mandolin tops carved instead of bent flat and braced?
+### Lesson 69: Why do violins and archtop mandolins have carved tops?
 - ▶ [A Bass-Bar inside a violin?\!? Master violin maker explains how it works](https://www.youtube.com/watch?v=uxHYMGGtQ1o) — A master maker at his bench shows you the hidden strip of spruce that lets a thin arched top hold up under string load, something most players never know is in there\.
 - ▶ [How the violin soundpost works – Olaf Grawert](https://www.youtube.com/watch?v=DCJmYYwnc8k) — A loose stick of wood, held in place only by pressure, turns out to be the violin's tone control, and you watch why moving it a hair changes the sound\.
 - ▶ [Nava Archtop Mandolin Part II: top plate](https://www.youtube.com/watch?v=LRPG_01SW9g) — You see a mandolin top carved, given its f-holes and fitted with tone bars, which shows the violin method moved over to a steel-string instrument\.
@@ -477,7 +501,7 @@ This list follows the resources in `curriculum.json`, which is authoritative. Li
 
 ### Lesson 71: Blindfolded, which violins did 21 players prefer, and could they tell old from new?
 - 📑 [Fritz et al. (2012), Player preferences among new and old violins (PMC)](https://pmc.ncbi.nlm.nih.gov/articles/PMC3271912/) — Open copy of the player study.
-- ▶ [2012 – The Paris Double-Blind Violin Experiment](https://www.youtube.com/watch?v=OHXOPjI9l0I) — Players wearing modified welding goggles try Strads and new violins, so you can see what 'double-blind' looked like in the room\.
+- ▶ [2012 – The Paris Double-Blind Violin Experiment](https://www.youtube.com/watch?v=OHXOPjI9l0I) — The later soloist test (Paris 2012, published 2014), not the Indianapolis one; shows the goggles and blind handling.
 - 📄 [Violinists can't tell the difference between Stradivarius violins and new ones \(National Geographic\)](https://www.nationalgeographic.com/science/article/violinists-cant-tell-the-difference-between-stradivarius-violins-and-new-ones) — Ed Yong's write-up of the 2012 study has the striking result: one Stradivari was picked less often than any of the new violins\.
 - 📑 [Soloist evaluations of six Old Italian and six new violins \(Fritz et al\., 2014\)](https://hal.archives-ouvertes.fr/hal-01461742) — This is the open-access replication: ten top soloists, a concert hall and more instruments, and the new violins still came out ahead, so you can check whether it fixes the first study's weak points\.
 - 📄 [Claudia Fritz – FAQ on the Indianapolis study](https://www.dalembert.upmc.fr/lelam/Membres/Fritz/HomePage/Indianapolis_FAQ.html) — The lead researcher answers critics herself and says what the study does not prove, which is the core of this lesson\.
