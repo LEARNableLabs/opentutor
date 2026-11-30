@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { it, expect } from 'vitest';
 import { extractUrls } from '../lib/core/link-check.js';
-import { removeDeadJsonLinks, removeDeadMarkdownLinks, checkUrlQueue } from '../scripts/verify-links.js';
+import { removeDeadJsonLinks, removeDeadMarkdownLinks, checkUrlQueue, formatReport } from '../scripts/verify-links.js';
 
 const cache = { 'https://dead.example/a': { status: 'dead' }, 'https://dead.example/b': { status: 'dead' } };
 
@@ -30,6 +30,11 @@ it('retains resource labels and child descriptions when removing dead Markdown l
 it('leaves prose and resource rows containing live or unknown links unchanged', () => {
   const input = 'See https://dead.example/a for context.\n- Compare https://dead.example/a with https://unknown.example/a\n';
   expect(removeDeadMarkdownLinks(input, cache)).toBe(input);
+});
+
+it('takes the parentheses with a dead URL that stood alone in them', () => {
+  expect(removeDeadMarkdownLinks('- **Atlas** (https://dead.example/a) — Videos.\n', cache)).toBe('- **Atlas** — Videos.\n');
+  expect(removeDeadMarkdownLinks('- **Cook** (YouTube: https://dead.example/a) — Food.\n', cache)).toBe('- **Cook** (YouTube) — Food.\n');
 });
 
 it.each(['**', '_', '___'])('excludes %s emphasis from destinations and preserves it when unlinking', (marker) => {
@@ -122,4 +127,65 @@ it('checks every queued link within both the global and per-host concurrency cap
   expect(Object.keys(results)).toHaveLength(40);
   expect(peak).toBe(3);
   expect(Math.max(...peaks.values())).toBeLessThanOrEqual(2);
+});
+
+// #293: the scheduled audit puts this report in its pull request, where a person decides.
+it('reports per domain which links apply removed and why', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ot-link-report-test-'));
+  try {
+    const script = path.join(root, 'scripts/verify-links.js');
+    const linkCheck = path.join(root, 'lib/core/link-check.js');
+    const alpha = path.join(root, 'skills/tutor/domains/alpha');
+    const beta = path.join(root, 'skills/tutor/domains/beta');
+    for (const dir of [alpha, beta, path.dirname(script), path.dirname(linkCheck)]) fs.mkdirSync(dir, { recursive: true });
+    fs.copyFileSync(new URL('../scripts/verify-links.js', import.meta.url), script);
+    fs.copyFileSync(new URL('../lib/core/link-check.js', import.meta.url), linkCheck);
+    fs.writeFileSync(path.join(root, 'package.json'), '{"type":"module"}');
+
+    const gone = 'https://example.test/gone';
+    const lost = 'https://nowhere.test/lost';
+    const prose = 'https://example.test/in-prose';
+    const live = 'https://example.test/live';
+    fs.writeFileSync(path.join(alpha, 'curriculum.json'), JSON.stringify({ resources: [gone, live] }));
+    fs.writeFileSync(path.join(alpha, 'resources.md'), `- [Guide](${gone})\nSee ${prose} for context.\n`);
+    fs.writeFileSync(path.join(beta, 'research.md'), `- ${lost}\n- ${live}\n`);
+    const checkedAt = Date.now();
+    const cacheFile = path.join(root, 'audit.json');
+    fs.writeFileSync(cacheFile, JSON.stringify({
+      [gone]: { status: 'dead', reason: 404, checkedAt },
+      [lost]: { status: 'dead', reason: 'host does not resolve', checkedAt },
+      [prose]: { status: 'dead', reason: 410, checkedAt },
+      [live]: { status: 'ok', checkedAt },
+    }));
+    const reportFile = path.join(root, 'report.md');
+    const apply = () => {
+      execFileSync(process.execPath, [script, 'apply'], { env: { ...process.env, LINK_CACHE: cacheFile, LINK_REPORT: reportFile }, timeout: 15000 });
+      return fs.readFileSync(reportFile, 'utf8');
+    };
+
+    const report = apply();
+    expect(report).toContain('2 links removed in 2 domains');
+    expect(report).toContain('| alpha | 1 |');
+    expect(report).toContain('| beta | 1 |');
+    expect(report).toContain(`### alpha\n\n- \`${gone}\` (404): curriculum.json, resources.md`);
+    expect(report).toContain(`### beta\n\n- \`${lost}\` (host does not resolve): research.md`);
+    // Prose is left for a person, so it is not reported as removed.
+    expect(report).not.toContain(prose);
+    expect(report).not.toContain(live);
+    // A second apply has nothing left to remove, and does not leave the old report behind.
+    expect(apply()).toContain('0 links removed in 0 domains');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+it('keeps a large report within a pull request body, listing every domain count', () => {
+  const removed = Object.fromEntries(Array.from({ length: 293 }, (_, d) => [`domain-${d}`,
+    new Map(Array.from({ length: 20 }, (_, n) => [`https://example.test/${d}/${'x'.repeat(60)}/${n}`, { reason: 404, files: new Set(['resources.md']) }]))]));
+  const report = formatReport(removed);
+  // GitHub rejects a body over 65,536 characters; the workflow appends a note of its own.
+  expect(report.length).toBeLessThanOrEqual(60000);
+  expect(report).toContain('5860 links removed in 293 domains');
+  expect(report).toContain('| domain-292 | 20 |');
+  expect(report).toMatch(/Details for \d+ domains are left out/);
 });

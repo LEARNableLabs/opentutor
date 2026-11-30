@@ -1,0 +1,87 @@
+# Weekly audit of the shipped domains' links (#293). It never edits domain content silently and never
+# pushes to main: removals are proposed in a pull request for a person to review.
+#
+# Needs the repository setting "Allow GitHub Actions to create and approve pull requests"
+# (Settings → Actions → General); without it the last step cannot open the pull request.
+name: Link audit
+
+on:
+  schedule:
+    - cron: '17 4 * * 1' # Mondays, 04:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write # push the audit's own branch
+  pull-requests: write
+
+concurrency:
+  group: link-audit
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60 # a full check took 13 minutes from a laptop
+
+    steps:
+      # A manual run from another branch still audits main, which is what the pull request changes.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+
+      # No dependency install: the script uses Node alone, so no third-party package code runs in a
+      # job that can write to the repository.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+
+      # Verdicts expire after 24 hours, so the cache saves work only when a run is repeated that soon.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/link-cache.json
+          key: link-audit-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: link-audit-
+
+      - name: Check links
+        # Shorter than the job's limit, which leaves time to save the cache.
+        timeout-minutes: 45
+        env:
+          LINK_CACHE: ${{ runner.temp }}/link-cache.json
+        run: node scripts/verify-links.js check
+
+      - if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/link-cache.json
+          key: link-audit-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Remove dead links
+        env:
+          LINK_CACHE: ${{ runner.temp }}/link-cache.json
+          LINK_REPORT: ${{ runner.temp }}/link-report.md
+        run: node scripts/verify-links.js apply
+
+      - name: Look for changes
+        id: changes
+        env:
+          REPORT: ${{ runner.temp }}/link-report.md
+        run: |
+          if [ -z "$(git status --porcelain -- skills/tutor/domains)" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            printf '\n---\nOpened by the Link audit workflow. A later run overwrites this branch. GitHub does not start CI for a pull request opened with the workflow token: close and reopen it to run the checks.\n' >> "$REPORT"
+          fi
+          cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open or update the pull request
+        if: steps.changes.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        with:
+          base: main
+          branch: automated/link-audit
+          delete-branch: true
+          add-paths: skills/tutor/domains
+          commit-message: 'content: remove dead resource links (#293)'
+          title: 'content: remove dead resource links (weekly audit)'
+          body-path: ${{ runner.temp }}/link-report.md
