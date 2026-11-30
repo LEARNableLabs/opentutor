@@ -373,3 +373,15 @@ describe('report (#301)', () => {
     expect(second).not.toContain('old');
   });
 });
+
+describe('author surnames (#402 review)', () => {
+  const record = (authors) => [{ title: 'The Principles of Psychology', authors, years: [1890], source: 'openlibrary' }];
+  const citation = { title: 'The Principles of Psychology', authors: ['William James'], year: 1890 };
+  it('does not match a claimed surname against another author\'s given name', () => {
+    expect(judge(citation, record(['James Smith'])).verdict).not.toBe('verified');
+  });
+  it('matches the same surname, in either name order', () => {
+    expect(judge(citation, record(['William James'])).verdict).toBe('verified');
+    expect(judge(citation, record(['James, William'])).verdict).toBe('verified');
+  });
+});

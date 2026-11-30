@@ -235,11 +235,16 @@ export function titleMatches(claimed, candidate) {
   return shared / (x.size + y.size - shared) >= 0.85;
 }
 
-const surname = (name) => normalize(name).split(' ').filter((w) => w.length > 1 && !['jr', 'sr', 'iii'].includes(w)).pop();
+// "Smith, John" in a catalogue puts the surname first.
+const surname = (name) => {
+  const head = String(name).includes(',') ? String(name).split(',')[0] : String(name);
+  return normalize(head).split(' ').filter((w) => w.length > 1 && !['jr', 'sr', 'iii'].includes(w)).pop();
+};
 
+// Surname against surname: a claimed "William James" must not match a recorded "James Smith".
 function authorMatches(claimed, actual) {
-  const words = new Set(actual.flatMap((n) => normalize(n).split(' ')));
-  return claimed.some((n) => words.has(surname(n)));
+  const recorded = new Set(actual.map(surname).filter(Boolean));
+  return claimed.some((n) => recorded.has(surname(n)));
 }
 
 /**
