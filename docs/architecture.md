@@ -122,8 +122,9 @@ Set `OPENTUTOR_LLM` (or `CLAUDE_BACKEND` for backward compat):
 
 With `OPENTUTOR_LLM` unset the backend is inferred from whichever API key is present
 (`ANTHROPIC_API_KEY` → Claude SDK, `OPENROUTER_API_KEY` → OpenRouter, `OPENAI_API_KEY` → OpenAI),
-falling back to the CLI. **The Telegram bot's own chat and lesson calls still read
-`CLAUDE_BACKEND` (`sdk` | `cli`) rather than `OPENTUTOR_LLM`** — see issue #98.
+falling back to the CLI. The Telegram bot uses the same factories (#98). `CLAUDE_BACKEND`
+(`sdk` | `cli`) is an older name, read for model calls only when `OPENTUTOR_LLM` is unset; the
+bot's startup check still reads it on its own (#344).
 
 The pipeline can use a different backend from interactive chat:
 
