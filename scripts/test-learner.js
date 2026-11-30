@@ -10,7 +10,10 @@
  * (default http://localhost:$OPENTUTOR_PORT, else port 3000). It must be on this computer.
  */
 
+import http from 'node:http';
+import https from 'node:https';
 import path from 'node:path';
+import { text } from 'node:stream/consumers';
 import { fileURLToPath } from 'node:url';
 
 const USAGE = 'Usage: npm run test-learner -- <create|reset|remove> test-<name> [--url http://localhost:3000]';
@@ -52,7 +55,32 @@ function parse(argv, env) {
   return { command, id, origin: localOrigin(url) };
 }
 
-export async function run(argv, { env = process.env, fetchImpl = fetch, log = console.log } = {}) {
+/**
+ * One request straight to the target. With NODE_USE_ENV_PROXY, fetch and Node's shared
+ * agents send even loopback requests to HTTP_PROXY, admin password included, so this
+ * uses an agent of its own (agent: false). A redirect is an error, never followed: it
+ * could lead off this computer, past the check above.
+ */
+function directRequest(url, { method, headers, body, signal }) {
+  const transport = url.startsWith('https:') ? https : http;
+  return new Promise((resolve, reject) => {
+    const req = transport.request(url, { method, headers, signal, agent: false }, (res) => {
+      const { statusCode: status } = res;
+      if (status >= 300 && status < 400) {
+        res.destroy();
+        return reject(new Error('redirect refused'));
+      }
+      text(res).then(
+        (raw) => resolve({ status, ok: status >= 200 && status < 300, json: async () => JSON.parse(raw) }),
+        reject,
+      );
+    });
+    req.on('error', reject);
+    req.end(body);
+  });
+}
+
+export async function run(argv, { env = process.env, fetchImpl = directRequest, log = console.log } = {}) {
   const { command, id, origin } = parse(argv, env);
   const password = env.OPENTUTOR_ADMIN_PASSWORD;
   if (!password) throw new Error('Set OPENTUTOR_ADMIN_PASSWORD to the same value the local server runs with.');
@@ -64,8 +92,6 @@ export async function run(argv, { env = process.env, fetchImpl = fetch, log = co
         method,
         headers: { authorization: `Bearer ${password}`, 'content-type': 'application/json' },
         body: body && JSON.stringify(body),
-        // A redirect could lead off this computer, past the check above.
-        redirect: 'error',
         signal: AbortSignal.timeout(10_000),
       });
     } catch {

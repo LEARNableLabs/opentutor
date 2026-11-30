@@ -69,6 +69,44 @@ describe('test-learner URL guard (#196)', () => {
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
+  // Node 22.21+ and 24 honour this setting, with no loopback exception of their own.
+  it.each(['127.0.0.1', 'localhost'])('keeps the admin password for %s away from an environment proxy', async (host) => {
+    const direct = [];
+    const proxied = [];
+    const target = http.createServer((req, res) => {
+      direct.push(req.headers.authorization);
+      res.writeHead(201, { 'content-type': 'application/json' });
+      res.end('{"token":"otst_direct"}');
+    });
+    // Accepts any tunnel and answers the request inside it, recording what it was sent.
+    const proxy = http.createServer((req, res) => { proxied.push(req.headers.authorization); res.end(); });
+    proxy.on('connect', (req, socket) => {
+      socket.write('HTTP/1.1 200 OK\r\n\r\n');
+      socket.once('data', (chunk) => {
+        proxied.push(String(chunk));
+        socket.end('HTTP/1.1 502 Bad Gateway\r\ncontent-length: 0\r\nconnection: close\r\n\r\n');
+      });
+    });
+    const port = await listen(target);
+    const proxyUrl = `http://127.0.0.1:${await listen(proxy)}`;
+    try {
+      const child = spawn(process.execPath, ['scripts/test-learner.js', 'create', 'test-ada', '--url', `http://${host}:${port}`], {
+        cwd: ROOT,
+        env: { PATH: process.env.PATH, ...env, NODE_USE_ENV_PROXY: '1', HTTP_PROXY: proxyUrl, HTTPS_PROXY: proxyUrl },
+      });
+      let out = '';
+      child.stdout.on('data', (chunk) => { out += chunk; });
+      const code = await new Promise((resolve) => child.on('close', resolve));
+      expect(proxied).toEqual([]);
+      expect(direct).toEqual([`Bearer ${env.OPENTUTOR_ADMIN_PASSWORD}`]);
+      expect(code).toBe(0);
+      expect(out).toContain('otst_direct');
+    } finally {
+      target.close();
+      proxy.close();
+    }
+  });
+
   it('does not follow a local server that redirects elsewhere', async () => {
     let reached = 0;
     const other = http.createServer((req, res) => { reached++; res.end('{}'); });
