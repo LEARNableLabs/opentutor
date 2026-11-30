@@ -19,7 +19,10 @@ function frontend(route, search = '', options = {}) {
       click() { return listeners.get('click')?.(); },
       dispatch(name, event = { preventDefault() {} }) { return listeners.get(name)?.(event); },
       dispatch(name, event = { preventDefault() {} }) { return listeners.get(name)?.(event); },
-      focus() { focused = this; }, appendChild(child) { this.children.push(child); }, replaceChildren(...nodes) { this.children = nodes; }, remove() {}, querySelector() { return null; }, querySelectorAll() { return []; },
+      focus() { focused = this; },
+      appendChild(child) { child.parent = this; this.children.push(child); },
+      replaceWith(other) { this.parent.children[this.parent.children.indexOf(this)] = other; },
+      replaceChildren(...nodes) { this.children = nodes; }, remove() {}, querySelector() { return null; }, querySelectorAll() { return []; },
       matches: () => false, // no layout in a double, so no chat bubble to fit (#305)
     };
   };
@@ -86,12 +89,19 @@ it('shares the theme between the learning app and admin in both directions (#323
   learn.$('#theme-toggle').click();
 
   const source = fs.readFileSync(new URL('../public/admin.js', import.meta.url), 'utf8');
-  const nodes = new Map(['#theme-toggle', '#add-student', '#students'].map((id) => [id, {
+  const nodes = new Map(['#theme-toggle', '#add-student', '#students', '#cost-report'].map((id) => [id, {
     addEventListener(name, fn) { this[name] = fn; },
   }]));
   const admin = vm.createContext({
     document: { documentElement: { dataset: {} }, querySelector: (s) => nodes.get(s) },
-    localStorage: storage, Headers, fetch: async () => Response.json({ students: [] }),
+    localStorage: storage, Headers,
+    fetch: async (url) => url.endsWith('?view=cost')
+      ? Response.json({
+        byDay: [], byPurpose: [], byPayer: [],
+        lesson: { completed: 0, unknownUsage: 0, unpriced: 0, failed: 0 },
+        trial: { claimed: 0, limit: 300, unknownUsage: 0, unpriced: 0, failed: 0 },
+      })
+      : Response.json({ students: [] }),
   });
   admin.window = admin;
   vm.runInContext(source, admin);
@@ -189,7 +199,7 @@ it('pre-selects the linked topic once and restores the latest topic on reload (#
   await settle();
   const addTopic = calls.find((c) => c.url === '/api/add-topic');
   expect(addTopic).toBeTruthy();
-  expect(JSON.parse(addTopic.init.body)).toEqual({ topic: 'game-theory', level: 'intermediate' });
+  expect(JSON.parse(addTopic.init.body)).toEqual({ topic: 'game-theory', level: 'intermediate', bySlug: true });
   expect(context.history.replaceState).not.toHaveBeenCalled();
   adding.resolve([200, { slug: 'game-theory', status: 'existing', lessonCount: 29 }]);
   await settle();
@@ -1341,7 +1351,7 @@ it('turns a course offered in the chat into a button that starts it', async () =
   await button.click();
   await settle();
   const add = f.calls.find((c) => c.url === '/api/add-topic');
-  expect(JSON.parse(add.init.body)).toEqual({ topic: 'game-theory', level: 'intermediate' });
+  expect(JSON.parse(add.init.body)).toEqual({ topic: 'game-theory', level: 'intermediate', bySlug: true });
 });
 
 it('switches to the offered course even while another lesson is open', async () => {
@@ -2105,4 +2115,27 @@ it('keeps the welcome as it is when there is no line today', async () => {
     expect(f.$('#empty-title').textContent).toBe('Welcome back, Ada.');
     expect(f.$('#connect-banner').classList.contains('hidden')).toBe(true);
   }
+});
+
+it.each([[62, false], [0, false], [undefined, false], [62, true]])('loads a lesson video only after its play button is clicked (#286, start %s, resumed %s)', async (start, resumed) => {
+  const visual = { kind: 'video', id: 'aircAruvnKk', start, caption: '<b>See alpha</b>' };
+  const { $, calls } = frontend((url) => url === '/api/lesson'
+    ? [200, { lesson: { day: 1, title: 'Alpha' }, reply: 'Why alpha?', visual, resumed }]
+    : null);
+  await settle();
+  $('#active-topic').value = 'demo';
+  await $('#btn-next').click();
+  await settle();
+
+  const [bubble] = $('#lesson-prompt').children;
+  expect(bubble.innerHTML).toContain('Why alpha?');
+  const [card] = bubble.children;
+  expect(card?.className).toBe('lesson-video');
+  const [play, caption] = card.children;
+  expect(caption.textContent).toBe(visual.caption);
+  expect(play.type).toBe('button');
+  expect(card.children.every((node) => !node.src)).toBe(true);
+  expect(calls.every(({ url }) => url.startsWith('/'))).toBe(true);
+  play.click();
+  expect(card.children[0].src).toBe('https://www.youtube-nocookie.com/embed/aircAruvnKk' + (start === undefined ? '' : `?start=${start}`));
 });

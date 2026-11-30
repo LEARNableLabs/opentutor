@@ -27,7 +27,7 @@ const shipped = new URL('../../skills/tutor/domains/behavioral-economics/curricu
 let fixtureStore;
 let botStore;
 
-async function boot({ active = [], queued = [] } = {}) {
+async function boot({ active = [], queued = [], requestedTopic } = {}) {
   vi.resetModules();
   researchTopic.mockReset().mockImplementation(() => new Promise(() => {}));
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'opentutor-324-startup-'));
@@ -50,7 +50,7 @@ async function boot({ active = [], queued = [] } = {}) {
   fixtureStore = new TutorStore(root);
   fs.writeFileSync(PATHS.progress, JSON.stringify({ active_topics: active }));
   const jobIds = queued.map((slug) => {
-    const id = fixtureStore.enqueueJob('pipeline', { slug, topic: slug, level: 'beginner' });
+    const id = fixtureStore.enqueueJob('pipeline', { slug, topic: requestedTopic || slug, level: 'beginner' });
     fixtureStore.startJob(id);
     return Number(id);
   });
@@ -92,5 +92,10 @@ describe('Telegram pipeline startup (#324)', () => {
     const [firstId] = await boot({ active: ['custom'], queued: Array(count).fill('custom') });
     expect(fixtureStore.getPendingJobs().map((job) => [job.id, job.status])).toEqual([[firstId, 'running']]);
     expect(researchTopic).toHaveBeenCalledOnce();
+  });
+
+  it('resumes with the request from the durable job when the saved title differs', async () => {
+    await boot({ queued: ['custom'], requestedTopic: 'Original custom topic' });
+    expect(researchTopic).toHaveBeenCalledExactlyOnceWith('Original custom topic', { level: 'beginner' });
   });
 });

@@ -122,12 +122,14 @@ it('counts the first forwarded address, else x-real-ip, else the socket, and sto
   expect(all.filter((r) => /^demo:ip:\d{4}-\d\d-\d\d:[0-9a-f]{16}:\d$/.test(r.key))).toHaveLength(4);
 });
 
-it('answers a provider failure in its own words, never the provider\'s', async () => {
-  host.generate.mockRejectedValueOnce(Object.assign(new Error('openrouter: HTTP 402 {"error":{"message":"Insufficient credits"}}'), { status: 402 }));
-  const res = await call();
+it('keeps a provider failure generic and the guest answer out of logs (#355)', async () => {
+  const answer = 'REPRO_355_PRIVATE_TURN';
+  host.generate.mockRejectedValueOnce(Object.assign(new Error(`openrouter: HTTP 402 {"error":{"message":"Rejected input ${answer}"}}`), { status: 402 }));
+  const res = await call({ answer });
   expect(res.statusCode).toBeGreaterThanOrEqual(500);
   expect(JSON.stringify(res.body)).not.toMatch(/credits|openrouter|402/i);
   expect(res.body.error).toEqual(expect.any(String));
+  expect(JSON.stringify(console.error.mock.calls)).not.toContain(answer);
 });
 
 it('deletes earlier days\' rows when a new day starts, and gives each address its replies again', async () => {

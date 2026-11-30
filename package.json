@@ -44,6 +44,7 @@
     "host": "node scripts/web/host.js",
     "web:dev": "node --watch scripts/web/server.js",
     "web:test": "OPENTUTOR_DATA_DIR=.test-data node scripts/web/server.js",
+    "cost": "node scripts/cost.js",
     "lint": "eslint lib scripts api",
     "eval:lessons": "node scripts/eval-lessons/index.js",
     "test": "vitest run",

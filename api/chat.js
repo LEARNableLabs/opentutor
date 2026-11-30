@@ -21,25 +21,18 @@ function withoutMarkers(text) {
 // alone: "game theory basics", "intro to game theory". Any other extra word makes it a new subject, so
 // "architecture decision records" is never Architecture.
 let catalog; // shipped courses don't change while the process runs
-const norm = (text) => text.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-const BEFORE = ['an-introduction-to', 'introduction-to', 'intro-to', 'the-basics-of', 'basics-of', 'fundamentals-of'];
-const AFTER = ['basics', 'fundamentals', 'essentials', 'for-beginners', 'from-scratch', 'from-the-ground-up', '101', 'crash-course', 'made-simple'];
-function core(named) {
-  let subject = norm(named);
-  const before = BEFORE.find((q) => subject.startsWith(`${q}-`));
-  if (before) subject = subject.slice(before.length + 1);
-  const after = AFTER.find((q) => subject.endsWith(`-${q}`));
-  if (after) subject = subject.slice(0, -(after.length + 1));
-  return subject;
-}
-function offeredCourse(text) {
+const BEFORE = /^(?:(?:an[ -]+)?introduction[ -]+to|intro[ -]+to|(?:the[ -]+)?basics[ -]+of|fundamentals[ -]+of)[ -]+/i;
+const AFTER = /[, -]+(?:basics|fundamentals|essentials|for[ -]+beginners|from[ -]+scratch|from[ -]+the[ -]+ground[ -]+up|101|crash[ -]+course|made[ -]+simple)$/i;
+async function offeredCourse(text) {
   if ((text.match(OPENING) || []).length !== 1) return null;
   if (!withoutMarkers(text)) return null; // a marker-only echo is not a conversational offer
   const named = text.match(OFFER)?.[1].replace(/\s+/g, ' ').trim();
   if (!named) return null;
   catalog ||= publicCatalog();
   const slugs = catalog.map((c) => c.slug);
-  const slug = courseFor(named, slugs) || courseFor(core(named), slugs);
+  // #319: strip the qualifiers while the actual subject still has its symbols.
+  const subject = named.replace(BEFORE, '').replace(AFTER, '');
+  const slug = await courseFor(named, slugs) || (subject !== named && await courseFor(subject, slugs)) || null;
   return { topic: slug ? catalog.find((c) => c.slug === slug).topic : named, slug };
 }
 
@@ -64,7 +57,7 @@ export async function chatTurn({ state, getAdapter }, { message } = {}) {
     [{ role: 'user', content: text }],
     { model: 'cheap' },
   );
-  const course = (text.match(OPENING) || []).length ? null : offeredCourse(withoutSources(response.text));
+  const course = (text.match(OPENING) || []).length ? null : await offeredCourse(withoutSources(response.text));
   const reply = keepTrustedLinks(await keepVerifiedSources(withoutMarkers(response.text))) || 'What would you like to learn?';
   return { status: 200, body: { reply, model: response.model, ...(course && { course }) } };
 }

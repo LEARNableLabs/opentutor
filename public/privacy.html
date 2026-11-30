@@ -53,6 +53,15 @@
 
       <!-- Describes this deployment's provider (OpenRouter, via OPENTUTOR_LLM / OPENROUTER_API_KEY).
            If the hosted instance switches to another AI provider, update this section and the list below. -->
+      <h2>Model usage and cost</h2>
+      <p>
+        To estimate model costs, we record when each web model call happened, its purpose,
+        the model and provider, reported input and output token counts, which kind of key paid,
+        and whether the call failed. Signed-in calls include an internal student identifier.
+        These records contain no prompts, replies, or API keys. Access is restricted to the
+        service and its administrators. We prune records after 90 days, including for deleted accounts.
+      </p>
+
       <h2>What goes to AI models</h2>
       <p>
         To write the tutor’s replies, your answers and messages are sent, together with the lesson’s
