@@ -111,11 +111,13 @@ npm run web          # http://localhost:3000
 npm run web:test     # isolated runtime state
 ```
 
+Neither command reads `.env` (#345): export the variables in your shell, or load the file with `node --env-file=.env scripts/web/server.js`. Variables already set in the shell win over the file. `npm run bot` and `npm run host` read `.env` themselves.
+
 `OPENTUTOR_PORT` and `OPENTUTOR_HOST` select the local listener. `OPENTUTOR_DATA_DIR` redirects local runtime state. Without `OPENTUTOR_PASSWORD`, the standalone server answers only direct connections from its own computer: a loopback address and `Host`, with no proxy forwarding headers. Anything else gets a 403 (#221). To serve a group, run `npm run host`: the first run writes a learner password and a different admin password to a private `.env`, later runs reuse them, and it starts the server with them. Put it behind a web server that adds HTTPS, such as Caddy or nginx.
 
 The standalone web server scans saved SQLite build rows and resumes after restart; it does not require Vercel Queues locally. An interrupted stage waits for its three-minute lease to expire before recovery. Keep the process running for builds to progress.
 
-Set `OPENTUTOR_LLM=cli` (default) to use Claude Code CLI with no API key.
+Set `OPENTUTOR_LLM=cli` to use Claude Code CLI with no API key. Without `OPENTUTOR_LLM`, the CLI is used only when no API key is found; see [LLM selection](#llm-selection).
 
 ## Student sign-in
 

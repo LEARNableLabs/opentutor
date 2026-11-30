@@ -43,7 +43,7 @@ a local model through Ollama, or Claude Code.
 
 ```bash
 git clone https://github.com/LEARNableLabs/opentutor
-cd opentutor && npm install
+cd opentutor && npm ci
 
 export OPENTUTOR_LLM=openrouter OPENROUTER_API_KEY=sk-or-...
 npm run web
