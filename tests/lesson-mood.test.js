@@ -18,6 +18,13 @@ beforeEach(() => {
   const kv = new Map();
   const state = {
     async readKV(k) { return kv.get(k) ?? null; }, async writeKV(k, v) { kv.set(k, v); },
+    async compareAndSetLesson(k, version, next) {
+      const raw = kv.get(k);
+      const current = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      if (!current || (current.turnVersion ?? null) !== version) return false;
+      kv.set(k, next);
+      return true;
+    },
     async insertKV(k, v) { if (!kv.has(k)) kv.set(k, v); }, async deleteKV(k) { kv.delete(k); },
     async readUser() { return ''; }, async readProgress() { return { active_topics: [], history: [] }; },
     async updateProgress(fn) { const p = { history: [] }; fn(p); return p; },

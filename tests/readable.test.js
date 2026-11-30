@@ -85,6 +85,13 @@ function demoLesson({ diagnostic = 'Why?', feedback = null, resources = [RESOURC
   const kv = new Map();
   const state = {
     async readKV(k) { return kv.get(k) ?? null; }, async writeKV(k, v) { kv.set(k, v); },
+    async compareAndSetLesson(k, version, next) {
+      const raw = kv.get(k);
+      const current = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      if (!current || (current.turnVersion ?? null) !== version) return false;
+      kv.set(k, next);
+      return true;
+    },
     async insertKV(k, v) { if (!kv.has(k)) kv.set(k, v); }, async deleteKV(k) { kv.delete(k); },
     async readUser() { return ''; }, async readProgress() { return { active_topics: [], history: [] }; },
     async updateProgress(fn) { const p = { history: [] }; fn(p); return p; },
@@ -218,7 +225,7 @@ it('neither offers nor keeps a lesson resource whose shape cannot be real', asyn
   });
   const start = await lessonTurn(ctx, { topicSlug: 'demo' });
   expect(start.body.reply).toContain('Watch this first.');
-  expect(JSON.parse(kv.get('web_lesson:demo')).resources).toEqual([RESOURCE]);
+  expect(kv.get('web_lesson:demo').resources).toEqual([RESOURCE]);
   const next = await lessonTurn(ctx, { topicSlug: 'demo', answer: 'because', lessonId: start.body.lessonId, step: start.body.step });
   expect(next.body.reply).toBe(`Good. See [the notes](${RESOURCE}) and the video.`);
   expect(offered(prompts.at(-1))).toEqual([RESOURCE]);
@@ -229,7 +236,7 @@ it('stops trusting an invented resource saved with a lesson already in flight', 
   const start = await lessonTurn(ctx, { topicSlug: 'demo' });
   // As saved before #293: the invented link among the lesson's resources, and in the reply on screen.
   const key = 'web_lesson:demo';
-  kv.set(key, JSON.stringify({ ...JSON.parse(kv.get(key)), resources: [RESOURCE, INVENTED], reply: `Watch [the video](${INVENTED}).` }));
+  kv.set(key, JSON.stringify({ ...kv.get(key), resources: [RESOURCE, INVENTED], reply: `Watch [the video](${INVENTED}).` }));
   expect((await lessonTurn(ctx, { topicSlug: 'demo' })).body).toMatchObject({ resumed: true, reply: 'Watch the video.' });
   const next = await lessonTurn(ctx, { topicSlug: 'demo', answer: 'because', lessonId: start.body.lessonId, step: start.body.step });
   expect(next.body.reply).toBe('Good. See the video.');
@@ -241,7 +248,7 @@ it('keeps a saved sources line that cites only the resources a lesson still has'
   await lessonTurn(ctx, { topicSlug: 'demo' });
   const key = 'web_lesson:demo';
   const reply = `Facts.\n> 📚 Sources: [Notes](${RESOURCE})`;
-  kv.set(key, JSON.stringify({ ...JSON.parse(kv.get(key)), resources: [RESOURCE, INVENTED], sourcesVerified: true, reply }));
+  kv.set(key, JSON.stringify({ ...kv.get(key), resources: [RESOURCE, INVENTED], sourcesVerified: true, reply }));
   expect((await lessonTurn(ctx, { topicSlug: 'demo' })).body.reply).toBe(reply);
 });
 
@@ -249,7 +256,7 @@ it('drops a saved sources line that was verified against an invented resource', 
   const { kv, ctx } = demoLesson();
   await lessonTurn(ctx, { topicSlug: 'demo' });
   const key = 'web_lesson:demo';
-  kv.set(key, JSON.stringify({ ...JSON.parse(kv.get(key)), resources: [RESOURCE, INVENTED], sourcesVerified: true, reply: `Facts.\n> 📚 Sources: [The video](${INVENTED})` }));
+  kv.set(key, JSON.stringify({ ...kv.get(key), resources: [RESOURCE, INVENTED], sourcesVerified: true, reply: `Facts.\n> 📚 Sources: [The video](${INVENTED})` }));
   expect((await lessonTurn(ctx, { topicSlug: 'demo' })).body.reply).toBe('Facts.'); // not "Sources: The video", a source with no link
 });
 
@@ -411,7 +418,7 @@ it('resumes an already-verified footer without fetching, and drops legacy footer
   expect(resumed.body.reply).toBe(next.body.reply);
   expect(check).toHaveBeenCalledTimes(1);
   const key = 'web_lesson:demo';
-  const legacy = JSON.stringify({ ...JSON.parse(kv.get(key)), sourcesVerified: undefined });
+  const legacy = JSON.stringify({ ...kv.get(key), sourcesVerified: undefined });
   kv.set(key, legacy);
   expect((await lessonTurn(ctx, { topicSlug: 'demo' })).body.reply).toBe('Facts.');
   expect(check).toHaveBeenCalledTimes(1);

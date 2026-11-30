@@ -34,6 +34,13 @@ function readOnlyStore() {
     writes: [],
     async readKV(k) { return kv.get(k) ?? null; },
     async writeKV(k, v) { kv.set(k, v); },          // kv is Postgres, still fine
+    async compareAndSetLesson(k, version, next) {
+      const raw = kv.get(k);
+      const current = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      if (!current || (current.turnVersion ?? null) !== version) return false;
+      kv.set(k, next);
+      return true;
+    },
     async insertKV(k, v) { if (!kv.has(k)) kv.set(k, v); },
     async deleteKV(k) { kv.delete(k); },
     async readUser() { return '# Student'; },
@@ -106,21 +113,23 @@ describe('a lesson that saves normally', () => {
   });
 
   // #157 — SupabaseStore.readUser() now throws on a database error instead of returning ''.
-  it('finishes without the profile when it cannot be read, and logs every read that failed', async () => {
+  it('logs failed prompt profile reads and still saves practice feedback', async () => {
     const state = readOnlyStore();
     state.markLessonComplete = async () => {};
-    state.writeDomainFile = async () => {};
+    state.writeDomainFile = vi.fn(async () => {});
     state.readUser = async () => { throw new Error('relation "kv" does not exist'); };
 
     let turn = await lessonTurn(ctx(state), { topicSlug: 'game-theory' });
-    for (let i = 0; i < turn.body.totalSteps; i++) {
+    const steps = turn.body.totalSteps;
+    for (let i = 0; i < steps; i++) {
       turn = await lessonTurn(ctx(state), { topicSlug: 'game-theory', answer: 'an answer' });
     }
 
     expect(turn.body).toMatchObject({ done: true });
     expect(turn.body.warning).toBeUndefined();
     expect(warned).toHaveBeenCalledWith('[lesson] step failed: relation "kv" does not exist');
-    expect(warned).toHaveBeenCalledWith('[lesson] practice evaluation failed:', 'relation "kv" does not exist');
+    expect(warned).toHaveBeenCalledTimes(steps + 1); // The planner and each grade use the profile (#322).
+    expect(state.writeDomainFile).toHaveBeenCalledWith('game-theory', 'practice-feedback.md', expect.stringContaining('GOAL'));
   });
 });
 

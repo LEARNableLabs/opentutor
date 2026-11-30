@@ -3,7 +3,7 @@ import { publicCatalog } from '../lib/core/catalog.js';
 import { getState, getAdapter, getSkills } from './_lib/init.js';
 import { readsJson } from './_lib/body.js';
 import { authenticateRequest, authFailure } from './_lib/auth.js';
-import { adapterFor, canCreateTopics, isAccount, trimHistory, turnText, KeyRequired } from '../lib/core/llm-access.js';
+import { adapterFor, canCreateTopics, trimHistory, turnText, KeyRequired } from '../lib/core/llm-access.js';
 
 export default readsJson(handler);
 
@@ -57,7 +57,8 @@ export async function onboardTurn({ state, skills, getAdapter }, { message, hist
   const user = await state.readUser();
   const customTopics = await canCreateTopics(state);
   const { system, model } = buildOnboardingPrompt(skills, user, { availableTopics, customTopics });
-  const messages = [...(isAccount(state) ? trimHistory(history) : history || []), { role: 'user', content: text }];
+  // History comes from the browser for every student (#322).
+  const messages = [...trimHistory(history), { role: 'user', content: text }];
   const response = await adapter.generate(system, messages, { model });
 
   // A marker's value holds no '<' or '>', so a doubled or broken marker can't smuggle one through;

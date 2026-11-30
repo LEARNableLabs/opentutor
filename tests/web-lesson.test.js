@@ -4,6 +4,7 @@ import os from 'os';
 import path from 'path';
 import { TutorStore } from '../lib/core/store.js';
 import { lessonTurn } from '../api/lesson.js';
+import { completeLesson } from '../lib/core/lesson-completion.js';
 
 // The web lesson protocol that public/app.js speaks: start with { topicSlug },
 // continue with { topicSlug, answer }, read { reply, step, totalSteps, done, lesson }.
@@ -63,6 +64,15 @@ afterEach(() => {
 });
 
 describe('web lesson turn', () => {
+  it('writes practice feedback even if the profile cannot be read', async () => {
+    state.readUser = vi.fn(() => { throw new Error('profile unavailable'); });
+    await completeLesson({
+      state, topicSlug: 'demo', lesson: LESSON,
+      session: { history: [], assessments: [{ score: 0.9 }] },
+    });
+    expect(state.readDomainFile('demo', 'practice-feedback.md')).toContain('GOAL');
+  });
+
   it('opens the lesson with a question and the metadata the UI renders', async () => {
     expect(await lessonTurn(ctx, { topicSlug: 'demo' })).toEqual({
       status: 200,
@@ -268,6 +278,42 @@ describe('what the tutor is sent', () => {
       const again = await lessonTurn(ctx, { topicSlug: 'demo', answer: 'first', lessonId, step: 0 });
       expect(again.status).toBe(409);
       expect((await lessonTurn(ctx, { topicSlug: 'demo', answer: 'second', lessonId, step: 1 })).status).toBe(200);
+    });
+
+    it('grades a same-step answer once and resumes the reply that won', async () => {
+      const { lessonId } = (await lessonTurn(ctx, { topicSlug: 'demo' })).body;
+      let replies = 0;
+      adapter.generate.mockImplementation(async () => ({ text: `reply-${++replies}` }));
+      ctx.getAdapter.mockClear();
+      const answer = { topicSlug: 'demo', answer: 'first', lessonId, step: 0 };
+      const results = await Promise.all([lessonTurn(ctx, answer), lessonTurn(ctx, answer)]);
+      expect(results.map((r) => [r.status, r.body.reply]).sort()).toEqual([[200, 'reply-1'], [409, undefined]]);
+      expect(ctx.getAdapter).toHaveBeenCalledTimes(1);
+      const resumed = await lessonTurn(ctx, { topicSlug: 'demo' });
+      expect(resumed.body).toMatchObject({ reply: 'reply-1', step: 1, resumed: true });
+    });
+
+    it('recovers an expired turn without letting its old worker overwrite the reply', async () => {
+      const { lessonId } = (await lessonTurn(ctx, { topicSlug: 'demo' })).body;
+      const started = Promise.withResolvers();
+      const abandoned = Promise.withResolvers();
+      adapter.generate.mockImplementationOnce(() => {
+        started.resolve();
+        return abandoned.promise;
+      }).mockResolvedValueOnce({ text: 'recovered reply' });
+      const answer = { topicSlug: 'demo', answer: 'first', lessonId, step: 0 };
+      const old = lessonTurn(ctx, answer);
+      await started.promise;
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 10 * 60 * 1000);
+      try {
+        const retry = await lessonTurn(ctx, answer);
+        expect(retry.body).toMatchObject({ reply: 'recovered reply', step: 1 });
+      } finally {
+        abandoned.resolve({ text: 'late reply' });
+        clock.mockRestore();
+      }
+      expect((await old).status).toBe(409);
+      expect((await lessonTurn(ctx, { topicSlug: 'demo' })).body.reply).toBe('recovered reply');
     });
 
     it('records a lesson once when its last answer is sent twice at once', async () => {
