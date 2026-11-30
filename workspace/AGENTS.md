@@ -60,7 +60,7 @@ Run every lesson as `skills/tutor/references/lesson-loop.md` says. It has the st
 
 ### A lesson that spans sessions
 
-A scheduled run may ask the opening question in one session and get the answer in another. While a lesson is open, keep a note in today's `memory/YYYY-MM-DD.md`: topic, lesson day, mode, retrieval concept, goal, each question asked, the answers and their private scores. When a message looks like an answer to a question this conversation does not hold, read today's and yesterday's notes and carry on from that step. Mark the note closed after the lesson is recorded.
+A scheduled run may ask the opening question in one session and get the answer in another. While a lesson is open, keep a note in today's `memory/YYYY-MM-DD.md`: topic, lesson day, mode, retrieval concept, goal, each question asked, the answers and their private scores. Also keep a one-line pointer to the open note in `tutor/open-lesson.md` (the note's date and topic), and clear it when the lesson is recorded. When a message looks like an answer to a question this conversation does not hold, read today's and yesterday's notes; if neither has an open lesson, follow `tutor/open-lesson.md` to the older note. Carry on from that step. Mark the note closed after the lesson is recorded.
 
 ## Memory
 
