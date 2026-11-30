@@ -72,6 +72,38 @@ describe.each(stores)('%s — completing a lesson', (_name, make) => {
     expect((await store.getNextLesson('demo')).lesson).toBe(2);
   });
 
+  it('persists completion for the constructor slug across store instances (#320)', () => {
+    const slug = 'constructor';
+    store.writeCurriculum(slug, { ...CONTENT, slug });
+    store.markLessonComplete(slug, 1, 'correct');
+
+    const file = path.join(root, 'workspace', 'tutor', 'completions.json');
+    expect(JSON.parse(fs.readFileSync(file, 'utf-8'))).toEqual({
+      [slug]: { 1: { date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), engagement: 'correct' } },
+    });
+    store.close?.();
+    store = make();
+    expect(store.getNextLesson(slug).lesson).toBe(2);
+  });
+
+  it('migrates legacy constructor completions alongside existing progress (#320)', () => {
+    store.markLessonComplete('demo', 1, 'correct');
+    const slug = 'constructor';
+    const dir = path.join(path.dirname(curriculumFile), '..', slug);
+    const delivered = '2026-01-02';
+    const lesson = { ...CONTENT.lessons[0], status: 'completed', delivered, engagement: 'partial' };
+    fs.mkdirSync(dir);
+    fs.writeFileSync(path.join(dir, 'curriculum.json'), JSON.stringify({ ...CONTENT, slug, lessons: [lesson] }));
+
+    store.readCurriculum(slug);
+
+    const file = path.join(root, 'workspace', 'tutor', 'completions.json');
+    const saved = JSON.parse(fs.readFileSync(file, 'utf-8'));
+    expect(Object.keys(saved)).toEqual(['demo', slug]);
+    expect(saved[slug]).toEqual({ 1: { date: delivered, engagement: 'partial' } });
+    expect(saved.demo[1].engagement).toBe('correct');
+  });
+
   it('does not leak between topics', async () => {
     await store.markLessonComplete('demo', 1, 'correct');
     expect(await store.readCurriculum('other')).toBeNull();
