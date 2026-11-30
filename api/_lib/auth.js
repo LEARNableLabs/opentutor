@@ -61,12 +61,12 @@ export function checkAuth(req) {
   const password = process.env.OPENTUTOR_PASSWORD;
 
   if (!password) {
+    // Accounts-only deployments also need to send signed-out learners to login (#321).
+    if (accountsConfigured()) return { ok: false, reason: 'Please sign in.' };
     // Vercel sets VERCEL=1 on every deployment.
     if (process.env.VERCEL) {
       return { ok: false, misconfigured: true, reason: 'OPENTUTOR_PASSWORD is not set on this deployment. Set it in the project\'s environment variables and redeploy.' };
     }
-    // With accounts on, the install is public: only a verified session or credential gets in.
-    if (accountsConfigured()) return { ok: false, reason: 'Please sign in.' };
     // Without a password the server is one person's, on their own computer (#221).
     if (!fromThisComputer(req)) {
       return { ok: false, forbidden: true, reason: 'This OpenTutor has no password, so it only answers the computer it runs on. Set OPENTUTOR_PASSWORD (or start it with `npm run host`) to use it from anywhere else.' };

@@ -42,8 +42,19 @@ it('reuses the passwords on the next run, and leaves the file alone', () => {
   expect(fs.readFileSync(file, 'utf8')).toBe(before);
 });
 
-it('replaces an empty password instead of starting the server with it', () => {
-  fs.writeFileSync(file, 'OPENTUTOR_PASSWORD=\nOPENTUTOR_ADMIN_PASSWORD=   \n');
+// Learners and admins already have these passwords, even if .env was edited on Windows (#321).
+it('reuses both passwords in a CRLF .env without rewriting it', () => {
+  const text = 'OPENTUTOR_PASSWORD=learner-test-password\r\nOPENTUTOR_ADMIN_PASSWORD=admin-test-password\r\n';
+  fs.writeFileSync(file, text);
+  expect(ensurePasswords(file)).toEqual({
+    OPENTUTOR_PASSWORD: 'learner-test-password',
+    OPENTUTOR_ADMIN_PASSWORD: 'admin-test-password',
+  });
+  expect(fs.readFileSync(file, 'utf8')).toBe(text);
+});
+
+it.each([['LF', '\n'], ['CRLF', '\r\n']])('replaces an empty password in a %s .env', (_name, newline) => {
+  fs.writeFileSync(file, `OPENTUTOR_PASSWORD=${newline}OPENTUTOR_ADMIN_PASSWORD=   ${newline}`);
   const values = ensurePasswords(file);
   expect(values.OPENTUTOR_PASSWORD).toMatch(/^[0-9a-f]{48}$/);
   expect(values.OPENTUTOR_ADMIN_PASSWORD).toMatch(/^[0-9a-f]{48}$/);
