@@ -1,5 +1,6 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { plan, check } from '../lib/core/link-check.js';
+import { verifyUrls } from '../lib/core/research.js';
 
 // #293: only evidence of absence removes a link; a blocked or slow site is kept.
 
@@ -67,4 +68,52 @@ describe('verify-links', () => {
     expect((await check('https://arxiv.org/abs/0000.00000', answer(200, '<entry><title>Error</title></entry>'))).status).toBe('dead');
     expect((await check('https://arxiv.org/abs/1706.03762', answer(200, '<entry><title>Attention</title></entry>'))).status).toBe('ok');
   });
+});
+
+it.each([403, 405])('uses HEAD then a ranged GET on HTTP %i, with manual redirects (#312)', async (refusal) => {
+  const request = vi.fn().mockResolvedValueOnce(new Response(null, { status: refusal }))
+    .mockResolvedValueOnce(new Response(null, { status: 206 }));
+  expect(await check('https://ocw.mit.edu/knots', request, { headFirst: true, redirect: 'manual' })).toEqual({ status: 'ok' });
+  expect(request.mock.calls.map(([, options]) => [options.method, options.redirect, options.headers.Range]))
+    .toEqual([['HEAD', 'manual', undefined], ['GET', 'manual', 'bytes=0-1023']]);
+});
+
+it('keeps non-public resource origins unknown without sending a request (#312)', async () => {
+  const urls = ['http://127.0.0.1/', 'http://[::1]/', 'http://[::ffff:127.0.0.1]/', 'https://localhost/'];
+  const fetchMock = vi.fn(answer(404));
+  vi.stubGlobal('fetch', fetchMock);
+  try {
+    expect(await verifyUrls(urls)).toEqual(urls.map((url) => ({ url, ok: true, status: 'Error' })));
+    expect(fetchMock).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it('bounds the verification batch and returns completed results when the budget expires (#312)', async () => {
+  let active = 0;
+  let peak = 0;
+  const checkUrl = vi.fn(async (url, signal) => {
+    expect(signal).toBeInstanceOf(AbortSignal);
+    peak = Math.max(peak, ++active);
+    if (url.endsWith('/slow')) return new Promise(() => {});
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    active--;
+    return url.endsWith('/dead') ? { status: 'dead', reason: 404 } : { status: 'ok' };
+  });
+  const urls = ['dead', 'slow', ...Array.from({ length: 40 }, (_, i) => i)].map((path) => `https://ocw.mit.edu/${path}`);
+  vi.stubGlobal('fetch', vi.fn(answer(200)));
+  vi.useFakeTimers();
+  try {
+    const complete = verifyUrls([...urls.slice(2), urls[2]], { checkUrl });
+    await vi.advanceTimersByTimeAsync(50);
+    expect(await complete).toHaveLength(32);
+    expect(peak).toBe(8);
+    const partial = verifyUrls(urls.slice(0, 2), { checkUrl, timeoutMs: 50 });
+    await vi.advanceTimersByTimeAsync(50);
+    expect(await partial).toEqual([{ url: urls[0], ok: false, status: 404 }]);
+  } finally {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  }
 });
