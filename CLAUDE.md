@@ -34,6 +34,7 @@ opentutor/
 │   │   ├── openai.js                 # OpenAI-compatible HTTP (native fetch, no SDK dependency)
 │   │   ├── openrouter.js             # OpenRouter (200+ models) — extends OpenAIAdapter
 │   │   ├── ollama.js                 # Local models
+│   │   ├── whisper.js                # Speech-to-text for the bot's voice messages: Groq or OpenAI (#25)
 │   │   └── index.js                  # createAdapter(), createAdapterFromEnv(), createPipelineAdapterFromEnv()
 ├── api/                              # Vercel serverless routes
 │   ├── _lib/init.js                  # Shared store / adapter / skill-file resolution
@@ -57,6 +58,8 @@ opentutor/
 │   │   ├── index.js                  # Entry point (npm run bot)
 │   │   ├── claude.js                 # LLM wrapper — the same backend factories as the web (#98)
 │   │   ├── router.js                 # Message routing + group member tracking
+│   │   ├── voice.js                  # Voice message → transcript, handled as typed text; never logged (#25)
+│   │   ├── opus-duration.js          # A recording's real length from its Ogg/Opus packets, checked before transcription (#25)
 │   │   ├── commands.js               # Slash commands + session resume from learning.md
 │   │   ├── lesson.js                 # Socratic multi-turn delivery, adaptive length, practice enforcement
 │   │   ├── curriculum.js             # Phase A quick-start + Phase B pipeline delegation to lib/core

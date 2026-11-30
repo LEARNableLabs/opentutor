@@ -8,16 +8,16 @@
     "Compute aggregate-loss distributions, and quantify how quota share and excess-of-loss treaties change the net mean, VaR and TVaR",
     "Forecast VaR and expected shortfall with rolling, GARCH and filtered historical simulation methods, backtest both, put intervals on them, and explain coherence",
     "Fit GEV and GPD models, and handle clustered extremes by declustering",
-    "Fit copulas to censored data, test their fit, and explain tail dependence",
+    "Fit copulas to censored data, explain tail dependence, and run a complete-case goodness-of-fit test as a sensitivity check, stating why it does not validate the censored fit",
     "Derive the IRB risk weight from the Vasicek ASRF model, explain how Gaussian-copula correlation conventions entered CDO pricing and ratings, and separate that model error from AIG's collateral and liquidity failure",
     "Compute survival probabilities, annuity and assurance present values and net premium reserves",
-    "Fit Lee–Carter with its identifiability constraints, and produce and backtest projection intervals that include parameter uncertainty",
-    "Estimate reserves with chain ladder, Bornhuetter–Ferguson and Mack or bootstrap methods, with intervals, and backtest them",
+    "Fit Lee–Carter with its identifiability constraints, produce projection intervals that include parameter uncertainty, and backtest random-walk intervals with and without drift-estimation uncertainty",
+    "Estimate reserves with chain ladder, Bornhuetter–Ferguson, Mack and the bootstrap, with intervals, and backtest a bootstrap interval",
     "Immunise a liability cash flow, test it under rate shocks, and value a simple guaranteed annuity option",
-    "Explain the Equitable Life failure: the GAOs, the differential terminal bonus policy, the Hyman ruling and the reserving failures",
+    "Explain the Equitable Life failure: the GAOs, the differential terminal bonus policy, the Hyman ruling, and late and inadequate reserving supported by reinsurance",
     "Build a Solvency II balance sheet, compute the standard-formula SCR from modules to final figure, compare it with the MCR, and critique the aggregation",
     "Draft a risk appetite statement with measurable limits and triggers",
-    "Describe model-validation duties under current US interagency guidance (with SR 11-7 as its historical predecessor), PRA SS1/23 by analogy, and Solvency II Article 124"
+    "Describe model-validation duties under current US banking guidance (SR 26-2, with SR 11-7 as its historical predecessor), PRA SS1/23 by analogy, and, for insurers, Solvency II Article 124"
   ],
   "lessons": [
     {
@@ -227,7 +227,7 @@
         "Poisson claim counts",
         "negative binomial and overdispersion",
         "the (a,b,0) class",
-        "exposure"
+        "exposure offsets on freMTPL2 (key: pack L11)"
       ],
       "difficulty": 3,
       "type": "mini-lesson",
@@ -289,8 +289,8 @@
       "concepts": [
         "coherence axioms (Artzner et al. 1999)",
         "expected shortfall",
-        "empirical VaR and ES on S&P 500 returns",
-        "PerformanceAnalytics cross-check"
+        "empirical 97.5% and 99% VaR and ES on S&P 500 returns, 2000–2015",
+        "PerformanceAnalytics cross-check with method = \"historical\" (key: pack L14)"
       ],
       "difficulty": 4,
       "type": "mini-lesson",
@@ -309,7 +309,7 @@
       "title": "Why does yesterday's calm make a poor forecast of tomorrow's risk?",
       "concepts": [
         "volatility clustering in qrmdata::SP500 log-returns, 2000–2015",
-        "rolling 500-day historical and normal 99% VaR and 97.5% ES forecasts from 2005",
+        "rolling 500-day historical and normal forecasts from 2005: 99% VaR, 97.5% VaR and 97.5% ES",
         "one-day-ahead forecasts use past data only",
         "exceedances that bunch in 2008 (pack L15)"
       ],
@@ -330,7 +330,7 @@
         "GARCH(1,1) with Student-t innovations in rugarch",
         "rolling forecasts refitted every 20 days (ugarchroll)",
         "filtered historical simulation: rescale empirical standardised residuals by forecast volatility",
-        "same series and test window as L15 (pack L16)"
+        "same series, test window, 99% VaR, 97.5% VaR and 97.5% ES as L15 (pack L16)"
       ],
       "difficulty": 4,
       "type": "question",
@@ -348,8 +348,8 @@
       "concepts": [
         "VaR exceedances of the L15–L16 forecast series",
         "Kupiec proportion-of-failures test (worked check: 7 in 250 at 99%, pack L17)",
-        "Christoffersen independence test",
-        "rugarch::VaRTest"
+        "Christoffersen independence test, separate from conditional coverage",
+        "rugarch::VaRTest and its left-tail sign convention (pack L17)"
       ],
       "difficulty": 4,
       "type": "question",
@@ -369,7 +369,7 @@
       "concepts": [
         "Acerbi–Székely Z2 statistic for expected shortfall",
         "sign convention: negative Z2 means risk was underestimated",
-        "p-value by simulating from the forecast model (10,000 paths, seed 2026)",
+        "p-value by simulating from each forecast model under the null (10,000 paths, seed 2026); a fixed −0.70 level is only an approximate one-year rule",
         "worked case: T = 250, α = 2.5%, 10 exceptions (key: pack L18)"
       ],
       "difficulty": 4,
@@ -385,8 +385,8 @@
       "module": "Measuring Risk",
       "title": "How wide is the error bar on your VaR?",
       "concepts": [
-        "distribution-free order-statistic interval for VaR (n = 1,000, 99%)",
-        "block bootstrap for ES: block 20 days, 2,000 replicates, seed 2026",
+        "order-statistic interval for VaR from independent, continuous losses (n = 1,000, 99%)",
+        "block bootstrap interval for the L15 historical ES forecast: last 500 losses, block 20 days, 2,000 replicates, seed 2026",
         "few tail points make wide intervals",
         "sampling error vs forecast-model error (key: pack L19)"
       ],
@@ -445,7 +445,7 @@
         "Poisson frequency GLM with an exposure offset",
         "gamma severity GLM with a log link",
         "rating factors and relativities",
-        "pure premium as frequency × severity"
+        "pure premium as frequency × severity on freMTPL2 (key: pack L22)"
       ],
       "difficulty": 3,
       "type": "real-world",
@@ -463,10 +463,10 @@
       "module": "Reinsurance, Ratemaking and Ruin",
       "title": "How much should you trust one policyholder's own claims history?",
       "concepts": [
-        "Bühlmann credibility",
-        "credibility factor Z",
-        "within- vs between-group variance",
-        "Hachemeister data with actuar::cm"
+        "Bühlmann credibility as the equal-weight case",
+        "Bühlmann–Straub with claim counts as exposure weights",
+        "credibility factor Z and within- vs between-group variance",
+        "Hachemeister data with actuar::cm (key: pack L23)"
       ],
       "difficulty": 3,
       "type": "mini-lesson",
@@ -525,8 +525,8 @@
       "concepts": [
         "block maxima",
         "GEV distribution and the Fisher–Tippett–Gnedenko theorem",
-        "return levels with confidence intervals",
-        "ismev::portpirie"
+        "100-year return level with a profile-likelihood interval",
+        "ismev::portpirie (key: pack L26)"
       ],
       "difficulty": 3,
       "type": "mini-lesson",
@@ -547,7 +547,7 @@
         "peaks over threshold",
         "generalised Pareto distribution",
         "mean residual life and parameter-stability plots",
-        "Danish excesses and ismev::rain"
+        "Danish excesses and ismev::rain (keys: pack L27)"
       ],
       "difficulty": 4,
       "type": "mini-lesson",
@@ -568,7 +568,7 @@
         "serial dependence in market returns",
         "runs declustering",
         "extremal index",
-        "extRemes on ismev::dowjones"
+        "daily loss returns from ismev::dowjones, threshold 2%, run length 4 (key: pack L28)"
       ],
       "difficulty": 4,
       "type": "question",
@@ -649,7 +649,7 @@
       "concepts": [
         "copula::loss indemnity vs ALAE, with 34 claims censored at the policy limit",
         "censored pair likelihood: log of 1 − C(u | v) from cCopula, Kaplan–Meier ranks for indemnity",
-        "Gaussian, t and Gumbel fits",
+        "Gaussian, Gumbel and fixed-degrees-of-freedom t fits",
         "sensitivity: censored likelihood vs rows dropped vs flag ignored (pack L32)"
       ],
       "difficulty": 4,
@@ -670,8 +670,8 @@
       "concepts": [
         "best by AIC is not the same as adequate",
         "copula::gofCopula parametric bootstrap (N = 1,000, seed 2026)",
-        "the standard test assumes complete data: run on uncensored rows and name the selection bias",
-        "ties in loss data (pack L33)"
+        "complete-case test as a sensitivity check: it does not validate the censored fit",
+        "what a censoring-aware bootstrap would have to repeat; ties (pack L33)"
       ],
       "difficulty": 4,
       "type": "question",
@@ -704,8 +704,8 @@
       "module": "Dependence, Credit and Systemic Failure",
       "title": "When is a company's debt a bet on its asset value?",
       "concepts": [
-        "Merton structural model",
-        "equity as a call on firm assets",
+        "call payoff max(V − D, 0) and risk-neutral valuation in one period, taught first",
+        "Merton structural model: equity as a call on firm assets",
         "risk-neutral vs real-world default probability",
         "example: V = 120, D = 100, T = 1, r = 3%, σ = 25%, μ = 8% (key: pack L35)"
       ],
@@ -760,8 +760,9 @@
       "title": "Why did correlation assumptions misprice CDO tranches, and why did AIG still run out of cash?",
       "concepts": [
         "Li's (2000) Gaussian copula as a market convention and the correlation smile",
-        "AIG Financial Products' CDS on super-senior multi-sector CDO tranches",
-        "collateral calls after market-value falls and downgrades",
+        "two-loan tranche example: dependence moves expected loss to the senior tranche (key: pack L38)",
+        "AIG Financial Products' CDS on super-senior multi-sector CDO tranches and collateral calls after market-value falls and downgrades",
+        "securities lending: cash collateral invested in illiquid mortgage-backed securities, then a run",
         "a credit-loss model that ignored collateral and liquidity exposure"
       ],
       "difficulty": 5,
@@ -940,7 +941,7 @@
         "residual bootstrap: StMoMo bootstrap(type = \"residual\", nBoot = 1000), set.seed(2026)",
         "one simulated path per bootstrap sample (nsim = 1), h = 20",
         "parameter plus process uncertainty",
-        "compare interval widths with L46 (pack L47)"
+        "compare interval widths with a process-only simulation of the same Poisson fit (pack L47)"
       ],
       "difficulty": 5,
       "type": "question",
@@ -975,7 +976,7 @@
       "title": "Would the 1995 forecast have survived the next sixteen years?",
       "concepts": [
         "out-of-sample backtest: fit 1961–1995, forecast 1996–2011, ages 55–89",
-        "interval coverage cell by cell",
+        "coverage cell by cell of random-walk intervals, with and without drift uncertainty",
         "direction of the misses",
         "key: pack L49"
       ],
@@ -1134,7 +1135,7 @@
         "Mack's distribution-free model",
         "mean squared error of prediction",
         "process vs parameter error",
-        "MackChainLadder(GenIns, est.sigma = \"Mack\") (key: pack L57)"
+        "MackChainLadder(GenIns, est.sigma = \"Mack\"), then a moment-matched lognormal 95% interval as an added assumption (key: pack L57)"
       ],
       "difficulty": 4,
       "type": "mini-lesson",
@@ -1154,7 +1155,7 @@
       "concepts": [
         "over-dispersed Poisson bootstrap: BootChainLadder, R = 10,000, set.seed(2026), gamma process error",
         "CAS Schedule P workers' compensation file wkcomp_pos.csv, GRCODE 86 (Allstate Ins Co Grp), cumulative paid, AY 1988–1997",
-        "reserve at end-1997 backtested against realised payments to lag 10",
+        "freeze the fit, then backtest the ODP bootstrap interval for the end-1997 reserve against payments to lag 10",
         "why the interval failed (key: pack L58)"
       ],
       "difficulty": 4,
@@ -1269,11 +1270,11 @@
     {
       "lesson": 64,
       "module": "ALM, Interest Rates and Guarantees",
-      "title": "How did unreserved annuity guarantees and a bonus policy the courts struck down sink Equitable Life?",
+      "title": "How did under-provided annuity guarantees and a bonus policy the courts struck down sink Equitable Life?",
       "concepts": [
         "GAOs on with-profits pensions",
         "the differential terminal bonus policy and Equitable Life v Hyman (House of Lords, 2000)",
-        "no reserving or hedging for the GAO liability",
+        "late and disputed provision for the guarantees, and a reinsurance treaty used to support it (key: pack L64)",
         "the Penrose Report (2004) on over-allocated bonuses and inadequate financial strength"
       ],
       "difficulty": 4,
@@ -1285,7 +1286,8 @@
         "https://en.wikipedia.org/wiki/Equitable_Life_Assurance_Society_v_Hyman",
         "https://www.professionaladviser.com/news/1353222/key-findings-penrose-report-policyholders-blindfolded",
         "https://www.youtube.com/watch?v=W8zMynhVm2M",
-        "https://en.wikipedia.org/wiki/Equitable_Life_Assurance_Society"
+        "https://en.wikipedia.org/wiki/Equitable_Life_Assurance_Society",
+        "https://assets.publishing.service.gov.uk/media/5a7c4d63ed915d338141de64/0809_ii.pdf"
       ],
       "status": "pending"
     },
@@ -1332,8 +1334,8 @@
       "module": "Capital, Regulation and Governance",
       "title": "How much capital is enough, and when does the supervisor step in?",
       "concepts": [
-        "SCR: one-year 99.5% VaR of basic own funds (Article 101)",
-        "MCR: 85% calibration, held between 25% and 45% of SCR (Article 129)",
+        "SCR: 99.5% Value-at-Risk of basic own funds over one year (Article 101)",
+        "MCR: 85% calibration of the linear function, then the 25%–45% of SCR corridor, then the absolute floor (Article 129)",
         "coverage ratios and the Article 138 and 139 breach ladder",
         "Meridian: SCR 198.0, linear MCR 70 (key: pack L67)"
       ],
@@ -1372,7 +1374,7 @@
       "title": "Why is the Basic SCR not the SCR?",
       "concepts": [
         "intangible asset module added to the BSCR: 0.8 × recognised intangibles (5)",
-        "operational-risk SCR (18), capped relative to the BSCR",
+        "operational-risk SCR: basic charge capped at 30% of BSCR, plus 25% of annual unit-linked expenses (Article 204; Meridian 18)",
         "loss-absorbing adjustment for technical provisions and deferred taxes (−30)",
         "SCR = BSCR + operational + adjustment (key: pack L69)"
       ],
@@ -1390,10 +1392,10 @@
       "module": "Capital, Regulation and Governance",
       "title": "What does correlation-matrix aggregation miss?",
       "concepts": [
-        "two risks with identical skewed marginals, standalone 80 and 150",
-        "matrix aggregation (ρ = 0.25) vs Gaussian, t(4) and Gumbel copulas",
+        "two risks with the same skewed shape at different scales (standalone 80 and 150), marginals fixed across scenarios",
+        "matrix aggregation (ρ = 0.25) vs Gaussian, t(4) and Gumbel copulas matched on Kendall's tau",
         "2,000,000 simulations, set.seed(2026)",
-        "tail dependence and model-implied diversification (key: pack L70)"
+        "sensitivity to copula choice at matched rank dependence; Pearson correlation is free to differ (key: pack L70)"
       ],
       "difficulty": 5,
       "type": "question",
@@ -1469,9 +1471,9 @@
       "module": "Capital, Regulation and Governance",
       "title": "Who checks the model?",
       "concepts": [
-        "current US interagency model-risk guidance, with SR 11-7 as its historical predecessor",
+        "SR 26-2: current US guidance for banking organisations, with SR 11-7 as its historical predecessor",
         "PRA SS1/23 (a bank standard, borrowed by analogy)",
-        "Solvency II Article 124 validation standards",
+        "Solvency II Article 124: the validation standard for insurer internal models",
         "independent validation and effective challenge"
       ],
       "difficulty": 4,

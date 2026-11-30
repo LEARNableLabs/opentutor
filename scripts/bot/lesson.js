@@ -14,13 +14,13 @@ import { suggestedAnswers, settleOptions } from '../../lib/core/answer-options.j
 import { generate } from './claude.js';
 import { buildLessonPlanPrompt, buildSocraticResponsePrompt, untrustedData } from '../../lib/core/prompts.js';
 import { parseFirstJson } from '../../lib/core/json.js';
-import { keepVerifiedGlossary } from '../../lib/core/links.js';
+import { keepVerifiedGlossary, lessonLinks } from '../../lib/core/links.js';
 import { parseAssessment } from '../../lib/core/assessment.js';
-import { lessonResultMark, stepScores, carryRatings } from '../../lib/core/lesson-completion.js';
+import { lessonResultMark, stepScores, carryRatings, carryQuizScores } from '../../lib/core/lesson-completion.js';
 import { buildStudentModel, formatStudentModel, formatConfidence, isConfidence } from '../../lib/core/student-model.js';
 import { lessonVideoResources, videoIsAvailable } from '../../lib/core/lesson-video.js';
 import { selectLessonVisual } from '../../lib/core/lesson-visual.js';
-import { MODE_STEPS, selectMode, assessEngagement } from '../../lib/core/lesson-mode.js';
+import { lessonPlanningOptions, lessonSteps, resolveLessonDelivery, selectMode, assessEngagement } from '../../lib/core/lesson-mode.js';
 import { evaluatePractice, formatPracticeFeedback, parseDirectives, applyDirectives, reviewLesson, parseRetested, withRetest, retestOutcome, namesConcept } from '../../lib/core/deliberate-practice.js';
 import { getNextLesson, markLessonComplete, readCurriculum, readDomainFile, writeDomainFile, readUser, appendMemory, coreState } from './state.js';
 import { PATHS } from './config.js';
@@ -182,12 +182,8 @@ export async function deliverNextLesson(topicSlug, chatId, channel, skills) {
   const studentModel = buildStudentModel(learningMd, curriculum, userProfile, retested);
   const modelText = formatStudentModel(studentModel);
   const mode = selectMode(studentModel, constraints);
-  const steps = [...MODE_STEPS[mode]];
-
-  // Skip retrieval if no concept is due
-  if (!retrievalConcept && steps[0] === 'retrieval') steps.shift();
-
-  log.info({ topic: topicSlug, mode, steps: steps.length }, 'lesson mode selected');
+  const planning = lessonPlanningOptions(lesson, curriculum, mode, lessonLinks(lesson.resources));
+  const { type } = planning;
 
   // Build directive context for the lesson planner
   const directiveContext = [];
@@ -195,12 +191,13 @@ export async function deliverNextLesson(topicSlug, chatId, channel, skills) {
   if (constraints.formatOverride) directiveContext.push(`FORMAT OVERRIDE: use ${constraints.formatOverride} format`);
   if (revisitConcepts.length) directiveContext.push(`REVISIT: weave in review of: ${revisitConcepts.join(', ')}`);
   if (constraints.requireGoal) directiveContext.push('GOAL REQUIRED: open with explicit testable goal, close with self-assessment');
-  if (retrievalConcept) directiveContext.push(`RETRIEVAL: open with a retrieval check on "${retrievalConcept}" before the diagnostic`);
+  if (retrievalConcept) directiveContext.push(`RETRIEVAL: open with a retrieval check on "${retrievalConcept}" before today's questions`);
   if (interleaveConcept) directiveContext.push(`INTERLEAVE: connect the follow-up question to "${interleaveConcept}" from a different module`);
   directiveContext.push('SELF-EXPLANATION: in the application step, ask the student to explain the concept in their own words');
-  directiveContext.push(`MODE: ${mode} (${steps.join(' → ')})`);
-  if (mode === 'quick') directiveContext.push('QUICK MODE: keep it brief — retrieval + one question/challenge, done in 60 seconds');
-  if (mode === 'deep') directiveContext.push('DEEP MODE: add extra scaffolding and a teach-back step where the student explains the concept to you');
+  const modeSteps = lessonSteps(type, mode, { ...planning, retrieval: retrievalConcept });
+  directiveContext.push(`MODE: ${mode} (${modeSteps.join(' → ')})`);
+  if (type === 'mini-lesson' && mode === 'quick') directiveContext.push('QUICK MODE: keep it brief — retrieval + one question/challenge, done in 60 seconds');
+  if (type === 'mini-lesson' && mode === 'deep') directiveContext.push('DEEP MODE: add extra scaffolding and a teach-back step where the student explains the concept to you');
   const directiveText = directiveContext.length ? `\n\n## Deliberate Practice Directives\n${directiveContext.join('\n')}` : '';
 
   // Generate lesson plan (1 strong call)
@@ -213,7 +210,7 @@ export async function deliverNextLesson(topicSlug, chatId, channel, skills) {
     resources: coreState.readDomainFile(topicSlug, 'resources.md'),
     user: coreState.readUser(),
     studentModel: modelText + directiveText,
-    videoResources,
+    videoResources, ...planning, mode: type === 'mini-lesson' ? undefined : mode,
     // USER.md belongs to the installation's owner (#324): a group's lesson is not set in their world (#212).
     personalize: Number(chatId) > 0,
   });
@@ -221,21 +218,27 @@ export async function deliverNextLesson(topicSlug, chatId, channel, skills) {
     { role: 'user', content: `Plan a Socratic lesson for Day ${lessonDay}: "${lesson.title}"` },
   ], { model: planPrompt.model, outputMode: planPrompt.outputMode });
 
-  let lessonPlan;
-  try {
-    lessonPlan = parseFirstJson(planResponse.text);
-    if (!lessonPlan) throw new SyntaxError('No lesson plan in the reply');
-  } catch {
+  const lessonPlan = parseFirstJson(planResponse.text) || {};
+  if (!Object.keys(lessonPlan).length) {
     log.error({ topic: topicSlug, lessonDay }, 'lesson plan parse failed, falling back');
-    await channel.sendMessage(chatId, `Let's explore: <b>${lesson.title}</b>\n\nWhat do you already know about ${(lesson.concepts || []).join(' and ')}?`);
-    lessonPlan = {
-      diagnostic: `What do you already know about ${(lesson.concepts || []).join(' and ')}?`,
-      concept: lesson.title,
-      followUp: 'Can you think of a real-world example?',
-      application: 'How would you explain this to someone else?',
-      commonMisconceptions: [],
-      goal: lesson.title,
-    };
+  }
+  const delivery = await resolveLessonDelivery({
+    ...planning, mode, plan: lessonPlan, retrieval: retrievalConcept,
+  });
+  const { resource, steps } = delivery;
+  const concept = (lesson.concepts || []).join(' and ') || lesson.title;
+  const fallback = {
+    diagnostic: `What do you already know about ${concept}?`,
+    followUp: 'Can you think of a real-world example?',
+    application: 'How would you explain this to someone else?',
+    scaffolding: `What is one simple example of ${concept}?`,
+    teachBack: `How would you explain ${concept} to a beginner?`,
+  };
+  for (const step of steps.filter((step) => step !== 'retrieval')) {
+    if (typeof lessonPlan[step] === 'string' && lessonPlan[step].trim()) continue;
+    lessonPlan[step] = fallback[step];
+    delete lessonPlan[`${step}Options`];
+    if (step === 'diagnostic') delete lessonPlan.mcOptions;
   }
 
   // Validate diagnostic question quality
@@ -269,16 +272,20 @@ export async function deliverNextLesson(topicSlug, chatId, channel, skills) {
   const glossary = await keepVerifiedGlossary(lessonPlan.glossary, lesson.resources);
   if (glossary) lessonPlan.glossary = glossary;
   else delete lessonPlan.glossary;
-  const selected = await selectLessonVisual(lessonPlan.visual, videoResources);
+  const selected = resource ? null : await selectLessonVisual(lessonPlan.visual, videoResources);
   const visual = selected?.visual;
   delete lessonPlan.visual;
+  if (resource) lessonPlan.resourceUrl = resource.url;
+  else delete lessonPlan.resourceUrl;
 
   // Store active lesson state with dynamic steps
-  activeLessons[chatId] = {
+  const active = {
     id: newLessonId(),
     topicSlug,
     lessonDay,
     lesson,
+    // Older sessions have a curriculum type but already started on the old sequence.
+    deliveryType: delivery.type,
     plan: lessonPlan,
     ...(visual?.kind === 'image' && { visual }),
     steps,
@@ -292,26 +299,24 @@ export async function deliverNextLesson(topicSlug, chatId, channel, skills) {
     stepStartedAt: Date.now(),
     retrievalConcept,
     interleaveConcept,
+    ...(delivery.type === 'review' && { reviewConcepts: planning.reviewConcepts }),
   };
+  const first = steps[0];
+  const question = first === 'diagnostic' ? formatDiagnosticMessage(active) : lessonPlan[first];
+  const goal = first !== 'retrieval' && lessonPlan.goal ? `<b>Goal:</b> ${lessonPlan.goal}\n\n` : '';
+  const typed = delivery.type !== 'mini-lesson';
+  if (typed) active.history.push({ role: 'assistant', content: question });
+  activeLessons[chatId] = active;
   persistActiveLesson(chatId);
 
   log.info({ topic: topicSlug, lessonDay, difficulty: lessonPlan.difficulty, retrieval: retrievalConcept, interleave: interleaveConcept }, 'lesson plan generated');
 
-  // Send retrieval check or diagnostic (with suggested options)
-  if (retrievalConcept) {
-    const { text: msgText, msgOptions } = appendOptionsHintAndButtons(lessonPlan.retrieval, activeLessons[chatId], 'retrieval');
-    await sendLessonReply(channel, chatId, msgText, msgOptions, glossary);
-    appendMessage(chatId, 'assistant', lessonPlan.retrieval);
-  } else {
-    // No retrieval due: it was already shifted out of `steps`. Step 0 is the diagnostic, except in a
-    // quick lesson, which goes straight to the application: ask that, with its own (lack of) buttons.
-    const first = activeLessons[chatId].steps[0];
-    const goalPrefix = lessonPlan.goal ? `<b>Goal:</b> ${lessonPlan.goal}\n\n` : '';
-    const question = first === 'diagnostic' || !lessonPlan[first] ? formatDiagnosticMessage(activeLessons[chatId]) : lessonPlan[first];
-    const { text: msgText, msgOptions } = appendOptionsHintAndButtons(goalPrefix + question, activeLessons[chatId], first);
-    await sendLessonReply(channel, chatId, msgText, msgOptions, glossary);
-    appendMessage(chatId, 'assistant', question);
-  }
+  // #289: Put the resource before the question, with Telegram's own link preview.
+  if (resource) await channel.sendMessage(chatId, new URL(resource.url).href, { disablePreview: false });
+  const { text: msgText, msgOptions } = appendOptionsHintAndButtons(goal + question, active, first);
+  await sendLessonReply(channel, chatId, msgText, msgOptions, glossary);
+  appendMessage(chatId, 'assistant', question);
+  if (typed) await sendConceptPhoto(channel, chatId, visual);
   // #286: Telegram makes its own preview for the vetted lesson link.
   if (visual?.kind === 'video' && await videoIsAvailable(visual.id)) {
     await channel.sendMessage(chatId, new URL(selected.url).href, { disablePreview: false });
@@ -336,10 +341,11 @@ export async function handleLessonAnswer(text, chatId, channel) {
   await channel.sendTyping(chatId);
 
   const stepName = active.steps[active.step];
+  const typed = active.deliveryType && active.deliveryType !== 'mini-lesson';
   if (lower === 'go deeper' || lower === 'explain more') {
     // A request for help opens a scaffolding question without submitting an answer (#324).
     const steps = [...active.steps];
-    const step = stepName === 'scaffolding' ? active.step : active.step + 1;
+    const step = typed || stepName === 'scaffolding' ? active.step : active.step + 1;
     if (steps[step] !== 'scaffolding') steps.splice(step, 0, 'scaffolding');
     const prompt = [
       'The student asked for a deeper explanation of the current question. Give a concise concrete example and ask one simple scaffolding question. Use Telegram HTML.',
@@ -384,17 +390,20 @@ export async function handleLessonAnswer(text, chatId, channel) {
   }
   const nextStep = steps[step];
   // The bot supplies the planned diagnostic with the goal and choices, so the model only gives feedback (#324).
-  const deferQuestion = nextStep === 'diagnostic';
+  const deferQuestion = nextStep === 'diagnostic' || !!(typed && nextStep);
   const askAsPlanned = !deferQuestion && !!suggestedAnswers(active.plan, nextStep);
+  const reviewConcept = active.reviewConcepts?.[stepName];
   const responsePrompt = buildSocraticResponsePrompt(active.plan, text, stepName, user, {
-    askAsPlanned, nextStep, deferQuestion, final: stepName === 'scaffolding' && !nextStep,
+    askAsPlanned, nextStep, deferQuestion, final: !nextStep && (typed || stepName === 'scaffolding'),
+    type: active.deliveryType, reviewConcept,
   });
   const response = await generate(responsePrompt.system, history, { model: responsePrompt.model, outputMode: responsePrompt.outputMode });
 
   const { assessment, visible: visibleText } = parseAssessment(response.text);
-  const diagnostic = deferQuestion ? formatDiagnosticMessage(active) : '';
-  const goal = diagnostic && active.plan.goal ? `<b>Today's goal:</b> ${active.plan.goal}` : '';
-  const reply = [visibleText, goal, diagnostic].filter(Boolean).join('\n\n');
+  const diagnostic = nextStep === 'diagnostic';
+  const question = diagnostic ? formatDiagnosticMessage(active) : deferQuestion ? active.plan[nextStep] : '';
+  const goal = (diagnostic || (typed && stepName === 'retrieval')) && active.plan.goal ? `<b>Today's goal:</b> ${active.plan.goal}` : '';
+  const reply = [visibleText, goal, question].filter(Boolean).join('\n\n');
   const delivered = { ...active, history, steps, step };
   const { text: msgText, msgOptions } = appendOptionsHintAndButtons(reply, delivered, nextStep);
   if (activeLessons[chatId] !== active) return true;
@@ -403,11 +412,13 @@ export async function handleLessonAnswer(text, chatId, channel) {
 
   // Only delivered turns advance the lesson and count toward review or accuracy (#324).
   history.push({ role: 'assistant', content: visibleText });
-  if (diagnostic) history.push({ role: 'assistant', content: diagnostic });
+  if (question) history.push({ role: 'assistant', content: question });
   delivered.stepStartedAt = Date.now();
   if (assessment) {
     const confidence = statedConfidence(assessment.confidence, text);
-    delivered.assessments = [...(active.assessments || []), { step: stepName, ...assessment, confidence }];
+    delivered.assessments = [...(active.assessments || []), {
+      step: stepName, ...assessment, confidence, ...(reviewConcept && { concept: reviewConcept }),
+    }];
     log.info({ step: stepName, score: assessment.score, understanding: assessment.understanding }, 'step assessment');
   }
   activeLessons[chatId] = delivered;
@@ -431,7 +442,7 @@ export async function handleLessonAnswer(text, chatId, channel) {
 
   appendMessage(chatId, 'user', text);
   appendMessage(chatId, 'assistant', visibleText);
-  if (diagnostic) appendMessage(chatId, 'assistant', diagnostic);
+  if (question) appendMessage(chatId, 'assistant', question);
 
   if (step >= steps.length) {
     completeSocraticLesson(chatId, delivered, text);
@@ -445,7 +456,7 @@ export async function handleLessonAnswer(text, chatId, channel) {
   }
 
   // #285: The diagnostic reply introduces the concept. Quick mode teaches it in the application feedback.
-  if (stepName === 'diagnostic' || (active.mode === 'quick' && stepName === 'application')) {
+  if (!typed && (stepName === 'diagnostic' || (active.mode === 'quick' && stepName === 'application'))) {
     await sendConceptPhoto(channel, chatId, active.visual);
   }
 
@@ -557,9 +568,10 @@ function writeLearningLog(topicSlug, lesson, active, grade) {
 
   const studentMessages = active.history.filter((m) => m.role === 'user');
   const exerciseHistory = completed.map((l) => lessonResultMark(l.engagement)).filter(Boolean).slice(-5).join(' ');
-  const ratings = carryRatings(readDomainFile(topicSlug, 'learning.md'), {
-    session: active, lesson, grade, outcome: retestOutcome(active, { passedReview: true }),
-  });
+  const previousLog = readDomainFile(topicSlug, 'learning.md');
+  const completion = { session: active, lesson, grade, outcome: retestOutcome(active, { passedReview: true }) };
+  const ratings = carryRatings(previousLog, completion);
+  const quizScores = carryQuizScores(previousLog, completion);
 
   const lines = [
     `# Learning Log: ${curriculum.topic || topicSlug}`,
@@ -587,6 +599,7 @@ function writeLearningLog(topicSlug, lesson, active, grade) {
     active.plan?.goal ? `Goal was: ${active.plan.goal}` : '',
     engagement === 'minimal' || engagement === 'brief' ? 'Student gave short answers — try more engaging hooks next time.' : '',
     ...formatConfidence(ratings),
+    ...quizScores,
   ].filter(Boolean);
 
   writeDomainFile(topicSlug, 'learning.md', lines.join('\n'));

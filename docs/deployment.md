@@ -92,6 +92,25 @@ TELEGRAM_MODE=polling npm run bot
 
 Set `TELEGRAM_CHAT_ID` for scheduled daily lessons. Keep this process running using your host's process manager. See `.env.example` for bot options.
 
+### Voice messages
+
+The bot transcribes Telegram voice messages and treats them as typed text in lessons, chat and onboarding. It shows the student what it heard, then replies to it; a student who was misheard types the correction as their next message. Voice does not run slash commands, and the web version has no voice input.
+
+Set one key on the bot host:
+
+| Variable | Service | Default model (override) |
+|---|---|---|
+| `GROQ_API_KEY` | Groq Whisper, used first when both keys are set | `whisper-large-v3-turbo` (`GROQ_TRANSCRIBE_MODEL`) |
+| `OPENAI_API_KEY` | OpenAI Whisper, at `OPENAI_BASE_URL` if set | `whisper-1` (`OPENAI_TRANSCRIBE_MODEL`) |
+
+`WHISPER_BACKEND=groq|openai` forces one. Local Whisper is not supported. With no usable key, the bot tells each chat once (until it restarts) that voice isn't available.
+
+- OpenAI has announced that `whisper-1` shuts down on 26 February 2027. Set `OPENAI_TRANSCRIBE_MODEL` to its replacement before then, or use Groq.
+- `OPENAI_API_KEY` also selects the lesson backend when `OPENTUTOR_LLM` is unset and no Anthropic or OpenRouter key is present. Set `OPENTUTOR_LLM` if you add it only for voice.
+- Recordings go to the chosen service, which may charge for them. Messages are limited to 5 minutes and 5 MB, with the length measured from the audio itself, so only Ogg/Opus recordings (what Telegram apps record) are accepted; there is no daily cap, so set `TELEGRAM_CHAT_ID` to keep other chats from spending your quota.
+- The bot does not save audio or log audio or transcript text. The transcript is kept in the session history like a typed message.
+- Telegram Premium's voice-to-text is not used: the Bot API does not give bots a transcript.
+
 If this bot was previously registered with the retired webhook, unset `TELEGRAM_MODE` or set it to `polling` in the bot host environment, remove `TELEGRAM_WEBHOOK_URL`, and remove the registration before polling:
 
 ```bash

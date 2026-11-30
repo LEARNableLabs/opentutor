@@ -2,11 +2,13 @@
 
 This file is canonical: every resource string in curriculum.json appears here character for character (URL, or citation text with its DOI). No textbook chapter numbers are given because none have been checked against a table of contents.
 
+**Verification status, revision 5 (2026-11-30, #374):** The NonLinLoc repository (the former alomax address redirects to it) replaced the legacy alomax.free.fr page, which reset the connection in revision 3 and returned HTTP 502 in the review recorded in #374. The Bakun & Lindh, JPL InSight and Richards pages were loaded and their annotations checked against the page text.
+
 **Verification status, revision 4 (2026-11-30):** Leeman et al. 2016 (title, authors, DOI) and Helmstetter & Sornette 2003 (DOI) were confirmed by search. The Reasenberg & Jones parameters were confirmed in USGS Open-File Report 96-266 via search. The EarthScope dataselect page and the ObsPy client source loaded. The Elshin & Tronin PDF was read in full (Figure 5 transcribed into teacher.md). All USGS catalog numbers in teacher.md come from FDSN event count and list queries run that day.
 
 **Verification status (2026-11-30, revision 3):**
 - Every DOI in this file resolved: on Crossref, except NMSOP-2 IS 3.3, which resolved on DataCite.
-- The documentation and arXiv links under Courses and Documentation and Papers by Topic loaded, except http://alomax.free.fr/nlloc/, which reset the connection on its one attempt. Re-check it. The NonLinLoc GitHub page is the other L18 source.
+- The documentation and arXiv links under Courses and Documentation and Papers by Topic loaded.
 - Not checked online in this revision: citations without a DOI or URL (textbooks, Lehmann 1936, Aki 1965, Lomax et al. 2000), and the links in the Lesson by lesson section, which are carried over from the earlier link search.
 
 ## Core Texts
@@ -23,7 +25,7 @@ This file is canonical: every resource string in curriculum.json appears here ch
 
 - [MIT OCW 12.510, Introduction to Seismology](https://ocw.mit.edu/courses/12-510-introduction-to-seismology-spring-2010/): wave theory and ray theory
 - [ObsPy documentation](https://docs.obspy.org/): data retrieval, response removal, picking (L1, L6, L19)
-- [NonLinLoc documentation](http://alomax.free.fr/nlloc/): probabilistic location (L18)
+- [NonLinLoc project repository and documentation](https://github.com/ut-beg-texnet/NonLinLoc): probabilistic location (L18)
 - [JMA Earthquake Early Warning](https://www.jma.go.jp/jma/en/Activities/eew.html) (L20)
 - [ShakeAlert](https://www.shakealert.org/) (L20)
 - [OpenQuake documentation](https://docs.openquake.org/): hazard and risk calculation (L46, L47, L48)
@@ -164,7 +166,7 @@ Found by web search; links were checked at that time. Papers and textbooks for e
 ### Lesson 8: If a ray keeps the same p all the way down, where does it turn and when does it arrive?
 - ▶ [Basic Geophysics: The Seismic Slowness](https://www.youtube.com/watch?v=y5KMNAVhljs) — It derives the ray parameter for flat and spherical Earths, the starting point for tracing a ray to its turning point.
 - 📑 [Ray theory lecture notes (Igel, LMU Munich)](https://www.geophysik.uni-muenchen.de/~igel/Lectures/Sedi/sedi_ray.pdf) — Lecture notes on seismic ray theory to read alongside the forward travel-time integrals.
-- 📄 [Velocity profiles, ray diagrams and travel-time curves (Richards, Lamont-Doherty, supplement to Aki & Richards §9\.4)](https://www.ldeo.columbia.edu/~richards/ARhtml/add_to_Sec9.4.html) — It shows how a velocity profile maps to rays and a travel-time curve, including what happens when r/v stops increasing with depth.
+- 📄 [Velocity profiles, ray diagrams and travel-time curves (Richards, Lamont-Doherty, supplement to Aki & Richards §9\.4)](https://www.ldeo.columbia.edu/~richards/ARhtml/add_to_Sec9.4.html) — It shows how a velocity profile maps to rays and a travel-time curve, including a triplication from a velocity increase and the shadow added by a low-velocity zone, where r/v rises with depth instead of falling.
 
 ### Lesson 9: How did seismologists turn travel-time curves into a velocity profile of a planet they could never drill?
 - ▶ [Basic Geophysics: The Structure of the Earth](https://www.youtube.com/watch?v=4MAiSRdfVSw) — It goes from travel-time curves and ray paths to layer thicknesses and velocities, the same inference this lesson asks you to rebuild\.
@@ -218,7 +220,7 @@ Found by web search; links were checked at that time. Papers and textbooks for e
 ### Lesson 18: What does an earthquake location look like when you map its whole misfit surface instead of one best point?
 - 🕹 [Earthquake Location: From Grid Search to Iterative Linearization \(UW notebook\)](https://uw-geophysics-edu.github.io/ess-412-512-intro2seismology/notebooks/06a_Earthquake_Location_Practice.html) — You run a grid search, draw the misfit surface, and watch the error ellipsoid stretch when you make the station layout or velocity model worse\.
 - 🕹 [Earthquake Absolute Location tutorial \(Python\)](https://cuseistut.readthedocs.io/en/latest/abs_loc/index.html) — A short hands-on tutorial that turns a 3-D grid of misfits into a best location, and shows how the grid spacing itself limits the result\.
-- 📄 [NonLinLoc \(Anthony Lomax\) on GitHub](https://github.com/alomax/NonLinLoc) — The standard research code that reports the whole probability density of the location instead of one point, with point-cloud images of those PDFs\.
+- 📄 [NonLinLoc \(Anthony Lomax\) on GitHub](https://github.com/ut-beg-texnet/NonLinLoc) — The standard research code that reports the whole probability density of the location instead of one point, with point-cloud images of those PDFs\.
 - 📑 [Lomax & Curtis — Oct-tree importance sampling for earthquake location](https://blogs.ed.ac.uk/curtis/wp-content/uploads/sites/931/2020/12/Lomax_Curtis_Oct-Tree_importance_sampling_EGS_2001-1.pdf) — A clever fix for the cost of grid search: the grid refines itself only where the probability is high, and the figures show clouds that are clearly not ellipses\.
 
 ### Lesson 19: How do machines find millions of earthquakes humans never noticed?
@@ -236,7 +238,7 @@ Found by web search; links were checked at that time. Papers and textbooks for e
 - ▶ [5 Earthquakes Equidistant from One Seismic Station \(IRIS\)](https://www.youtube.com/watch?v=D_I2zC-_NF4) — A short IRIS animation that shows why a single station cannot locate an earthquake, which is the starting point for every location method\.
 - 📑 [Earthquake Location \(Bill Menke, Lamont-Doherty talk slides\)](https://www.ldeo.columbia.edu/users/menke/talks/eqlocation/eqlocation.pdf) — An inverse-theory expert's slides take Geiger's linearised least squares apart and show where its assumptions about errors and the velocity model break down\.
 - 📑 [PhaseNet: A Deep-Neural-Network-Based Seismic Arrival Time Picking Method](https://arxiv.org/abs/1803.03211v1) — Arrival-time picks are where location errors start, and this paper shows a neural network trained on more than 230,000 earthquakes picking P and S arrivals\.
-- 🕹 [NonLinLoc \(Anthony Lomax, GitHub\)](https://github.com/alomax/NonLinLoc) — Open code you can run that replaces a single best-fit location with a full probability cloud, so you can see what a linearised location hides\.
+- 🕹 [NonLinLoc \(Anthony Lomax, GitHub\)](https://github.com/ut-beg-texnet/NonLinLoc) — Open code you can run that replaces a single best-fit location with a full probability cloud, so you can see what a linearised location hides\.
 
 ### Lesson 22: How does a beach ball tell you which way a fault slipped?
 - ▶ [Focal Mechanisms Explained: What are those "beach balls"? \(IRIS\)](https://www.youtube.com/watch?v=MomVOkyDdLo) — This IRIS animation folds a sphere around the hypocentre into the familiar beach ball, and you watch normal, thrust and strike-slip faults turn into orange-slice and cat's-eye patterns\.
@@ -309,7 +311,7 @@ Found by web search; links were checked at that time. Papers and textbooks for e
 ### Lesson 34: How can a fault slip for weeks without anyone feeling it?
 - 🕹 [Caltech Tectonics Observatory: Slow slip events and tremors beneath Cascadia](https://tectonics.caltech.edu/outreach/animations/SS_Cascadia.html) — The largest slow slips under Cascadia release strain equal to an M7\.5 earthquake, yet they make almost no seismic waves\.
 - 📄 [OPB: Slow slip tremors in Oregon, Washington and California](https://www.opb.org/news/article/slow-slip-tremors-oregon-washington-california-cascadia-earthquake/) — Every 14 months or so the Pacific Northwest shifts about half an inch in a few days and nobody feels it\. This piece covers what scientists make of that\.
-- 📑 [Laboratory observations of slow earthquakes and the spectrum of tectonic fault slip modes \(Leeman et al\. 2016\)](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4821871/) — In the lab, tuning stiffness close to the stability boundary \(near-neutral a−b\) gives slow earthquakes on demand, which makes the open-access paper a physical explanation of ETS\.
+- 📑 [Laboratory observations of slow earthquakes and the spectrum of tectonic fault slip modes \(Leeman et al\. 2016\)](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4821871/) — In the lab, tuning stiffness relative to the critical stiffness \(k/kc near 1\) gives a spectrum of slip speeds, including slow events, which makes the open-access paper a physical explanation of ETS\.
 
 ### Lesson 35: Can one earthquake push its neighbor closer to failure?
 - ▶ [Earthquakes and Stress Transfer \(Ross Stein, Temblor\)](https://www.youtube.com/watch?v=DFQED5GqYsM) — One of the scientists who built Coulomb stress triggering explains how one rupture loads, or relieves, the faults around it\.
@@ -336,7 +338,8 @@ Found by web search; links were checked at that time. Papers and textbooks for e
 ### Lesson 39: Someone claims they can predict big earthquakes months ahead. How would you test them?
 - ▶ [IRIS: Take 2 — Can Earthquakes Be Predicted? \(Part 1\)](https://iris.edu/hq/inclass/animation/take_2__can_earthquakes_be_predicted_part_1) — A short, clear animation from IRIS that separates the time-place-magnitude prediction nobody can make from the probabilistic forecast seismologists do make every day\.
 - 📄 [USGS FAQ: Can you predict earthquakes?](https://www.usgs.gov/faqs/can-you-predict-earthquakes) — The USGS states plainly that no scientist has ever predicted a major earthquake and lists the three things a real prediction must name, which gives you a checklist for testing any claim\.
-- 📄 [USGS Fact Sheet: Parkfield Earthquake Experiment](https://pubs.usgs.gov/fs/old.2002/fs049-02/) — This is the official story of science's most famous prediction: a 95% chance of the next Parkfield quake before 1993, and the quake did not come until 2004\.
+- 📄 [USGS Fact Sheet: Parkfield Earthquake Experiment](https://pubs.usgs.gov/fs/old.2002/fs049-02/) — The USGS account of the experiment set up around a famous forecast, written before the awaited quake arrived in September 2004\.
+- 📄 [Bakun & Lindh 1985: The Parkfield earthquake prediction experiment \(USGS copy\)](https://earthquake.usgs.gov/learn/parkfield/bakunLindh85.html) — Two different numbers to keep apart: the original regression gives a 95% confidence interval for the predicted date, 1988\.0 ± 5\.2 \(hence “before 1993”\), while a separate long-term probability analysis gives 67% for the earthquake by spring 1993\.
 
 ### Lesson 40: If every earthquake can trigger others, how do you forecast the cascade?
 - ▶ [How did it feel to forecast aftershocks during the Canterbury earthquake sequence?](https://www.youtube.com/watch?v=o3QnXhgD7Bw) — Seismologist Matt Gerstenberger talks about running cascade forecasts while Christchurch was still shaking and officials needed numbers for real decisions\.
@@ -344,7 +347,7 @@ Found by web search; links were checked at that time. Papers and textbooks for e
 - 📑 [Helmstetter & Sornette, Importance of direct and indirect triggered seismicity](https://arxiv.org/pdf/physics/0303070) — Its surprising result is that most aftershocks are not triggered by the mainshock at all but by earlier aftershocks, and that is the branching cascade ETAS models\.
 - 📑 [ICEF Report: Operational Earthquake Forecasting — State of Knowledge and Guidelines for Utilization](https://rischi.protezionecivile.gov.it/static/b263aeefdd6803efac719b5a4131b912/ICEF_FinalReport_enpdf.pdf) — An international commission wrote this after the deadly L'Aquila earthquake, to say how governments should and shouldn't use short-term forecasts\.
 
-### Lesson 41: A published alert “predicted” the 2019 Ridgecrest earthquakes. Does its record beat a Poisson null and a clustering forecast?
+### Lesson 41: A published alert “predicted” the 2019 Ridgecrest earthquakes. What can its record show against a Poisson null and a clustering forecast?
 - 📑 [Elshin & Tronin 2021 (arXiv:2104.09458)](https://arxiv.org/abs/2104.09458) — The claim under test. Figure 5 holds the 30 April 2019 Southern California alert that this lesson scores; the excerpt is frozen in teacher.md.
 - 📄 [USGS FDSN event web service](https://earthquake.usgs.gov/fdsnws/event/1/) — The count and list queries behind the frozen catalog numbers, so the student can re-run them.
 - 📄 [Reasenberg & Jones 1989 (USGS publication page)](https://www.usgs.gov/publications/earthquake-hazard-after-a-mainshock-california) — The published clustering forecast used as the post-M6.4 baseline.
@@ -402,7 +405,7 @@ Found by web search; links were checked at that time. Papers and textbooks for e
 - 📑 [Long Duration of Ground Motion in the Paradigmatic Valley of Mexico](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5146958/) — A good capstone for the unit: even the best-studied basin on Earth still has shaking behaviour that current models cannot fully explain\.
 
 ### Lesson 51: How do you do seismology on Mars, the Sun, and Jupiter?
-- ▶ [First Likely Marsquake Heard by NASA's InSight \(NASA JPL\)](https://www.youtube.com/watch?v=DLBP-5KoSCc) — You hear the first quake ever recorded on another planet, sped up 60 times, along with Martian wind and the lander's own arm, which shows how noisy data from a single station is\.
+- ▶ [First Likely Marsquake Heard by NASA's InSight \(NASA JPL\)](https://www.youtube.com/watch?v=DLBP-5KoSCc) — You hear the first likely marsquake recorded by InSight \(Apollo seismometers had recorded moonquakes decades earlier\), sped up 60 times, along with Martian wind and the lander's own arm, which shows how noisy data from a single station is\.
 - 📄 [NASA's InSight Study Provides Clearest Look Ever at Martian Core](https://www.jpl.nasa.gov/news/nasa-insight-study-provides-clearest-look-ever-at-martian-core/) — Two quakes on the far side of Mars sent waves straight through its core, the first seismic waves ever seen inside another planet's core, and InSight recorded them with one seismometer\.
 - ▶ [Listen to the Sun like never before](https://www.youtube.com/watch?v=OtU1fY057P0) — A NASA heliophysicist explains why the Sun is the loudest object in the solar system, and how its trapped sound waves let us see inside it, which no telescope can\.
 - 📄 [Cosmic quiver: Saturn's vibrations create spirals in rings](https://news.cornell.edu/index%2Ephp/node/281953) — Saturn has no surface to put a seismometer on, so astronomers used its rings as one: vibrations inside the planet carve spiral waves into the C ring\.

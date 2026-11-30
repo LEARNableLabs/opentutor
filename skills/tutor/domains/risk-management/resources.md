@@ -61,7 +61,7 @@ All work is in R.
 | [actuar](https://cran.r-project.org/package=actuar) | loss distributions, `discretize`, `aggregateDist`, `cm`, `hachemeister` | L2–L12, L21, L23 |
 | [MASS](https://cran.r-project.org/package=MASS) | `glm.nb` | L11 |
 | [qrmdata](https://cran.r-project.org/package=qrmdata) | `SP500` | L14–L19 |
-| [PerformanceAnalytics](https://cran.r-project.org/package=PerformanceAnalytics) | VaR and ES cross-checks | L14 |
+| [PerformanceAnalytics](https://cran.r-project.org/package=PerformanceAnalytics) | `VaR`, `ES` with `method = "historical"` | L14 |
 | [rugarch](https://cran.r-project.org/package=rugarch) | `ugarchroll`, `VaRTest` | L16–L17 |
 | [boot](https://cran.r-project.org/package=boot) | `tsboot` block bootstrap | L19 |
 | [ismev](https://cran.r-project.org/package=ismev) | `portpirie`, `rain`, `dowjones` | L26–L28 |
@@ -73,7 +73,7 @@ All work is in R.
 | [demography](https://cran.r-project.org/package=demography) | `fr.mort` | L52 |
 | [ChainLadder](https://cran.r-project.org/package=ChainLadder) | `RAA`, `GenIns`, `MackChainLadder`, `BootChainLadder` | L55–L58 |
 
-Simulations (L12, L13, L24, L39, L40, L70, and the bootstraps in L9, L19, L33, L47, L54, L58) state their sample size and seed in the exercise pack below.
+Simulations (L12, L13, L18, L24, L39, L40, L70, and the bootstraps in L9, L19, L33, L47, L54, L58) state their sample size and seed in the exercise pack below.
 
 ## Supplementary
 
@@ -86,47 +86,54 @@ Simulations (L12, L13, L24, L39, L40, L70, and the bootstraps in L9, L19, L33, L
 
 For the tutor. Give the student the inputs; hold back the keys until they have answered. Use these numbers every time.
 
-**How the keys were produced.** They were computed with independent code (JavaScript), not in R. Data keys use the files shipped in evir 1.7-4 (`danish`) and StMoMo 0.4.1 (`EWMaleData`), the CAS CSV, and the standard GenIns triangle (the computed chain-ladder total 18,680,856 and Mack error 2,447,095 reproduce the published figures). Expect small differences from R through optimiser tolerance. Monte Carlo and bootstrap answers also differ through random number generators: accept the stated tolerance, and do not expect `set.seed(2026)` to reproduce a key digit for digit. Where a pack says "no numeric key", judge the listed checks and do not invent a number.
+**How the keys were produced.** They were computed with independent code (JavaScript), not in R. Data keys use the files shipped in evir 1.7-4 (`danish`) and StMoMo 0.4.1 (`EWMaleData`), the CAS CSV, and the standard GenIns triangle (the computed chain-ladder total 18,680,856 and Mack error 2,447,095 reproduce the published figures). Keys added or revised for #370 (L11, L14, L15, L17–L19, L22, L23, L26–L28 and the conditional quantiles in L4 and L6) were also computed in JavaScript, from the data files in qrmdata 2025-07-24-3, ismev 1.43, actuar 3.3-7 and CASdatasets at commit 8a37c3c; none was run in R. Expect small differences from R through optimiser tolerance. Monte Carlo and bootstrap answers also differ through random number generators: accept the stated tolerance, and do not expect `set.seed(2026)` to reproduce a key digit for digit. Where a pack says "no numeric key", judge the listed checks and do not invent a number.
 
 **Invented data.** Meridian Mutual, the BF premiums, the liability schedule and the annuity book are illustrative and made up for this course.
 
 ### Pack L2: excess models above 1M DKK
+- Pacing: in the lesson, teach conditioning on the threshold and what fixing θ = 1 does to the Lomax. The four fits and the likelihood-ratio test are the lab the student runs between messages.
 - Data: `evir::danish` has 2,167 losses in millions of DKK; 11 equal exactly 1. Use the n = 2,156 with X > 1, and Y = X − 1 > 0.
 - Fits on Y (log-likelihoods are comparable): shifted lognormal μ = −0.262, σ = 1.497, logL = −3364.5. Shifted gamma shape 0.551, rate 0.230, logL = −3712.4. Lomax, free shape α = 1.655 and scale θ = 1.566, logL = −3339.7. Lomax with θ = 1 fixed: α = 1.264, logL = −3355.7.
 - Which model is which: Lomax on Y has S_Y(y) = (θ/(y+θ))^α (actuar `ppareto(shape, scale)`), so S_X(x) = (θ/(x−1+θ))^α. With θ free this is a Pareto II on X located at 1. Only θ = 1 gives the one-parameter Pareto I, S_X(x) = x^(−α) (actuar `ppareto1(shape, min = 1)`).
 - Likelihood-ratio test of θ = 1: statistic 32.0 on 1 df, p < 0.001. Reject the restriction.
 
 ### Pack L4: naive, shifted and truncated at 1
+Every quantile and tail probability below is **conditional on X > 1**.
+
 | Fit | Parameters | logL | q99 | q99.9 | P(X>10) | P(X>50) |
 |---|---|---|---|---|---|---|
-| Naive lognormal on X (threshold ignored) | μ 0.791, σ 0.716 | −4044.8 | 11.7 | 20.2 | 0.017 | 0.000007 |
+| Naive lognormal (fitted ignoring the threshold, then conditioned) | μ 0.791, σ 0.716 | −4044.8 | 12.1 | 20.8 | 0.020 | 0.000008 |
 | Shifted lognormal on X − 1 | μ −0.262, σ 1.497 | −3364.5 | 26.0 | 79.6 | 0.050 | 0.0028 |
 | Truncated lognormal on X, f(x)/(1 − F(1)) | μ −4.21, σ 2.11 | −3343.9 | 24.3 | 81.4 | 0.044 | 0.0026 |
 | Empirical (n = 2,156) | | | 26.1 | 132 | 0.051 | 0.0032 |
 
+- **Grade two things separately.** (1) Threshold ignorance, on purpose: read as a model of all losses, the naive fit gives unconditional q99 = 11.7 and q99.9 = 20.2 with no condition at all. (2) The like-for-like comparison: condition that same fitted lognormal on X > 1, F⁻¹(F(1) + p(1 − F(1))), giving the table's 12.1 and 20.8. Do not compare 11.7 with a conditional quantile.
+- The naive logL −4044.8 is not on the same observation scheme as the others. Its parameters in the conditional likelihood give −3732.9; the naive fit did not maximise that, so it stays out of the AIC ranking (pack L8).
 - The shifted likelihood has no 1 − F(1) term: it is a model of the excess. The truncated model is a different model of X itself; its fit implies P(X > 1) of only about 0.023.
-- All quantiles are conditional on X > 1 (the naive fit pretends there is no condition).
 - Truncated μ and σ trade off strongly (a flat ridge heading toward Pareto-like behaviour). Start the optimiser at several points and judge the fit by quantiles, not by μ.
 - The empirical q99.9 rests on about two observations.
 
 ### Pack L5: diagnostics and the tail verdict
-- AIC: Lomax (free) 6683.4; truncated lognormal 6691.8; Pareto I 6713.4; shifted lognormal 6733.0; shifted gamma 7428.8; naive lognormal 8093.6.
-- 99.9% quantiles: shifted lognormal 79.6, truncated lognormal 81.4, Lomax 101, Pareto I 236, empirical 132.
-- Verdict to reach: the dramatic lognormal miss belongs to the naive fit. With the threshold handled, the lognormal still sits below the Pareto-type fits far out and ranks behind the free Lomax on AIC, but the gap is much smaller and the data are too thin at 99.9% to settle it. Ask for QQ and mean-excess plots for both lognormals before accepting any verdict.
+- 99.9% quantiles, conditional on X > 1: naive lognormal 20.8, shifted lognormal 79.6, truncated lognormal 81.4, Lomax 101, Pareto I 236, empirical 132.
+- QQ plots: put model quantiles on the horizontal axis and sorted data on the vertical, e.g. `qqplot(qlnorm(plnorm(1, m, s) + ppoints(n) * plnorm(1, m, s, lower.tail = FALSE), m, s), sort(x))` for the truncated fit and `qqplot(qlnorm(ppoints(n), m, s), sort(x - 1))` for the shifted one. With these axes, points bending **above** the line mean the data tail is heavier than the model.
+- `evir::qplot` compares only with exponential or GPD quantiles, so it cannot draw a lognormal QQ plot. It also swaps the axes (data horizontal), so there a **concave** bend means heavier than the reference. State the axis convention before reading curvature.
+- Verdict to reach: the dramatic lognormal miss belongs to the naive fit. With the threshold handled, the lognormal still sits below the Pareto-type fits far out, but the gap is much smaller and the data are too thin at 99.9% to settle it. Ask for QQ and mean-excess plots for both lognormals before accepting any verdict. Formal ranking waits for L8.
 
 ### Pack L6: deductible d = 2
-- Setup: d = 2 is on the ground-up loss X in millions of DKK. Keep losses with X > 2 and record them ground-up: n = 903. All quantiles are conditional on X > 2.
+- Setup: d = 2 is on the ground-up loss X in millions of DKK. Keep losses with X > 2 and record them ground-up: n = 903. Every quantile below is **conditional on X > 2**.
 
 | Fit | Parameters | q99 | q99.9 |
 |---|---|---|---|
-| Naive lognormal (deductible ignored) | μ 1.422, σ 0.696, logL −2239.1 | 21.0 | 35.7 |
+| Naive lognormal (fitted ignoring the deductible, then conditioned) | μ 1.422, σ 0.696, logL −2239.1 | 21.8 | 36.9 |
 | Shifted lognormal on X − 2 | μ 0.235, σ 1.589, logL −1912.2 | 53.0 | 174 |
 | Truncated lognormal, f(x)/(1 − F(2)) | μ −11.31, σ 3.13, logL −1901.2 | 47.1 | 185 |
 | Truncated Pareto I, minimum 2 | α 1.371 (SE 0.046) | 57.5 | 308 |
-| Pareto I with minimum wrongly left at 1 | α 0.703 | 699 | 18,497 |
+| Pareto I with minimum wrongly left at 1, then conditioned | α 0.703 | 1,399 | 36,994 |
 | Empirical | | 42.0 | 163 |
 
+- Grade separately: read literally, with no condition, the naive lognormal gives 21.0 and 35.7, and the wrong-minimum Pareto 699 and 18,497. Those show what ignoring the deductible claims; the table rows are the comparison. The naive logL is not comparable with the conditional fits and takes no part in an AIC ranking.
 - Key point: ignoring the deductible makes the lognormal tail far too light, and makes the Pareto with the wrong lower bound far too heavy. The direction of the bias depends on the family.
+- `actuar::coverage(dlnorm, plnorm, deductible = 2)` is the density of the **payment** Y = X − 2, so fit it to y = x − 2. It equals f(y + 2)/(1 − F(2)), the truncated density moved to the payment scale; it is not the shifted model.
 - Check on extrapolation: the truncated lognormal implies P(X > 2 given X > 1) = 0.415; observed 903/2156 = 0.419.
 
 ### Pack L7: add a policy limit of 20
@@ -136,17 +143,28 @@ For the tutor. Give the student the inputs; hold back the keys until they have a
 - Treating capped values as exact (truncation kept): lognormal q99 falls to 31.5.
 - Pareto I, minimum 2: censored α = 1.358 (SE 0.046); capped values as exact 1.414; capped rows dropped 1.560.
 - In `fitdistcens`, pass custom truncated density and CDF functions: the function supplies the censoring, you supply the truncation.
+- Cross-check on the payment scale: `coverage(dlnorm, plnorm, deductible = 2, limit = 20)` takes the limit on the ground-up scale and puts the point mass at y = 20 − 2 = 18, so fit it to y = min(x, 20) − 2.
 
 ### Pack L8: loss elimination (losses above 1M DKK, empirical)
 - E[X] = 3.397; E[min(X, 2)] = 1.667; loss elimination ratio 0.491.
 - Expected payment per loss E[(X − 2)+] = 1.731; per payment 1.731 / (903/2156) = 4.132. Units: million DKK. "Per loss" means per loss above 1M.
-- AIC for the model-choice part: pack L5.
+- AIC = 2k − 2 logL, for models of X conditional on X > 1 (shifted fits count, since X = Y + 1 has Jacobian 1).
+- AIC ranking: Lomax (free) 6683.4; truncated lognormal 6691.8; Pareto I 6713.4; shifted lognormal 6733.0; shifted gamma 7428.8.
+- The threshold-ignoring lognormal is not ranked: it was fitted to a different likelihood.
 
 ### Pack L9: intervals for the tail index
 - Pareto I on X > 1: α̂ = 1.264, SE = α̂/√2156 = 0.0272, 95% interval 1.211 to 1.318.
 - 99.9% quantile 0.001^(−1/α): 236, interval 189 to 300.
 - `bootdist` with niter = 1000, set.seed(2026), should agree closely.
 - The free Lomax gives 101, outside that interval: the interval measures parameter error inside one model, not model error.
+
+### Pack L11: claim counts on freMTPL2
+- Data: `freMTPL2freq` and `freMTPL2sev` from the dutangc/CASdatasets repository at commit 8a37c3c (data directory). Copies from other sources differ: check the counts first.
+- Preparation: cap Exposure at 1 (1,224 rows exceed it); no other filter. Count each policy's rows in `freMTPL2sev` and use that count as N (0 if none). If it disagrees with `ClaimNb`, the row count wins and the student reports how many differ.
+- Check: 677,991 policies; 26,444 severity rows, none without a policy; at this commit `ClaimNb` disagrees nowhere. Total capped exposure about 358,500 years.
+- Models: intercept only, `glm(N ~ offset(log(Exposure)), family = poisson)` and `MASS::glm.nb(N ~ offset(log(Exposure)))`.
+- Reference: Poisson rate 0.0738 per year, Pearson dispersion 1.82, logL −111,289 (AIC 222,580). Negative binomial rate 0.0746, θ = 0.571, logL −110,668 (AIC 221,340).
+- Rubric (one point each): offset, not Exposure as a covariate; data preparation reported; dispersion above 1 read as overdispersion or missing rating factors; AIC compared on the same response. A rate near 0.039 is claims per policy with exposure ignored: an implementation error.
 
 ### Pack L12: aggregate loss
 - N ~ Poisson(50), X ~ lognormal(0, 1.2), EUR m. E[S] = 102.72, SD = 29.84.
@@ -158,26 +176,92 @@ For the tutor. Give the student the inputs; hold back the keys until they have a
 ### Pack L13: two bonds
 - Exact: each bond's 95% VaR = 0; the sum has 95% VaR = 100, because P(at least one default) = 0.0784 (both: 0.0016). Simulation: 1,000,000 draws, set.seed(2026).
 
-### Pack L15: rolling forecasts (no numeric key)
-- `qrmdata::SP500`, losses = minus log-returns, 2000-01-03 to 2015-12-31; 500-day window; one-day-ahead 99% VaR and 97.5% ES from 2005-01-03.
-- Check: each forecast uses only earlier days; about 1% of days should exceed 99% VaR; report the actual count, plot exceedance dates, and say whether they bunch in 2008.
+### Pack L14: empirical VaR and ES on the S&P 500
+```r
+data("SP500", package = "qrmdata")
+r <- diff(log(SP500["2000-01-03/2015-12-31"]))[-1]   # 4,024 daily log-returns
+loss <- -as.numeric(r)
+v <- quantile(loss, c(0.975, 0.99))                  # type 7
+sapply(v, function(q) mean(loss[loss > q]))
+PerformanceAnalytics::VaR(r, p = 0.975, method = "historical")
+PerformanceAnalytics::ES(r, p = 0.975, method = "historical")
+```
+Repeat the last two with p = 0.99.
+
+| Level | VaR | ES | losses above VaR |
+|---|---|---|---|
+| 97.5% | 0.02596 | 0.03856 | 101 |
+| 99% | 0.03510 | 0.05113 | 41 |
+
+- PerformanceAnalytics returns the same numbers with a **negative** sign (left tail of returns).
+- `ES()` and `VaR()` default to `method = "modified"` (Cornish–Fisher). A student who omits `method` gets a different estimator: not an error in R, but not comparable with the table.
+
+### Pack L15: rolling forecasts
+- Series: `data("SP500", package = "qrmdata")`; `loss <- -as.numeric(diff(log(SP500["2000-01-03/2015-12-31"]))[-1])`. Forecast every day from 2005-01-03 (2,769 days) from the previous 500 losses w only.
+- Each model gives **99% VaR** (for L17), **97.5% VaR** and **97.5% ES** (for L18).
+- Historical: VaR_p = `quantile(w, p)`; ES = mean of the w above the 97.5% VaR. Normal: m = mean(w), s = sd(w); VaR_p = m + s·qnorm(p); ES = m + s·dnorm(qnorm(0.975))/0.025.
+- Predictive distribution to keep for the L18 null: historical, a draw with replacement from that day's w; normal, N(m, s²).
+
+| Model | days above 99% VaR (27.7 expected) | days above 97.5% VaR (69.2 expected) | above 99% in 2008 |
+|---|---|---|---|
+| Historical | 51 | 92 | 21 |
+| Normal | 78 | 121 | 28 |
+
+- Check: counts within 1 of the table; the student plots exceedance dates and says whether they bunch in 2007–2008.
 
 ### Pack L16: GARCH and filtered historical simulation (no numeric key)
-- Same series and test window. GARCH(1,1), constant mean, Student-t; moving 1,000-day estimation window, refit every 20 days.
-- FHS: standardise past returns by fitted volatility, take the empirical quantile and tail mean, rescale by tomorrow's volatility forecast.
-- Check: forecast VaR rises quickly in late 2008; exceedances bunch less than for the L15 methods (verify, do not assume).
+```r
+data("SP500", package = "qrmdata"); library(rugarch)
+ret <- diff(log(SP500["2000-01-03/2015-12-31"]))[-1]
+spec <- ugarchspec(variance.model = list(model = "sGARCH", garchOrder = c(1, 1)),
+  mean.model = list(armaOrder = c(0, 0), include.mean = TRUE), distribution.model = "std")
+roll <- ugarchroll(spec, ret, n.start = 1255, refit.every = 20,
+  refit.window = "moving", window.size = 1000, solver = "hybrid", keep.coef = TRUE)
+d <- as.data.frame(roll, which = "density")           # Mu, Sigma, Shape, Realized
+```
+- First forecast 2005-01-03. Both methods give 99% VaR, 97.5% VaR and 97.5% ES, as positive losses.
+- GARCH-t, return quantile q_p = `qdist("std", p, shape = Shape)`: 99% VaR = −(Mu + Sigma·q_0.01); 97.5% VaR = −(Mu + Sigma·q_0.025); 97.5% ES = −(Mu + Sigma·∫₀^0.025 q_u du / 0.025) (`integrate`).
+- FHS: every 20 days `ugarchfit` on the previous 1,000 returns; z = `residuals(fit, standardize = TRUE)`. For forecast days s to s+19 (first s = 1256; stop at the series end): `fs <- spec; setfixed(fs) <- as.list(coef(fit))`; `f <- ugarchfilter(fs, ret[(s-1000):(s+19)], n.old = 1000)`; mu and sigma are `fitted(f)` and `sigma(f)` at positions 1001 onwards. VaR = −(mu + sigma·quantile(z, p)); ES = −(mu + sigma·mean(z below its 2.5% quantile)).
+- Predictive distribution to keep for the L18 null, as a return: GARCH-t, mu + sigma·`rdist("std", 1, shape = Shape)`; FHS, mu + sigma·(one draw from that block's z).
+- Check: forecasts use earlier days only; non-converged refits are reported; VaR rises quickly in late 2008; compare exceedance counts and bunching with L15 (verify, do not assume).
 
-### Pack L17: Kupiec worked check
-- 250 days, 99% VaR, 7 exceptions: LR = 5.50, p = 0.019 (chi-square, 1 df). Reject at 5%. Then run `VaRTest` on the L15 and L16 series.
+### Pack L17: coverage and independence
+- Kupiec worked check: 250 days, 99% VaR, 7 exceptions: LR = 5.50, p = 0.019 (chi-square, 1 df). Reject at 5%.
+- Sign: the L15–L16 VaR is a positive loss; `VaRTest` wants left-tail returns. With `loss_test` the L15 losses from 2005-01-03 and `var99` the forecasts: `a <- VaRTest(alpha = 0.01, actual = -loss_test, VaR = -var99)`.
+- `a$uc.LRstat` is Kupiec (1 df). `a$cc.LRstat` is **conditional coverage** (2 df), not independence. rugarch forms it as the sum, so independence is `ind <- a$cc.LRstat - a$uc.LRstat; pchisq(ind, 1, lower.tail = FALSE)`. The student should also build the 2×2 transition table by hand.
+- Fixed series, 250 days with 3 exceptions (2.5 expected; rugarch prints floor = 2), every other day clean:
+  - clustered, days 100, 101, 102: LR_uc 0.09, LR_ind 15.65, LR_cc 15.75 (coverage fine, independence rejected)
+  - spread, days 50, 120, 190: LR_uc 0.09, LR_ind 0.07, LR_cc 0.17 (neither rejected)
+- L15 series (2,769 days, 99%):
+
+| Model | exceptions | LR_uc | LR_ind (p) | LR_cc |
+|---|---|---|---|---|
+| Historical | 51 | 15.88 | 5.85 (0.016) | 21.73 |
+| Normal | 78 | 61.87 | 7.24 (0.007) | 69.11 |
+
+- Then run the same calls on the two L16 series (no numeric key).
 
 ### Pack L18: ES backtest
-- Z2 = Σ X_t·I_t / (T·α·ES_t) + 1, where X_t is the return (negative for a loss), I_t flags a VaR_α exception, ES_t is positive. Expected value 0 under a correct model; negative means underestimated risk.
-- Worked case: T = 250, α = 2.5% (6.25 exceptions expected), 10 exceptions each with loss = 1.1 × ES_t. Z2 = 1 − (10 × 1.1)/6.25 = −0.76. This is below the paper's −0.7 level (about 5% significance; −1.8 is its 0.01% level), so reject.
-- For real forecasts compute the p-value by simulating 10,000 paths from the forecast distributions, set.seed(2026).
+- Z2 = Σ X_t·I_t / (T·α·ES_t) + 1, where X_t is the return (negative for a loss), I_t flags an exception of the **97.5%** VaR (α = 2.5%), and ES_t > 0. In losses: Z2 = 1 − Σ loss_t·I_t/(T·α·ES_t). Expected value 0 under a correct model; negative means underestimated risk.
+- Worked case: T = 250 (6.25 exceptions expected), 10 exceptions each with loss = 1.1 × ES_t. Z2 = 1 − (10 × 1.1)/6.25 = −0.76. The statistic alone does not give a verdict: 5% rejection needs a null model or a stated rule.
+  - Null stated: if every day's predictive loss is standard normal, simulation gives p ≈ 0.038 for Z2 ≤ −0.76: reject at 5%.
+  - Approximate traffic light, stated in advance: reject if Z2 < −0.70 (T = 250). The paper's Table 4 puts the 5% level at −0.70 to −0.88 across Student-t tails and locations; with ν = 3 the cutoffs are −0.78 to −0.88, so −0.76 would **not** reject there.
+- Simulating the null for real forecasts (10,000 paths, set.seed(2026)): for each day draw a loss from that model's predictive distribution (packs L15, L16), independently across days; flag it against that day's VaR; recompute Z2 with the same VaR_t and ES_t. p = share of paths with Z2 below the observed value.
+- L15 series, T = 2,769:
+
+| Model | Z2 | p | simulated 5% level |
+|---|---|---|---|
+| Historical | −0.48 (±0.01) | below 0.005 | about −0.25 |
+| Normal | −1.21 (±0.01) | below 0.001 | about −0.20 |
+
+- The −0.70 rule is for one year of data: do not apply it to these long series.
 
 ### Pack L19: intervals for VaR and ES
-- n = 1,000 independent losses sorted ascending, 99% VaR: the interval from the 983rd to the 997th order statistic has coverage 0.976, whatever the distribution.
-- ES on the SP500 window: `tsboot`, fixed block length 20, R = 2,000, set.seed(2026) (no numeric key). Independence fails for returns, which is why blocks are used.
+- Order statistics: n = 1,000 independent losses from a **continuous** distribution, sorted ascending, 99% VaR: the interval from the 983rd to the 997th order statistic has exact coverage 0.976, whatever that distribution is. It fails for dependent data such as returns.
+- Interval target: the L15 **historical forecast** for the first trading day after 2015-12-31, computed from w = the last 500 losses (2014-01-08 to 2015-12-31). Point values: 97.5% VaR 0.01821, 99% VaR 0.02134, 97.5% ES 0.02427 (13 losses above VaR).
+- Interval: `tsboot(w, function(x) { q <- quantile(x, 0.975); mean(x[x > q]) }, R = 2000, l = 20, sim = "fixed")`, set.seed(2026), percentile 95%. Reference: about 0.0187 to 0.0320, tolerance ±0.001.
+- For an L16 filtered-historical-simulation forecast: resample the standardised residuals z with replacement, 2,000 times, holding the fitted GARCH parameters and tomorrow's mu and sigma fixed; recompute ES (no numeric key). This covers tail sampling only.
+- Neither interval covers choice of model, parameter error in GARCH or a change of regime: that is what the L17–L18 backtests probe.
 
 ### Pack L21: quota share against excess of loss
 - Portfolio of pack L12. Quota share cedes 40% of every claim. XoL layer "5 xs 2" applies **per claim**: reinsurer pays min(max(X − 2, 0), 5), unlimited free reinstatements, no aggregate deductible or cap. Ceded premium = 1.2 × expected ceded loss; no commission.
@@ -192,26 +276,109 @@ For the tutor. Give the student the inputs; hold back the keys until they have a
 - Answer: the quota share reduces more tail capital per unit of ceded premium on both bases. Per unit of loading (8.22 and 6.18): 6.8 against 2.3. Reason: the layer stops at 7, and about 5.2% of claims (about 2.6 a year) exceed it.
 - Simulation tolerance: about ±2% on tail figures.
 
+### Pack L22: GLM pricing on freMTPL2
+- Data and preparation: pack L11 (commit 8a37c3c, Exposure capped at 1, claim counts taken from the severity rows when the two disagree; severity rows with no policy dropped). Severity: one row per claim, all amounts, no cap.
+- Factors: `age <- relevel(cut(DrivAge, c(-Inf, 25, 39, 59, Inf), labels = c("18-25", "26-39", "40-59", "60+")), ref = "40-59")`; VehGas with Diesel as reference.
+- Frequency: `glm(N ~ age + VehGas + offset(log(Exposure)), family = poisson)`. Severity: `glm(ClaimAmount ~ age + VehGas, family = Gamma(link = "log"))`.
+
+| Term | frequency relativity | severity relativity |
+|---|---|---|
+| Base (40-59, Diesel) | 0.0775 per year | 1,831 |
+| 18-25 | 2.06 | 2.70 |
+| 26-39 | 0.99 | 1.09 |
+| 60+ | 0.85 | 1.18 |
+| Regular | 0.88 | 1.05 |
+
+- Pure premium of a cell = base × base × both relativities (base cell about 142).
+- Severity dispersion about 51 (largest claim about 4.1 million), so severity relativities are very uncertain: the 18-25 coefficient 0.99 has standard error 0.16.
+- Rubric: offset; claim-level severity; log links read as multiplicative; intervals given; large claims named as the weakness. Other defensible factors pass if the base checks match when refitted with this formula.
+
+### Pack L23: Bühlmann–Straub on Hachemeister
+- Data: `actuar::hachemeister`, 5 states, 12 quarters. Ratios `ratio.1`–`ratio.12` are average claim amounts; exposure weights `weight.1`–`weight.12` are **claim counts**.
+- Reproduce the weighted (Bühlmann–Straub) fit: `cm(~state, hachemeister, ratios = ratio.1:ratio.12, weights = weight.1:weight.12)`.
+- Collective premium 1683.7; between-state variance 89,639; within-state variance 139,120,026.
+
+| State | claims | weighted mean | Z | premium |
+|---|---|---|---|---|
+| 1 | 100,155 | 2060.9 | 0.985 | 2055.2 |
+| 2 | 19,895 | 1511.2 | 0.928 | 1523.7 |
+| 3 | 13,735 | 1805.8 | 0.898 | 1793.4 |
+| 4 | 4,152 | 1353.0 | 0.728 | 1443.0 |
+| 5 | 36,110 | 1599.8 | 0.959 | 1603.3 |
+
+- Teach plain Bühlmann first as the equal-weight case. Dropping `weights` gives one common Z (about 0.95): not the key. Ask why state 4 moves furthest toward the collective.
+
 ### Pack L24: ruin
 - Exact ψ(u) = (1/1.1)·e^(−u/11): u = 0: 0.909; 5: 0.577; 10: 0.366; 15: 0.232; 20: 0.148. Adjustment coefficient R = 1/11 = 0.0909; Lundberg bound e^(−Ru).
 - Simulation: 20,000 paths per u, set.seed(2026). Check ruin at claim times only. Stop a path at ruin or when surplus reaches 100 (the neglected ruin probability from there is 0.0001). Monte Carlo SE at most 0.0035.
 
+### Pack L26: Port Pirie return level
+- Data: `ismev::portpirie$SeaLevel`, 65 annual maxima (metres). `fit <- gev.fit(portpirie$SeaLevel)`.
+- GEV: μ 3.87, σ 0.198, ξ −0.050.
+- Target: the **100-year** return level, exceeded in a year with probability 0.01: 4.69 m.
+- 95% interval by profile likelihood, `gev.prof(fit, m = 100, xlow = 4.4, xup = 5.5)`: about 4.49 to 5.26. The delta method (symmetric) gives about 4.38 to 5.00.
+- Rubric: state return period and method; explain why the profile interval is longer above than below; "once every 100 years" read as a schedule is wrong.
+
+### Pack L27: peaks over threshold
+- Danish anchors (all 2,167 losses, millions of DKK, GPD on excesses): u = 10, 109 excesses, ξ 0.497, β 6.98; u = 20, 36 excesses, ξ 0.684, β 9.63.
+- Rainfall: `ismev::rain`, 17,531 daily values (mm). Draw `mrl.plot(rain)` and `gpd.fitrange(rain, 10, 50)`, then `gpd.fit(rain, 30)`.
+- Key at u = 30: 152 excesses, σ 7.44 (SE 0.96), ξ 0.18 (SE 0.10), negative log-likelihood 485.1.
+- For comparison: u = 20 gives 570 excesses, ξ 0.13; u = 40 gives 44 excesses, ξ 0.01.
+- Rubric: another threshold passes if the student shows stability evidence and the number of excesses; reporting ξ without its standard error, or fitting the raw values above u instead of the excesses, fails.
+
+### Pack L28: declustering the Dow Jones
+- Data: `ismev::dowjones`. Loss return in per cent: `y <- -100 * diff(log(dowjones$Index))` (1,303 values; positive is a fall).
+- Threshold u = 2, run length r = 4: a cluster ends after at least 4 consecutive days at or below u.
+- `d <- decluster(y, threshold = 2, r = 4, method = "runs")`; `extremalindex(y, 2, method = "runs", run.length = 4)`.
+- Key: 42 exceedances in 34 clusters; runs extremal index 0.81. The intervals estimator, `extremalindex(y, 2)`, gives about 0.74.
+- Sensitivity: r = 1 gives 41 clusters, r = 10 gives 23.
+- Fit the GPD to the 34 cluster maxima (excess over 2): σ about 0.73, ξ about 0.24.
+- Rubric: sign of the losses, threshold, run length and cluster count all stated; counts that treat every exceedance as independent fail.
+
 ### Pack L32: censored copula fit (no numeric key)
+- Pacing: in the lesson, derive the two likelihood contributions; the fitting code is the lab, run between messages.
 - `copula::loss`: 1,500 claims with columns loss, alae, limit, censored (34 censored).
-- Margins: Kaplan–Meier for loss (event = not censored), ranks/(n+1) for ALAE. Likelihood: uncensored rows log c(u, v); censored rows log P(U > u given V = v) = log(1 − C(u given v)). With ALAE in column 1, `cCopula(cbind(v, u), cop)[, 2]` gives C(u given v). Maximise over the copula parameters for Gaussian, t and Gumbel.
-- Compare with (a) censored rows dropped and (b) flag ignored, reporting parameters, Kendall's tau and upper tail dependence. Note that two-stage standard errors from this hand fit ignore marginal uncertainty.
+- Margins: Kaplan–Meier for loss (event = not censored), ranks/(n+1) for ALAE. Likelihood: uncensored rows log c(u, v); censored rows log P(U > u given V = v) = log(1 − C(u given v)). With ALAE in column 1, `cCopula(cbind(v, u), cop)[, 2]` gives C(u given v).
+- Maximise over the copula parameters for Gaussian and Gumbel. For t, hold the degrees of freedom fixed: `tCopula(df = k, df.fixed = TRUE)` for k in 4, 6, 8, 10, 15, 20, maximise ρ at each, keep the best k and count k as a parameter in AIC.
+- Compare with (a) censored rows dropped and (b) flag ignored, reporting parameters, Kendall's tau and upper tail dependence. Standard errors from this two-stage hand fit ignore marginal uncertainty.
 
-### Pack L33: goodness of fit (no numeric key)
-- `gofCopula` on the 1,466 uncensored rows (pseudo-observations recomputed), N = 1,000, set.seed(2026), parametric bootstrap. Check: report statistic and p-value for each family; state that dropping censored rows removes large losses and so biases the test; mention ties.
+### Pack L33: complete-case goodness of fit, a sensitivity check (no numeric key)
+- Pacing: the lesson teaches what the test asks and what dropping rows does; the bootstrap runs afterwards.
+- `gofCopula` on the 1,466 uncensored rows (pseudo-observations recomputed on those rows), N = 1,000, set.seed(2026), `simulation = "pb"`. For t use `tCopula(df = k, df.fixed = TRUE)` with L32's k: the Sn statistic is not available with free degrees of freedom.
+- This tests a **selected complete-case sample** against a family refitted inside the call, so it does not validate the censored fit of L32: dropping capped rows removes large losses, and neither the censoring mechanism nor the marginal fits are repeated in the bootstrap.
+- Check: statistic and p-value per family; the student states what is and is not established, and mentions ties.
+- A censoring-aware bootstrap (simulate pairs, apply policy limits, refit margins and copula each time) is what validation would need. It is outside this course; ask the student to describe it, not to claim it.
 
-### Pack L35: Merton
-- d1 = 0.974, d2 = 0.724; equity 25.91; debt 94.09; risk-neutral PD 23.4%; real-world PD 17.8%; credit spread about 309 basis points.
+### Pack L35: option payoff, risk-neutral value, then Merton
+- Segment 1, before any Merton formula. A call with strike D on assets V pays max(V − D, 0). Debt due at D receives min(V, D), so equity is that call and debt = assets − equity.
+- One-period check: assets 100 today, 130 or 80 in a year, one-year simple rate 5%, D = 100. The risk-neutral probability q makes the asset earn the risk-free rate: 130q + 80(1 − q) = 105, q = 0.5. Equity = 0.5 × 30/1.05 = 14.29; debt = 85.71. q is a pricing weight, not the real-world probability.
+- Segment 2, Merton (lognormal V): V = 120, D = 100, T = 1, r = 3% continuous, σ = 25%, μ = 8%.
+- d1 = 0.974, d2 = 0.724; equity 25.91; debt 94.09; risk-neutral PD N(−d2) = 23.4%; real-world PD (μ in place of r) 17.8%; credit spread about 309 basis points.
 
 ### Pack L37: IRB capital
 - PD 2%, LGD 45%, EAD 1,000 in total, M = 2.5, corporate formula without firm-size adjustment.
 - Correlation R = 0.12·w + 0.24·(1 − w), w = (1 − e^(−50·PD))/(1 − e^(−50)): R = 0.1641. Conditional PD at 99.9% = 0.1903.
 - b = (0.11852 − 0.05478·ln PD)² = 0.1108; maturity adjustment (1 + (M − 2.5)b)/(1 − 1.5b) = 1.199.
 - K = 0.0919 (0.0766 before the maturity adjustment, i.e. M = 1); capital 91.9; RWA 1,148.5.
+
+### Pack L38: tranches, then AIG
+**Segment 1: tranche loss.** Pool: two loans of 100, each PD 10%, loss given default 100%, one year, no discounting or risk premium, so premium = expected loss. Equity takes the first 100 of loss, senior the second.
+
+| P(both default) | equity expected loss | senior expected loss |
+|---|---|---|
+| 1% | 19% | 1% |
+| 3% | 17% | 3% |
+| 10% | 10% | 10% |
+
+- 1% is independence and 10% perfect dependence. Pool expected loss stays 10%; dependence moves it from equity to senior. A model that understates joint default underprices the senior tranche (here premium 1 per 100 against 10).
+
+**Segment 2: case, run as its own exercise.** Causal-chain rubric, one point per link, each marked established or interpretation:
+1. AIG Financial Products sold CDS on super-senior multi-sector CDO tranches backed by mortgages.
+2. Collateral terms tied calls to market values and AIG's ratings; falls and downgrades triggered calls.
+3. Second channel: AIG's securities lending, using securities from its life insurance subsidiaries, put cash collateral into mortgage-backed securities that turned illiquid; borrowers could demand cash at short notice.
+4. The Financial Products liquidity crunch caused the equivalent of a run on securities lending (testimony quoted by the Congressional Oversight Panel: about $24 billion demanded 12–30 September 2008). The two drains fed each other.
+5. Parent could not raise the cash; Federal Reserve rescue, September 2008.
+- Source for links 3–4: the Panel's June 2010 report. The tranche arithmetic does not show that a copula caused AIG's failure.
 
 ### Pack L39: simulation against ASRF and IRB
 - Fixed ρ = 0.15: conditional PD at 99.9% = 0.1763; ASRF loss quantile 1000 × 0.45 × 0.1763 = 79.35, including expected loss 9.
@@ -298,28 +465,45 @@ For the tutor. Give the student the inputs; hold back the keys until they have a
 
 ### Pack L57: Mack on GenIns
 - With est.sigma = "Mack": total standard error 2,447,095 (13.1% of the reserve); latest origin 1,363,155. Process component 1,878,292 and parameter component 1,568,533 add in squares. The package default for est.sigma differs, giving a slightly different error.
+- Interval, an **added assumption** Mack's model does not make: take the reserve as lognormal with mean R and standard deviation se. σ² = ln(1 + (se/R)²), μ = ln R − σ²/2, 95% interval exp(μ ± 1.96σ). R = 18,680,856 gives σ = 0.1304 and 14.3 to 23.9 million.
+- `quantile()` on a MackChainLadder object uses a Cornish–Fisher expansion with an estimated skewness, so it gives a different answer. Either is acceptable when named; L77 grades the lognormal one.
 
-### Pack L58: Schedule P backtest
-- `wkcomp_pos.csv` (accident years 1988–1997), GRCODE 86, `CumPaidLoss_D`. Fit on cells with DevelopmentYear ≤ 1997. Realised reserve = lag-10 paid minus paid at end-1997.
-- Full square, cumulative paid, lags 1–10 (file units; premium is EarnedPremNet_D):
+### Pack L58: Schedule P backtest (of the ODP bootstrap interval)
+- `wkcomp_pos.csv` (accident years 1988–1997), GRCODE 86, `CumPaidLoss_D`; premium is EarnedPremNet_D (file units). Fit on cells with DevelopmentYear ≤ 1997. Realised reserve = lag-10 paid minus paid at end-1997.
+- Pacing: segment 1 teaches the ODP bootstrap; the data lab and the diagnosis follow.
+- Show only this upper triangle at first:
 
-| AY | Premium | Cumulative paid, lags 1 to 10 |
+| AY | Premium | Cumulative paid known at end-1997, from lag 1 |
 |---|---|---|
 | 1988 | 394742 | 70571, 155905, 220744, 251595, 274156, 287676, 298499, 304873, 321808, 325322 |
-| 1989 | 374252 | 66547, 136447, 179142, 211343, 231430, 244750, 254557, 270059, 273873, 277574 |
-| 1990 | 280320 | 52233, 133370, 178444, 204442, 222193, 232940, 253337, 256788, 261166, 263000 |
-| 1991 | 313982 | 59315, 128051, 169793, 196685, 213165, 234676, 239195, 245499, 247131, 248319 |
-| 1992 | 252698 | 39991, 89873, 114117, 133003, 154362, 159496, 164013, 166212, 167397, 168844 |
-| 1993 | 201055 | 19744, 47229, 61909, 85099, 87215, 88602, 89444, 89899, 90446, 90686 |
-| 1994 | 174381 | 20379, 46773, 88636, 91077, 92583, 93346, 93897, 94165, 94558, 94730 |
-| 1995 | 146366 | 18756, 84712, 87311, 89200, 90001, 90247, 90687, 91068, 91001, 91161 |
-| 1996 | 93294 | 42609, 44916, 46981, 47899, 48583, 49109, 49442, 49073, 49161, 49255 |
-| 1997 | 7651 | 691, 2085, 2795, 2866, 2905, 2909, 2908, 2909, 2909, 2909 |
+| 1989 | 374252 | 66547, 136447, 179142, 211343, 231430, 244750, 254557, 270059, 273873 |
+| 1990 | 280320 | 52233, 133370, 178444, 204442, 222193, 232940, 253337, 256788 |
+| 1991 | 313982 | 59315, 128051, 169793, 196685, 213165, 234676, 239195 |
+| 1992 | 252698 | 39991, 89873, 114117, 133003, 154362, 159496 |
+| 1993 | 201055 | 19744, 47229, 61909, 85099, 87215 |
+| 1994 | 174381 | 20379, 46773, 88636, 91077 |
+| 1995 | 146366 | 18756, 84712, 87311 |
+| 1996 | 93294 | 42609, 44916 |
+| 1997 | 7651 | 691 |
 
-- Chain-ladder reserve 193,320; Mack standard error 58,633 (est.sigma = "Mack").
-- ODP bootstrap, R = 10,000, set.seed(2026), gamma process error: mean about 195,000, SD about 54,600, 95% range about 102,000 to 311,000 (tolerance a few per cent).
-- Realised: 45,916, below the bootstrap 0.5th percentile (about 77,000). By AY 1988–1997, realised: 0, 3701, 6212, 9124, 9348, 3471, 3653, 3850, 4339, 2218; chain ladder: 0, 2991, 12173, 19207, 20655, 17071, 27926, 44846, 46032, 2419.
-- Why: premium shrinks sharply and recent accident years pay much faster than older ones, so the stable-development assumption fails. The bootstrap cannot see that.
+- Fit key: chain-ladder reserve 193,320; Mack standard error 58,633 (est.sigma = "Mack"). ODP bootstrap, R = 10,000, set.seed(2026), gamma process error: mean about 195,000, SD about 54,600, 95% range about 102,000 to 311,000 (tolerance a few per cent).
+
+**Checkpoint**: the student freezes the model and writes down the reserve, the 95% range and what would count as failure. Only then give the later diagonals; no refit or change of method counts afterwards.
+
+| AY | Later cumulative paid, up to lag 10 |
+|---|---|
+| 1989 | 277574 |
+| 1990 | 261166, 263000 |
+| 1991 | 245499, 247131, 248319 |
+| 1992 | 164013, 166212, 167397, 168844 |
+| 1993 | 88602, 89444, 89899, 90446, 90686 |
+| 1994 | 92583, 93346, 93897, 94165, 94558, 94730 |
+| 1995 | 89200, 90001, 90247, 90687, 91068, 91001, 91161 |
+| 1996 | 46981, 47899, 48583, 49109, 49442, 49073, 49161, 49255 |
+| 1997 | 2085, 2795, 2866, 2905, 2909, 2908, 2909, 2909, 2909 |
+
+- Realised 45,916, below the bootstrap 0.5th percentile (about 77,000). By AY 1988–1997, realised: 0, 3701, 6212, 9124, 9348, 3471, 3653, 3850, 4339, 2218; chain ladder: 0, 2991, 12173, 19207, 20655, 17071, 27926, 44846, 46032, 2419.
+- Diagnosis: premium shrinks sharply and recent accident years pay much faster than older ones, so the stable-development assumption fails. The bootstrap cannot see that. Only the ODP interval is backtested here; the Mack interval is not.
 
 ### Pack L61: immunisation
 - Liabilities (EUR m): 20 at year 5, 30 at year 10, 25 at year 15. Flat 4% annual effective. Assets: zeros maturing at 3 and 20.
@@ -346,14 +530,24 @@ For the tutor. Give the student the inputs; hold back the keys until they have a
 - Out of the money (f = 8.683, P = 1.11^(−10)): value about 3,755 although intrinsic value is zero.
 - Simplifications to name: stochastic fund, correlation of fund and rates, survival, and the choice of annuity-rate dynamics (Boyle and Hardy treat these).
 
+### Pack L64: what Equitable Life had provided, and when
+- November 1998: Equitable told the Treasury that a "basic additional reserve" for the guarantees, on the basis requested, would have been about £675m at 31 December 1997 and £1,375m projected to 31 December 1998.
+- December 1998 to January 1999: the Government Actuary's Department held that the guarantees had to be reserved in full. In January 1999 Equitable reported a financial reinsurance arrangement effective from 31 December 1998, costing £150,000 a year, paying out only if more than 25% by value of maturing guaranteed business took the guarantee. Credit for it was taken in the 1998, 1999 and 2000 regulatory returns; the Ombudsman later found (2008) that the regulator should not have allowed this for 1998 without a concession, nor without reflecting the treaty's economic substance.
+- 1999: the regulatory returns held £1.6bn for the guarantee options before reinsurance and resilience, with the reinsurance cutting liabilities by almost £1.1bn; the company accounts held £200m.
+- July 2000: *Hyman* ruled the differential terminal bonus policy unlawful, adding a liability (about £1.5bn) that the Society had not provided for. Sale failed; closed to new business 8 December 2000.
+- Rubric: separate (a) late, disputed and inadequate provision, (b) the reinsurance and its limits, (c) the extra cost created by *Hyman*, (d) bonus over-allocation (Penrose). "There were no reserves" is wrong.
+- Sources: Parliamentary Ombudsman, *The Prudential Regulation of Equitable Life* (June 2003); Government response, Cm 7538 (2009); Penrose (2004).
+
 ### Pack L66: Meridian Mutual balance sheet (EUR m)
 - Assets 1,000 (including 5 of intangibles recognised at market value); best estimate 600; risk margin 45; other liabilities 55. No subordinated debt or own shares; all own funds eligible.
 - Technical provisions 645; own funds 1,000 − 645 − 55 = 300.
 - Separate risk-margin micro-exercise (not Meridian's 45): projected SCRs 40, 25, 12 for years 0, 1, 2, flat 3%: RM = rate × Σ SCR_t/1.03^(t+1) = rate × 73.38: 4.40 at 6%, 3.49 at 4.75% (the 2027 reform also changes other parts of the formula, ignored here).
 
 ### Pack L67: SCR and MCR
-- SCR 198.0 (derived in L68–L69), own funds 300: solvency ratio 151.5%. Linear MCR 70 lies inside 25%–45% of SCR (49.5 to 89.1), so MCR = 70 (assume above the absolute floor); MCR cover 429% (taking all own funds as eligible).
-- Corridor checks: linear 40 gives 49.5; linear 100 gives 89.1.
+- Rules: SCR = 99.5% Value-at-Risk of **basic own funds over one year** (Directive Article 101(3)). MCR: the 85% one-year calibration belongs to the **linear function** (Article 129(1)(c)); the result is held between 25% and 45% of SCR (129(3)), and the absolute floor is applied after the corridor, so it can push the MCR above 45%.
+- Meridian assumptions: no capital add-on; the absolute floor is below 49.5; all own funds eligible.
+- SCR 198.0 (derived in L68–L69), own funds 300: solvency ratio 151.5%. Linear MCR 70 lies inside 49.5 to 89.1, so MCR = 70; MCR cover 429%.
+- Corridor checks: linear 40 gives 49.5; linear 100 gives 89.1. With a hypothetical absolute floor of 60, linear 40 gives max(49.5, 60) = 60.
 - Breach ladder: SCR breach needs a recovery plan within two months and restoration within six (extendable); MCR breach needs a finance scheme within one month and restoration within three.
 
 ### Pack L68: square-root aggregation
@@ -361,15 +555,19 @@ For the tutor. Give the student the inputs; hold back the keys until they have a
 - SCR'·C·SCR = 42,450; square root 206.0; simple sum 285; diversification benefit 79.0.
 
 ### Pack L69: from modules to SCR
-- Intangibles 0.8 × 5 = 4, so BSCR = 206.0 + 4 = 210.0. Operational 18 (given; below the 30% cap of 63.0). Adjustment −30 (given). SCR = 210.0 + 18 − 30 = 198.0.
-- Solvency ratio 151.5%; using the BSCR by mistake gives 142.8%.
+- Intangibles 0.8 × 5 = 4, so BSCR = 206.0 + 4 = 210.0.
+- Operational (Delegated Regulation Article 204): min(0.3 × BSCR, Op) + 0.25 × Exp_ul, where Op is the basic charge and Exp_ul last year's expenses on life contracts where policyholders bear the investment risk. The 30% cap does not limit the second term.
+- Meridian assumptions: Op = 18 (given), below the cap of 63.0; no unit-linked business (Exp_ul = 0), so the charge is 18. Loss-absorbing adjustment −30 (given, not derived).
+- SCR = 210.0 + 18 − 30 = 198.0. Solvency ratio 151.5%; using the BSCR by mistake gives 142.8%.
+- Check: with Exp_ul = 8 the operational charge is 18 + 2 = 20 and the SCR 200.0.
 
 ### Pack L70: matrix against copulas
-- L_i = k_i·(e^(0.5·Z_i) − e^(0.125)), k1 = 32.10 (standalone 99.5% VaR 80), k2 = 60.19 (150). Both have mean 0. Z_i standard normal marginally in every case: apply each copula to the uniforms, then qnorm.
-- Copulas: Gaussian ρ = 0.25; t with 4 degrees of freedom, ρ = 0.25; Gumbel θ = 1.1917 (same Kendall's tau, 0.161, as the Gaussian).
+- L_i = k_i·(e^(0.5·Z_i) − e^(0.125)), k1 = 32.10 (standalone 99.5% VaR 80), k2 = 60.19 (150). Both have mean 0 and the same skewed shape at **different scales**. Each marginal stays fixed across scenarios (Z_i standard normal: apply each copula to the uniforms, then qnorm).
+- Copulas: Gaussian ρ = 0.25; t with 4 degrees of freedom, ρ = 0.25; Gumbel θ = 1.1917. All three have Kendall's tau 0.161.
 - 99.5% VaR of the sum: simple sum 230; matrix with ρ = 0.25: 186.8; Gaussian 174.8; t(4) 185.8; Gumbel 192.5. Computed by numerical integration; 2,000,000 simulations, set.seed(2026), within about ±1.5.
-- Upper tail dependence: Gaussian 0, t(4) 0.144, Gumbel 0.211. The Pearson correlation of the lognormal losses under the Gaussian copula is 0.227, not 0.25.
-- Conclusion: the matrix figure is neither an upper nor a lower bound; it depends on marginals and copula. This says nothing about the true dependence between real SCR modules, which claim-level LOSS/ALAE data (L32) cannot tell you.
+- Upper tail dependence: Gaussian 0, t(4) 0.144, Gumbel 0.211.
+- Matching tau leaves Pearson correlation and other features of dependence free to change: under the Gaussian copula the Pearson correlation of the losses is 0.227, not 0.25.
+- Conclusion: this is sensitivity to copula choice at matched rank dependence. Here the matrix figure falls between the results, so it is neither a guaranteed upper nor lower bound. It says nothing about the true dependence between real SCR modules, which claim-level LOSS/ALAE data (L32) cannot tell you.
 
 ### Pack L73: Meridian risk appetite
 - Own funds 300, SCR 198.0, ratio 151.5%, gross premium 150, net 1-in-200 catastrophe loss 60, motor claims reserve 18.7 (Mack SE 2.4, part of the best estimate of 600), liquid assets 180, stressed one-year outflow 90.
@@ -383,7 +581,7 @@ For the tutor. Give the student the inputs; hold back the keys until they have a
 - Must say: the severity data and the aggregate assumptions are different portfolios and currencies; the profile is a teaching composite.
 
 ### Pack L77: capstone, liabilities panel
-- Motor reserve (GenIns read as EUR): 18.68m. Mack 95% lognormal interval about 14.3 to 23.9; ODP bootstrap (10,000, set.seed(2026)) about 13.5 to 25.5.
+- Motor reserve (GenIns read as EUR): 18.68m. Mack 95% lognormal interval (L57's added distributional assumption) 14.3 to 23.9; ODP bootstrap (10,000, set.seed(2026)) about 13.5 to 25.5.
 - Annuity book (L54): 109.4m, 105.1 to 113.6 with process and drift uncertainty.
 - Missing: model error, cohort effects (L48), poor historical coverage of Lee–Carter intervals (L49), development instability (L58).
 
@@ -422,17 +620,17 @@ Links carried over from the previous revision were found by web search. Links ad
 ### Lesson 4: Why is shifting the data not the same as truncating it?
 - 📄 [Loss Data Analytics, Chapter 4: Model Selection and Estimation](https://openacttexts.github.io/Loss-Data-Analytics/ChapModelSelection.html) — This free open textbook derives the truncated and censored likelihoods for deductibles and policy limits\.
 - 📄 [Truncated distribution (Wikipedia)](https://en.wikipedia.org/wiki/Truncated_distribution) — The definition behind f(x)/(1 − F(d)).
-- 📑 [actuar vignette: Loss modeling features of actuar](https://mirror.linux.duke.edu/pub/cran/web/packages/actuar/vignettes/modeling.pdf) — actuar is an actuarial R package whose coverage\(\) function turns a deductible and a limit into a ready-to-fit density, so you can check your hand-built truncated likelihood\.
+- 📑 [actuar vignette: Loss modeling features of actuar](https://mirror.linux.duke.edu/pub/cran/web/packages/actuar/vignettes/modeling.pdf) — actuar's coverage\(\) turns a deductible and a limit into a density on the payment scale \(X − d\), so convert your data to that scale before checking your ground-up truncated fit against it\.
 
 ### Lesson 5: Does the lognormal still miss the Danish tail once the threshold is in the likelihood?
 - ▶ [StatQuest: Quantile-Quantile Plots \(QQ plots\), Clearly Explained](https://www.youtube.com/watch?v=okjYjClSjOg&vl=fr) — Once you see how a QQ plot is built, a tail curling away from the line clearly means the model underestimates big losses\.
 - 📑 [UNC student write-up: extreme value analysis of the Danish fire data](https://rls.sites.oasis.unc.edu/s890/BorysovWriteup.pdf) — A student works through mean-excess and QQ plots on these same Danish losses, so you can check your own plots against theirs\.
-- 📄 [qplot \{evir\}: QQ plot against exponential/GPD](https://search.r-project.org/CRAN/refmans/evir/html/qplot.html) — It gives the rule of thumb in one line: a concave bend means a heavy tail, a convex bend means a light one\.
+- 📄 [qplot \{evir\}: QQ plot against exponential/GPD](https://search.r-project.org/CRAN/refmans/evir/html/qplot.html) — Compares data \(horizontal axis\) with exponential or GPD quantiles only, so a concave bend means heavier than the reference; it cannot draw a lognormal QQ plot\.
 - 📑 [Fackler – Reinventing Pareto: Fits for both small and large losses](https://actuaries.org/app/uploads/2025/07/Fackler_Paper_Hague2013.pdf) — A practitioner argues that the lognormal's too-light tail underestimates large losses and that this misfit should be reported as a finding\.
 
 ### Lesson 6: What happens to the tail if you ignore a deductible?
 - 📄 [Loss Data Analytics, Chapter 4: Model Selection and Estimation](https://openacttexts.github.io/Loss-Data-Analytics/ChapModelSelection.html) — This free open textbook derives the truncated and censored likelihoods for deductibles and policy limits\.
-- 📑 [actuar vignette: Loss modeling features of actuar](https://mirror.linux.duke.edu/pub/cran/web/packages/actuar/vignettes/modeling.pdf) — actuar is an actuarial R package whose coverage\(\) function turns a deductible and a limit into a ready-to-fit density, so you can check your hand-built truncated likelihood\.
+- 📑 [actuar vignette: Loss modeling features of actuar](https://mirror.linux.duke.edu/pub/cran/web/packages/actuar/vignettes/modeling.pdf) — actuar's coverage\(\) turns a deductible and a limit into a density on the payment scale \(X − d\), so convert your data to that scale before checking your ground-up truncated fit against it\.
 - 📄 [Truncated distribution (Wikipedia)](https://en.wikipedia.org/wiki/Truncated_distribution) — The definition behind f(x)/(1 − F(d)).
 
 ### Lesson 7: What changes when a policy limit hides the size of a loss?
@@ -469,7 +667,7 @@ Links carried over from the previous revision were found by web search. Links ad
 - 📑 [Shevchenko: Calculation of aggregate loss distributions](https://arxiv.org/pdf/1008.1108) — Compares Monte Carlo, Panjer recursion and Fourier inversion directly, and explains why practitioners avoid plain simulation when they need speed\.
 
 ### Lesson 13: When does VaR punish diversification?
-- 📄 [Coherent risk measure \(Wikipedia\)](https://en.wikipedia.org/wiki/Coherent_risk_measure) — It works the lesson's exact paradox: two bonds, each with a 4% default probability, each have a 95% VaR of zero, yet a 50/50 mix of them has a VaR of 35%\.
+- 📄 [Coherent risk measure \(Wikipedia\)](https://en.wikipedia.org/wiki/Coherent_risk_measure) — The same idea with a different payoff convention: two independent 4% bonds with 30% recovery, held 50/50, give a 95% VaR of 35% of portfolio value; the lesson sums two full losses of 100 and gets 100\.
 - 📄 [Value at Risk is not subadditive \(Charles University course note\)](https://www.karlin.mff.cuni.cz/~vitali/documentsCourses/ValueatRisk_notSubadd.pdf) — A short course handout built around one counterexample, so you see the jump in the quantile happen on paper\.
 - ▶ [Value at Risk Explained in 5 Minutes](https://www.youtube.com/watch?v=2SMkbMDypXI) — A five-minute reminder that VaR is just a quantile, so a 4% event sits entirely below a 95% cutoff, which is the root of the paradox\.
 - 📑 [Value at risk and the diversification dogma](https://arxiv.org/pdf/1609.02774) — A provocative paper asking whether diversification should always lower risk, a good counterweight before you decide VaR is simply wrong\.
@@ -523,7 +721,7 @@ Links carried over from the previous revision were found by web search. Links ad
 
 ### Lesson 23: How much should you trust one policyholder's own claims history?
 - ▶ [Discussion of the credibility factor Z and its constant K](https://www.youtube.com/watch?v=64p9tE2v9ew) — Gives an intuition for K = EPV/VHM: when policyholders really differ from each other, you trust each one's own claims history more\.
-- ▶ [Bühlmann–Straub Credibility part 1](https://www.youtube.com/watch?v=TsH_6alZWhs) — Extends Bühlmann to groups of different sizes, the case you meet with Hachemeister's data, where states have very different claim volumes\.
+- ▶ [Bühlmann–Straub Credibility part 1](https://www.youtube.com/watch?v=TsH_6alZWhs) — Extends Bühlmann to groups of different sizes, the model you reproduce on Hachemeister's data with claim counts as weights\.
 - 📄 [actuar vignette: Credibility theory features \(cm and the Hachemeister data\)](https://stat.ethz.ch/CRAN/web/packages/actuar/vignettes/credibility.pdf) — The primary source for the lesson's own tool; it explains that cm is named after lm because it works like lm, then fits Bühlmann–Straub and regression credibility models to Hachemeister's data\.
 - 📄 [Loss Data Analytics, Chapter 9: Experience Rating Using Credibility Theory](https://openacttexts.github.io/Loss-Data-Analytics/ChapCredibility.html) — An open textbook chapter that builds Z from within-group and between-group variance with worked numbers, so the formula stops being a black box\.
 
@@ -602,7 +800,7 @@ Links carried over from the previous revision were found by web search. Links ad
 
 ### Lesson 38: Why did correlation assumptions misprice CDO tranches, and why did AIG still run out of cash?
 - 📑 [Financial Crisis Inquiry Commission, final report (2011)](https://www.govinfo.gov/content/pkg/GPO-FCIC/pdf/GPO-FCIC.pdf) — Primary source; read the AIG chapters.
-- 📑 [Congressional Oversight Panel, June 2010: The AIG Rescue, Its Impact on Markets, and the Government's Exit Strategy](https://www.govinfo.gov/content/pkg/CPRT-111JPRT56698/pdf/CPRT-111JPRT56698.pdf) — Primary source on the rescue.
+- 📑 [Congressional Oversight Panel, June 2010: The AIG Rescue, Its Impact on Markets, and the Government's Exit Strategy](https://www.govinfo.gov/content/pkg/CPRT-111JPRT56698/pdf/CPRT-111JPRT56698.pdf) — Primary source on the rescue, including the securities-lending run alongside the CDS collateral calls.
 - 📑 [Li (2000), On Default Correlation: A Copula Function Approach](https://doi.org/10.3905/jfi.2000.319253) — The primary source for the Gaussian copula convention (publisher page; access may require a subscription).
 - 📑 [MacKenzie & Spears, 'The Formula That Killed Wall Street': The Gaussian Copula and Modelling Practices in Investment Banking](https://core.ac.uk/download/28977526.pdf) — Built on 114 interviews with traders and quants, it tests the popular claim that 'the formula killed Wall Street' and shows how the copula became a market convention that people knew was wrong\.
 - 📄 [What Went Wrong at AIG? \(Kellogg Insight\)](https://insight.kellogg.northwestern.edu/article/what-went-wrong-at-aig/amp) — It names the exact triggers, market-value falls and a downgrade below AA-, that pushed AIG's collateral calls to $32 billion overnight, which is the cash risk its credit-loss model never counted\.
@@ -741,13 +939,15 @@ Links carried over from the previous revision were found by web search. Links ad
 ### Lesson 63: What was that 'worthless' guarantee actually worth ten years early?
 - 📑 [Boyle and Hardy (2003), Guaranteed Annuity Options, ASTIN Bulletin 33(2)](https://www.casact.org/library/astin/vol33no2/125.pdf) — The primary source on the GAO payoff, why the guarantees moved into the money, and how to price them.
 
-### Lesson 64: How did unreserved annuity guarantees and a bonus policy the courts struck down sink Equitable Life?
+### Lesson 64: How did under-provided annuity guarantees and a bonus policy the courts struck down sink Equitable Life?
 - 📑 [Equitable Life Assurance Society v Hyman [2000] UKHL 39](https://www.bailii.org/uk/cases/UKHL/2000/39.html) — The judgment itself.
 - 📑 [Report of the Equitable Life Inquiry \(Lord Penrose, 2004\) — Part 1](https://webarchive.nationalarchives.gov.uk/ukgwa/20080910141039mp_/http://www.hm-treasury.gov.uk/media/3/4/penrose_part1amendhs.pdf) — The official inquiry report, archived by the UK government, which concluded that the Society was 'the author of its own misfortunes'\.
 - 📑 [Parliamentary Ombudsman, Equitable Life: a decade of regulatory failure (2008)](https://gov.uk/government/publications/equitable-life-a-decade-of-regulatory-failure-fourth-report-session-2007-to-2008) — Primary source on the regulatory side.
+- 📑 [Parliamentary Ombudsman, The Prudential Regulation of Equitable Life (June 2003)](https://assets.publishing.service.gov.uk/media/5a7c4d63ed915d338141de64/0809_ii.pdf) — The 1998–1999 reserving dispute and reinsurance, in date order.
+- 📑 [Government response, The Prudential Regulation of the Equitable Life Assurance Society, Cm 7538 (2009)](https://assets.publishing.service.gov.uk/media/5a7c826140f0b62aff6c22c4/7538.pdf) — Quotes the 2008 finding on credit for the reinsurance treaty.
 - 📄 [Equitable Life Assurance Society v Hyman — Wikipedia](https://en.wikipedia.org/wiki/Equitable_Life_Assurance_Society_v_Hyman) — The House of Lords ruled that a guarantee cannot be taken back through the bonus, and that ruling left Equitable facing the full cost of its GAOs\.
 - 📄 [Key findings from the Penrose Report: Policyholders were 'blindfolded' for 12 years](https://www.professionaladviser.com/news/1353222/key-findings-penrose-report-policyholders-blindfolded) — A short summary of how Equitable decided in 1983 to pay for the guarantees by cutting final bonuses, and did not tell policyholders for about 12 years\.
-- ▶ [Steve lost £23,000 of his pension fund in the Equitable Life scandal](https://www.youtube.com/watch?v=W8zMynhVm2M) — An unreserved liability looks like this from the policyholder's side: one man's retirement savings cut by £23,000\.
+- ▶ [Steve lost £23,000 of his pension fund in the Equitable Life scandal](https://www.youtube.com/watch?v=W8zMynhVm2M) — The cost from the policyholder's side: one man's retirement savings cut by £23,000\.
 
 ### Lesson 65: Review: the balance sheet under rate and longevity shocks
 - ▶ [Duration Matching – Bullet Immunization at Banks](https://www.youtube.com/watch?v=hcpOz9n-6ag) — Watch duration matching protect a portfolio, then ask what happens when the liability side holds an option that the duration figure cannot see\.
@@ -799,14 +999,14 @@ Links carried over from the previous revision were found by web search. Links ad
 - 📑 [Ordowich: insurer risk appetite case \(CAS ERM\)](https://casact.org/sites/default/files/2022-04/16_ERM_C16-Ordowich.pdf) — A real insurer's two-tier solvency limits and early-warning triggers, kept separately for regulatory, rating-agency and economic capital, show what escalation looks like in practice\.
 
 ### Lesson 74: Who checks the model?
-- 📄 [Federal Reserve SR 26-2: Revised Guidance on Model Risk Management \(April 2026\)](https://www.federalreserve.gov/supervisionreg/srletters/SR2602.htm) — The current interagency text that formally supersedes SR 11-7; read it against the old letter to see where the regulators changed their minds\.
+- 📄 [Federal Reserve SR 26-2: Revised Guidance on Model Risk Management \(April 2026\)](https://www.federalreserve.gov/supervisionreg/srletters/SR2602.htm) — The current US banking-agency text that formally supersedes SR 11-7, expected to be most relevant to banking organisations over $30 billion; it is not the insurer standard, which is Solvency II Article 124\.
 - 📄 [PRA SS1/23 – Model risk management principles for banks](https://www.bankofengland.co.uk/prudential-regulation/publication/2023/may/model-risk-management-principles-for-banks-ss) — Five board-level principles written for banks, and a useful test of how far a bank standard carries over to an insurer's internal model\.
 - 📄 [EIOPA Single Rulebook: Solvency II Article 124 – Validation standards](https://www.eiopa.europa.eu/rulebook/solvency-ii-single-rulebook/article-2211_en) — The insurance counterpart: a regular validation cycle with back-testing against experience, stability analysis and sensitivity tests on key assumptions\.
 - ▶ [SR Letter 11-7 Supervisory Guidance on Model Risk Management](https://www.youtube.com/watch?v=TEfMb4bogEg) — The guidance that coined 'effective challenge', a useful baseline before seeing what the 2026 replacement kept and what it dropped\.
 
 ### Lesson 75: Review: capital, regulation and governance
 - ▶ [Solvency II - Simply Explained in 3 Minutes](https://www.youtube.com/watch?v=ceWKmLojnww) — A quick refresher on the whole three-pillar structure, so the review starts with SCR, ORSA and governance back in one picture\.
-- ▶ [The Formula That Killed Wall Street](https://www.youtube.com/watch?v=DtRaQqOpqFs) — It tells how a single, neat dependence formula gave a whole industry false comfort about aggregated risk, which shows the limits of correlation-matrix aggregation better than any equation\.
+- ▶ [The Formula That Killed Wall Street](https://www.youtube.com/watch?v=DtRaQqOpqFs) — Its title is a claim to test, not a finding: weigh it against the L38 evidence \(market pricing convention, collateral calls, securities lending\) and MacKenzie & Spears before accepting a single-formula story\.
 - 📄 [The Importance of Excel \(Baseline Scenario\)](https://baselinescenario.com/2013/02/09/the-importance-of-excel) — JPMorgan's London Whale VaR model divided by a sum where it should have used an average, and it got past model review anyway, a memorable reason why model governance and validation exist\.
 - 📑 [IAA Risk Book: Own Risk and Solvency Assessment \(ORSA\)](https://actuaries.org/app/uploads/2025/08/IAARiskBook_ORSA_2023-05.pdf) — Written by the international actuarial body, it argues that an ORSA succeeds only when it actually changes management decisions, which is the use test in plain words\.
 

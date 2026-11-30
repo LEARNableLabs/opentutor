@@ -62,6 +62,8 @@ Open http://localhost:3000/learn.html. Your progress is saved on your computer, 
 **On Telegram:** put `TELEGRAM_BOT_TOKEN` and the same provider settings in `.env`
 (the bot reads it), then run `npm run bot`. See
 [Telegram on a separate host](docs/deployment.md#telegram-on-a-separate-host).
+To answer by [voice message](docs/deployment.md#voice-messages), also set
+`GROQ_API_KEY` or `OPENAI_API_KEY`.
 
 **In your AI agent:** run `npx skills add LEARNableLabs/opentutor`, then follow the
 guide for [Claude Code](claude-code/README.md), [Codex](codex/README.md),

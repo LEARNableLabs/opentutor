@@ -1045,7 +1045,7 @@ function showOptions(options) {
   $('#lesson-tip').textContent = COMPANION_TIPS[options?.length ? 'options' : 'lesson'];
 }
 
-function appendLessonMsg(classes, text, container, { visual, glossary, explainer, linkResources } = {}) {
+function appendLessonMsg(classes, text, container, { visual, glossary, explainer, resourceFirst, linkResources } = {}) {
   const div = document.createElement('div');
   div.className = `lesson-msg ${classes}`;
   if (classes === 'tutor') {
@@ -1057,7 +1057,11 @@ function appendLessonMsg(classes, text, container, { visual, glossary, explainer
     if (explainer || visual) {
       const body = div.querySelector('div') || div;
       if (explainer) appendLessonExplainer(body, explainer, visual, sources?.[1], linkResources);
-      else appendLessonVisual(body, visual);
+      else if (resourceFirst) {
+        const resource = document.createElement('div');
+        appendLessonVisual(resource, visual);
+        body.prepend(resource);
+      } else appendLessonVisual(body, visual);
     }
   } else {
     div.innerHTML = md(text);
