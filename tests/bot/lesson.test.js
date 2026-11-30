@@ -19,7 +19,9 @@ vi.mock('../../scripts/bot/context.js', () => ({
   buildTeacherPrompt: vi.fn(() => ({ system: 'test', model: 'cheap' })),
 }));
 
-vi.mock('../../scripts/bot/state.js', () => ({
+vi.mock('../../scripts/bot/state.js', async () => ({
+  // The bot's core state (#315): an instance of the mocked TutorState below.
+  coreState: new (await import('../../lib/core/state.js')).TutorState(),
   getNextLesson: vi.fn(),
   markLessonComplete: vi.fn(),
   readCurriculum: vi.fn(),

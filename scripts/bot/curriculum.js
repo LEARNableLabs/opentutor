@@ -12,16 +12,13 @@ import { createHash } from 'crypto';
 import { generate } from './claude.js';
 import { generateQuickStart } from '../../lib/core/quick-start.js';
 import { PATHS } from './config.js';
-import { updateProgress, writeCurriculum, writeDomainFile, readDomainFile, appendMemory } from './state.js';
+import { updateProgress, writeCurriculum, writeDomainFile, readDomainFile, appendMemory, coreState } from './state.js';
 import { researchTopic, formatResearchContext, verifyUrls } from '../../lib/core/research.js';
 import { CurriculumPipeline } from '../../lib/core/pipeline.js';
 import { parseFirstJson } from '../../lib/core/json.js';
 import { createPipelineAdapterFromEnv } from '../../lib/adapters/index.js';
-import { TutorState } from '../../lib/core/state.js';
 import { TutorStore } from '../../lib/core/store.js';
 import { log } from './logger.js';
-
-const coreState = new TutorState(PATHS.root);
 
 let _store;
 function getStore() {

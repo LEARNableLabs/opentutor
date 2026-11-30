@@ -7,7 +7,12 @@ import fs from 'fs';
 import path from 'path';
 import { PATHS } from './config.js';
 import { completionsFile, recordCompletion, readCurriculumWithProgress, withoutRuntimeFields, domainFilePath, seedFromTemplate } from '../../lib/core/progress.js';
+import { TutorState } from '../../lib/core/state.js';
 import { log } from './logger.js';
+
+// The core state for the lesson planner and the curriculum pipeline. It takes the bot's own
+// directories, so OPENTUTOR_DATA_DIR moves what they read and write too (#315).
+export const coreState = new TutorState(PATHS.root, { domains: PATHS.domains, workspace: PATHS.workspace });
 
 // ── Progress ────────────────────────────────────────────────
 
