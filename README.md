@@ -55,7 +55,9 @@ Open http://localhost:3000/learn.html. Your progress is saved on your computer, 
 - **Set the variables in your shell.** `npm run web` does not read `.env`. To use a
   file, run `node --env-file=.env scripts/web/server.js` instead.
 - **Other providers:** use `claude-sdk` with `ANTHROPIC_API_KEY`, `openai` with
-  `OPENAI_API_KEY`, `ollama` for local models, or `cli` for Claude Code with no key.
+  `OPENAI_API_KEY`, `gemini` with `GEMINI_API_KEY`, `ollama` for local models, or
+  `cli` for Claude Code with no key. Name `gemini` in `OPENTUTOR_LLM`; its key alone
+  does not select it.
 - **Ollama's default context window** may be too small for long tutor prompts.
   Set `OLLAMA_NUM_CTX` to a larger token count if your machine has enough memory.
 

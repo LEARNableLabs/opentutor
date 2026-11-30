@@ -34,6 +34,7 @@ opentutor/
 │   │   ├── openai.js                 # OpenAI-compatible HTTP (native fetch, no SDK dependency)
 │   │   ├── openrouter.js             # OpenRouter (200+ models) — extends OpenAIAdapter
 │   │   ├── ollama.js                 # Local models
+│   │   ├── gemini.js                 # Google Gemini, text only (native fetch, no SDK, #54)
 │   │   ├── whisper.js                # Speech-to-text for the bot's voice messages: Groq or OpenAI (#25)
 │   │   └── index.js                  # createAdapter(), createAdapterFromEnv(), createPipelineAdapterFromEnv()
 ├── api/                              # Vercel serverless routes
@@ -190,7 +191,8 @@ So `lesson.status` and `lesson.engagement` still exist on the object every reade
 
 ## LLM backends
 
-Set `OPENTUTOR_LLM`: `claude-sdk`, `cli`, `openai`, `openrouter`, `ollama`. With none set, the factory resolves from whichever API key is present (`ANTHROPIC_API_KEY` → claude-sdk, `OPENROUTER_API_KEY` → openrouter, `OPENAI_API_KEY` → openai), falling back to `cli`.
+Set `OPENTUTOR_LLM`: `claude-sdk`, `cli`, `openai`, `openrouter`, `ollama`, `gemini`. With none set, the factory resolves from whichever API key is present (`ANTHROPIC_API_KEY` → claude-sdk, `OPENROUTER_API_KEY` → openrouter, `OPENAI_API_KEY` → openai), falling back to `cli`.
+`gemini` (#54) is only used when named: it needs `GEMINI_API_KEY`, runs `gemini-3.5-flash-lite` (cheap) and `gemini-3.8-flash` (strong) unless `GEMINI_CHEAP_MODEL` / `GEMINI_STRONG_MODEL` say otherwise, and handles text only (no image input, image generation or web search).
 The pipeline can use a separate backend: `OPENTUTOR_PIPELINE_LLM=claude-sdk`. Without one it resolves exactly as lessons do, key included (#207).
 
 The web server, the Vercel routes, the curriculum pipeline and the Telegram bot all honour this. `CLAUDE_BACKEND` (`sdk` | `cli`) is an older name: model calls read it only when `OPENTUTOR_LLM` is unset, but the bot's startup check (`scripts/bot/config.js`) reads it on its own and exits without `ANTHROPIC_API_KEY` when it is `sdk` (#98).
