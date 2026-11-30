@@ -6,30 +6,33 @@ Every lesson is a **multi-turn conversation**, not a content dump. The student t
 
 ### Lesson Flow
 
+The standard lesson. Other modes add or drop steps (below).
+
 ```
-1. RETRIEVAL CHECK (30s) — prior concept from SM-2 scheduler
+1. retrieval (30s) — a prior concept that is due for review
    "Before we start — what's [concept] and why does it matter?"
-   → Student answers → brief feedback → SM-2 record updated
+   → Student answers → brief feedback
 
-2. GOAL + DIAGNOSTIC — new concept
+2. diagnostic — state the goal, then ask about the new concept
    "Today's goal: [testable statement]. Here's a question: [open-ended]"
-   → Student answers → tutor assesses what they know
+   → Student answers → teach the core concept from what they said, compactly
 
-3. FOLLOW-UP with INTERLEAVING
-   Socratic question connecting new concept to a prior concept from a different module
+3. followUp, with interleaving
+   Socratic question connecting the new concept to a prior concept from a different module
    → Student answers → tutor deepens understanding
 
-4. APPLICATION + SELF-EXPLANATION
-   "Apply this to [real scenario]. Then explain in your own words WHY it works."
-   → Student answers → specific feedback
-
-5. SELF-ASSESSMENT
-   "How confident do you feel about [goal]? 1-5"
-   → Feeds back into student model
+4. application, with self-explanation
+   "Apply this to [real scenario] and say WHY it works. You can also say how sure you are, 1-5."
+   → Student answers → specific feedback, then close without another question
 ```
+
+The confidence rating is the student's own and optional. It travels with the application
+answer, never as a second question or a turn of its own. A confident wrong answer is
+revisited first.
 
 ### Key Principles
 
+- **One question per message.** One answerable prompt, so the answer and its grade match.
 - **Student types more than the tutor.** Every tutor message ends with a question (except the final feedback). On the web, a Sources footer may follow that question when the reply presents facts; it never replaces the question.
 - **Tutor messages are SHORT** — 2-4 sentences, never a wall of text. This is Telegram, not a textbook.
 - **Free-text answers** — open-ended questions, not multiple choice. Production tests beat recognition tests.
@@ -42,31 +45,34 @@ Not every interaction is a full lesson. The mode adapts based on student state, 
 
 | Mode | Trigger | Steps | Duration |
 |---|---|---|---|
-| **Quick** | Accuracy >85% **and** improving trend **and** engagement not low; or the student says "just a quick one" | retrieval → application | ~1 min |
-| **Standard** | Everything else, including disengaged students (they need hooks, not less attention) | retrieval → diagnostic → follow-up → application | ~3-5 min |
-| **Deep** | Accuracy <30%, a declining trend, "go deeper", or an active BLOCK directive | adds scaffolding and teach-back | ~8-10 min |
+| **Quick** | Accuracy >85% **and** improving trend **and** engagement not low; or the student says "just a quick one" | `retrieval` → `application` | ~1 min |
+| **Standard** | Everything else, including disengaged students (they need hooks, not less attention) | `retrieval` → `diagnostic` → `followUp` → `application` | ~3-5 min |
+| **Deep** | Accuracy <30%, a declining trend, or "go deeper" | `retrieval` → `diagnostic` → `scaffolding` → `followUp` → `teachBack` → `application` | ~8-10 min |
 
-The retrieval step is dropped when no concept is due for review, so a first lesson opens on the diagnostic.
+The retrieval step is dropped when no concept is due for review, so a first lesson opens on the diagnostic. An open BLOCK replaces the lesson with a review of that concept: `diagnostic` → `followUp` → `application`.
+
+The web app currently runs the standard steps for every lesson; the Telegram bot and skill agents adapt the mode.
 
 ### Mid-Lesson Branching
 
 The mode can shift during the lesson:
-- Student nails diagnostic → skip follow-up, go straight to application (shorten)
+- Strong `diagnostic` answer in a standard lesson → skip the follow-up (shorten). A strong `retrieval` answer skips nothing: it was about an earlier concept
 - Student is confused → add scaffolding step before follow-up (lengthen)
 - Student says "wait, explain that differently" → branch into deeper explanation
-- Student says "I get it, move on" → skip to application (respect autonomy)
+- Student says "go deeper" → a concrete example and a scaffolding question (lengthen)
+- Student says "skip", "move on" or "next" → end the lesson at once (respect autonomy)
 
 ## Deliberate Practice Enforcement
 
-The DeliberatePractitioner agent evaluates teaching after each lesson and writes enforceable directives to `practice-feedback.md`:
+The DeliberatePractitioner evaluates after each lesson, by fixed rules, and writes enforceable directives to `practice-feedback.md`:
 
 | Directive | When Issued | What Happens |
 |---|---|---|
-| **BLOCK** | Shaky concept untested for 5+ lessons | Lesson replaced with concept review — student can't advance |
+| **BLOCK** | Shaky concept untested for 5+ lessons | Lesson replaced with a concept review. Released by a passed retest, with at most two reviews in a row (web and skill agents), or by any review (bot) |
 | **BUMP** | Accuracy > 80%, student coasting | Difficulty increased for next lesson |
 | **DROP** | Accuracy < 30%, frustration zone | Difficulty decreased, more scaffolding |
-| **VARY** | Same format 4+ times in a row | Force different lesson format (teach-back, real-world, etc.) |
-| **REVISIT** | Shaky concept untested for 3+ lessons | Concept woven into next lesson's retrieval or follow-up |
+| **VARY** | Same format 4+ times in a row, or engagement low | Force different lesson format (teach-back, real-world, etc.) |
+| **REVISIT** | Confident wrong answer, or shaky concept untested for 3+ lessons | Concept woven into next lesson's retrieval or follow-up |
 | **GOAL** | Every lesson (standard) | Explicit goal at start, self-assessment at end |
 
 Directives are parsed and enforced in code, not just hinted to the LLM.
@@ -95,9 +101,10 @@ The separate `/review` command still exists for focused review sessions, but pri
 
 ## Student Autonomy
 
-After each lesson, offer a choice (satisfies self-determination theory):
-- "Want to go deeper on this, or move to the next topic?"
-- "Pick your next exercise: explain it back to me, or try a real-world challenge?"
+Offer a choice (satisfies self-determination theory). The closing reply asks nothing, so
+state it as an option the student can take:
+- "Say “go deeper” if you want more on this, or come back for the next topic."
+- "If you like, explain it back to me or try a real-world challenge."
 
 The student should feel in control of their learning, not on a conveyor belt.
 
