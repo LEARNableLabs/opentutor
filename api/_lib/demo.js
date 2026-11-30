@@ -5,7 +5,7 @@
 import { createHmac, randomBytes } from 'node:crypto';
 import { getState, getAdapter } from './init.js';
 import { sameOrigin } from '../../lib/core/accounts.js';
-import { claimSlot } from '../../lib/core/llm-access.js';
+import { adapterFor, claimSlot } from '../../lib/core/llm-access.js';
 import { buildDemoPrompt } from '../../lib/core/prompts.js';
 
 export const DEMO_PER_IP = 3;
@@ -59,7 +59,8 @@ export function demoHandler({ getStore = getState, host = getAdapter, perIp = DE
       if (slot === `${today}1`) await sweep(store, day).catch((err) => console.error('[demo] sweep:', err.message));
       // Slots are not refunded: a failed call may still have been billed.
       const { system, model } = buildDemoPrompt();
-      const { text } = await host().generate(system, [{ role: 'user', content: answer }], { model, maxTokens: 150, timeout: 30_000 });
+      const adapter = await adapterFor({ state: store, use: 'demo', host });
+      const { text } = await adapter.generate(system, [{ role: 'user', content: answer }], { model, maxTokens: 150, timeout: 30_000 });
       const reply = String(text || '').trim().slice(0, REPLY_MAX_CHARS);
       if (!reply) throw new Error('empty reply');
       return res.status(200).json({ reply });

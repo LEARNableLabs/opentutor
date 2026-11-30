@@ -10,6 +10,6 @@ export default topicQueue.handleNodeCallback(async ({ userId, slug, id, seq }) =
   const root = await getState();
   if (userId != null && (await findStudent(root, userId))?.status !== 'active') return;
   const state = await getState(userId);
-  const doc = await runTopicBuildStep({ state, getAdapter: () => adapterFor({ state, use: 'custom-topic', host: getPipelineAdapter }), skills: getSkills(), slug, id, seq });
+  const doc = await runTopicBuildStep({ state, getAdapter: (stage) => adapterFor({ state, use: 'custom-topic', stage, host: getPipelineAdapter }), skills: getSkills(), slug, id, seq });
   if (doc && !['ready', 'failed'].includes(doc.status)) await enqueueTopicBuild(buildMessage(state, doc));
 }, { retry: () => ({ afterSeconds: 30 }) });
