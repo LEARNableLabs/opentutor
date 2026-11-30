@@ -11,7 +11,7 @@ import { getDueReviews, getRepetitionSummary } from './spaced-repetition.js';
 import { buildStudentModel } from '../../lib/core/student-model.js';
 import { streakDays } from '../../lib/core/progress-stats.js';
 import { log } from './logger.js';
-import { sendStructuredMessage } from './message.js';
+import { sendStructuredMessage, existingCourseMessage } from './message.js';
 
 export function isCommand(text) {
   return text.startsWith('/');
@@ -185,12 +185,14 @@ async function cmdAdd(chatId, channel, skills, topic) {
   await channel.sendTyping(chatId);
 
   try {
-    const { intro } = await generateAndRegisterTopic(topic, skills, chatId, channel);
+    const { slug, intro } = await generateAndRegisterTopic(topic, skills, chatId, channel);
 
     // Send the mini-wiki intro
     if (intro) {
       await channel.sendMessage(chatId, intro);
       await channel.sendMessage(chatId, '🔬 Researching and building your full curriculum now — I\'ll let you know when it\'s ready.');
+    } else if (intro === null) {
+      await channel.sendMessage(chatId, existingCourseMessage(getTopicProgress(slug)));
     }
   } catch (err) {
     log.error({ err, topic, command: '/add' }, 'curriculum generation error');

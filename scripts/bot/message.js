@@ -35,6 +35,16 @@ export function buildNumberChoiceButtons(text) {
   return rows;
 }
 
+/** The reply when a student asks for a course that already exists: nothing is built, so say where they are (#316). */
+export function existingCourseMessage({ topic, completed, total, percent, current }) {
+  return [
+    `📚 <b>${topic}</b> is ready — ${completed}/${total} lessons done (${percent}%).`,
+    current ? `Next: <i>${current.title}</i>` : 'All lessons completed.',
+    '',
+    "It's now your default topic. Type /next to continue.",
+  ].join('\n');
+}
+
 export function normalizeTelegramText(text) {
   const html = String(text)
     .replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>')
