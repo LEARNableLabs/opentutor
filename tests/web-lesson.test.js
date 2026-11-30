@@ -524,6 +524,19 @@ it('returns the curated opening video alongside the Moon phases scene on start a
   expect(fetch).toHaveBeenCalledTimes(1);
 });
 
+it("keeps the planner's glossary in the Moon phases scene plan (#397, #328)", async () => {
+  const topicSlug = 'archaeoastronomy';
+  const shipped = new URL('../skills/tutor/domains/archaeoastronomy/curriculum.json', import.meta.url);
+  state.writeCurriculum(topicSlug, JSON.parse(fs.readFileSync(shipped, 'utf8')));
+  state.markLessonComplete(topicSlug, 1);
+  const glossary = [{ term: 'Moon', plain: 'Earth’s natural satellite.' }];
+  adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, glossary }) });
+
+  const start = await lessonTurn(ctx, { topicSlug });
+  expect(start.body).toMatchObject({ scene: { id: 'moon-phases' }, glossary });
+  expect((await lessonTurn(ctx, { topicSlug })).body.glossary).toEqual(glossary);
+});
+
 it('only attaches the scene to the marked lesson', async () => {
   const topicSlug = 'archaeoastronomy';
   const shipped = new URL('../skills/tutor/domains/archaeoastronomy/curriculum.json', import.meta.url);

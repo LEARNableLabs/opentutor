@@ -427,7 +427,9 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       followUp: moonPhases.followUp,
       application: moonPhases.application,
       commonMisconceptions: moonPhases.commonMisconceptions,
+      // The planner's picks still apply to the authored scene; both are validated below (#286, #328).
       visual: parsed?.visual,
+      glossary: parsed?.glossary,
     }
     : hasText(parsed?.diagnostic) ? parsed : fallback;
   for (const field of ['goal', 'followUp', 'application']) {
