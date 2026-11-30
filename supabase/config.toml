@@ -1,0 +1,28 @@
+# Local Supabase for auth testing (#196). See docs/test-accounts.md.
+# Read by `supabase start` on this computer. It holds no secrets and must not hold any.
+# Hosted projects are configured in their dashboard; do not `supabase config push` this file.
+project_id = "opentutor"
+
+# The local email inbox (Mailpit): http://127.0.0.1:54324. Nothing leaves this computer.
+# Supabase CLI 2.108.0 or newer; older versions call this section [inbucket].
+[local_smtp]
+enabled = true
+port = 54324
+
+[auth]
+enabled = true
+enable_signup = true
+# The address `npm run web` serves. Exact URLs only, as in production (docs/deployment.md).
+site_url = "http://localhost:3000"
+additional_redirect_urls = [
+  "http://localhost:3000/login.html",
+  "http://localhost:3000/login.html?mode=reset",
+]
+
+[auth.email]
+enable_signup = true
+# Off, as in production until #133. Set to true (then `supabase stop` and `supabase start`)
+# to have signup send a confirmation email to the local inbox.
+enable_confirmations = false
+# Seconds an emailed link stays valid. Lower it to test an expired link.
+otp_expiry = 3600

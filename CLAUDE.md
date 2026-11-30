@@ -49,6 +49,7 @@ opentutor/
 │   ├── admin.html, admin.js, admin.css   # Students view (#80), behind the admin password
 ├── scripts/
 │   ├── setup.js                      # Interactive setup CLI (no flags — prompts for everything)
+│   ├── test-learner.js               # Create, reset or remove a test- learner on a local server only (#196, docs/test-accounts.md)
 │   ├── generate-teacher-md.js        # Backfills teacher.md across domains
 │   ├── backfill-topic-levels.js      # Rates each shipped topic beginner/intermediate/advanced (#251); one cheap model call per topic
 │   ├── check-resource-links.js       # Removes lesson resources whose shape can't be real (invented YouTube ids, placeholders) from the shipped curricula (#293)
@@ -106,6 +107,7 @@ opentutor/
 │                                     # filesystem, a Postgres double, the platform guides
 ├── docs/                             # Deployment, curriculum generation, reviews
 ├── supabase/migrations/              # Postgres schema
+├── supabase/config.toml              # Local Supabase for auth testing, mail captured by Mailpit (#196)
 ├── assets/, eval/, factory.md
 ├── claude-code/, codex/, antigravity/, claude-web/, hermes/, openclaw/, nanoclaw/, nemoclaw/   # Platform guides
 ├── vercel.json, eslint.config.js, vitest.config.js
@@ -213,6 +215,7 @@ npm run bot:test     # Bot with isolated test data (.test-data/)
 npm run web          # Web UI at http://localhost:3000, for this computer only unless OPENTUTOR_PASSWORD is set (#221)
 npm run host         # The same, for a group: generates the passwords into a private .env, then starts
 npm run web:test     # Web with isolated test data
+npm run test-learner -- create test-ada   # A fresh test learner on a local server (#196)
 npm test             # vitest unit and integration tests
 npm run lint         # eslint over lib/, scripts/, api/
 npm run eval:lessons # Lesson-quality eval; paid model calls unless --stub or --dry-run (#297)
