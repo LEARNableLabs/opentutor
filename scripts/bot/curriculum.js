@@ -18,7 +18,7 @@ import { CurriculumPipeline } from '../../lib/core/pipeline.js';
 import { parseFirstJson } from '../../lib/core/json.js';
 import { createPipelineAdapterFromEnv } from '../../lib/adapters/index.js';
 import { TutorStore } from '../../lib/core/store.js';
-import { topicSlugCandidates, matchesTopicName, mainTopicTitle } from '../../lib/core/topic-slug.js';
+import { topicSlugCandidates, matchesTopicName, mainTopicTitle, sameTopicName } from '../../lib/core/topic-slug.js';
 import { RequestError } from '../../lib/core/errors.js';
 import { log } from './logger.js';
 
@@ -48,7 +48,12 @@ export async function generateAndRegisterTopic(topic, skills, chatId, channel, l
     const existing = readExistingCurriculum(slug);
     if (existing?.lessons?.length) {
       if (typeof existing.topic === 'string' && !matchesTopicName(existing.topic, topic, slug)
-        && !matchesTopicName(mainTopicTitle(existing.topic), topic, slug)) continue;
+        && !matchesTopicName(mainTopicTitle(existing.topic), topic, slug)) {
+        // Shipped slugs can be shorter than their titles. Bot builds carry a
+        // preliminary flag, and older pipeline output can have a saved plan.
+        if (!sameTopicName(topic, slug) || Object.hasOwn(existing, 'preliminary')
+          || readDomainFile(slug, 'plan.md') != null) continue;
+      }
       // Asking for a course makes it the one /next teaches (#316).
       registerTopic(slug, { front: true });
       refreshResearchIfStale(slug, topic).catch((err) => {
