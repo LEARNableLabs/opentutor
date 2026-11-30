@@ -4,13 +4,7 @@
 
 ### Textbooks & Manuals
 
-- **Randy Wardell & Judy Huffman, "The Complete Book of Stained Glass"** — Comprehensive coverage of both lead came and copper foil techniques, well-suited for intermediate learners. Excellent diagrams and step-by-step photography. Published by Dover, widely available.
-
 - **Anita & Seymour Isenberg, "How to Work in Stained Glass"** (3rd Edition) — Classic reference text covering both traditional and modern methods. Strong on technical details and troubleshooting. Good for students who want deep technical understanding.
-
-- **Michael Johnston, "Advanced Stained Glass Techniques"** — Covers 3D construction, hybrid techniques, and professional finishing. Best used as supplementary reading for lessons 16-22.
-
-- **Vicki Payne, "The Ultimate Guide to Lead Came"** — Specialized resource for lead came mastery. Excellent for lessons 6-11 if students want extra depth.
 
 ### Online Courses & Platforms
 
@@ -141,12 +135,11 @@
   - Included in SGAA safety guidelines
 
 - **Soldering Ventilation** — Proper fume extraction and workspace setup
-  - Detailed in "The Complete Book of Stained Glass" appendix
 
 ## Historical Context Resources
 
-- **"The Art of Stained Glass" by Virginia Chieffo Raguin** — Academic survey of stained glass from medieval to contemporary, excellent for understanding the medium's cultural significance.
+- **"The History of Stained Glass: The Art of Light, Medieval to Contemporary" by Virginia Chieffo Raguin** — Academic survey of stained glass from medieval to contemporary, excellent for understanding the medium's cultural significance.
 
-- **"Tiffany's Glass Mosaics" by Alastair Duncan** — Deep dive into Tiffany Studios' methods and business, connects craft to industrial design history.
+- **"Tiffany's Glass Mosaics" by Kelly A. Conway & Lindsy R. Parrott (eds.)** — Study of Tiffany Studios' mosaic work (Corning Museum of Glass, 2017), connects craft to design history.
 
 - **"The Art and Science of Glass" (Corning Museum publication)** — Chemistry, physics, and history of glass materials and techniques.

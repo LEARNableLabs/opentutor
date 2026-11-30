@@ -1,6 +1,8 @@
 # Content audit: citations and books (#301, step 1)
 
-Run on 2026-11-30 over 21 of the 293 shipped domains. No domain content was changed.
+Run on 2026-11-30 over 21 of the 293 shipped domains. The run changed no domain content. The nine wrong
+claims it confirmed were fixed afterwards: see [Step 2](#step-2-the-nine-wrong-claims). The rates, line
+numbers and raw output here describe the files as they were before that fix.
 
 ## Result
 
@@ -60,6 +62,32 @@ cover paper citations in `resources.md` too. An entry that labels itself a paper
 Grice at `linguistics/resources.md:225` or Mulvey at `film-theory/resources.md:13`, is left out of the
 book rate for the same reason.
 
+## Step 2: the nine wrong claims
+
+Each claim was checked again on 2026-11-30 against Open Library, Crossref and OpenAlex, with web searches
+for the ones the indexes lack. A work was corrected where the intended one could be verified, and removed
+where the claimed title could not be found. No removed work was replaced by another. No `curriculum.json`
+lesson referred to any of these books.
+
+| Claim | Outcome | Now | Evidence |
+|---|---|---|---|
+| glaciology: *The Physics of Glaciers*, Hooke, 4th ed. (research, resources) | Corrected title and edition | *Principles of Glacier Mechanics*, Hooke, 3rd ed. | [DOI 10.1017/9781108698207](https://doi.org/10.1017/9781108698207) |
+| eastern-philosophy: *Buddhist Modernism*, Sharf (resources) | Corrected title; marked as an article | "Buddhist Modernism and the Rhetoric of Meditative Experience", *Numen*, 1995 | [DOI 10.1163/1568527952598549](https://doi.org/10.1163/1568527952598549) |
+| stained-glass: *The Complete Book of Stained Glass*, Wardell & Huffman (research, resources, and the "appendix" line under soldering ventilation) | Removed | | [Open Library: no such title](https://openlibrary.org/search?title=Complete+Book+of+Stained+Glass) |
+| stained-glass: *Advanced Stained Glass Techniques*, Johnston (research, resources) | Removed | | [Open Library: no such title by Johnston](https://openlibrary.org/search?title=Advanced+Stained+Glass+Techniques&author=Johnston) |
+| stained-glass: *The Ultimate Guide to Lead Came*, Payne (resources) | Removed | | [Open Library: no such title](https://openlibrary.org/search?title=Ultimate+Guide+to+Lead+Came) |
+| stained-glass: *The Art of Stained Glass*, Raguin (resources) | Corrected title | *The History of Stained Glass: The Art of Light, Medieval to Contemporary* | [Open Library edition](https://openlibrary.org/books/OL3363678M) |
+| stained-glass: *Tiffany's Glass Mosaics*, Duncan (resources) | Corrected authors; description no longer mentions the studio's business | Conway & Parrott (eds.), Corning Museum of Glass, 2017 | [Open Library edition](https://openlibrary.org/books/OL26925616M) |
+| leathercraft: *Carving Leather*, Stohlman (research, resources) | Corrected title; description cut to what could be supported | *How to Carve Leather* | [Open Library edition](https://openlibrary.org/books/OL9829074M) |
+| leathercraft: *How to Dye Leather*, Gronski (research, resources) | Removed | | [Open Library: no such title](https://openlibrary.org/search?title=How+to+Dye+Leather); [Weaver's page of that name](https://weaverleathersupply.com/pages/how-to-dye-leather) names Chuck Dorsett |
+
+*Figure Carving Finesse* (leathercraft), which the script left unchecked, was **kept**: [Google Books](https://books.google.com/books/about/Figure_Carving_Finesse.html?id=J5U0AAAACAAJ)
+lists it as Al Stohlman's, Tandy Leather, 1982.
+
+A script re-run over the four domains no longer flags any of the nine. It still flags *Tao Te Ching* and
+*Zhuangzi* (the same names in another script or romanisation) and leaves *Figure Carving Finesse*
+unchecked.
+
 ## Hand review of the flagged items
 
 The script's raw output (below) overstates errors: it flagged 11 `research.md` and 17 `resources.md`
@@ -98,7 +126,7 @@ Two more items could not be judged by the script because the record found lacked
 *Figure Carving Finesse* (×2, which a search places in Stohlman's catalogue). Neither is counted as an
 error.
 
-## What this suggests for step 2
+## What this suggests for the other domains
 
 The rate is low in maths and humanities and high in the two crafts domains with errors. Before choosing
 between repair and rebuild, run the script over all crafts and practical-skill domains: the four here

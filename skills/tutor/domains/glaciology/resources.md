@@ -5,7 +5,7 @@
 - **The Physics of Glaciers (4th edition)** by Kurt Cuffey & W.S.B. Paterson — The definitive comprehensive textbook. Mathematically rigorous, covers all major topics from ice physics to ice sheet modeling. Best for intermediate-to-advanced students with calculus background. Excellent for lessons 8, 14-18.
   - https://www.cambridge.org/core/books/physics-of-glaciers/E6B8D18B17F58429C0E675437A7EB3B7
 
-- **The Physics of Glaciers** by Roger LeB. Hooke (4th edition) — More accessible alternative to Cuffey & Paterson. Good physical intuition, less mathematical density. Suitable for intermediate level throughout.
+- **Principles of Glacier Mechanics** by Roger LeB. Hooke (3rd edition) — More accessible alternative to Cuffey & Paterson. Good physical intuition, less mathematical density. Suitable for intermediate level throughout.
 
 - **Glaciers and Glaciation (2nd edition)** by Douglas Benn & David Evans — Field-oriented approach with exceptional photography and diagrams. Emphasizes observational methods and geomorphology. Excellent visual support for lessons 1-6, 20-21.
 
