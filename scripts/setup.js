@@ -154,7 +154,7 @@ export function setupAgentSkills(platformId, isGlobal, student) {
   else warn(`tutor section already in ${bootPath}, skipped`);
 }
 
-function setupOpenClawLike(platformId, student) {
+export function setupOpenClawLike(platformId, student) {
   const root = path.join(os.homedir(), `.${platformId}`);
 
   const skillDst = path.join(root, 'skills', 'tutor');
@@ -172,12 +172,40 @@ function setupOpenClawLike(platformId, student) {
     student,
   });
 
-  const configFile = path.join(root, `${platformId}.json`);
+  registerTutorAgent(path.join(root, `${platformId}.json`), wsDst);
+}
+
+function registerTutorAgent(configFile, workspace) {
+  const agent = {
+    id: 'tutor',
+    name: 'OpenTutor',
+    skills: ['tutor', 'tutor-onboarding'],
+    workspace,
+    model: { primary: 'anthropic/claude-opus-4-6' },
+  };
+
+  // #317 — only a missing file may be treated as empty. Writing after any other
+  // failure replaces the user's whole config (gateway, channel tokens) with ours.
   let config = {};
+  let problem;
   try {
     config = JSON.parse(fs.readFileSync(configFile, 'utf-8'));
+    if (config === null || typeof config !== 'object' || Array.isArray(config)) {
+      problem = 'it does not hold a JSON object';
+    }
   } catch (e) {
-    if (e.code !== 'ENOENT') warn(`Could not parse ${platformId}.json — skipping config merge`);
+    // The parser's message quotes the file, which holds tokens: never print it.
+    if (e.code !== 'ENOENT') problem = e.code ?? 'it is not plain JSON';
+  }
+  if (problem) {
+    warn(`Could not use ${configFile} (${problem}), left unchanged. Tutor agent NOT registered.`);
+    console.log('  Merge this into it by hand (if a tutor agent is already listed, add "tutor-onboarding" to its skills):');
+    const snippet = {
+      agents: { list: [agent] },
+      tools: { web: { search: { enabled: true }, fetch: { enabled: true } } },
+    };
+    console.log(`\n${JSON.stringify(snippet, null, 2)}`);
+    return;
   }
 
   config.agents ??= {};
@@ -185,31 +213,31 @@ function setupOpenClawLike(platformId, student) {
 
   const existingTutor = config.agents.list.find((a) => a.id === 'tutor');
   if (!existingTutor) {
-    config.agents.list.push({
-      id: 'tutor',
-      name: 'OpenTutor',
-      skills: ['tutor', 'tutor-onboarding'],
-      workspace: wsDst,
-      model: { primary: 'anthropic/claude-opus-4-6' },
-    });
+    config.agents.list.push(agent);
     config.tools ??= {};
     config.tools.web ??= {};
     config.tools.web.search ??= { enabled: true };
     config.tools.web.fetch ??= { enabled: true };
 
-    fs.writeFileSync(configFile, JSON.stringify(config, null, 2) + '\n');
+    writeConfig(configFile, config);
     tick(`agent registered → ${configFile}`);
   } else {
     existingTutor.skills ??= [];
     if (!existingTutor.skills.includes('tutor-onboarding')) {
       existingTutor.skills.push('tutor-onboarding');
-      fs.writeFileSync(configFile, JSON.stringify(config, null, 2) + '\n');
+      writeConfig(configFile, config);
       tick(`onboarding skill registered → ${configFile}`);
     } else {
       warn(`tutor agent already in ${configFile}, skipped`);
     }
   }
+}
 
+// Backstop for the cases the checks above do not foresee: a hand-edited config
+// is always recoverable from <file>.bak (#317).
+function writeConfig(file, config) {
+  if (fs.existsSync(file)) fs.copyFileSync(file, `${file}.bak`);
+  fs.writeFileSync(file, JSON.stringify(config, null, 2) + '\n');
 }
 
 async function setupNanoClaw(student) {
