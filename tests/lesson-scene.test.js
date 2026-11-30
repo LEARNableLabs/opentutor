@@ -254,8 +254,10 @@ async function drawCurve(expression, type = 'curve') {
   return d.split('M').slice(1).map((piece) => piece.split('V')[0].split('L').map((point) => point.split(',').map(Number)));
 }
 
+// An area may also join two samples hidden on the same side of the plot.
+const unseen = (a, b) => (a < 0 && b < 0) || (a > 320 && b > 320);
 const crossesPlot = (piece) => piece.some(([, y]) => y < 0) && piece.some(([, y]) => y > 320)
-  && piece.every(([, y], i) => i === 0 || Math.abs(y - piece[i - 1][1]) <= 320);
+  && piece.every(([, y], i) => i === 0 || unseen(y, piece[i - 1][1]) || Math.abs(y - piece[i - 1][1]) <= 320);
 
 it.each([
   ['through a sample', '1000*x'],
@@ -274,8 +276,23 @@ it.each([
 ])('does not connect a curve across %s (#287)', async (_case, expression) => {
   // The plot is 320 pixels wide for x in [-1, 1].
   const gap = (expression === '1/x' ? 1 : 1.003) * 160;
-  const pieces = await drawCurve(expression);
-  expect(pieces.filter((piece) => piece[0][0] < gap && piece.at(-1)[0] > gap)).toEqual([]);
+  for (const type of ['curve', 'area']) {
+    const pieces = await drawCurve(expression, type);
+    expect(pieces.filter((piece) => piece[0][0] < gap && piece.at(-1)[0] > gap)).toEqual([]);
+  }
+});
+
+it.each([
+  ['above the plot', '100', -1],
+  ['below the plot', '-100', 1],
+  ['far above in a rising tail', 'exp(10*x)', -1],
+  ['above after overflowing', 'exp(1000*x)', -1],
+])('keeps the area fill when the curve is %s (#287)', async (_case, expression, side) => {
+  const pieces = await drawCurve(expression, 'area');
+  expect(pieces).toHaveLength(1);
+  expect(pieces[0][0][0]).toBe(0);
+  expect(pieces[0].at(-1)[0]).toBe(320);
+  expect((pieces[0].at(-1)[1] - 160) * side).toBeGreaterThan(160);
 });
 
 it('bounds the work spent refining a rapidly oscillating curve (#287)', async () => {

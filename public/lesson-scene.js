@@ -82,6 +82,9 @@ function curvePath(from, to, p, t, [dx, dy], plot, area) {
   let first;
   let previous;
   let path = '';
+  const limit = plot.height * 8;
+  // -1 above the viewport, 1 below it, 0 inside.
+  const side = (py) => Number(py > plot.height) - Number(py < 0);
 
   function close() {
     if (area && previous) path += `V${baseline}H${first}Z`;
@@ -92,14 +95,20 @@ function curvePath(from, to, p, t, [dx, dy], plot, area) {
     const y = p === 1 ? to.evaluate(x, t)
       : from === to || p === 0 ? from.evaluate(x, t)
         : mix(from.evaluate(x, t), to.evaluate(x, t), p);
-    return { x, point: [plot.px(x + dx), plot.py(y + dy)] };
+    const py = plot.py(y + dy);
+    // #287: An area stays visible when its curve leaves the view, so keep
+    // those samples at a bounded height. NaN passes through as undefined.
+    return { x, point: [plot.px(x + dx), area ? Math.max(-limit, Math.min(limit, py)) : py] };
   }
 
   function add({ point }) {
     // #287: Split at undefined samples and jumps across the viewport so poles
     // do not acquire a spurious connecting line or shaded strip.
-    if (!Number.isFinite(point[1]) || Math.abs(point[1]) > plot.height * 8) return close();
-    if (previous && Math.abs(previous[1] - point[1]) > plot.height) close();
+    if (!Number.isFinite(point[1]) || Math.abs(point[1]) > limit) return close();
+    const jumped = previous && Math.abs(previous[1] - point[1]) > plot.height;
+    // A jump on one side of the view is out of sight and the fill continues.
+    const unseen = area && jumped && side(point[1]) !== 0 && side(point[1]) === side(previous[1]);
+    if (jumped && !unseen) close();
     if (!previous) first = point[0];
     path += `${previous ? 'L' : 'M'}${point.map((value) => value.toFixed(2)).join(',')}`;
     previous = point;
@@ -111,7 +120,7 @@ function curvePath(from, to, p, t, [dx, dy], plot, area) {
   function extend(start, end, depth) {
     const a = start.point[1];
     const b = end.point[1];
-    const outside = (a < 0 && b < 0) || (a > plot.height && b > plot.height);
+    const outside = side(a) !== 0 && side(a) === side(b);
     if (depth && spare && !outside && Number.isFinite(a - b) && Math.abs(a - b) > plot.height) {
       spare--;
       const middle = sample((start.x + end.x) / 2);
