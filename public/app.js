@@ -523,6 +523,7 @@ async function startLesson() {
     if (data.done) {
       $('#lesson-meta').textContent = 'Complete';
       showLessonPrompt(data.message);
+      showCourseSuggestions(data.nextTopics);
       loadProgress().catch(() => {});
     } else {
       $('#lesson-meta').textContent = `${data.lesson.module} — Day ${data.lesson.day}: ${data.lesson.title}`;
@@ -559,6 +560,7 @@ function showLessonStep(data) {
     ? `Step ${step + 1} of ${totalSteps}` : '';
   showOptions(data.options);
   showLessonActivity(data.scene);
+  showConfidence(data.askConfidence);
   $('#lesson-help').open = false;
   $('#lesson-input-area').classList.remove('hidden');
   showLessonAction();
@@ -607,6 +609,30 @@ function setLessonRequestPending(pending) {
   $('#btn-lesson-answer').disabled = pending;
   $('#btn-lesson-hint').disabled = pending;
   for (const option of $('#answer-options').children) option.disabled = pending;
+  for (const choice of $('#confidence-choices').children) choice.disabled = pending;
+}
+
+// #210: how sure the student is of the answer they are about to send. Optional, and a second tap
+// takes it back. It stays with the draft until the reply is committed.
+let lessonConfidence = null;
+function showConfidence(asked) {
+  lessonConfidence = null;
+  const choices = asked ? [1, 2, 3, 4, 5].map((value) => {
+    const choice = document.createElement('button');
+    choice.type = 'button';
+    choice.className = 'secondary confidence-choice';
+    choice.textContent = String(value);
+    choice.setAttribute('aria-pressed', 'false');
+    choice.addEventListener('click', () => {
+      lessonConfidence = lessonConfidence === value ? null : value;
+      for (const other of $('#confidence-choices').children) {
+        other.setAttribute('aria-pressed', String(other.textContent === String(lessonConfidence)));
+      }
+    });
+    return choice;
+  }) : [];
+  $('#confidence-choices').replaceChildren(...choices);
+  $('#confidence').classList.toggle('hidden', !asked);
 }
 
 async function requestLessonHint() {
@@ -656,7 +682,8 @@ async function sendLessonAnswer() {
   const started = lessonStart;
   const current = () => started === lessonStart;
   try {
-    const data = await streamLesson({ topicSlug: topic, answer, ...lessonAt }, (chunk) => {
+    const rated = lessonConfidence && { confidence: lessonConfidence };
+    const data = await streamLesson({ topicSlug: topic, answer, ...lessonAt, ...rated }, (chunk) => {
       if (current()) appendToBubble($('#lesson-preview'), chunk);
     });
     if (!current()) return;
@@ -678,7 +705,13 @@ async function sendLessonAnswer() {
       $('#lesson-progress').textContent = '';
       $('#lesson-input-area').classList.add('hidden');
       showOptions(null);
-      showCelebration(topic, data.warning);
+      showConfidence(false);
+      if (Array.isArray(data.nextTopics)) {
+        showCourseSuggestions(data.nextTopics, data.reply && data.message);
+        loadProgress().catch(() => {});
+      } else {
+        showCelebration(topic, data.warning);
+      }
     } else {
       showLessonStep(data);
     }
@@ -755,6 +788,28 @@ function appendLessonVideo(container, { kind, id, start, caption }) {
     card.appendChild(label);
   }
   container.appendChild(card);
+}
+
+function showCourseSuggestions(topics = [], message) {
+  if (!topics.length && !message) return;
+  // #213: the next courses stay beside the closing feedback in the current-question panel.
+  const summary = document.createElement('div');
+  summary.className = 'lesson-celebration';
+  const label = document.createElement('strong');
+  label.textContent = [message, topics.length && 'Continue with'].filter(Boolean).join(' ');
+  summary.appendChild(label);
+  for (const { slug, topic } of topics) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'secondary';
+    button.textContent = topic;
+    button.addEventListener('click', () => {
+      $('#lesson-note').textContent = '';
+      return selectTopic(slug, (message) => { $('#lesson-note').textContent = message; });
+    });
+    summary.appendChild(button);
+  }
+  $('#lesson-prompt').appendChild(summary);
 }
 
 function showCelebration(topic, warning) {
@@ -834,6 +889,14 @@ function renderTopics(topics) {
   });
 }
 
+const LEAN = { over: ', too sure', under: ', not sure enough' };
+
+// Two short lines: one long one ran over the course name on a phone.
+function calibrationLines(c) {
+  if (!Number.isInteger(c?.match) || !counted(c.count)) return '';
+  return `<span class="topic-calibration">${c.match}% confidence match</span><span class="topic-calibration">${plural(c.count, 'rating')}${LEAN[c.tendency] || ''}</span>`;
+}
+
 function topicCard(t) {
   // A button, so a keyboard reaches every topic; spans, because a button holds only phrasing content.
   // A course's length until it is started, then how far along it is.
@@ -842,6 +905,8 @@ function topicCard(t) {
   // #292: how a started topic is going lately, once a graded lesson says.
   const accuracy = started && Array.isArray(progressStats.topics) ? progressStats.topics.find((s) => s?.slug === t.slug)?.accuracy : null;
   const level = typeof t.level === 'string' && t.level ? t.level[0].toUpperCase() + t.level.slice(1) : '';
+  // #210: how well confidence matched the scores lately, once the student has rated an answer.
+  const calibration = started && Array.isArray(progressStats.topics) ? calibrationLines(progressStats.topics.find((s) => s?.slug === t.slug)?.calibration) : '';
   const before = !started && Array.isArray(t.prerequisites) && t.prerequisites.length ? `Before you start: ${t.prerequisites.join(', ')}. Rusty on any of these? Ask the tutor as you go.` : ''; // it prepares, never gates (#260)
   return `<button type="button" class="topic-card" data-slug="${escapeHTML(t.slug)}">
     <span class="topic-main">
@@ -849,7 +914,7 @@ function topicCard(t) {
       ${before ? `<span class="topic-before">${escapeHTML(before)}</span>` : ''}
       ${started ? `<span class="progress-bar"><span class="progress-fill" style="width:${Number(t.percent) || 0}%"></span></span>` : ''}
     </span>
-    <span class="topic-progress">${started ? `${Number(t.completed)} of ${Number(t.total)} lessons` : `${Number(t.total)} lessons`}${Number.isInteger(accuracy) ? `<span class="topic-accuracy">${accuracy}% accuracy</span>` : ''}${level ? `<span class="topic-level">${escapeHTML(level)}</span>` : ''}</span>
+    <span class="topic-progress">${started ? `${Number(t.completed)} of ${Number(t.total)} lessons` : `${Number(t.total)} lessons`}${Number.isInteger(accuracy) ? `<span class="topic-accuracy">${accuracy}% accuracy</span>` : ''}${calibration}${level ? `<span class="topic-level">${escapeHTML(level)}</span>` : ''}</span>
   </button>`;
 }
 
@@ -864,7 +929,7 @@ async function requestTopic(topic, { level = 'intermediate', bySlug = false } = 
   return data;
 }
 
-async function selectTopic(slug) {
+async function selectTopic(slug, showError = (message) => { $('#topic-error').textContent = message; }) {
   let mine = newChoice();
   try {
     $('#topic-error').textContent = '';
@@ -883,7 +948,7 @@ async function selectTopic(slug) {
     else $('#btn-next').focus();
     return true;
   } catch (err) {
-    if (mine === latestChoice) $('#topic-error').textContent = err.message;
+    if (mine === latestChoice) showError(err.message);
   }
 }
 
@@ -973,7 +1038,7 @@ function watchTopicBuild(slug, waitingForStarter = false, open = false) {
       if (res.status === 404) return;
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Could not read curriculum progress.');
-      const phases = { quick: 'Preparing starter lessons', plan: 'Planning the full course', build: 'Writing the full course', critique: 'Reviewing the full course' };
+      const phases = { quick: 'Preparing starter lessons', plan: 'Planning the full course', build: 'Writing the full course', verify: 'Checking resource links', critique: 'Reviewing the full course' };
       $('#topic-build-status').textContent = data.status === 'ready'
         ? (data.approved ? 'Full curriculum ready.' : 'Full curriculum ready; some review feedback remains.')
         : data.status === 'failed' ? (data.lessonCount ? 'The full curriculum could not finish. Your available lessons are saved.' : 'Starter lessons could not be prepared. Retry to try again.')

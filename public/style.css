@@ -273,6 +273,28 @@ input::placeholder {
   margin-top: 12px;
 }
 
+/* #210: the optional confidence rating, above the answer it is about. */
+#confidence {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 15px;
+  color: var(--text-dim);
+}
+
+#confidence-choices {
+  display: flex;
+  gap: 8px;
+}
+
+.confidence-choice[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
 .answer-option {
   text-align: left;
   font-weight: 400;
@@ -807,6 +829,7 @@ input::placeholder {
 }
 
 .topic-accuracy,
+.topic-calibration,
 .topic-level {
   display: block;
   margin-top: 2px;

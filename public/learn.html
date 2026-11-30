@@ -75,6 +75,11 @@
               <div id="lesson-prompt" tabindex="-1" aria-live="polite"></div>
               <div id="lesson-activity"></div>
               <div id="lesson-input-area" class="hidden">
+                <!-- #210: rated before the feedback. A control, not a second question from the tutor (#352). -->
+                <div id="confidence" class="hidden" role="group" aria-labelledby="confidence-label">
+                  <span id="confidence-label">Rate how sure you are of this answer (optional): 1 is a guess, 5 is certain.</span>
+                  <div id="confidence-choices"></div>
+                </div>
                 <div class="lesson-answer-row">
                   <input type="text" id="lesson-input" placeholder="Your answer" aria-label="Your answer" />
                   <button id="btn-lesson-answer" class="primary">Send</button>

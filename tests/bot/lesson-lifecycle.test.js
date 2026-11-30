@@ -171,6 +171,39 @@ describe('lesson step sequencing', () => {
   });
 });
 
+// #210: a rating the student types with an answer is logged beside that step's score.
+describe('confidence', () => {
+  const rated = (confidence) => ({ text: `<assessment>{"score":0.2,"confidence":${confidence}}</assessment>\nNot quite.` });
+
+  it.each([
+    ['It is the base of beta. Sure: 4', 4, ' (confidence 4/5)'],
+    ['It is the base of beta.', 4, ''], // the model's guess, not the student's rating
+    ['4/5', 4, ''], // a rating with no answer to be sure of
+    ['It is the base of beta, 9 times in 10', 9, ''],
+  ])('logs the application answer "%s"', async (text, reported, suffix) => {
+    writeCurriculum([lesson(1, ['alpha']), lesson(2, ['beta'])]);
+    await deliverNextLesson(TOPIC, 210, channel, new Map());
+    await answer(210, 'first answer', 'second answer');
+    generate.mockResolvedValueOnce(rated(reported));
+    await answer(210, text);
+    expect(readLearningLog()).toContain(`application=0.2${suffix}\n`);
+    if (suffix) expect(readLearningLog()).toContain('- 4/5 scored 0.2 on ["alpha"]');
+    else expect(readLearningLog()).not.toContain('Confidence ratings');
+  });
+
+  it('carries the rating into the next lesson\'s log', async () => {
+    writeCurriculum([lesson(1, ['alpha']), lesson(2, ['beta'])]);
+    await deliverNextLesson(TOPIC, 211, channel, new Map());
+    await answer(211, 'first answer', 'second answer');
+    generate.mockResolvedValueOnce(rated(5));
+    await answer(211, 'beta follows, 5 out of 5');
+    await deliverNextLesson(TOPIC, 211, channel, new Map());
+    await answer(211, 'one', 'two', 'three', 'four');
+    expect(getActiveLesson(211)).toBeNull();
+    expect(readLearningLog()).toContain('- 5/5 scored 0.2 on');
+  });
+});
+
 describe('exercise format', () => {
   it('switches a disengaged student to multiple choice', async () => {
     writeCurriculum([lesson(1, ['alpha'], { status: 'completed', engagement: 'correct' }), lesson(2, ['beta'])]);
