@@ -10,7 +10,7 @@
  * Active lesson state stored in KV (SQLite or Supabase).
  */
 
-import { keepTrustedLinks, keepVerifiedGlossary, keepVerifiedSources, lessonLinks, sourceFilter, withoutSources } from '../lib/core/links.js';
+import { keepTrustedLinks, keepVerifiedExplainer, keepVerifiedGlossary, keepVerifiedSources, lessonLinks, sourceFilter, withoutSources } from '../lib/core/links.js';
 import { randomUUID } from 'crypto';
 import { getState, getAdapter, getSkills } from './_lib/init.js';
 import { readsJson } from './_lib/body.js';
@@ -205,6 +205,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       const askAsPlanned = !!suggestedAnswers(active.plan, nextStep);
       const responsePrompt = buildSocraticResponsePrompt(active.plan, said, stepName, user, {
         final, markdown: true, course, nextStep, askAsPlanned, resources: active.resources || [],
+        explainer: stepName === 'diagnostic' ? active.explainer : undefined,
       });
       const adapter = await getAdapter('lesson-continue');
       let response;
@@ -294,6 +295,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
           lessonId: active.id,
           ...finished,
           ...glossaryForReply(active.plan),
+          ...conceptCard(active, steps),
           ...(!done && suggested(active.plan, steps[active.step])),
           ...(!done && confidenceAsk(steps[active.step])),
           ...(mood && { mood }),
@@ -320,7 +322,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     // Saved new replies were already verified. Legacy replies lose an unverified footer
     // without a network request or a write that could race with a progressing lesson.
     const reply = keepTrustedLinks(active.sourcesVerified === true ? shown : withoutSources(shown), active.resources);
-    return { status: 200, body: { reply, step: active.step, totalSteps: steps.length, done: false, lesson: active.lesson, lessonId: active.id, resumed: true, ...(active.step === 0 && active.visual && { visual: active.visual }), ...glossaryForReply(active.plan), ...suggested(active.plan, steps[active.step]), ...confidenceAsk(steps[active.step]) } };
+    return { status: 200, body: { reply, step: active.step, totalSteps: steps.length, done: false, lesson: active.lesson, lessonId: active.id, resumed: true, ...(active.step === 0 && active.visual && !active.explainer && { visual: active.visual }), ...conceptCard(active, steps), ...glossaryForReply(active.plan), ...suggested(active.plan, steps[active.step]), ...confidenceAsk(steps[active.step]) } };
   }
 
   // ── Start new lesson ──────────────────────────────────────
@@ -468,6 +470,8 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   const glossary = await keepVerifiedGlossary(plan.glossary, lessonResources);
   if (glossary) plan.glossary = glossary;
   else delete plan.glossary;
+  const explainer = await keepVerifiedExplainer(plan.explainer);
+  delete plan.explainer;
   // #286: Only validated player metadata survives the plan. An unavailable video never blocks the opener.
   const video = selectLessonVideo(plan.visual, videoResources);
   delete plan.visual;
@@ -479,6 +483,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     lessonDay,
     lesson: { day: lessonDay, title: lesson.title, module: lesson.module, concepts: lesson.concepts },
     plan,
+    ...(explainer && { explainer }),
     ...(visual && { visual }),
     steps: lessonSteps,
     step: 0,
@@ -495,7 +500,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
 
   await state.writeKV(kvKey, started);
 
-  return { status: 200, body: { reply: started.reply, step: 0, totalSteps: lessonSteps.length, done: false, lesson: started.lesson, lessonId: started.id, ...(visual && { visual }), ...(note ? { note } : {}), ...glossaryForReply(plan), ...suggested(plan, lessonSteps[0]) } };
+  return { status: 200, body: { reply: started.reply, step: 0, totalSteps: lessonSteps.length, done: false, lesson: started.lesson, lessonId: started.id, ...(visual && !explainer && { visual }), ...(note ? { note } : {}), ...glossaryForReply(plan), ...suggested(plan, lessonSteps[0]) } };
 }
 
 // ── Helpers ────────────────────────────────────────────────
@@ -523,6 +528,12 @@ const confidenceAsk = (step) => (step === 'application' ? { askConfidence: true 
 const withGoal = (plan, question) => (plan.goal ? `**Goal:** ${plan.goal}\n\n` : '') + question;
 
 const glossaryForReply = ({ glossary }) => glossary ? { glossary } : {};
+
+// #284: The card follows the diagnostic answer on both the live turn and resume.
+// Retrieval, when present, changes the index of that reply.
+function conceptCard({ step, explainer, visual }, steps) {
+  if (explainer && steps[step - 1] === 'diagnostic') return { explainer, ...(visual && { visual }) };
+}
 
 // What the student last saw of a lesson in progress, or null. One saved before #159 has
 // no `reply`: its last tutor message, or at step 0 the opening question the old code sent.
