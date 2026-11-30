@@ -147,6 +147,20 @@
           </div>
           <div id="topic-list"></div>
           <p id="topic-error" role="alert"></p>
+          <!-- #211: what the tutor has counted about the student, theirs to read, correct and delete. -->
+          <details id="learner">
+            <summary>What the tutor has noticed about you</summary>
+            <p class="dim">Counted from the lessons you finish, across all your courses, and used to plan the next one. Your profile and each course's progress are kept separately.</p>
+            <p id="learner-count"></p>
+            <div id="learner-findings"></div>
+            <label for="learner-note">Is something wrong? Tell the tutor in your own words.</label>
+            <textarea id="learner-note" maxlength="500" rows="3"></textarea>
+            <div class="learner-actions">
+              <button id="btn-learner-save" type="button" class="secondary">Save correction</button>
+              <button id="btn-learner-delete" type="button" class="secondary">Delete this record</button>
+            </div>
+            <p id="learner-status" role="status"></p>
+          </details>
           <div id="add-topic">
             <h3>Add a topic</h3>
             <p>

@@ -19,6 +19,7 @@ import { adapterFor, turnText, KeyRequired } from '../lib/core/llm-access.js';
 import { buildLessonPlanPrompt, buildSocraticResponsePrompt } from '../lib/core/prompts.js';
 import { buildStudentModel, formatStudentModel, isConfidence } from '../lib/core/student-model.js';
 import { completeLesson } from '../lib/core/lesson-completion.js';
+import { readLearnerRecord } from '../lib/core/learner-record.js';
 import { suggestedAnswers, settleOptions } from '../lib/core/answer-options.js';
 import { parseDirectives, parseRetested, reviewLesson, namesConcept } from '../lib/core/deliberate-practice.js';
 import { parseAssessment, assessmentFilter, stripGrades } from '../lib/core/assessment.js';
@@ -377,6 +378,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       const { plan, steps } = reviewLesson(block.target);
       const review = {
         id: randomUUID(),
+        startedAt: Date.now(),
         turnVersion: randomUUID(),
         topicSlug,
         lessonDay,
@@ -405,7 +407,8 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
 
   const learningMd = (await safely(() => state.readDomainFile(topicSlug, 'learning.md'), '')) || '';
   const user = await safely(() => state.readUser(), '');
-  const studentModel = buildStudentModel(learningMd, curriculum, user, parseRetested(feedback)); // #227
+  const learner = await safely(() => readLearnerRecord(state), null, 'read learner record'); // #211
+  const studentModel = buildStudentModel(learningMd, curriculum, learner, parseRetested(feedback)); // #227
   const modelText = formatStudentModel(studentModel);
 
   // Awaited here, never read by the planner from the store: on SupabaseStore an
@@ -474,6 +477,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   const visual = video && await videoIsAvailable(video.visual.id) ? video.visual : null;
   const started = {
     id: randomUUID(),
+    startedAt: Date.now(), // for how long a lesson takes (#211)
     turnVersion: randomUUID(),
     topicSlug,
     lessonDay,
