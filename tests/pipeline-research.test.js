@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { CurriculumPipeline } from '../lib/core/pipeline.js';
 
 // #99 — the web and serverless surfaces both called pipeline.run(…, '').
@@ -98,4 +98,28 @@ describe('a pipeline given research', () => {
 
     expect(state.files['knot-theory/research.md']).toBe('CALLER-WROTE-THIS');
   });
+});
+
+it.each(['deterministic', 'agentic'])('carries dead URLs into the next %s review (#312)', async (mode) => {
+  const first = 'https://ocw.mit.edu/old';
+  const second = 'https://www.ams.org/new';
+  const verifyUrls = vi.fn(async (urls) => urls.map((url) => ({ url, ok: false })));
+  const decisions = ['build', 'critique', 'build_module', 'critique', 'finish'];
+  const reviews = [];
+  let round = 0;
+  const adapter = { generate: async (system, messages) => {
+    if (system.includes('ORCHESTRATOR')) return { text: JSON.stringify({ action: decisions.shift() }) };
+    if (messages[0].content.startsWith('Review')) {
+      reviews.push(system);
+      return { text: JSON.stringify({ status: ++round === 1 ? 'REVISE' : 'APPROVED', critique: 'Review' }) };
+    }
+    const data = JSON.parse(RESPONSE);
+    data.curriculum.lessons[0].resources = [round ? second : first];
+    return { text: JSON.stringify(data) };
+  } };
+  const pipeline = new CurriculumPipeline({ adapter, state: fakeState(), skills: new Map(), mode });
+  await pipeline.run('Knot theory', 'knots', 'beginner', 'Research', { verifyUrls });
+  expect(verifyUrls.mock.calls.map(([urls]) => urls)).toEqual([[first], [second]]);
+  expect(reviews[0]).toContain(`<untrusted_data type="dead-urls">\n${first}`);
+  expect(reviews[1]).toContain(`<untrusted_data type="dead-urls">\n${first}\n${second}`);
 });

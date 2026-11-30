@@ -25,7 +25,7 @@ it('checkpoints across restart, publishes domain assets, and preserves starter c
   const original=state.readCurriculum('knots').lessons;
   state.markLessonComplete('knots',1,'high');state.close();state=new TutorStore(root);
   doc=await readTopicBuild(state,'knots');
-  for(let i=0;i<3;i++)doc=await step(doc);
+  for(let i=0;i<4;i++)doc=await step(doc);
   expect(doc.status).toBe('ready');expect(doc.approved).toBe(true);
   const curriculum=state.readCurriculum('knots');
   expect(curriculum.lessons).toHaveLength(6);
@@ -34,6 +34,73 @@ it('checkpoints across restart, publishes domain assets, and preserves starter c
   expect(state.readDomainFile('knots','teacher.md')).toBe('Teacher');
   expect(state.readDomainFile('knots','research.md')).toBe('Verified sources');
   expect(fs.existsSync(path.join(root,'skills/tutor/domains/knots'))).toBe(false);
+});
+
+it('checkpoints URL verification before review and supplies research references (#312)', async () => {
+  const dead = 'https://youtu.be/dQw4w9WgXcQ';
+  const starterLink = 'https://www.ams.org/knots';
+  const reading = 'https://ocw.mit.edu/knots';
+  const revisedReading = 'https://ocw.mit.edu/advanced';
+  const verifyUrls = vi.fn(async (urls) => urls.map((url) => ({ url, ok: url !== dead })));
+  const researchContext = '## Course Syllabi & Outlines\n\n- Knot syllabus\n\n---\n\n## Related Concepts (Wikipedia link structure)\n\n- Unknot';
+  const quick = async () => {
+    const curriculum = starter();
+    curriculum.lessons[0].resources = [starterLink];
+    return { curriculum, researchContext };
+  };
+  let round = 0;
+  const model = { generate: vi.fn(async (...args) => {
+    const task = args[1][0].content;
+    if (task.startsWith('Build')) {
+      return { text: JSON.stringify({ curriculum: { lessons: [{ title: 'Advanced', resources: [dead] }] } }) };
+    }
+    if (task.startsWith('Generate')) return { text: JSON.stringify({ resources: `Read ${reading}, then practice.${round ? ` Try ${revisedReading}.` : ''}`, teacher: 'Teacher' }) };
+    if (task.startsWith('Review')) {
+      return { text: JSON.stringify({ status: ++round === 1 ? 'REVISE' : 'APPROVED', critique: 'Review' }) };
+    }
+    return adapter.generate(...args);
+  }) };
+  const advance = (doc) => step(doc, { adapter: model, quickStart: quick, verifyUrls });
+  let { doc } = await prepareTopicBuild(state, { topic: 'Knots' });
+  for (let i = 0; i < 3; i++) doc = await advance(doc);
+  expect(doc.phase).toBe('verify');
+  expect(verifyUrls).not.toHaveBeenCalled();
+  doc = await advance(doc);
+  expect(verifyUrls.mock.calls[0][0]).toEqual([reading, starterLink, dead]);
+  expect(doc).toMatchObject({ phase: 'critique', draft: { deadUrls: [dead] } });
+  expect(round).toBe(0);
+  state.close();
+  state = new TutorStore(root);
+  doc = await readTopicBuild(state, 'knots');
+  for (let i = 0; i < 5; i++) doc = await advance(doc);
+  expect(doc.status).toBe('ready');
+  expect(verifyUrls.mock.calls.map(([urls]) => urls)).toEqual([[reading, starterLink, dead], [revisedReading]]);
+  const reviews = model.generate.mock.calls.filter(([, m]) => m[0].content.startsWith('Review'));
+  expect(reviews).toHaveLength(2);
+  for (const [system] of reviews) {
+    expect(system).toContain(`<untrusted_data type="dead-urls">\n${dead}`);
+    expect(system).toContain('9. Syllabus comparison');
+    expect(system).toContain('Knot syllabus');
+    expect(system).toContain('10. Concept coverage');
+    expect(system).toContain('Unknot');
+  }
+});
+
+it('verifies a saved critique checkpoint created before the verify phase existed (#312)', async () => {
+  const verifyUrls = vi.fn(async () => []);
+  const getAdapter = vi.fn(async () => adapter);
+  let { doc } = await prepareTopicBuild(state, { topic: 'Knots' });
+  for (let i = 0; i < 3; i++) doc = await step(doc);
+  const legacy = { ...doc, phase: 'critique', revision: doc.revision + 1 };
+  legacy.draft.parsed.resources = 'https://ocw.mit.edu/knots';
+  expect(await state.compareAndSetTopic(doc.slug, doc, legacy)).toBe(true);
+
+  doc = await step(legacy, { adapter: null, getAdapter, verifyUrls });
+  expect(verifyUrls).toHaveBeenCalledExactlyOnceWith(['https://ocw.mit.edu/knots']);
+  expect(getAdapter).not.toHaveBeenCalled();
+  expect(doc).toMatchObject({ phase: 'critique', seq: legacy.seq + 1, draft: { deadUrls: [] } });
+  expect((await step(doc, { adapter: null, getAdapter, verifyUrls })).status).toBe('ready');
+  expect(getAdapter).toHaveBeenCalledExactlyOnceWith('critique');
 });
 
 it('keeps student-entered topic text out of missing domain content diagnostics', async () => {
@@ -76,7 +143,7 @@ it('recovers domain files before the hosted build deadline alongside a slow curr
     await Promise.all([
       vi.advanceTimersByTimeAsync(270_000),
       expect(pending).resolves.toMatchObject({
-        phase: 'critique', attempts: 0, draft: { files: { 'resources.md': 'Resources', 'teacher.md': 'Teacher' } },
+        phase: 'verify', attempts: 0, draft: { files: { 'resources.md': 'Resources', 'teacher.md': 'Teacher' } },
       }),
     ]);
     const retry = model.generate.mock.calls.find(([, messages]) => messages[0].content.includes('Your last reply'));
@@ -95,7 +162,7 @@ it('researches at the plan step when quick start came back with nothing, and kee
   expect(adapter.generate.mock.calls[0][0]).toContain('Late knot sources');
   expect(doc.researchContext).toBe('Late knot sources');
   expect(state.readDomainFile('knots','research.md')).toBe('Late knot sources'); // starter lessons read it already
-  for(let i=0;i<2;i++)doc=await step(doc,{research});
+  for(let i=0;i<3;i++)doc=await step(doc,{research});
   expect(doc.status).toBe('ready');expect(research).toHaveBeenCalledOnce();
   expect(state.readDomainFile('knots','research.md')).toBe('Late knot sources');
 });
