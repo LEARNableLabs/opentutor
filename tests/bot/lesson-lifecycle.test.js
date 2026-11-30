@@ -463,3 +463,62 @@ it.each([false, true])('sends the resolved Wikimedia photo after the diagnostic 
   expect(getActiveLesson(chatId).step).toBe(1);
   expect(fetch).toHaveBeenCalledTimes(1);
 });
+
+it.each([
+  ['mini-lesson', ['diagnostic', 'followUp', 'application']],
+  ['question', ['challenge', 'retry']],
+  ['resource-drop', ['resourceQuestion', 'resourceFollowUp']],
+  ['real-world', ['scenario', 'application']],
+  ['teach-back', ['teachBack', 'probe']],
+  ['review', ['review1', 'review2', 'review3']],
+  ['unknown', ['diagnostic', 'followUp', 'application']],
+  [undefined, ['diagnostic', 'followUp', 'application']],
+])('delivers the %s sequence in Telegram (#289)', async (type, steps) => {
+  const resourceUrl = 'https://ocw.mit.edu/alpha';
+  const plan = {
+    ...PLAN, resourceUrl,
+    challenge: 'Can you solve this harder problem?', retry: 'Try the same problem again.',
+    resourceQuestion: 'What claim does the author make?', resourceFollowUp: 'What evidence supports it?',
+    scenario: 'The pump failed overnight. What explains that?',
+    teachBack: 'How would you explain alpha to a friend?', probe: 'What would you add?',
+    review1: 'How does alpha work?', review2: 'When would you use beta?', review3: 'How would you recognize gamma?',
+  };
+  generate.mockResolvedValueOnce({ text: JSON.stringify(plan) });
+  writeCurriculum([lesson(1, ['alpha'], { type, resources: [resourceUrl] }), lesson(2, ['beta', 'gamma'])]);
+  await deliverNextLesson(TOPIC, 289, channel, new Map());
+  expect(getActiveLesson(289).steps).toEqual(steps);
+  expect(channel.sendMessage.mock.lastCall[1]).toContain(plan[steps[0]]);
+  if (type === 'resource-drop') expect(channel.sendMessage.mock.calls[0][1]).toBe(resourceUrl);
+  if (type === 'review') {
+    await answer(289, 'First answer', 'Second answer', 'Third answer');
+    expect(readLearningLog()).toContain('alpha=0.8, beta=0.8, gamma=0.8');
+  }
+});
+
+it.each([
+  ['resource-drop', { resourceUrl: 'https://ocw.mit.edu/alpha', resourceQuestion: 'What did you learn?' }],
+  ['teach-back', { teachBack: 'Explain alpha to a friend.' }],
+])('falls back to a mini-lesson when Telegram cannot deliver %s (#289)', async (type, partial) => {
+  generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, ...partial }) });
+  writeCurriculum([lesson(1, ['alpha'], { type })]);
+  await deliverNextLesson(TOPIC, 289, channel, new Map());
+  expect(getActiveLesson(289).deliveryType).toBe('mini-lesson');
+  expect(getActiveLesson(289).steps).toEqual(['diagnostic', 'followUp', 'application']);
+});
+
+it('plays the verified resource before the single quick-mode question (#289)', async () => {
+  const resourceUrl = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=90';
+  const check = vi.fn(async () => ({ ok: true }));
+  vi.stubGlobal('fetch', check);
+  writeCurriculum([lesson(1, ['alpha'], { type: 'resource-drop', resources: [resourceUrl] })]);
+  fs.mkdirSync(runtimeDir, { recursive: true });
+  fs.writeFileSync(path.join(runtimeDir, 'learning.md'), '✓ ✓ ◐ ✓ ✓');
+  generate.mockResolvedValueOnce({ text: JSON.stringify({
+    ...PLAN, resourceUrl, resourceQuestion: 'What claim does the video make?',
+  }) });
+  await deliverNextLesson(TOPIC, 289, channel, new Map());
+  expect(getActiveLesson(289)).toMatchObject({ mode: 'quick', steps: ['resourceQuestion'] });
+  expect(channel.sendMessage.mock.calls[0]).toEqual([289, resourceUrl, { disablePreview: false }]);
+  expect(channel.sendMessage.mock.calls[1][1]).toContain('What claim does the video make?');
+  expect(check).toHaveBeenCalledTimes(1);
+});

@@ -1,0 +1,146 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { TutorStore } from '../lib/core/store.js';
+import { lessonTurn } from '../api/lesson.js';
+
+const article = 'https://ocw.mit.edu/alpha';
+const video = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=90';
+const plan = {
+  diagnostic: 'What would happen if alpha changed?',
+  followUp: 'How could you test that?',
+  application: 'Apply the idea.',
+  challenge: 'Can you solve this harder alpha problem?',
+  retry: 'Try the same problem again.',
+  scenario: 'The pump failed overnight. What explains that?',
+  teachBack: 'How would you explain alpha to a friend?',
+  probe: 'What would you add to that explanation?',
+  resourceUrl: article,
+  resourceQuestion: 'What claim does the author make?',
+  resourceFollowUp: 'What evidence supports that claim?',
+  review1: 'How does alpha work?',
+  review2: 'When would you use beta?',
+  review3: 'How would you recognize gamma?',
+};
+let root, state, generate;
+
+beforeEach(() => {
+  root = fs.mkdtempSync(path.join(os.tmpdir(), 'ot-lesson-types-'));
+  state = new TutorStore(root);
+  generate = vi.fn(async (system) => ({
+    text: system.includes('## Current Step:') ? '<assessment>{"score":0.8}</assessment>Feedback.' : JSON.stringify(plan),
+  }));
+});
+
+afterEach(() => {
+  state.close();
+  fs.rmSync(root, { recursive: true, force: true });
+  vi.unstubAllGlobals();
+});
+
+function seed(type, resources = [article]) {
+  state.writeCurriculum('demo', { topic: 'Demo', lessons: [
+    { day: 1, title: 'Alpha', module: 'Basics', concepts: ['alpha'], type, resources },
+    { day: 2, title: 'Beta', module: 'Basics', concepts: ['beta', 'gamma'] },
+    { day: 3, title: 'Delta', module: 'Later', concepts: ['delta'] },
+  ] });
+}
+
+const active = () => JSON.parse(state.readKV('web_lesson:demo'));
+const turn = (body = {}) => lessonTurn({ state, skills: new Map(), getAdapter: async () => ({ generate }) }, { topicSlug: 'demo', ...body });
+
+it.each([
+  ['mini-lesson', ['diagnostic', 'followUp', 'application'], 'mini-lesson'],
+  ['question', ['challenge', 'retry'], 'question'],
+  ['resource-drop', ['resourceQuestion', 'resourceFollowUp'], 'resource-drop'],
+  ['real-world', ['scenario', 'application'], 'real-world'],
+  ['teach-back', ['teachBack', 'probe'], 'teach-back'],
+  ['review', ['review1', 'review2', 'review3'], 'review'],
+  ['unknown', ['diagnostic', 'followUp', 'application'], 'mini-lesson'],
+  [undefined, ['diagnostic', 'followUp', 'application'], 'mini-lesson'],
+])('delivers the %s sequence and records the delivered type (#289)', async (type, steps, effectiveType) => {
+  seed(type);
+  const opened = await turn();
+  expect(opened.status).toBe(200);
+  expect(active().steps).toEqual(steps);
+  expect(opened.body.reply).toContain(plan[steps[0]]);
+  const event = state.db.prepare("SELECT data FROM learning_events WHERE event = 'lesson_started'").get();
+  expect(JSON.parse(event.data).type).toBe(effectiveType);
+  if (type === 'resource-drop') expect(opened.body.reply.indexOf(article)).toBeLessThan(opened.body.reply.indexOf(plan.resourceQuestion));
+});
+
+it.each([
+  ['resource-drop', [], plan],
+  ['resource-drop', [article], { ...plan, resourceUrl: 'https://ocw.mit.edu/unlisted' }],
+  ['real-world', [article], { ...plan, scenario: ' ' }],
+])('uses a mini-lesson when %s cannot be delivered (#289)', async (type, resources, partial) => {
+  seed(type, resources);
+  generate.mockResolvedValueOnce({ text: JSON.stringify(partial) });
+  const opened = await turn();
+  expect(active().deliveryType).toBe('mini-lesson');
+  expect(opened.body.reply).toContain(plan.diagnostic);
+  expect(active().steps).toEqual(['diagnostic', 'followUp', 'application']);
+});
+
+it('opens a resource-drop on the lesson’s verified video (#289)', async () => {
+  seed('resource-drop', [video]);
+  const check = vi.fn(async () => ({ ok: true }));
+  vi.stubGlobal('fetch', check);
+  generate.mockResolvedValueOnce({ text: JSON.stringify({ ...plan, resourceUrl: video }) });
+  const opened = await turn();
+  expect(opened.body.visual).toMatchObject({ kind: 'video', id: 'dQw4w9WgXcQ', start: 90 });
+  expect((await turn()).body.visual).toEqual(opened.body.visual);
+  expect(check).toHaveBeenCalledTimes(1);
+});
+
+it('falls back when the selected video is unavailable (#289)', async () => {
+  const deadVideo = 'https://youtu.be/aircAruvnKk';
+  seed('resource-drop', [deadVideo]);
+  vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 404 })));
+  generate.mockResolvedValueOnce({ text: JSON.stringify({ ...plan, resourceUrl: deadVideo }) });
+  const opened = await turn();
+  expect(active().deliveryType).toBe('mini-lesson');
+  expect(opened.body.visual).toBeUndefined();
+  expect(active().steps).toEqual(['diagnostic', 'followUp', 'application']);
+});
+
+it.each([
+  ['resource-drop', '✓ ✓ ◐ ✓ ✓', 'quick', ['resourceQuestion']],
+  ['real-world', '✓ ✓ ✗ ✗ ✗', 'deep', ['scenario', 'scaffolding', 'application']],
+])('varies %s by mode (#289)', async (type, marks, mode, steps) => {
+  seed(type);
+  state.writeDomainFile('demo', 'learning.md', marks);
+  const opened = await turn();
+  expect(active()).toMatchObject({ mode, steps });
+  expect(opened.body.totalSteps).toBe(steps.length);
+});
+
+it('hints on the challenge and returns to the same problem after grading (#289)', async () => {
+  seed('question');
+  const { lessonId } = (await turn()).body;
+  generate.mockResolvedValueOnce({ text: 'Consider what stays constant.' });
+  expect((await turn({ lessonId, step: 0, hint: true })).body.hint).toContain('stays constant');
+  expect(generate.mock.lastCall[1][0].content).toContain(plan.challenge);
+  const next = await turn({ lessonId, step: 0, answer: 'My first attempt' });
+  expect(generate.mock.lastCall[0]).toContain('hint');
+  expect(next.body.reply).toContain(plan.retry);
+  generate.mockResolvedValueOnce({ text: 'Consider what stays constant.' });
+  await turn({ lessonId, step: 1, hint: true });
+  expect(generate.mock.lastCall[1][0].content).toContain(plan.challenge);
+  expect((await turn({ lessonId, step: 1, answer: 'My second attempt' })).body.done).toBe(true);
+});
+
+it('grades the module quiz per concept and completes the curriculum lesson (#289)', async () => {
+  seed('review');
+  const { lessonId } = (await turn()).body;
+  expect(generate.mock.lastCall[0]).toContain('mixed quiz');
+  expect(generate.mock.lastCall[0]).not.toContain('delta');
+  for (const [step, concept] of ['alpha', 'beta', 'gamma'].entries()) {
+    const answer = await turn({ lessonId, step, answer: 'My answer' });
+    expect(answer.body.done).toBe(step === 2);
+    expect(generate.mock.lastCall[0]).toContain(`<untrusted_data type="review-concept">\n${concept}\n</untrusted_data>`);
+  }
+  expect(state.readCurriculum('demo').lessons[0].status).toBe('completed');
+  expect(state.readDomainFile('demo', 'learning.md')).toContain('alpha=0.8, beta=0.8, gamma=0.8');
+});
