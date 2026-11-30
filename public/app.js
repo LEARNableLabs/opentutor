@@ -96,7 +96,7 @@ async function streamLesson(body, onToken) {
       if (!event || raw === undefined) continue;
 
       const data = JSON.parse(raw);
-      if (event === 'token') onToken(data);
+      if (event === 'token') onToken?.(data);
       else if (event === 'done') result = data;
       else if (event === 'error') {
         if (data.connect) showConnect(data);
@@ -229,6 +229,7 @@ let topicPicked = false;
 $('#btn-next').addEventListener('click', startLesson);
 $('#active-topic').addEventListener('change', showLessonAction);
 $('#btn-lesson-answer').addEventListener('click', sendLessonAnswer);
+$('#btn-lesson-hint').addEventListener('click', requestLessonHint);
 
 // ── Companion (#263, #268) ────────────────────────────────────
 // The book with a face, at a few moments: in a lesson, when it starts, while an answer is read, at a right
@@ -441,7 +442,7 @@ async function startLesson() {
   showOptions(null);
   $('#lesson-input-area').classList.add('hidden');
   $('#lesson-input').value = '';
-  setLessonAnswerPending(false);
+  setLessonRequestPending(false);
   $('#lesson-meta').textContent = '';
   $('#lesson-progress').textContent = '';
   $('#lesson-note').textContent = '';
@@ -519,10 +520,27 @@ function focusLessonPrompt() {
   if (openView === 'learn') $('#lesson-prompt').focus();
 }
 
-function setLessonAnswerPending(pending) {
+function setLessonRequestPending(pending) {
   $('#lesson-input').disabled = pending;
   $('#btn-lesson-answer').disabled = pending;
+  $('#btn-lesson-hint').disabled = pending;
   for (const option of $('#answer-options').children) option.disabled = pending;
+}
+
+async function requestLessonHint() {
+  if (!lessonActive || $('#btn-lesson-hint').disabled) return;
+  const started = lessonStart;
+  const status = $('#lesson-status');
+  setLessonRequestPending(true);
+  status.textContent = 'Getting a hint…';
+  try {
+    const data = await streamLesson({ topicSlug: activeTopicSlug, ...lessonAt, hint: true });
+    if (started === lessonStart) status.textContent = `Hint: ${data.hint}`;
+  } catch (err) {
+    if (started === lessonStart) status.textContent = `Error: ${err.message}`;
+  } finally {
+    if (started === lessonStart) setLessonRequestPending(false);
+  }
 }
 
 function clearLessonPreview() {
@@ -545,7 +563,7 @@ async function sendLessonAnswer() {
     return;
   }
 
-  setLessonAnswerPending(true);
+  setLessonRequestPending(true);
   companion('thinking');
   status.textContent = 'Thinking…';
   focusLessonPrompt();
@@ -589,7 +607,7 @@ async function sendLessonAnswer() {
   } finally {
     if (current()) {
       clearLessonPreview();
-      setLessonAnswerPending(false);
+      setLessonRequestPending(false);
     }
   }
 }
@@ -604,7 +622,7 @@ function showOptions(options) {
     option.textContent = text;
     option.addEventListener('click', () => {
       $('#lesson-input').value = text;
-      sendLessonAnswer();
+      return sendLessonAnswer();
     });
     return option;
   }));
