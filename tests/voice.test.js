@@ -44,7 +44,7 @@ it.each([
 it('the chat speaks in the voice', async () => {
   let system = '';
   const adapter = { generate: async (s) => ((system = s), { text: 'ok', model: 'm' }) };
-  await chatTurn({ state: { readUser: async () => '' }, getAdapter: async () => adapter }, { message: 'hi' });
+  await chatTurn({ state: { readUser: async () => '', readProgress: async () => ({ active_topics: [] }) }, getAdapter: async () => adapter }, { message: 'hi' });
   expect(system).toContain(VOICE);
 });
 

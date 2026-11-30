@@ -85,7 +85,7 @@ it('gives a web lesson reply its lesson\'s resources, as data', () => {
 it('unlinks an invented link in a chat reply, and asks the chat for the format', async () => {
   let system = '';
   const adapter = { generate: async (s) => ((system = s), { text: 'See [this](https://invented.example/x) or [Wikipedia](https://en.wikipedia.org/wiki/Vaccine).', model: 'm' }) };
-  const res = await chatTurn({ state: { readUser: async () => '' }, getAdapter: async () => adapter }, { message: 'How do vaccines work?' });
+  const res = await chatTurn({ state: { readUser: async () => '', readProgress: async () => ({ active_topics: [] }) }, getAdapter: async () => adapter }, { message: 'How do vaccines work?' });
   expect(res.body.reply).toBe('See this or [Wikipedia](https://en.wikipedia.org/wiki/Vaccine).');
   expect(system).toContain(FORMAT);
   expect(system).toContain(LINKS);
@@ -348,7 +348,7 @@ it('asks web lesson replies and the chat for a sources line, and never Telegram 
   expect(buildOnboardingPrompt(new Map()).system).not.toContain(SOURCES);
   let system = '';
   const adapter = { generate: async (s) => ((system = s), { text: 'ok', model: 'm' }) };
-  await chatTurn({ state: { readUser: async () => '' }, getAdapter: async () => adapter }, { message: 'How do vaccines work?' });
+  await chatTurn({ state: { readUser: async () => '', readProgress: async () => ({ active_topics: [] }) }, getAdapter: async () => adapter }, { message: 'How do vaccines work?' });
   expect(system).toContain(SOURCES);
   expect(SOURCES).toMatch(/^> 📚 Sources: \[/m); // a quote, as the page renders it
   expect(SOURCES).toMatch(/Never invent a source/);
@@ -360,7 +360,7 @@ it('drops an invented source and verifies a Wikipedia citation before including 
   vi.stubGlobal('fetch', check);
   const text = 'Vaccines train the immune system.\n\n> 📚 Sources: [A study](https://invented.example/s); [Vaccine](https://en.wikipedia.org/wiki/Vaccine)';
   const adapter = { generate: async () => ({ text, model: 'm' }) };
-  const res = await chatTurn({ state: { readUser: async () => '' }, getAdapter: async () => adapter }, { message: 'How do vaccines work?' });
+  const res = await chatTurn({ state: { readUser: async () => '', readProgress: async () => ({ active_topics: [] }) }, getAdapter: async () => adapter }, { message: 'How do vaccines work?' });
   expect(res.body.reply).toBe('Vaccines train the immune system.\n\n> 📚 Sources: [Vaccine](https://en.wikipedia.org/wiki/Vaccine)');
   expect(check).toHaveBeenCalledExactlyOnceWith('https://en.wikipedia.org/wiki/Vaccine', expect.objectContaining({ method: 'HEAD', redirect: 'error' }));
 });
@@ -370,7 +370,7 @@ it('omits nonexistent or unreachable Wikipedia sources without failing the reply
     vi.stubGlobal('fetch', check);
     const text = 'Facts.\n> 📚 Sources: [Zorblax effect](https://en.wikipedia.org/wiki/Zorblax_effect)';
     const adapter = { generate: async () => ({ text, model: 'm' }) };
-    const res = await chatTurn({ state: { readUser: async () => '' }, getAdapter: async () => adapter }, { message: 'Explain Zorblax' });
+    const res = await chatTurn({ state: { readUser: async () => '', readProgress: async () => ({ active_topics: [] }) }, getAdapter: async () => adapter }, { message: 'Explain Zorblax' });
     expect(res.body.reply).toBe('Facts.');
   }
 });
