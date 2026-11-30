@@ -1133,3 +1133,153 @@ input::placeholder {
   #onboarding-options { padding: 4px 18px 10px; }
   #onboarding-tour { padding: 12px 18px 18px; }
 }
+
+/* #363: both renderers share the lesson's layout, controls, and captions. */
+#lesson-activity:not(:empty) {
+  margin: 0 0 16px;
+}
+
+.moon-activity {
+  padding: clamp(10px, 3vw, 18px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.moon-activity [hidden] {
+  display: none;
+}
+
+.moon-activity h3 {
+  font-size: 1.25em;
+  line-height: 1.2;
+}
+
+.moon-activity h4 {
+  margin-bottom: 4px;
+}
+
+.moon-views {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 12px;
+  margin: 10px 0;
+}
+
+.moon-views > div {
+  min-width: 0;
+}
+
+.moon-orbit,
+.moon-disk-panel,
+.moon-sequence figure {
+  border-radius: var(--radius-sm);
+  background: #152633;
+  color: #faf6ea;
+}
+
+.moon-orbit canvas,
+.moon-orbit-diagram {
+  display: block;
+  width: 100%;
+  aspect-ratio: 480 / 248;
+}
+
+.moon-disk-panel {
+  display: grid;
+  place-items: center;
+  height: auto;
+  aspect-ratio: 1.55;
+}
+
+.moon-disk {
+  display: block;
+  width: min(100%, 96px);
+}
+
+.moon-legend,
+.moon-phase,
+.moon-sequence figcaption {
+  font: 0.75rem/1.5 var(--sans);
+  margin-top: 5px;
+}
+
+.moon-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+}
+
+.moon-legend span::before {
+  display: inline-block;
+  width: 0.55em;
+  height: 0.55em;
+  margin-right: 0.4em;
+  border-radius: 50%;
+  background: #bb7a00;
+  content: '';
+}
+
+.moon-legend span:nth-child(2)::before { background: #579dbd; }
+.moon-legend span:nth-child(3)::before { background: #8e8b7e; }
+
+.moon-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 14px;
+  margin: 8px 0;
+}
+
+.moon-controls > div {
+  flex: 1 0 min(100%, 200px);
+}
+
+.moon-controls output {
+  float: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.moon-controls input {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  accent-color: var(--accent);
+}
+
+.moon-controls button {
+  min-height: 44px;
+}
+
+.moon-caption:empty {
+  display: none;
+}
+
+.moon-sequence {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+  text-align: center;
+}
+
+.moon-sequence figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px;
+}
+
+.moon-sequence .moon-disk {
+  width: 48px;
+}
+
+@media (max-width: 450px) {
+  .moon-views {
+    grid-template-columns: 1fr;
+  }
+
+  .moon-disk-panel {
+    aspect-ratio: auto;
+    min-height: 96px;
+  }
+}

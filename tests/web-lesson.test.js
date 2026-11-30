@@ -393,3 +393,41 @@ describe('what the tutor is sent', () => {
     expect((await lessonTurn(ctx, { topicSlug: 'demo' })).body.reply).toBe('Old question?');
   });
 });
+
+// #363: exercise metadata and reveal follow the committed tutor turn, including resume.
+it('starts the shipped lunar phases scene with a prediction and reveals it after the answer', async () => {
+  const topicSlug = 'archaeoastronomy';
+  const shipped = new URL('../skills/tutor/domains/archaeoastronomy/curriculum.json', import.meta.url);
+  state.writeCurriculum(topicSlug, JSON.parse(fs.readFileSync(shipped, 'utf8')));
+  state.markLessonComplete(topicSlug, 1);
+
+  const start = await lessonTurn(ctx, { topicSlug });
+  expect(start.body).toMatchObject({ scene: { id: 'moon-phases', stage: 'diagnostic' }, step: 0 });
+  expect(start.body.reply).toContain('predict');
+  expect(start.body.reply).not.toContain('quarter');
+
+  const { lessonId, step } = start.body;
+  adapter.generate.mockRejectedValueOnce(new Error('model unavailable'));
+  await expect(lessonTurn(ctx, { topicSlug, lessonId, step, answer: 'Half lit' })).rejects.toThrow('model unavailable');
+  expect((await lessonTurn(ctx, { topicSlug })).body.scene).toEqual(start.body.scene);
+
+  const answer = await lessonTurn(ctx, { topicSlug, lessonId, step, answer: 'Half lit' });
+  expect(answer.body.scene).toEqual({ id: 'moon-phases', stage: 'followUp' });
+  expect(answer.body.reply).toContain('Explain');
+  expect((await lessonTurn(ctx, { topicSlug })).body.scene).toEqual(answer.body.scene);
+
+  const application = await lessonTurn(ctx, { topicSlug, lessonId, step: 1, answer: 'The Sun lights half.' });
+  expect(application.body.scene).toEqual({ id: 'moon-phases', stage: 'application' });
+  expect(application.body.reply).toContain('180°');
+  const done = await lessonTurn(ctx, { topicSlug, lessonId, step: 2, answer: 'The near side is lit.' });
+  expect(done.body).toMatchObject({ done: true });
+  expect(done.body.scene).toBeUndefined();
+});
+
+it('only attaches the scene to the marked lesson', async () => {
+  const topicSlug = 'archaeoastronomy';
+  const shipped = new URL('../skills/tutor/domains/archaeoastronomy/curriculum.json', import.meta.url);
+  state.writeCurriculum(topicSlug, JSON.parse(fs.readFileSync(shipped, 'utf8')));
+  expect((await lessonTurn(ctx, { topicSlug })).body.scene).toBeUndefined();
+  expect((await lessonTurn(ctx, { topicSlug: 'demo' })).body.scene).toBeUndefined();
+});
