@@ -137,7 +137,14 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     const receipt = completionReceipt(completion);
     const checked = (recovery, data) => ({ status: 200, body: { ...data, recovery } });
     if (receipt?.topicSlug === topicSlug && receipt.step >= at) {
-      return checked('finished', { ...receipt.result, matched: at === receipt.step && !!said && receipt.revision === revision && receipt.answerHash === answerHash(said) });
+      const result = { ...receipt.result };
+      // #290: Older receipts saved the reply without its link allowlist.
+      if (!result.linkResources && result.lesson && !result.lesson.review && result.reply?.includes('](')) {
+        const curriculum = await safely(() => state.readCurriculum(topicSlug));
+        const lesson = curriculum?.lessons?.find((entry) => (entry.day || entry.lesson) === result.lesson.day);
+        Object.assign(result, linkResources({ resources: lessonLinks(lesson?.resources) }));
+      }
+      return checked('finished', { ...result, matched: at === receipt.step && !!said && receipt.revision === revision && receipt.answerHash === answerHash(said) });
     }
     const resumed = resumeLesson(active);
     if (!resumed || active.id !== lessonId || active.step < at) return checked('unavailable');
@@ -403,6 +410,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       const done = active.step >= steps.length;
       const result = {
         reply, step: active.step, totalSteps: steps.length, done, lesson: active.lesson, lessonId: active.id,
+        ...linkResources(active),
         ...glossaryForReply(active.plan),
         ...(!done && lessonStepView(active, steps[active.step])),
         ...(mood && { mood }),
@@ -670,6 +678,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     lesson: started.lesson,
     lessonId: started.id,
     ...(note ? { note } : {}),
+    ...linkResources(started),
     ...glossaryForReply(plan),
     ...lessonStepView(started, lessonSteps[0]),
   });
@@ -721,6 +730,9 @@ function resumeLesson(active) {
   return view;
 }
 
+// #290: The browser needs the same lesson-specific allowlist for parsed links.
+const linkResources = ({ resources }) => resources?.length ? { linkResources: resources } : {};
+
 function lessonView(active) {
   const shown = active && lastShown(active);
   if (shown == null) return null;
@@ -736,6 +748,7 @@ function lessonView(active) {
       done: false,
       lesson: active.lesson,
       lessonId: active.id,
+      ...linkResources(active),
       ...glossaryForReply(active.plan),
       ...lessonStepView(active, steps[active.step]),
     },

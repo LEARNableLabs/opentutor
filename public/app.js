@@ -1,3 +1,5 @@
+import { isTrustedMarkdownLink } from './markdown-links.js';
+
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => document.querySelectorAll(s);
 
@@ -163,7 +165,7 @@ async function streamLesson(body, onToken, signal) {
 function appendToBubble(bubble, chunk) {
   const body = bubble.querySelector('div') || bubble;
   body.dataset.raw = (body.dataset.raw || '') + chunk;
-  body.innerHTML = md(body.dataset.raw);
+  body.innerHTML = md(body.dataset.raw, { streaming: true });
 }
 
 // ── Theme toggle ───────────────────────────────────────────
@@ -190,68 +192,136 @@ themeToggle.addEventListener('click', () => {
 
 // ── Markdown rendering ─────────────────────────────────────
 
-// Escape first, then add the few tags markdown needs: replies are model output and
-// the student's own text, and neither is ever parsed as HTML (#150).
-// Markdown, after escaping everything (#271). Links are opt-in: only the tutor's finished lesson and chat
-// replies carry them, after the server kept only trusted ones. Anything else shows a link's text.
-function md(text, { links = false, glossary } = {}) {
-  const raw = String(text ?? '');
-  const math = [];
-  let escaped = '';
-  let end = 0;
-  // #288: keep TeX out of markdown so operators and partial streamed equations stay literal.
-  for (const match of raw.matchAll(/\\\(([\s\S]*?)(\\\)|$)|\\\[([\s\S]*?)(\\\]|$)/g)) {
-    const [span, inline, inlineEnd, display, displayEnd] = match;
-    escaped += escapeHTML(raw.slice(end, match.index));
-    end = match.index + span.length;
-    let rendered;
-    try {
-      if (inlineEnd || displayEnd) {
-        rendered = window.katex?.renderToString(inline ?? display, {
-          displayMode: display !== undefined, throwOnError: false, trust: false,
-        });
-      }
-    } catch { /* keep the reply readable if rendering itself fails (#288) */ }
-    math.push(!rendered || rendered.startsWith('<span class="katex-error"')
-      ? escapeHTML(span).replace(/\n/g, '<br>')
-      : rendered);
-    // Literal angle brackets distinguish this marker from escaped input. The space keeps it out of link URLs.
-    escaped += `<math-slot ${math.length - 1}>`;
-  }
-  escaped += escapeHTML(raw.slice(end));
+// #290: Model and student text enter the same parser. Only the renderer creates HTML.
+const replyMarkdown = globalThis.markdownit({ html: false });
+const replyRules = replyMarkdown.renderer.rules;
 
-  // Set links aside before formatting. When marking terms, also protect inline and fenced code (#328).
-  const slots = [];
-  const link = /\[([^\]\n]+)\]\((https?:\/\/(?:[^\s()]|\([^\s()]*\))+)\)/;
-  const code = /^ {0,3}(?<fence>\x60{3,}|~{3,})[^\n]*\n([\s\S]*?)(?:^ {0,3}\k<fence>[\x60~]*[ \t]*$|(?![\s\S]))|(?<!\x60)(?<ticks>\x60+)(?!\x60)([^\n]+?)(?<!\x60)\k<ticks>(?!\x60)/;
-  const protectedSpans = new RegExp(glossary?.length ? `${link.source}|${code.source}` : link.source, 'gm');
-  const html = escaped
-    .replace(protectedSpans, (_, label, url, fence, block, ticks, inline) => {
-      if (label !== undefined && !links && !glossary?.length) return label;
-      if (label !== undefined) slots.push(links ? `<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>` : label);
-      else slots.push(fence ? `<pre><code>${block}</code></pre>` : `<code>${inline}</code>`);
-      return `<reply-slot ${slots.length - 1}>`;
-    })
-    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-    .replace(/\*(.+?)\*/g, '<em>$1</em>')
-    .replace(/`(.+?)`/g, '<code>$1</code>')
-    // Preserve the preceding line boundary until lists and headings have been grouped.
-    .replace(/^&gt; ?(.+)$/gm, '<blockquote class="md-quote">$1</blockquote>')
-    .replace(/^\d+[.)] (.+)$/gm, '<li class="n">$1</li>')
-    .replace(/^- (.+)$/gm, '<li>$1</li>')
-    .replace(/(<li>.*<\/li>\n?)+/g, (list) => `<ul>${list.replace(/\n/g, '')}</ul>`)
-    .replace(/(<li class="n">.*<\/li>\n?)+/g, (list) => `<ol>${list.replace(/\n/g, '').replaceAll(' class="n"', '')}</ol>`)
-    .replace(/^#{1,3} (.+)$\n?/gm, '<h4 class="md-h">$1</h4>')
-    .replace(/\n*(<blockquote class="md-quote">.*?<\/blockquote>)\n?/g, '$1')
-    .replace(/\n{2,}/g, '<br><br>')
-    .replace(/\n/g, '<br>');
-  return (glossary?.length ? markGlossary(html, glossary) : html)
-    .replace(/<reply-slot (\d+)>/g, (_, i) => slots[i])
-    .replace(/<math-slot (\d+)>/g, (_, i) => math[i]);
+replyMarkdown.inline.ruler.before('escape', 'lesson_math', (state, silent) => {
+  const start = state.pos;
+  const opener = state.src.slice(start, start + 2);
+  if (opener !== '\\(' && opener !== '\\[') return false;
+  const closer = opener === '\\(' ? '\\)' : '\\]';
+  const close = state.src.indexOf(closer, start + 2);
+  const closed = close >= 0 && close + 2 <= state.posMax;
+  state.pos = closed ? close + 2 : state.posMax;
+  if (!silent) {
+    const token = state.push('lesson_math', '', 0);
+    token.content = state.src.slice(start, state.pos);
+    token.meta = { closed, displayMode: opener === '\\[' };
+  }
+  return true;
+});
+
+// #288: Blank lines may be part of display TeX, so a standalone equation can
+// span multiple Markdown paragraphs.
+replyMarkdown.block.ruler.before('paragraph', 'display_math', (state, start, end, silent) => {
+  const first = state.bMarks[start] + state.tShift[start];
+  if (!state.src.startsWith('\\[', first)) return false;
+  for (let line = start; line < end; line++) {
+    if (!state.isEmpty(line) && state.sCount[line] < state.blkIndent) return false;
+    const offset = line === start ? first + 2 : state.bMarks[line] + state.tShift[line];
+    const tail = state.src.slice(offset, state.eMarks[line]);
+    if (line > start && tail.startsWith('\\[')) return false;
+    const close = tail.indexOf('\\]');
+    if (close < 0) continue;
+    if (tail.slice(close + 2).trim()) return false;
+    if (!silent) {
+      const token = state.push('lesson_math', '', 0);
+      token.map = [start, line + 1];
+      token.content = state.getLines(start, line + 1, state.blkIndent, false).trim();
+      token.meta = { closed: true, displayMode: true };
+      state.line = line + 1;
+    }
+    return true;
+  }
+  return false;
+}, { alt: ['paragraph'] });
+
+replyRules.lesson_math = (tokens, index) => {
+  const { content, meta: { closed, displayMode } } = tokens[index];
+  try {
+    const rendered = closed && window.katex?.renderToString(content.slice(2, -2), {
+      displayMode, throwOnError: false, trust: false,
+    });
+    if (rendered && !rendered.startsWith('<span class="katex-error"')) return rendered;
+  } catch { /* An invalid equation stays readable (#288). */ }
+  return escapeHTML(content).replace(/\n/g, '<br>');
+};
+
+replyRules.text = (tokens, index, _options, env) => {
+  const text = escapeHTML(tokens[index].content);
+  return env.inLink || !env.mark ? text : env.mark(text);
+};
+replyRules.image = (tokens, index, _options, env, renderer) =>
+  escapeHTML(renderer.renderInlineAsText(tokens[index].children, replyMarkdown.options, env));
+replyRules.link_open = (tokens, index, _options, env) => {
+  const url = tokens[index].attrGet('href');
+  env.inLink = true;
+  env.liveLink = env.links && isTrustedMarkdownLink(url, env.resources);
+  return env.liveLink ? `<a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer">` : '';
+};
+replyRules.link_close = (_tokens, _index, _options, env) => {
+  env.inLink = false;
+  return env.liveLink ? '</a>' : '';
+};
+replyRules.paragraph_open = () => '';
+replyRules.paragraph_close = (tokens, index) =>
+  tokens[index].level && tokens[index + 1]?.type === 'paragraph_open' ? '<br><br>' : '';
+replyRules.softbreak = replyRules.hardbreak = () => '<br>';
+replyRules.heading_open = () => '<h4 class="md-h">';
+replyRules.heading_close = () => '</h4>';
+replyRules.blockquote_open = () => '<blockquote class="md-quote">';
+replyRules.blockquote_close = () => '</blockquote>';
+const renderFence = replyRules.fence;
+replyRules.fence = (tokens, index, options, env, renderer) => {
+  if (env.streaming) {
+    const { map: [start, end], markup } = tokens[index];
+    // A fence at the end of a partial reply is only provisional (#290).
+    const closingFence = new RegExp(`^(?:[ \\t]*>[ \\t]?)*[ \\t]*${markup}${markup[0]}*[ \\t]*$`);
+    if (end === start + 1 || !closingFence.test(env.lines[end - 1])) {
+      return env.lines.slice(start, end).map(escapeHTML).join('<br>');
+    }
+  }
+  return renderFence(tokens, index, options, env, renderer);
+};
+
+// #290: Keep the established bubble spacing. Parser tokens supply block boundaries,
+// so the spacing logic never has to inspect generated HTML or code contents.
+function md(text, { links = false, linkResources = [], glossary, streaming = false } = {}) {
+  const raw = String(text ?? '').replace(/\r\n?/g, '\n');
+  const lines = raw.split('\n');
+  const env = {
+    links,
+    lines,
+    streaming,
+    resources: new Set(linkResources.map((url) => replyMarkdown.normalizeLink(url))),
+    mark: glossary?.length ? glossaryMarker(glossary) : null,
+  };
+  const tokens = replyMarkdown.parse(raw, env);
+  const renderer = replyMarkdown.renderer;
+  let previous;
+  let html = '';
+  for (const [index, token] of tokens.entries()) {
+    if (token.level === 0 && token.map && token.type !== 'inline') {
+      if (previous && ![previous.type, token.type].includes('blockquote_open')) {
+        let blanks = 0;
+        for (let line = token.map[0] - 1; line >= previous.map[0] && !lines[line].trim(); line--) blanks++;
+        html += '<br>'.repeat(Math.min(blanks + Number(previous.type === 'paragraph_open'), 2));
+      }
+      previous = token;
+    }
+    if (token.type === 'inline') html += renderer.renderInline(token.children, replyMarkdown.options, env);
+    else {
+      const rule = replyRules[token.type];
+      html += rule ? rule(tokens, index, replyMarkdown.options, env, renderer).replace(/\n$/, '')
+        : renderer.renderToken(tokens, index, replyMarkdown.options).trim();
+    }
+  }
+  return html;
 }
 
 let glossaryId = 0;
-function markGlossary(html, glossary) {
+function glossaryMarker(glossary) {
   const terms = glossary.toSorted((a, b) => b.term.length - a.term.length);
   const word = String.raw`[\p{L}\p{M}\p{N}_]`;
   const wordChar = new RegExp(word, 'u');
@@ -264,7 +334,7 @@ function markGlossary(html, glossary) {
   // Consume entities as units so a term such as 'amp' cannot match inside &amp; (#328).
   const matchTerm = new RegExp(`${patterns.join('|')}|&(?:amp|lt|gt|quot|#39);`, 'giu');
   const marked = new Set();
-  return html.split(/(<[^>]*>)/g).map((part, i) => i % 2 ? part : part.replace(matchTerm, (match, ...groups) => {
+  return (text) => text.replace(matchTerm, (match, ...groups) => {
     const index = groups.slice(0, terms.length).findIndex((group) => group !== undefined);
     if (index < 0 || marked.has(index)) return match;
     marked.add(index);
@@ -272,7 +342,7 @@ function markGlossary(html, glossary) {
     const id = `lesson-term-${++glossaryId}`;
     const link = /^https?:\/\//.test(url) ? ` <a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer">Source</a>` : '';
     return `<span class="lesson-term"><button type="button" aria-describedby="${id}">${match}</button><span class="term-card" id="${id}" popover>${escapeHTML(plain)}${link}</span></span>`;
-  })).join('');
+  });
 }
 
 function bindGlossary(reply) {
@@ -939,18 +1009,18 @@ function showOptions(options) {
   $('#lesson-tip').textContent = COMPANION_TIPS[options?.length ? 'options' : 'lesson'];
 }
 
-function appendLessonMsg(classes, text, container, { visual, glossary, explainer } = {}) {
+function appendLessonMsg(classes, text, container, { visual, glossary, explainer, linkResources } = {}) {
   const div = document.createElement('div');
   div.className = `lesson-msg ${classes}`;
   if (classes === 'tutor') {
     // #284: The verified Sources footer belongs at the bottom of the card when there is one.
     const sources = explainer && String(text ?? '').match(/(?:^|\n)(> 📚 Sources: [^\n]+)$/);
     const reply = sources ? text.slice(0, sources.index) : text;
-    div.innerHTML = '<span class="tutor-avatar" aria-hidden="true">✦</span><div>' + md(reply, { links: true, glossary }) + '</div>';
+    div.innerHTML = '<span class="tutor-avatar" aria-hidden="true">✦</span><div>' + md(reply, { links: true, glossary, linkResources }) + '</div>';
     if (glossary?.length) bindGlossary(div);
     if (explainer || visual) {
       const body = div.querySelector('div') || div;
-      if (explainer) appendLessonExplainer(body, explainer, visual, sources?.[1]);
+      if (explainer) appendLessonExplainer(body, explainer, visual, sources?.[1], linkResources);
       else appendLessonVisual(body, visual);
     }
   } else {
@@ -960,7 +1030,7 @@ function appendLessonMsg(classes, text, container, { visual, glossary, explainer
   fitBubbles([div]);
 }
 
-function appendLessonExplainer(container, { paragraph, keyPoints, quote }, visual, sources) {
+function appendLessonExplainer(container, { paragraph, keyPoints, quote }, visual, sources, linkResources) {
   const card = document.createElement('section');
   card.className = 'lesson-explainer';
   card.innerHTML = `<p>${escapeHTML(paragraph)}</p><ul>${keyPoints.map((point) => `<li>${escapeHTML(point)}</li>`).join('')}</ul>`;
@@ -971,7 +1041,7 @@ function appendLessonExplainer(container, { paragraph, keyPoints, quote }, visua
   if (visual) appendLessonVisual(card, visual);
   if (sources) {
     const footer = document.createElement('footer');
-    footer.innerHTML = md(sources, { links: true });
+    footer.innerHTML = md(sources, { links: true, linkResources });
     card.appendChild(footer);
   }
   container.appendChild(card);
