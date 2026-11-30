@@ -49,6 +49,7 @@ opentutor/
 │   ├── generate-teacher-md.js        # Backfills teacher.md across domains
 │   ├── backfill-topic-levels.js      # Rates each shipped topic beginner/intermediate/advanced (#251); one cheap model call per topic
 │   ├── check-resource-links.js       # Removes lesson resources whose shape can't be real (invented YouTube ids, placeholders) from the shipped curricula (#293)
+│   ├── eval-lessons/                 # Lesson-quality eval: 30 lessons × 4 simulated students through lessonTurn, scored by a judge (#297, docs/lesson-eval.md)
 │   ├── bot/                          # Telegram bot adapter
 │   │   ├── index.js                  # Entry point (npm run bot)
 │   │   ├── claude.js                 # LLM wrapper — the same backend factories as the web (#98)
@@ -204,6 +205,7 @@ npm run host         # The same, for a group: generates the passwords into a pri
 npm run web:test     # Web with isolated test data
 npm test             # vitest unit and integration tests
 npm run lint         # eslint over lib/, scripts/, api/
+npm run eval:lessons # Lesson-quality eval; paid model calls unless --stub or --dry-run (#297)
 ```
 
 ## Research pipeline
