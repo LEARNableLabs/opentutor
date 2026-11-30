@@ -27,6 +27,8 @@ function frontend(route, search = '', options = {}) {
     };
   };
   const nodes = new Map([...html.matchAll(/<[^>]*\bid="([^"]+)"[^>]*>/g)].map(([tag, id]) => [`#${id}`, element(tag.match(/class="([^"]+)"/)?.[1])]));
+  const picker = nodes.get('#active-topic');
+  Object.defineProperty(picker, 'options', { get: () => picker.children });
   const nav = [...html.matchAll(/<button[^>]*data-view="([^"]+)"[^>]*>/g)].map(([, view]) => Object.assign(element('nav-btn'), { dataset: { view } }));
   const $ = (s) => nodes.get(s) || nav.find((n) => s === `.nav-btn[data-view="${n.dataset.view}"]`);
   const root = element();
@@ -46,7 +48,7 @@ function frontend(route, search = '', options = {}) {
     localStorage: options.storage ?? { getItem: () => null, removeItem() {} }, sessionStorage: { removeItem() {} },
     location: { search, hash: options.hash ?? '', pathname: '/learn.html', assign: vi.fn(), replace: vi.fn() },
     history: { replaceState: vi.fn() },
-    Response, Headers, URLSearchParams, TextDecoder, console, setTimeout: (fn) => (timers.push(fn), 0), clearTimeout() {},
+    Response, Headers, URLSearchParams, TextDecoder, AbortController, console, setTimeout: (fn) => (timers.push(fn), 0), clearTimeout() {},
     ResizeObserver: class { observe() {} },
     fetch: async (url, init = {}) => {
       calls.push({ url, init });
@@ -1012,6 +1014,77 @@ it('keeps the prompt, choices and draft in place when an answer fails (#364)', a
   expect($('#answer-options').children.map((node) => node.textContent)).toEqual(['One', 'Two']);
   expect($('#lesson-progress').textContent).toBe('Step 1 of 3');
   expect($('#lesson-status').textContent).toContain('Try again.');
+});
+
+it('keeps an incomplete preview until the interrupted turn is reconciled (#194)', async () => {
+  const requests = [];
+  let recovery = { ...LESSON_START, recovery: 'pending' };
+  const f = frontend((url, init) => {
+    if (url !== '/api/lesson') return null;
+    const body = JSON.parse(init.body);
+    requests.push(body);
+    if (body.recover) return [200, recovery];
+    if (!body.answer) return [200, LESSON_START];
+    return new Response('event: token\ndata: "Partial feedback"\n\n', { headers: { 'Content-Type': 'text/event-stream' } });
+  });
+  await settle();
+  f.$('#active-topic').value = 'demo';
+  await f.$('#btn-next').click();
+  f.$('#lesson-input').value = 'Saved reasoning';
+  await f.$('#btn-lesson-answer').click();
+  const check = f.$('#btn-lesson-recover');
+  expect(check?.classList.contains('hidden')).toBe(false);
+  expect(f.$('#lesson-preview').innerHTML).toContain('Partial feedback');
+  expect(f.$('#lesson-preview-status').classList.contains('hidden')).toBe(false);
+  expect(f.$('#lesson-input').value).toBe('Saved reasoning');
+  expect(f.$('#btn-lesson-answer').disabled).toBe(true);
+
+  await check.click();
+  expect(f.$('#lesson-status').textContent).toContain('still processing');
+  expect(f.$('#lesson-preview-status').classList.contains('hidden')).toBe(false);
+  recovery = { ...LESSON_START, recovery: 'advanced', matched: true, step: 1, reply: 'Saved next question?' };
+  await check.click();
+  expect(f.$('#lesson-progress').textContent).toBe('Step 2 of 3');
+  expect(f.$('#lesson-prompt').children[0].innerHTML).toContain('Saved next question?');
+  expect(f.$('#lesson-preview-status').classList.contains('hidden')).toBe(true);
+  expect(f.$('#lesson-input').value).toBe('');
+  expect(requests.filter((body) => !body.recover && body.answer)).toHaveLength(1);
+});
+
+it('restores an interrupted draft for the same account and clears it on account change (#194)', async () => {
+  const saved = new Map();
+  const storage = { getItem: (key) => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value), removeItem: (key) => saved.delete(key) };
+  const open = (id, offline = false) => frontend((url, init) => {
+    if (url === '/api/account') return [200, { user: { id } }];
+    if (url === '/api/progress') return [200, { active_topics: ['demo'] }];
+    if (url !== '/api/lesson') return null;
+    const body = JSON.parse(init.body);
+    if (body.recover) return [200, { ...LESSON_START, recovery: 'ready' }];
+    if (body.answer && offline) throw new Error('Offline');
+    return [200, LESSON_START];
+  }, '', { storage });
+  const first = open('acct-1', true);
+  await settle();
+  await first.$('#btn-next').click();
+  first.$('#lesson-input').value = 'My draft';
+  first.$('#lesson-input').dispatch('input');
+  await first.$('#btn-lesson-answer').click();
+
+  const reload = open('acct-1');
+  await settle();
+  expect(reload.$('#lesson-input').value).toBe('My draft');
+  expect(reload.$('#btn-lesson-answer').disabled).toBe(false);
+  const reads = reload.calls.filter(({ url }) => url === '/api/lesson').map(({ init }) => JSON.parse(init.body));
+  expect(reads).toEqual([{ topicSlug: 'demo', lessonId: 'L1', step: 0, answer: 'My draft', recover: true }]);
+
+  const other = open('acct-2');
+  await settle();
+  expect(other.$('#lesson-input').value).toBe('');
+  expect(other.calls.some(({ url }) => url === '/api/lesson')).toBe(false);
+  const returning = open('acct-1');
+  await settle();
+  expect(returning.$('#lesson-input').value).toBe('');
+  expect(returning.calls.some(({ url }) => url === '/api/lesson')).toBe(false);
 });
 
 it('keeps closing feedback and continuation in the current lesson card (#364)', async () => {

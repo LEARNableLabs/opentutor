@@ -63,7 +63,7 @@ function frontend({ builds = [], buildStatus = null, lesson = null } = {}) {
       querySelector: $, createElement: () => element(),
       querySelectorAll: (s) => s === '.nav-btn' ? nav : ['learn', 'topics', 'chat'].map((v) => $(`#view-${v}`)),
     },
-    localStorage: { getItem: () => null, removeItem(){} }, sessionStorage: {removeItem(){}}, window: { fetch, location: {search:''} }, fetch, Headers, URLSearchParams, console,
+    localStorage: { getItem: () => null, removeItem(){} }, sessionStorage: {removeItem(){}}, window: { fetch, location: {search:''} }, fetch, Headers, URLSearchParams, AbortController, console,
     setTimeout: (fn) => timers.push(fn), clearTimeout() {},
     ResizeObserver: class { observe() {} },
   });
