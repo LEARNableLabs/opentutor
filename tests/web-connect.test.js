@@ -2110,18 +2110,20 @@ it('keeps the welcome as it is when there is no line today', async () => {
   }
 });
 
-it.each([62, 0, undefined])('loads a lesson video only after its play button is clicked (#286, start %s)', async (start) => {
+it.each([[62, false], [0, false], [undefined, false], [62, true]])('loads a lesson video only after its play button is clicked (#286, start %s, resumed %s)', async (start, resumed) => {
   const visual = { kind: 'video', id: 'aircAruvnKk', start, caption: '<b>See alpha</b>' };
   const { $, calls } = frontend((url) => url === '/api/lesson'
-    ? [200, { lesson: { day: 1, title: 'Alpha' }, reply: 'Why alpha?', visual }]
+    ? [200, { lesson: { day: 1, title: 'Alpha' }, reply: 'Why alpha?', visual, resumed }]
     : null);
   await settle();
   $('#active-topic').value = 'demo';
   await $('#btn-next').click();
   await settle();
 
-  const [bubble] = $('#lesson-conversation').children;
+  const [bubble] = $('#lesson-prompt').children;
+  expect(bubble.innerHTML).toContain('Why alpha?');
   const [card] = bubble.children;
+  expect(card?.className).toBe('lesson-video');
   const [play, caption] = card.children;
   expect(caption.textContent).toBe(visual.caption);
   expect(play.type).toBe('button');
