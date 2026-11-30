@@ -150,9 +150,10 @@ For the tutor. Give the student the inputs; hold back the keys until they have a
 
 ### Pack L12: aggregate loss
 - N ~ Poisson(50), X ~ lognormal(0, 1.2), EUR m. E[S] = 102.72, SD = 29.84.
-- Fine-grid exact values: VaR 99.5% = 209.9, TVaR 99.5% = 242.5.
-- Normal approximation: VaR 179.6, TVaR 189.0 (both far too low).
-- Panjer with step 0.05 should be within about 0.5. Simulation, 100,000 runs, set.seed(2026): VaR within about ±3, TVaR within about ±5.
+- The tail is described with two plain distribution quantities, the 99.5th percentile of S and the mean of S over its worst 0.5% of outcomes. L13 and L14 name these VaR and TVaR/ES; this lesson needs neither name.
+- Fine-grid exact values: 99.5th percentile = 209.9, mean of the worst 0.5% = 242.5.
+- Normal approximation: 179.6 and 189.0 (both far too low).
+- Panjer with step 0.05 should be within about 0.5. Simulation, 100,000 runs, set.seed(2026): percentile within about ±3, tail mean within about ±5.
 
 ### Pack L13: two bonds
 - Exact: each bond's 95% VaR = 0; the sum has 95% VaR = 100, because P(at least one default) = 0.0784 (both: 0.0016). Simulation: 1,000,000 draws, set.seed(2026).
