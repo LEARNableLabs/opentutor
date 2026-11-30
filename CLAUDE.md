@@ -74,6 +74,7 @@ opentutor/
 │   ├── references/                   # HOW to teach (universal)
 │   │   ├── teaching-method.md        # Deliberate practice, levels, difficulty
 │   │   ├── lesson-delivery.md        # Delivery modes, formatting
+│   │   ├── lesson-loop.md            # What a file-based agent reads, decides and writes per lesson (#57)
 │   │   ├── curriculum-format.md      # JSON schemas
 │   │   ├── source-verification.md    # Citation rules
 │   │   └── onboarding.md             # Onboarding flow

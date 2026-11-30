@@ -69,13 +69,14 @@ Or use the commands directly:
 
 ## Session continuity
 
-Codex has no persistent process — every session starts cold. Continuity comes from two
-files on disk, and the skill is responsible for reading them at the start of a session
-and writing them at the end.
+Codex has no persistent process — every session starts cold. Continuity comes from files
+on disk, and the skill is responsible for reading them before a lesson and writing them
+after it. The two that steer the teaching are below; the skill's
+`references/lesson-loop.md` has their exact formats and rules.
 
 | File | Written to | Holds |
 |---|---|---|
-| `learning.md` | `workspace/tutor/domains/<slug>/` | What was taught, what the student got right and wrong, where the session stopped |
+| `learning.md` | `workspace/tutor/domains/<slug>/` | The last lesson: step scores, engagement, position, recent confidence ratings |
 | `practice-feedback.md` | `workspace/tutor/domains/<slug>/` | Enforceable directives for the next session — BLOCK, BUMP, DROP, VARY, REVISIT, GOAL |
 
 Both live under `workspace/`, **not** under `skills/tutor/domains/`. The 293 shipped
@@ -93,9 +94,8 @@ is gitignored. `lib/core/progress.js` routes these two filenames automatically �
 
 ### At session end
 
-1. Append the session to `learning.md`: concepts covered, questions asked, what the
-   student answered, and your honest read of their understanding.
-2. Rewrite `practice-feedback.md` with at most three directives for next time.
+1. Rewrite `learning.md` in the loop's format. It is replaced, not appended to.
+2. Apply the practice rules and rewrite `practice-feedback.md`.
 
 A directive the next session ignores is worse than none, because the file then claims a
 weak spot is being handled when it isn't.
