@@ -396,6 +396,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       followUp: moonPhases.followUp,
       application: moonPhases.application,
       commonMisconceptions: moonPhases.commonMisconceptions,
+      visual: parsed?.visual,
     }
     : hasText(parsed?.diagnostic) ? parsed : fallback;
   for (const field of ['goal', 'followUp', 'application']) {

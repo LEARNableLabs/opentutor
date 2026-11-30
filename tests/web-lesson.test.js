@@ -61,6 +61,7 @@ afterEach(() => {
   state.close();
   fs.rmSync(root, { recursive: true, force: true });
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
 });
 
 describe('web lesson turn', () => {
@@ -422,6 +423,30 @@ it('starts the shipped lunar phases scene with a prediction and reveals it after
   const done = await lessonTurn(ctx, { topicSlug, lessonId, step: 2, answer: 'The near side is lit.' });
   expect(done.body).toMatchObject({ done: true });
   expect(done.body.scene).toBeUndefined();
+});
+
+it('returns the curated opening video alongside the Moon phases scene on start and resume', async () => {
+  const topicSlug = 'archaeoastronomy';
+  const shipped = new URL('../skills/tutor/domains/archaeoastronomy/curriculum.json', import.meta.url);
+  state.writeCurriculum(topicSlug, JSON.parse(fs.readFileSync(shipped, 'utf8')));
+  state.markLessonComplete(topicSlug, 1);
+
+  const visual = { kind: 'video', id: 'wz01pTvuMa0', caption: 'Watch how the Moon moves.' };
+  const url = `https://www.youtube.com/watch?v=${visual.id}`;
+  adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({
+    ...PLAN, visual: { kind: 'video', url, caption: visual.caption },
+  }) });
+  const fetch = vi.fn(async () => new Response());
+  vi.stubGlobal('fetch', fetch);
+
+  const start = await lessonTurn(ctx, { topicSlug });
+  expect(start).toMatchObject({
+    status: 200, body: { visual, scene: { id: 'moon-phases', stage: 'diagnostic' }, step: 0 },
+  });
+  expect(start.body.reply).toContain('predict');
+  expect((await lessonTurn(ctx, { topicSlug })).body).toEqual({ ...start.body, resumed: true });
+  expect(adapter.generate).toHaveBeenCalledTimes(1);
+  expect(fetch).toHaveBeenCalledTimes(1);
 });
 
 it('only attaches the scene to the marked lesson', async () => {
