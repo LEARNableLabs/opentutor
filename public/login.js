@@ -12,9 +12,10 @@ try {
 const clearOldPassword = () => {
   try { localStorage.removeItem('opentutor-password'); } catch { /* cookie sign-in can still finish */ }
 };
-const next =
-  '/learn.html' +
-  (topic && /^[a-z0-9-]{1,80}$/.test(topic) ? `?topic=${encodeURIComponent(topic)}` : '');
+// #355: only the demo entry point can request the tab's saved exchange.
+const demo = topic === 'game-theory' && params.get('demo') === '1' ? '&demo=1' : '';
+const topicQuery = topic && /^[a-z0-9-]{1,80}$/.test(topic) ? `topic=${encodeURIComponent(topic)}${demo}` : '';
+const next = `/learn.html${topicQuery ? `?${topicQuery}` : ''}`;
 const code = params.get('code');
 if (code) history.replaceState(null, '', `/login.html?mode=${mode}`);
 function configure() {
@@ -69,7 +70,7 @@ function configure() {
   $('#switch-copy').replaceChildren();
   const link = document.createElement('a');
   link.textContent = signup ? 'Already have an account? Log in' : 'New here? Create an account';
-  link.href = `?mode=${signup ? 'login' : 'signup'}${topic ? `&topic=${encodeURIComponent(topic)}` : ''}`;
+  link.href = `?mode=${signup ? 'login' : 'signup'}${topicQuery ? `&${topicQuery}` : ''}`;
   $('#switch-copy').append(link);
 }
 async function action(body) {

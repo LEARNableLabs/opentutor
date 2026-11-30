@@ -41,6 +41,16 @@
       <main>
         <!-- Learn view -->
         <section id="view-learn" class="view active">
+          <section id="demo-recap" aria-labelledby="demo-recap-title" hidden>
+            <h2 id="demo-recap-title" tabindex="-1">Your Game Theory demo</h2>
+            <p id="demo-recap-answer" class="lesson-msg student"></p>
+            <div class="lesson-msg tutor">
+              <span class="tutor-avatar" aria-hidden="true">✦</span>
+              <div id="demo-recap-reply"></div>
+            </div>
+            <button id="btn-demo-continue" class="primary" type="button">Continue with Game Theory</button>
+            <p id="demo-continue-status" role="status"></p>
+          </section>
           <div id="topic-select">
             <select id="active-topic" aria-label="Topic">
               <option value="">Select a topic...</option>
