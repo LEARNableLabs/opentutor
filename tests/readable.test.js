@@ -2,7 +2,7 @@ import { it, expect, vi, afterEach } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { inventedLink, keepTrustedLinks, keepVerifiedSources, sourceFilter } from '../lib/core/links.js';
-import { buildSocraticResponsePrompt, buildOnboardingPrompt, FORMAT, LINKS, SOURCES } from '../lib/core/prompts.js';
+import { buildLessonPlanPrompt, buildSocraticResponsePrompt, buildOnboardingPrompt, FORMAT, LINKS, SOURCES } from '../lib/core/prompts.js';
 import { chatTurn } from '../api/chat.js';
 import { lessonTurn } from '../api/lesson.js';
 import { formatPracticeFeedback } from '../lib/core/deliberate-practice.js';
@@ -59,6 +59,22 @@ it('asks every web reply for the reader-friendly format, and never the Telegram 
   expect(buildSocraticResponsePrompt(PLAN, 'x', 'diagnostic', '').system).not.toContain(FORMAT);
   expect(buildOnboardingPrompt(new Map()).system).toContain(FORMAT);
   expect(FORMAT).toMatch(/never how much/); // the step's length and question rules come first
+});
+
+it('asks for math delimiters in web replies and the lesson opener only when needed (#288)', () => {
+  const inline = String.raw`\( … \)`;
+  const display = String.raw`\[ … \]`;
+  const lesson = { lesson: 1, title: 'Number theory' };
+  const planner = (web) => buildLessonPlanPrompt(new Map(), lesson, { web }).system;
+  for (const system of [web(), planner(true)]) {
+    expect(system).toContain('When the topic needs math');
+    expect(system).toContain(inline);
+    expect(system).toContain(display);
+  }
+  for (const system of [buildSocraticResponsePrompt(PLAN, 'x', 'diagnostic', '').system, planner(false)]) {
+    expect(system).not.toContain(inline);
+    expect(system).not.toContain(display);
+  }
 });
 
 it('gives a web lesson reply its lesson\'s resources, as data', () => {
