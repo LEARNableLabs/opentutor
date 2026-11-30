@@ -63,6 +63,7 @@ Open http://localhost:3000/learn.html. Your progress is saved on your computer, 
 
 **In your AI agent:** run `npx skills add LEARNableLabs/opentutor`, then follow the
 guide for [Claude Code](claude-code/README.md), [Codex](codex/README.md),
+[Antigravity](antigravity/README.md),
 [Claude Web](claude-web/README.md), [Hermes](hermes/README.md),
 [OpenClaw](openclaw/README.md), [NemoClaw](nemoclaw/README.md) or
 [NanoClaw](nanoclaw/README.md).

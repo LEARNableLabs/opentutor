@@ -99,7 +99,7 @@ opentutor/
 ├── docs/                             # Deployment, curriculum generation, reviews
 ├── supabase/migrations/              # Postgres schema
 ├── assets/, eval/, factory.md
-├── claude-code/, codex/, claude-web/, hermes/, openclaw/, nanoclaw/, nemoclaw/   # Platform guides
+├── claude-code/, codex/, antigravity/, claude-web/, hermes/, openclaw/, nanoclaw/, nemoclaw/   # Platform guides
 ├── vercel.json, eslint.config.js, vitest.config.js
 └── package.json
 ```
