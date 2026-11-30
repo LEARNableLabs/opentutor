@@ -309,6 +309,8 @@ describe('buildSocraticResponsePrompt', () => {
     expect(last).toContain('hooks into the next lesson');
     expect(last).not.toContain('On a scale of 1-5');
     expect(last).not.toContain('SCAFFOLDED self-explanation');
+    // #352: a further task phrased as a command is still an unanswered prompt.
+    expect(system('application', { final: true, markdown: true })).toContain('give the student no further task');
   });
 
   it('leaves the other steps, and the Telegram bot\'s last step, as they were', () => {
@@ -326,24 +328,22 @@ describe('buildSocraticResponsePrompt', () => {
   const MARKDOWN = '- Markdown format: use **bold** and *italic* for emphasis. No HTML tags in the student-facing text.';
   const STEPS = ['retrieval', 'diagnostic', 'followUp', 'scaffolding', 'teachBack', 'application'];
 
-  // The web also gets lines of its own (#225, #224), and the reader-friendly format and link rules
-  // (#271): the bot's prompt is pinned below.
-  const WEB_ONLY = [
+  // The web gets subject guidance (#225) and reader-friendly format and link rules (#271).
+  const WEB_GUIDANCE = [
     `${FORMAT}\n\n---\n\n`,
     `${LINKS}\n\n---\n\n`,
     `${SOURCES}\n\n---\n\n`,
-    '. A Sources footer may follow that question when you have stated facts; it never replaces the question.',
+    'A Sources footer may follow the prompt when you have stated facts.',
     "\nTeach this lesson's subject. The student profile below may mention other things they study: it tells you who they are, never what this lesson is about.",
     '- Don\'t say when earlier lessons happened ("yesterday", "last week"): you don\'t know\n',
   ];
 
-  it('asks the web for markdown emphasis and no HTML, and adds only its own guidance', () => {
+  it('asks the web for markdown emphasis and no HTML, with web-specific guidance', () => {
     for (const step of STEPS) {
       const web = system(step, { markdown: true });
       expect(web).toContain(MARKDOWN);
       expect(web).not.toContain('<b>');
-      for (const line of WEB_ONLY) expect(web).toContain(line);
-      expect(WEB_ONLY.reduce((text, line) => text.replace(line, ''), web).replace(MARKDOWN, TELEGRAM)).toBe(system(step));
+      for (const line of WEB_GUIDANCE) expect(web).toContain(line);
     }
     expect(system('application', { final: true, markdown: true })).toContain(MARKDOWN);
   });

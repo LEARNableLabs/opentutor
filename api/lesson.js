@@ -151,9 +151,12 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
 
     const user = await safely(() => state.readUser(), '');
     const course = active.course || String(active.topicSlug || '').replace(/-/g, ' '); // saved before #225: the slug
-    // A next question with suggested answers must be asked as planned: they were written for it (#255).
-    const askAsPlanned = !!suggestedAnswers(active.plan, steps[active.step + 1]);
-    const responsePrompt = buildSocraticResponsePrompt(active.plan, said, stepName, user, { final: active.step === steps.length - 1, markdown: true, course, askAsPlanned, resources: active.resources || [] });
+    // Use the same next step for the tutor's one prompt and its suggested answers (#352, #255).
+    const nextStep = steps[active.step + 1];
+    const askAsPlanned = !!suggestedAnswers(active.plan, nextStep);
+    const responsePrompt = buildSocraticResponsePrompt(active.plan, said, stepName, user, {
+      final: !nextStep, markdown: true, course, nextStep, askAsPlanned, resources: active.resources || [],
+    });
     const adapter = await getAdapter();
     let response;
     try {
@@ -331,7 +334,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   );
 
   const planPrompt = buildLessonPlanPrompt(skills, lesson, {
-    teacherConfig, teachingNotes, conceptMap, user, studentModel: modelText, directives,
+    teacherConfig, teachingNotes, conceptMap, user, studentModel: modelText, directives, web: true,
   });
   const adapter = await getAdapter();
   const planResponse = await adapter.generate(

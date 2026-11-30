@@ -54,7 +54,7 @@ beforeEach(() => {
   ctx = { state: store(root), getAdapter: async () => adapter, skills: new Map(), getAdapterCalls: () => adapter.generate.mock.calls.map(([system]) => system) };
 });
 
-const answer = (res, text) => lessonTurn(ctx, { topicSlug: 'demo', answer: text, lessonId: res.body.lessonId, step: res.body.step });
+const answer = (res, text, topicSlug = 'demo') => lessonTurn(ctx, { topicSlug, answer: text, lessonId: res.body.lessonId, step: res.body.step });
 
 describe('suggested answers', () => {
   it('come with the question they belong to, and never with the application step', async () => {
@@ -105,6 +105,68 @@ it('has the tutor ask the next question as planned when it comes with suggested 
   const prompts = ctx.getAdapterCalls().filter((system) => system.includes('## Current Step:'));
   expect(prompts[0]).toMatch(/Ask the next question as the lesson plan words it/);
   expect(prompts[1]).not.toMatch(/Ask the next question as the lesson plan words it/);
+});
+
+describe('Game Theory lesson 1 (#352)', () => {
+  const topicSlug = 'game-theory';
+  const highway = 'Is merging onto an empty highway still a game?';
+  const highwayOptions = ['No, nobody else affects the outcome', 'Yes, driving has rules', 'Yes, merging has risks', "I'm not sure"];
+  const transfer = 'Two coffee shops set their prices. This is a game because ___';
+
+  beforeEach(async () => {
+    const curriculum = JSON.parse(fs.readFileSync(new URL('../skills/tutor/domains/game-theory/curriculum.json', import.meta.url), 'utf8'));
+    ctx.state.readCurriculum = () => curriculum;
+    plan = {
+      goal: 'Spot strategic interactions',
+      diagnostic: 'What makes a situation a game?',
+      followUp: highway,
+      followUpOptions: highwayOptions,
+      application: transfer,
+    };
+    const adapter = await ctx.getAdapter();
+    // Replay the failure when the tutor is instructed to probe before the next prompt.
+    adapter.generate.mockImplementation(async (system) => {
+      if (!system.includes('## Current Step:')) return { text: JSON.stringify(plan) };
+      const grade = '<assessment>{"score":1}</assessment>\n';
+      if (system.includes('## Current Step: diagnostic')) {
+        const probe = system.includes('Were you reasoning that out or guessing?') ? '\n\nWere you reasoning that out or guessing?' : '';
+        return { text: grade + 'A game involves choices that affect each other.' + probe + '\n\n' + highway };
+      }
+      if (system.includes('## Current Step: followUp')) {
+        const probe = system.includes('How confident are you in that?') ? '\n\nHow confident are you in that? 1-5' : '';
+        return { text: grade + 'On an empty highway you are the only decision maker.' + probe + '\n\n' + transfer };
+      }
+      return { text: grade + 'Right. Each shop’s payoff depends on both prices.' };
+    });
+  });
+
+  it('asks just the highway question alongside its suggested answers', async () => {
+    const start = await lessonTurn(ctx, { topicSlug });
+    expect(start.body.lesson).toMatchObject({ day: 1, title: "What makes a situation a 'game'?" });
+    const second = await answer(start, 'It depends on what the other player does.', topicSlug);
+    expect(second.body.reply).toBe('A game involves choices that affect each other.\n\n' + highway);
+    expect([...second.body.options].sort()).toEqual([...highwayOptions].sort());
+    expect((await lessonTurn(ctx, { topicSlug })).body).toMatchObject({
+      resumed: true, step: second.body.step, reply: second.body.reply, options: second.body.options,
+    });
+  });
+
+  it('plans one answerable prompt per step and ties the options to that prompt', async () => {
+    await lessonTurn(ctx, { topicSlug });
+    expect(ctx.getAdapterCalls()[0]).toContain('Write exactly one answerable prompt per step.');
+    expect(ctx.getAdapterCalls()[0]).toContain('Each suggested answer must directly answer that step’s prompt.');
+  });
+
+  it('presents the free-form transfer exercise by itself and closes after its answer', async () => {
+    const start = await lessonTurn(ctx, { topicSlug });
+    const second = await answer(start, 'It depends on what the other player does.', topicSlug);
+    const third = await answer(second, highwayOptions[0], topicSlug);
+    expect(third.body.reply).toBe('On an empty highway you are the only decision maker.\n\n' + transfer);
+    expect(third.body.options).toBeUndefined();
+    expect(third.body.done).toBe(false);
+    const final = await answer(third, 'Each shop’s profits depend on the price at both shops.', topicSlug);
+    expect(final.body).toMatchObject({ done: true, reply: 'Right. Each shop’s payoff depends on both prices.' });
+  });
 });
 
 describe('the lesson plan', () => {
