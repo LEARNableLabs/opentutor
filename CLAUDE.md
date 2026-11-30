@@ -188,7 +188,7 @@ Self-signup accounts (`acct-…`) are the exception: `lib/core/llm-access.js` de
 
 ## Deployment boundaries
 
-Vercel hosts the web UI and web API only. The Vercel GitHub integration is connected: a push to `main` deploys to production, and each pushed branch gets a preview, which holds no secrets (#346). A daily cron at `/api/keepalive` keeps the free-tier Supabase project from pausing. Run Telegram separately with `npm run bot` on an always-on host. Claw and Hermes integrations run in their own agent environments using the portable skill; this repo does not deploy those runtimes to Vercel.
+Vercel hosts the web UI and web API only. The Vercel GitHub integration is connected: a push to `main` deploys to production, and each pushed branch gets a preview, which holds no secrets (#346). A daily cron at `/api/keepalive` makes one Supabase read to lower the risk of a free-tier inactivity pause; Supabase doesn't guarantee that it prevents one. Run Telegram separately with `npm run bot` on an always-on host. Claw and Hermes integrations run in their own agent environments using the portable skill; this repo does not deploy those runtimes to Vercel.
 
 ## Student authentication
 
