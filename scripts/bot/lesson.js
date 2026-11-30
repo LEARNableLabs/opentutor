@@ -370,10 +370,11 @@ export async function handleLessonAnswer(text, chatId, channel) {
   }
 
   const user = readUser();
-  // A strong early answer skips the follow-up, so the prompt must ask what really comes next (#255).
+  // A strong diagnostic answer skips the follow-up, so the prompt must ask what really comes next (#255).
+  // Judged by the step answered: a retrieval turn lengthens the history but changes nothing here (#420).
   const step = active.step + 1;
   if (active.mode === 'standard' && step < steps.length - 1
-    && text.length > 80 && history.length + 1 <= 4 && steps[step] === 'followUp') {
+    && stepName === 'diagnostic' && text.length > 80 && steps[step] === 'followUp') {
     steps.splice(step, 1);
     log.info({ topic: active.topicSlug }, 'student nailed it — skipping follow-up');
   }
