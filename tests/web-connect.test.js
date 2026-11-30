@@ -2321,3 +2321,38 @@ it.each([false, true])('appends the escaped explainer and its sources on the con
   expect(card.children[1].innerHTML).toContain('📚 Sources: <a');
   if (!resumed) expect(f.$('#lesson-conversation').children.at(-1).innerHTML).toBe('&lt;img src=x&gt;');
 });
+
+it.each([false, true])('renders literal Wikimedia caption and credit text with the lesson (explainer %s, #285)', async (withExplainer) => {
+  const [, opened] = lessonReply('alpha');
+  const visual = {
+    kind: 'image',
+    url: 'https://upload.wikimedia.org/wikipedia/commons/a/ab/Alpha.png',
+    caption: '<img src=x> & paths',
+    attribution: {
+      artist: '<b>Artist</b> & others',
+      license: '<i>CC BY 4.0</i>',
+      licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
+      fileUrl: 'https://commons.wikimedia.org/wiki/File:Alpha.png',
+    },
+  };
+  const view = withExplainer ? {
+    ...opened, resumed: true, step: 1, visual,
+    explainer: { paragraph: 'See alpha.', keyPoints: ['Notice the axes.'] },
+  } : { ...opened, visual };
+  const f = frontend((url) => url === '/api/lesson' ? [200, view] : null);
+  await settle();
+  f.$('#active-topic').value = 'alpha';
+  await f.$('#btn-next').click();
+  const [bubble] = f.$('#lesson-prompt').children;
+  const container = withExplainer ? bubble.children.find((el) => el.className === 'lesson-explainer') : bubble;
+  const figure = container.children.find((el) => el.className === 'lesson-image');
+  expect(figure).toBeDefined();
+  const [img, caption] = figure.children;
+  expect(img).toMatchObject({ src: visual.url, loading: 'lazy', alt: visual.caption });
+  expect(caption.textContent).toBe(visual.caption);
+  expect(caption.innerHTML).toBe('');
+  const [credit] = caption.children;
+  expect(credit.textContent).toBe('Image: <b>Artist</b> & others, <i>CC BY 4.0</i>, ');
+  expect(credit.innerHTML).toBe('');
+  expect(credit.children[0]).toMatchObject({ href: visual.attribution.fileUrl, textContent: 'via Wikimedia Commons' });
+});

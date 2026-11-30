@@ -395,3 +395,32 @@ it('delivers a curated video as a Telegram link with its preview enabled (#286)'
     fetch.mockRestore();
   }
 });
+
+it.each([false, true])('sends the resolved Wikimedia photo after the diagnostic (delivery failure %s, #285)', async (photoFails) => {
+  const source = 'https://upload.wikimedia.org/wikipedia/commons/a/ab/Alpha.png';
+  const fileUrl = 'https://commons.wikimedia.org/wiki/File:Alpha.png';
+  const sendPhoto = vi.fn(async () => {
+    if (photoFails) throw new Error('photo unavailable');
+  });
+  const telegram = { ...channel, sendPhoto };
+  const fetch = vi.fn(async () => Response.json({ query: { pages: [{ title: 'File:Alpha.png', imageinfo: [{
+    url: source, mime: 'image/png', descriptionurl: fileUrl, extmetadata: {
+      Artist: { value: '&lt;Artist&gt; &amp; team' },
+      LicenseShortName: { value: 'CC BY 4.0' },
+      LicenseUrl: { value: 'https://creativecommons.org/licenses/by/4.0/' },
+    },
+  }] }] } }));
+  vi.stubGlobal('fetch', fetch);
+  const chatId = photoFails ? 2851 : 2850;
+  writeCurriculum([lesson(1, ['alpha'])]);
+  generate.mockResolvedValueOnce({ text: JSON.stringify({
+    ...PLAN, visual: { kind: 'image', file: 'File:Alpha.png', caption: 'Alpha < beta & gamma' },
+  }) });
+  await deliverNextLesson(TOPIC, chatId, telegram, new Map());
+  expect(sendPhoto).not.toHaveBeenCalled();
+  await expect(handleLessonAnswer('alpha is the base idea', chatId, telegram)).resolves.toBe(true);
+  expect(sendPhoto).toHaveBeenCalledExactlyOnceWith(chatId, source,
+    `Alpha &lt; beta &amp; gamma\n\nImage: &lt;Artist&gt; &amp; team, CC BY 4.0, <a href="${fileUrl}">via Wikimedia Commons</a>`);
+  expect(getActiveLesson(chatId).step).toBe(1);
+  expect(fetch).toHaveBeenCalledTimes(1);
+});
