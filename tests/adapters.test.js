@@ -69,35 +69,35 @@ describe('createAdapter', () => {
 });
 
 describe('createAdapterFromEnv', () => {
-  const originalEnv = { ...process.env };
-
-  afterEach(() => {
-    process.env = { ...originalEnv };
-  });
+  afterEach(() => vi.unstubAllEnvs());
 
   it('defaults to CLI when no env vars set', () => {
-    delete process.env.OPENTUTOR_LLM;
-    delete process.env.CLAUDE_BACKEND;
+    // Any configured provider key overrides the CLI default (#326).
+    vi.stubEnv('OPENTUTOR_LLM', undefined);
+    vi.stubEnv('CLAUDE_BACKEND', undefined);
+    vi.stubEnv('ANTHROPIC_API_KEY', undefined);
+    vi.stubEnv('OPENAI_API_KEY', undefined);
+    vi.stubEnv('OPENROUTER_API_KEY', undefined);
     const adapter = createAdapterFromEnv();
     expect(adapter).toBeInstanceOf(ClaudeCLIAdapter);
   });
 
   it('reads OPENTUTOR_LLM', () => {
-    process.env.OPENTUTOR_LLM = 'openai';
+    vi.stubEnv('OPENTUTOR_LLM', 'openai');
     const adapter = createAdapterFromEnv();
     expect(adapter).toBeInstanceOf(OpenAIAdapter);
   });
 
   it('OPENTUTOR_LLM takes precedence over CLAUDE_BACKEND', () => {
-    process.env.OPENTUTOR_LLM = 'ollama';
-    process.env.CLAUDE_BACKEND = 'sdk';
+    vi.stubEnv('OPENTUTOR_LLM', 'ollama');
+    vi.stubEnv('CLAUDE_BACKEND', 'sdk');
     const adapter = createAdapterFromEnv();
     expect(adapter).toBeInstanceOf(OllamaAdapter);
   });
 
   it('falls back to CLAUDE_BACKEND', () => {
-    delete process.env.OPENTUTOR_LLM;
-    process.env.CLAUDE_BACKEND = 'sdk';
+    vi.stubEnv('OPENTUTOR_LLM', undefined);
+    vi.stubEnv('CLAUDE_BACKEND', 'sdk');
     const adapter = createAdapterFromEnv();
     expect(adapter).toBeInstanceOf(ClaudeSDKAdapter);
   });

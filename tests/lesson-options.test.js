@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import fs from 'fs';
-import os from 'os';
 import path from 'path';
 import { lessonTurn } from '../api/lesson.js';
 import { buildLessonPlanPrompt } from '../lib/core/prompts.js';
+import { tmpRoot } from './helpers/tmp.js';
 
 // #255: suggested answers for the questions that check, never for the one where the student
 // has to produce the answer. The lesson route sends them with the question they belong to.
@@ -39,7 +39,7 @@ function store(root) {
 
 let ctx, plan;
 beforeEach(() => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ot-options-'));
+  const root = tmpRoot('ot-options-');
   const dir = path.join(root, 'skills', 'tutor', 'domains', 'demo');
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'curriculum.json'), JSON.stringify({
