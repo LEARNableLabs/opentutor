@@ -28,6 +28,7 @@ import { parseFirstJson } from '../lib/core/json.js';
 import { moonPhases } from '../public/lessons/moon-phases-script.js';
 import { lessonVideoResources, videoIsAvailable } from '../lib/core/lesson-video.js';
 import { selectLessonVisual } from '../lib/core/lesson-visual.js';
+import { scenePilotEnabled } from '../lib/core/lesson-scene.js';
 import { learningEvent, recordLearningEvents } from '../lib/core/learning-events.js';
 import { finishedCourse, nextCourses, priorCourseConcept } from '../lib/core/course-continuation.js';
 
@@ -577,6 +578,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
 
   const lessonResources = lessonLinks(lesson.resources);
   const videoResources = lessonVideoResources(lessonResources);
+  const sceneVisual = scenePilotEnabled(topicSlug);
   const planning = lessonPlanningOptions(scene ? {} : lesson, curriculum, mode, lessonResources);
   // The current course's retests take priority over cross-course retrieval (#213).
   const retest = directives.find((d) => d.type === 'REVISIT') || directives.find((d) => d.type === 'BLOCK');
@@ -584,7 +586,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     : await safely(() => priorCourseConcept(state, topicSlug, lessonDay), null, 'cross-course retrieval');
   const planPrompt = buildLessonPlanPrompt(skills, lesson, {
     teacherConfig, teachingNotes, conceptMap, resources, user, studentModel: modelText, directives, web: true,
-    videoResources, priorConcept, mode: scene ? undefined : mode, ...planning,
+    videoResources, sceneVisual, priorConcept, mode: scene ? undefined : mode, ...planning,
   });
   const adapter = await getAdapter('lesson-start');
   const planResponse = await adapter.generate(
@@ -652,10 +654,12 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   else delete plan.glossary;
   const explainer = delivery.type === 'mini-lesson' ? await keepVerifiedExplainer(plan.explainer) : null;
   delete plan.explainer;
-  // #285, #286: Save only resolved visuals so a resumed lesson needs no lookup.
-  const selected = delivery.resource ? null : await selectLessonVisual(plan.visual, videoResources);
+  // #285, #286, #287: Save only validated visuals so a resumed lesson needs no lookup.
+  const selected = delivery.resource ? null : await selectLessonVisual(plan.visual, videoResources, { sceneVisual });
   delete plan.visual;
-  const visual = delivery.resource?.visual || (selected && (selected.visual.kind === 'image' || await videoIsAvailable(selected.visual.id)) ? selected.visual : null);
+  const resolvedVisual = selected && (selected.visual.kind !== 'video' || await videoIsAvailable(selected.visual.id))
+    ? selected.visual : null;
+  const visual = delivery.resource?.visual || resolvedVisual;
   const article = delivery.resource?.visual ? undefined : delivery.resource?.url;
   if (delivery.resource) plan.resourceUrl = delivery.resource.url;
   else delete plan.resourceUrl;
