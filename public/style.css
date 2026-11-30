@@ -889,6 +889,57 @@ input::placeholder {
   color: var(--text-dim);
 }
 
+/* ── Learner record (#211) ──────────────────────────── */
+
+#learner {
+  margin: 32px 0;
+}
+
+#learner > summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+
+#learner p,
+#learner section,
+#learner label {
+  display: block;
+  margin-top: 12px;
+}
+
+#learner h4 {
+  font-size: 17px;
+}
+
+#learner ul {
+  margin: 4px 0 8px 20px;
+}
+
+#learner button {
+  font-size: 15px;
+  padding: 5px 12px;
+  white-space: normal;
+}
+
+#learner-note {
+  width: 100%;
+  margin-top: 6px;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--field);
+  border-radius: var(--radius);
+  padding: 10px 13px;
+  font-family: var(--sans);
+  font-size: 16px;
+}
+
+.learner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
 /* ── Account bar ────────────────────────────────────── */
 
 .account-bar {
