@@ -6,6 +6,7 @@ import { TutorStore } from '../lib/core/store.js';
 import { prepareTopicBuild, readTopicBuild, runTopicBuildStep, BuildBusyError } from '../lib/core/topic-builds.js';
 import { addTopic } from '../lib/core/topic-service.js';
 import { generateQuickStart } from '../lib/core/quick-start.js';
+import { DOMAIN_FILES_FORMAT } from '../lib/core/prompts.js';
 let root,state;
 const starter = (topic='Knots')=>({topic,lessons:Array.from({length:5},(_,i)=>({day:i+1,lesson:i+1,title:`Starter ${i+1}`,concepts:['loops'],status:'pending'}))});
 const quickStart=async()=>({curriculum:starter(),intro:'Welcome',researchContext:'Verified sources'});
@@ -33,6 +34,56 @@ it('checkpoints across restart, publishes domain assets, and preserves starter c
   expect(state.readDomainFile('knots','teacher.md')).toBe('Teacher');
   expect(state.readDomainFile('knots','research.md')).toBe('Verified sources');
   expect(fs.existsSync(path.join(root,'skills/tutor/domains/knots'))).toBe(false);
+});
+
+it('keeps student-entered topic text out of missing domain content diagnostics', async () => {
+  const { doc } = await prepareTopicBuild(state, { topic: 'Knots; password=ReviewOnly!Sentinel' });
+  const build = await step(await step(doc));
+  const model = { generate: async (...args) => args[1][0].content.startsWith('Generate')
+    ? { text: JSON.stringify(DOMAIN_FILES_FORMAT) }
+    : adapter.generate(...args) };
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    const error = await step(build, { adapter: model }).catch((err) => err);
+    const diagnostics = log.mock.calls.flat().join(' ');
+    expect(error.message).not.toMatch(/reviewonly[!-]sentinel/i);
+    expect(error.message).toBe('no valid resources or teacher config in build output');
+    expect(diagnostics).toContain(error.message);
+    expect(diagnostics).not.toMatch(/reviewonly[!-]sentinel/i);
+  } finally {
+    log.mockRestore();
+  }
+});
+
+it('recovers domain files before the hosted build deadline alongside a slow curriculum', async () => {
+  const { doc } = await prepareTopicBuild(state, { topic: 'Knots' });
+  const build = await step(await step(doc));
+  const model = { generate: vi.fn(async (...args) => {
+    const task = args[1][0].content;
+    if (task.startsWith('Build')) await new Promise((resolve) => setTimeout(resolve, 230_000));
+    if (task.startsWith('Generate')) {
+      if (!task.includes('Your last reply')) {
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        return { text: JSON.stringify(DOMAIN_FILES_FORMAT) };
+      }
+      await new Promise((resolve) => setTimeout(resolve, 60_000));
+    }
+    return adapter.generate(...args);
+  }) };
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+  try {
+    const pending = step(build, { adapter: model });
+    await Promise.all([
+      vi.advanceTimersByTimeAsync(270_000),
+      expect(pending).resolves.toMatchObject({
+        phase: 'critique', attempts: 0, draft: { files: { 'resources.md': 'Resources', 'teacher.md': 'Teacher' } },
+      }),
+    ]);
+    const retry = model.generate.mock.calls.find(([, messages]) => messages[0].content.includes('Your last reply'));
+    expect(retry?.[2].timeout).toBe(239_000);
+  } finally {
+    vi.useRealTimers();
+  }
 });
 it('only one duplicate worker claims a step, and old deliveries do no model work',async()=>{
   const {doc}=await prepareTopicBuild(state,{topic:'Knots'});

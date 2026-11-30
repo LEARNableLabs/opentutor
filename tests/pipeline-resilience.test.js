@@ -46,7 +46,7 @@ describe('domain files', () => {
   it('fails the build, writing no placeholder, when the retry echoes too', async () => {
     const { pipeline, written } = make({ domainReplies: [echo, echo] });
     await expect(pipeline._build({ topic: 'T', slug: 't', studentLevel: 'beginner', researchContext: '', plan: 'p' }))
-      .rejects.toThrow('no valid resources or teacher config after a retry');
+      .rejects.toThrow('no valid resources or teacher config in build output');
     expect(written['resources.md']).toBeUndefined();
     expect(written['teacher.md']).toBeUndefined();
   });
@@ -60,7 +60,7 @@ describe('domain files', () => {
       return real(system, ...rest);
     });
     await expect(pipeline._build({ topic: 'T', slug: 't', studentLevel: 'beginner', researchContext: '', plan: 'p' }))
-      .rejects.toThrow('after a retry');
+      .rejects.toThrow('no valid resources or teacher config in build output');
   });
 
   it('keeps a real answer that repeats text from the research it was given', async () => {
