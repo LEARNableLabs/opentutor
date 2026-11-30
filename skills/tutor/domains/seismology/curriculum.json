@@ -174,8 +174,10 @@
       "title": "If a ray keeps the same p all the way down, where does it turn and when does it arrive?",
       "concepts": [
         "spherical Snell's law: p = r sin i / v is constant along a ray",
-        "turning point where r/v = p, and the monotonicity condition (r/v must increase with r)",
-        "forward quadrature for distance Δ(p) and travel time T(p)"
+        "turning point: the local condition r/v = p at the first radius a downgoing ray meets it",
+        "monotonic r/v (increasing with r over the sampled interval) as the assumption of the simple inversion",
+        "forward quadrature for distance Δ(p) and travel time T(p)",
+        "triplication: a steep velocity increase gives three arrivals at one distance even with monotonic r/v"
       ],
       "difficulty": 4,
       "type": "mini-lesson",
@@ -394,9 +396,8 @@
       "resources": [
         "https://uw-geophysics-edu.github.io/ess-412-512-intro2seismology/notebooks/06a_Earthquake_Location_Practice.html",
         "https://cuseistut.readthedocs.io/en/latest/abs_loc/index.html",
-        "https://github.com/alomax/NonLinLoc",
+        "https://github.com/ut-beg-texnet/NonLinLoc",
         "https://blogs.ed.ac.uk/curtis/wp-content/uploads/sites/931/2020/12/Lomax_Curtis_Oct-Tree_importance_sampling_EGS_2001-1.pdf",
-        "http://alomax.free.fr/nlloc/",
         "Lomax, Virieux, Volant & Berge-Thierry 2000, Probabilistic earthquake location in 3D and layered models, in Advances in Seismic Event Location (Kluwer)"
       ],
       "status": "pending"
@@ -462,7 +463,7 @@
         "https://www.youtube.com/watch?v=D_I2zC-_NF4",
         "https://www.ldeo.columbia.edu/users/menke/talks/eqlocation/eqlocation.pdf",
         "https://arxiv.org/abs/1803.03211v1",
-        "https://github.com/alomax/NonLinLoc",
+        "https://github.com/ut-beg-texnet/NonLinLoc",
         "Shearer, Introduction to Seismology (Cambridge University Press)"
       ],
       "status": "pending"
@@ -561,7 +562,8 @@
         "Brune ω⁻² source model",
         "corner frequency fc",
         "source radius",
-        "stress drop Δσ"
+        "stress drop Δσ",
+        "constant-stress-drop scaling: fc ∝ M0^(−1/3), so amplitude at a fixed frequency above fc ∝ M0^(1/3)"
       ],
       "difficulty": 5,
       "type": "mini-lesson",
@@ -851,6 +853,7 @@
         "https://iris.edu/hq/inclass/animation/take_2__can_earthquakes_be_predicted_part_1",
         "https://www.usgs.gov/faqs/can-you-predict-earthquakes",
         "https://pubs.usgs.gov/fs/old.2002/fs049-02/",
+        "https://earthquake.usgs.gov/learn/parkfield/bakunLindh85.html",
         "Elshin & Tronin 2021, The theoretical and practical foundations of strong earthquake predictability, arXiv — https://arxiv.org/abs/2104.09458",
         "Bakun et al. 2005, Implications for prediction and hazard assessment from the 2004 Parkfield earthquake, Nature — https://doi.org/10.1038/nature04067",
         "Geller, Jackson, Kagan & Mulargia 1997, Earthquakes cannot be predicted, Science — https://doi.org/10.1126/science.275.5306.1616",
@@ -864,7 +867,7 @@
       "title": "If every earthquake can trigger others, how do you forecast the cascade?",
       "concepts": [
         "ETAS model",
-        "branching ratio",
+        "branching ratio n and expected family size 1 + n + n² + … = 1/(1 − n) for n < 1, averaged over parent magnitudes",
         "background versus triggered seismicity",
         "operational earthquake forecasting"
       ],
@@ -884,11 +887,12 @@
     {
       "lesson": 41,
       "module": "Earthquake Statistics and Forecasting",
-      "title": "A published alert “predicted” the 2019 Ridgecrest earthquakes. Does its record beat a Poisson null and a clustering forecast?",
+      "title": "A published alert “predicted” the 2019 Ridgecrest earthquakes. What can its record show against a Poisson null and a clustering forecast?",
       "concepts": [
         "auditing an alarm record: pre-registration, declared windows, false alarms, selection of successes",
         "Poisson null probability for one space–time–magnitude window",
-        "probability gain of a clustering (Reasenberg–Jones/ETAS-type) forecast after a large event"
+        "probability gain of a clustering (Reasenberg–Jones) forecast over a Poisson baseline for the same window after a large event",
+        "comparing forecasts needs timestamped probabilities scored over a common window"
       ],
       "difficulty": 4,
       "type": "question",
@@ -993,7 +997,8 @@
         "probabilistic seismic hazard analysis",
         "from cumulative G–R rates to magnitude-bin rates: λ(bin) = N(M_lo) − N(M_hi)",
         "one exceedance term: bin rate × P(PGA > x | M, R) from the ground-motion model",
-        "hazard curve, return period and exceedance probability"
+        "hazard curve, return period and exceedance probability",
+        "reading a design value off a curve: log–log interpolation or root-solving for a target annual rate"
       ],
       "difficulty": 5,
       "type": "mini-lesson",
@@ -1035,7 +1040,7 @@
         "PSHA critique",
         "deterministic and scenario hazard",
         "risk from hazard, exposure and vulnerability (combined over the full hazard curve, not a literal product)",
-        "map testing: comparing exceedance fractions with the stated probability"
+        "map testing: comparing exceedance fractions with the stated probability; judging how unusual a count is needs independence or a model of correlated shaking"
       ],
       "difficulty": 4,
       "type": "question",
@@ -1127,7 +1132,7 @@
       "module": "Frontiers and Capstone",
       "title": "Capstone A: can you derive P and S speeds from the equation of motion and invert a travel-time slope at a turning point?",
       "concepts": [
-        "criterion 1: derivation of the P and S wave equations and speeds from the moduli",
+        "criterion 1: derivation from momentum balance and Hooke's law to the P and S wave equations and speeds",
         "criterion 2: ray parameter, forward travel time and Herglotz–Wiechert (numerical inversion evidenced by the L9 pass)"
       ],
       "difficulty": 4,

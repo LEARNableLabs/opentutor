@@ -13,8 +13,8 @@ Concept numbers match lesson numbers. Reviews (L7, L16, L21, L29, L36, L43, L50)
 6. **Data handling** — remove an instrument response from a three-component record and pick P and S. Depends on: 1, 3
 
 ### Module 2: Seeing Inside the Earth
-8. **Ray geometry and forward travel times** — spherical Snell's law makes p = r sin i / v constant; the ray turns where r/v = p, which requires r/v to increase with r; Δ(p) and T(p) by quadrature. Depends on: 3
-9. **Herglotz–Wiechert inversion** — p(Δ) = dT/dΔ inverts to v(r) under the monotonicity condition. Depends on: 8. (Consolidated in teach-back 10.)
+8. **Ray geometry and forward travel times** — spherical Snell's law makes p = r sin i / v constant; the ray turns locally where r/v = p; the simple inversion also assumes r/v increases with r over the sampled interval; Δ(p) and T(p) by quadrature; a steep velocity increase gives a triplication. Depends on: 3
+9. **Herglotz–Wiechert inversion** — p(Δ) = dT/dΔ inverts to v(r) under the monotonicity condition; triplicated data need every branch, followed in order of decreasing p. Depends on: 8. (Consolidated in teach-back 10.)
 11. **Core shadow zones, inner core and PREM** — liquid outer core from S absence and P shadow; Lehmann's 1936 inference of an inner core. Depends on: 3, 9
 12. **Normal modes and inner-core solidity** — free oscillations constrain density and rigidity at depth. Depends on: 3, 4, 11
 13. **Tomography and resolution** — travel-time residuals as a linear inverse problem; checkerboard tests. Depends on: 8
@@ -32,7 +32,7 @@ Concept numbers match lesson numbers. Reviews (L7, L16, L21, L29, L36, L43, L50)
 23. **Double couples and moment tensors** — the equivalent force system; P, T and B axes. Depends on: 2, 22
 24. **Seismic moment and Mw** — M0 = μAD; Mw is defined from M0 alone. Depends on: 2, 23
 25. **ML, mb, Ms and intensity** — ML from Wood–Anderson amplitudes with a regional distance correction, mb from about 1 s P waves, Ms from about 20 s Rayleigh waves; each has its own band and calibration. Intensity is observed effects. Depends on: 5, 24
-26. **Source spectra, corner frequency and stress drop** — the Brune ω⁻² model, applied to a spectrum with path effects removed, links fc to rupture size and Δσ. Depends on: 5, 24
+26. **Source spectra, corner frequency and stress drop** — the Brune ω⁻² model, applied to a spectrum with path effects removed, links fc to rupture size and Δσ; at constant Δσ, fc ∝ M0^(−1/3) and the fixed-band amplitude above fc ∝ M0^(1/3). Depends on: 5, 24
 27. **Magnitude saturation** (teach-back) — above fc a fixed-band amplitude grows only as about M0^(1/3) at constant stress drop, so the magnitude loses sensitivity (about half the slope of Mw). fc passes the short-period mb and ML bands at smaller sizes than the 20 s Ms band. Observed plateaus are empirical. Mw uses the low-frequency plateau (M0). Depends on: 25, 26
 28. **Finite faults and directivity** — slip distributions and Tohoku 2011. Depends on: 23, 24
 
@@ -41,7 +41,7 @@ Concept numbers match lesson numbers. Reviews (L7, L16, L21, L29, L36, L43, L50)
 31. **Static and dynamic friction** — weakening enables instability. Depends on: 30
 32. **Rate-and-state friction and spring-slider stability** — a, b, θ and Dc; steady-state μss = μ0 + (a−b) ln(V/V0); instability needs a−b < 0 and k < kc = σn(b−a)/Dc. Depends on: 31
 33. **Stability test** (teach-back) — two velocity-weakening sliders on either side of kc: stick-slip versus stable sliding; velocity strengthening is stable for any k. Depends on: 32
-34. **Slow slip and tremor** — slow slip near k ≈ kc (near-neutral a−b and low effective normal stress are two routes there); slow slip is geodetic, tremor is seismic. Depends on: 33
+34. **Slow slip and tremor** — in the spring-slider model, a spectrum of slip speeds up to slow slip appears near k ≈ kc (near-neutral a−b and low effective normal stress are two routes there); slow slip is geodetic, tremor is seismic. Depends on: 33
 35. **Coulomb stress transfer** — ΔCFS = Δτ + μ'Δσn; triggering and stress shadows. Depends on: 2, 22, 31
 
 ### Module 6: Earthquake Statistics and Forecasting
@@ -49,15 +49,15 @@ Concept numbers match lesson numbers. Reviews (L7, L16, L21, L29, L36, L43, L50)
 38. **Omori–Utsu decay** — aftershock rate ∝ (t+c)^−p, fitted to real time bins. Depends on: 37
 39. **Prediction versus forecasting** — testability, base rates, Parkfield. Depends on: 37, 38
 40. **ETAS** — self-exciting point process combining G–R and Omori; operational forecasting. A shared G–R distribution for background and triggered events, and magnitude-dependent productivity, are model assumptions. Depends on: 37, 38
-41. **Scoring a published claim** — audit an alarm record, compute a Poisson null for its window, and compare with a clustering forecast's probability gain. Depends on: 39, 40
+41. **Scoring a published claim** — audit an alarm record, compute a Poisson null for its window, and compute a clustering forecast's gain over the same-window baseline; ranking forecasts needs a common scoring window. Depends on: 39, 40
 42. **Induced seismicity** — pore-pressure changes lowering effective normal stress. Depends on: 35, 37
 
 ### Module 7: Ground Motion, Hazard and Risk
 44. **Ground-motion models** — median and σ of shaking given magnitude, distance and site. Depends on: 5, 24, 26
 45. **Site and basin effects** — amplification and resonance in soft sediments. Depends on: 4, 5, 44
-46. **PSHA** — G–R bin rates times ground-motion exceedance probabilities, summed into exceedance rates. Depends on: 37, 44
+46. **PSHA** — G–R bin rates times ground-motion exceedance probabilities, summed into exceedance rates; design values are read off by log–log interpolation or root-solving. Depends on: 37, 44
 47. **Toy hazard curve** (teach-back) — build the curve and read its 475-year value. Depends on: 46
-48. **Hazard versus risk; PSHA critique** — map testing by exceedance fractions, scenarios; risk combines the hazard curve with exposure and vulnerability (not a literal product). Depends on: 46, 39
+48. **Hazard versus risk; PSHA critique** — map testing by exceedance fractions (judging a count needs independence or a correlation model), scenarios; risk combines the hazard curve with exposure and vulnerability (not a literal product). Depends on: 46, 39
 49. **Tsunami generation** — seafloor uplift, √(gh) propagation and run-up. Depends on: 28, 22
 
 ### Module 8: Frontiers
