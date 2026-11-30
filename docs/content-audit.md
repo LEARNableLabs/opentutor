@@ -9,25 +9,25 @@ After checking every flagged item by hand:
 | File | Citations | No such work located | Real work, wrong title or author | Confirmed error rate |
 |---|--:|--:|--:|--:|
 | `research.md` | 85 | 3 (3.5%) | 2 (2.4%) | **5 (6%)** |
-| `resources.md` books | 108 | 5 (4.6%) | 4 (3.7%) | **9 (8%)** |
+| `resources.md` books | 107 | 5 (4.7%) | 4 (3.7%) | **9 (8%)** |
 
 | Domain group | Domains | `research.md` errors | `resources.md` book errors |
 |---|--:|--:|--:|
-| maths | 8 | 0 / 26 (0%) | 0 / 29 (0%) |
+| maths | 8 | 0 / 26 (0%) | 0 / 30 (0%) |
 | sciences | 4 | 1 / 9 (11%) | 1 / 14 (7%) |
-| humanities | 5 | 0 / 35 (0%) | 1 / 42 (2%) |
+| humanities | 5 | 0 / 35 (0%) | 1 / 40 (3%) |
 | crafts | 4 | 4 / 15 (27%) | 7 / 23 (30%) |
 
 | Build | Domains | `research.md` errors | `resources.md` book errors |
 |---|--:|--:|--:|
-| bulk (the 2026-08-21 commit) | 16 | 5 / 55 (9%) | 9 / 91 (10%) |
-| individual | 5 | 0 / 30 (0%) | 0 / 17 (0%) |
+| bulk (the 2026-08-21 commit) | 16 | 5 / 55 (9%) | 9 / 89 (10%) |
+| individual | 5 | 0 / 30 (0%) | 0 / 18 (0%) |
 
 | Error kind (the issue's four) | Measured |
 |---|---|
 | Invented citation (`research.md`) | 3 / 85 |
-| Invented book (`resources.md`) | 5 / 108 |
-| Wrong metadata (both files) | 6 / 193 |
+| Invented book (`resources.md`) | 5 / 107 |
+| Wrong metadata (both files) | 6 / 192 |
 | Factual error in lessons or notes | **not measured** |
 
 The errors sit in 4 of the 21 domains: `stained-glass`, `leathercraft`, `glaciology` and
@@ -56,7 +56,9 @@ The errors sit in 4 of the 21 domains: `stained-glass`, `leathercraft`, `glaciol
 `distillation/resources.md` lines 87–97 list four journal papers with a title, journal, year and
 publisher URL, and no authors. None of the four titles matched in Semantic Scholar, arXiv, OpenAlex or
 Open Library. They are not in the rates above, and their URLs were not checked. The next step should
-cover paper citations in `resources.md` too.
+cover paper citations in `resources.md` too. An entry that labels itself a paper or an essay, such as
+Grice at `linguistics/resources.md:225` or Mulvey at `film-theory/resources.md:13`, is left out of the
+book rate for the same reason.
 
 ## Hand review of the flagged items
 
@@ -92,9 +94,9 @@ and were not looked up.
 | Mill 1861, Kant 1785, Singer 1972, Foot 1978 (×6) | Original publication year; the index lists later editions | Known |
 | *Zhuangzi*, by "Chuang Tzu" | Two romanisations of one name | Known |
 
-Three more items could not be judged by the script because the record found lacked an author or a
-year: *Figure Carving Finesse* (×2, which a search places in Stohlman's catalogue) and Mulvey's
-*Visual Pleasure and Narrative Cinema* (known to be real). None is counted as an error.
+Two more items could not be judged by the script because the record found lacked an author:
+*Figure Carving Finesse* (×2, which a search places in Stohlman's catalogue). Neither is counted as an
+error.
 
 ## What this suggests for step 2
 
@@ -120,7 +122,8 @@ since about half were false alarms.
 - **Citations.** The script parses list entries that name a work (title with authors, or a year or
   publisher under a book or paper heading). An entry that gives only a title (`OpenStax
   Microbiology`) or only authors is not counted. `mycology/research.md` yields none; the three books
-  counted for `mycology` are in its `resources.md`.
+  counted for `mycology` are in its `resources.md`. In `resources.md`, an entry under a book heading
+  is a book even when it links a copy on arXiv, unless it labels itself a paper, essay or article.
 - **Sources.** `research.md`: Semantic Scholar, arXiv, OpenAlex, then Open Library (books ask Open
   Library first). `resources.md` books: Open Library only.
 - **Limits.** Requests are spaced per service, cached on disk, and sent with the User-Agent
@@ -132,7 +135,36 @@ node scripts/audit-citations.js --out docs/content-audit.md          # the sampl
 node scripts/audit-citations.js stained-glass tea                    # chosen domains, to stdout
 ```
 
-A re-run replaces only the raw output below. The tables and review above are hand-written.
+A re-run replaces only the raw output below. The rest of this file is hand-written.
+
+## Parser limits
+
+Known cases in the sample that the script leaves out or reads imperfectly. The list comes from reading
+the unparsed list items by eye, so it may be incomplete. Left-out works are in none of the rates.
+
+- **Headings.** A list under a heading about people, communities, connections, topics and the like is
+  skipped even when it names books: `ethics/resources.md` 163, 181, 216; `eastern-philosophy/resources.md`
+  178, 190, 196; `atmospheric-chemistry/resources.md` 162–164; `immunology/resources.md` 236–238;
+  `game-theory/resources.md` 152; `mycology/resources.md` 93, 186–199. Books named inside a person's
+  entry are skipped too (`ethics/resources.md` 107–148, `surreal-numbers/resources.md` 79).
+- **Books under other headings.** Alling's book under a papers heading
+  (`surreal-numbers/resources.md:57`) is skipped.
+- **Formats.** Not read: a title after a descriptive bold label (`mycology/resources.md` 186–199),
+  several titles after one italic label (`mycology/resources.md:137`), and a title with a publisher but
+  no author outside a book list (`stained-glass/resources.md:152`, `distillation/research.md:62`).
+- **No author or no title.** Title-only entries (`mycology/resources.md:7`,
+  `combinatorics-and-counting/resources.md:13`, `eastern-philosophy/resources.md:6`) and author-only
+  entries (`linguistics/research.md:28`) are not counted.
+- **Paper or book.** Only "(paper)", "(essay)" or "(article)", alone or after "original", "seminal",
+  "classic", "survey" or a year, marks a paper. Other wordings in a book list would count as books. In
+  `research.md`, books under "Highly Cited Works" are labelled papers; this changes only the order the
+  indexes are asked in.
+- **Names.** A surname that is also a publisher word is dropped (Blackwell,
+  `mycology/resources.md:9`), and in "Anita & Seymour Isenberg" the first author is read as just
+  "Anita" (`stained-glass` research 24, resources 9). One matching author is enough to verify, and
+  neither entry was flagged.
+- **Titles.** A series name before the title stays in it
+  (`combinatorics-and-counting/research.md:19`), and a description can be taken for a title (line 21).
 
 ## Raw script output
 
@@ -156,16 +188,16 @@ A re-run replaces only the raw output below. The tables and review above are han
 
 | Domain group | Cited | Checked | Verified | Wrong metadata | Not found | Error rate |
 |---|--:|--:|--:|--:|--:|--:|
-| maths | 29 | 29 | 26 | 0 (0%) | 3 (10%) | 10% |
+| maths | 30 | 30 | 27 | 0 (0%) | 3 (10%) | 10% |
 | sciences | 14 | 14 | 13 | 1 (7%) | 0 (0%) | 7% |
-| humanities | 42 | 41 | 35 | 4 (10%) | 2 (5%) | 15% |
+| humanities | 40 | 40 | 34 | 4 (10%) | 2 (5%) | 15% |
 | crafts | 23 | 22 | 15 | 2 (9%) | 5 (23%) | 32% |
-| **All** | 108 | 106 | 89 | 7 (7%) | 10 (9%) | 16% |
+| **All** | 107 | 106 | 89 | 7 (7%) | 10 (9%) | 16% |
 
 | Build | Cited | Checked | Verified | Wrong metadata | Not found | Error rate |
 |---|--:|--:|--:|--:|--:|--:|
-| bulk | 91 | 89 | 74 | 7 (8%) | 8 (9%) | 17% |
-| individual | 17 | 17 | 15 | 0 (0%) | 2 (12%) | 12% |
+| bulk | 89 | 88 | 73 | 7 (8%) | 8 (9%) | 17% |
+| individual | 18 | 18 | 16 | 0 (0%) | 2 (11%) | 11% |
 
 ### Per domain
 
@@ -176,17 +208,17 @@ A re-run replaces only the raw output below. The tables and review above are han
 | combinatorics-and-counting | maths | bulk | 3 / 4 (4) | 1 / 3 (3) |
 | game-theory | maths | bulk | 0 / 1 (1) | 0 / 6 (6) |
 | optimal-transport | maths | individual | 0 / 4 (4) | 0 / 4 (4) |
-| category-theory | maths | individual | 0 / 5 (5) | 1 / 5 (5) |
+| category-theory | maths | individual | 0 / 5 (5) | 1 / 6 (6) |
 | mathematics-of-juggling | maths | individual | 0 / 3 (3) | 0 / 1 (1) |
 | origami-mathematics | maths | individual | 0 / 3 (3) | 1 / 4 (4) |
 | atmospheric-chemistry | sciences | bulk | 0 / 3 (3) | 0 / 3 (3) |
 | glaciology | sciences | bulk | 1 / 3 (3) | 1 / 5 (5) |
 | immunology | sciences | bulk | 0 / 3 (3) | 0 / 3 (3) |
 | mycology | sciences | bulk | 0 / 0 (0) | 0 / 3 (3) |
-| linguistics | humanities | bulk | 0 / 2 (2) | 1 / 4 (4) |
+| linguistics | humanities | bulk | 0 / 2 (2) | 1 / 3 (3) |
 | ethics | humanities | bulk | 3 / 6 (6) | 3 / 10 (10) |
 | eastern-philosophy | humanities | bulk | 0 / 9 (9) | 2 / 18 (18) |
-| film-theory | humanities | bulk | 0 / 3 (3) | 0 / 6 (7) |
+| film-theory | humanities | bulk | 0 / 3 (3) | 0 / 6 (6) |
 | behavioral-economics | humanities | individual | 0 / 15 (15) | 0 / 3 (3) |
 | beekeeping | crafts | bulk | 0 / 4 (4) | 0 / 4 (4) |
 | stained-glass | crafts | bulk | 2 / 3 (3) | 5 / 6 (6) |
@@ -214,7 +246,6 @@ A re-run replaces only the raw output below. The tables and review above are han
 | ethics/resources.md:256 | Virtues and Vices · Philippa Foot · 1978 | wrong year | Virtues and Vices, 1981, 2002, 2003 (Open Library) |
 | eastern-philosophy/resources.md:23 | Zhuangzi · Chuang Tzu | wrong author | Zhuangzi, by Zhuangzi (Open Library) |
 | eastern-philosophy/resources.md:245 | Buddhist Modernism · Robert Sharf | not-found |  |
-| film-theory/resources.md:13 | Visual Pleasure and Narrative Cinema · Laura Mulvey · 1975 | unchecked | Open Library: title found, no year on record |
 | stained-glass/research.md:23 | The Complete Book of Stained Glass · Randy Wardell, Judy Huffman | not-found |  |
 | stained-glass/research.md:25 | Advanced Stained Glass Techniques · Michael Johnston | not-found |  |
 | stained-glass/resources.md:7 | The Complete Book of Stained Glass · Randy Wardell, Judy Huffman | not-found |  |

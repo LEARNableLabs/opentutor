@@ -6,6 +6,7 @@ import {
   parseCitations, parseNames, titleMatches, judge, createClient, checkCitation, chainFor,
   tally, renderReport, mergeReport, SOURCES, SAMPLE, USER_AGENT,
 } from '../scripts/audit-citations.js';
+import { formatResearchContext } from '../lib/core/research.js';
 
 // #301: the content audit. Every network answer here is a stub.
 
@@ -92,6 +93,71 @@ describe('parseCitations (#301)', () => {
   it('reads a pipeline-written paper with its authors after the year, keeping quoted words in the title', () => {
     expect(one('- **Providing Visual "Big Pictures" in Economics** (2016) — Seyyed Ali Zeytoon Nejad Moosavian', '## Key Papers (arxiv)'))
       .toEqual(['Providing Visual "Big Pictures" in Economics', ['Seyyed Ali Zeytoon Nejad Moosavian'], 2016]);
+  });
+
+  it('keeps a textbook a book when its free copy is on arXiv', () => {
+    const md = '### Textbooks\n- **Tom Leinster, _Basic Category Theory_** (Cambridge, 2014) — Free PDF: https://arxiv.org/pdf/1612.09375';
+    expect(parseCitations(md, 'resources.md')).toMatchObject([{ kind: 'book', arxivId: '1612.09375' }]);
+  });
+
+  it.each([
+    '- **"Logic and Conversation"** by H.P. Grice (original 1975 paper)',
+    '- **Laura Mulvey: "Visual Pleasure and Narrative Cinema"** (1975 essay) — male gaze',
+    '- **Burkard Polster, "The Mathematics of Juggling" (survey article)**',
+  ])('takes an entry that calls itself a paper for one: %s', (line) => {
+    expect(parseCitations(`## Wild Cards\n${line}`, 'resources.md')).toMatchObject([{ kind: 'paper' }]);
+  });
+
+  it('does not take a description that mentions a paper for the label', () => {
+    const md = '### Textbooks\n- **"Graphs"** by A. Smith — grew out of a (1975 paper)';
+    expect(parseCitations(md, 'resources.md')).toMatchObject([{ kind: 'book' }]);
+  });
+
+  it.each([
+    ['category-theory', 11, 'book'], ['linguistics', 225, 'paper'], ['film-theory', 13, 'paper'],
+  ])('classifies %s/resources.md:%i as a %s', (slug, line, kind) => {
+    const file = path.resolve(import.meta.dirname, '../skills/tutor/domains', slug, 'resources.md');
+    expect(parseCitations(fs.readFileSync(file, 'utf8'), 'resources.md').find((c) => c.line === line)?.kind).toBe(kind);
+  });
+
+  // The two shapes lib/core/research.js writes with the authors on the next line.
+  const found = {
+    arxiv: [], youtube: [], github: [], wikiLinks: [], syllabi: [], wikipedia: null,
+    semanticScholar: [{ title: 'Prospect Theory', year: 1979, citationCount: 9, authors: ['Daniel Kahneman', 'Amos Tversky'], tldr: 'Risk.', url: 'https://example.org/a' }],
+    openAlex: [{ type: 'work', name: 'Social Network Analysis', description: '1994 — 17243 citations', authors: ['Stanley Wasserman', 'Katherine Faust'], doi: 'https://doi.org/10.1017/x' }],
+  };
+
+  it('reads the authors the research pipeline writes under a title', () => {
+    expect(titles(formatResearchContext(found))).toEqual([
+      ['Prospect Theory', ['Daniel Kahneman', 'Amos Tversky'], 1979],
+      ['Social Network Analysis', ['Stanley Wasserman', 'Katherine Faust'], 1994],
+    ]);
+  });
+
+  it('catches a wrong author on such an entry', () => {
+    const [, c] = parseCitations(formatResearchContext(found), 'research.md');
+    const record = { title: c.title, authors: ['Someone Else'], years: [1994], source: 'OpenAlex' };
+    expect(judge(c, [record])).toMatchObject({ verdict: 'wrong-metadata', field: 'author' });
+  });
+
+  it('takes no summary, link or next entry for the missing authors', () => {
+    const none = {
+      ...found,
+      semanticScholar: [{ ...found.semanticScholar[0], authors: [], tldr: 'Risk' }],
+      openAlex: [{ ...found.openAlex[0], authors: [] }, { ...found.openAlex[0], name: 'Second Work', authors: [], doi: null }],
+    };
+    expect(titles(formatResearchContext(none)).map(([, a]) => a)).toEqual([[], [], []]);
+  });
+
+  it('reads the authors of all five works under behavioral-economics Highly Cited Works', () => {
+    const file = path.resolve(import.meta.dirname, '../skills/tutor/domains/behavioral-economics/research.md');
+    const works = parseCitations(fs.readFileSync(file, 'utf8'), 'research.md').filter((c) => c.line >= 50);
+    expect(works).toHaveLength(5);
+    expect(works.map((c) => c.authors[0])).toEqual(['Douglas M. Bates', 'Alessandro Liberati', 'Paul DiMaggio', 'Patricia Cohen', 'Stanley Wasserman']);
+  });
+
+  it('keeps the closing quote of a title that ends in a quoted phrase', () => {
+    expect(one('- **Teaching Visual "Big Pictures"** (2016) — Ann Lee', '## Key Papers (arxiv)')[0]).toBe('Teaching Visual "Big Pictures"');
   });
 
   it('takes an arXiv id and makes the item a paper', () => {

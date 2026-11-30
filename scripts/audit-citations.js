@@ -52,6 +52,8 @@ const NOT_A_BOOK_LABEL = /^\**(?:(?:\p{Lu}[\p{L}-]* )?documentary|search)\**\s*(
 // Words that describe what follows them. As a whole "name" they are not an author.
 const DESCRIPTOR = /^(also|avoid|book|classic|documentary|early|example|excellent|late|middle|particularly|resource|search|uncurated)$/i;
 const NAME_WORD = /^(\p{Lu}[\p{L}\p{M}'’.-]*|van|von|de|der|den|del|da|di|le|la|du|y)$/u;
+// "(1975 essay)", "(original 1975 paper)": the entry says it isn't a book.
+const PAPER_NOTE = /\((?:(?:original|seminal|classic|survey|\d{4})\s+)*(?:paper|essay|article)\)/i;
 
 /** The people in "A. Smith & Jones (eds.)", or null when the text isn't a list of names. */
 export function parseNames(text) {
@@ -69,8 +71,13 @@ export function parseNames(text) {
 const QUOTED = /["“]([^"”]{3,})["”]|(?<![*\w])\*(?![*\s])([^*]{3,}?)(?<!\s)\*(?![*\w])|(?<![_\w/])_(?![_\s])([^_]{3,}?)(?<!\s)_(?![_\w])/;
 const quotedTitle = (m) => m && (m[1] ?? m[2] ?? m[3]);
 const yearIn = (s) => { const m = s.match(/\b(1[5-9]\d\d|20\d\d)\b/); return m ? Number(m[1]) : null; };
-const cleanTitle = (t) => t.replace(/\s*\((?:[^()]*\b(?:edition|ed\.|vols?\.?|volumes?)[^()]*|\d{4})\)/gi, '')
-  .replace(/^[\s"“*_]+|[\s"”*_,.:;]+$/g, '');
+const cleanTitle = (t) => {
+  const clean = t.replace(/\s*\((?:[^()]*\b(?:edition|ed\.|vols?\.?|volumes?)[^()]*|\d{4})\)/gi, '')
+    .replace(/^[\s"“*_]+|[\s"”*_,.:;]+$/g, '');
+  // A title may end in a quoted phrase; its closing quote went with the wrapping ones.
+  const count = (re) => clean.match(re)?.length ?? 0;
+  return count(/"/g) % 2 ? `${clean}"` : count(/“/g) > count(/”/g) ? `${clean}”` : clean;
+};
 
 // " by A", " edited by A", up to the publisher's parenthesis or the description after a dash.
 const BY = /^[\s"”*_,]*(?:\([^)]*\)\s*)?(?:edited |compiled )?by\s+(.+?)(?=\*\*|\s\(|\s[—–-]\s|$)/;
@@ -148,7 +155,8 @@ function parseEntry(line, listed) {
   const year = apa ? Number(apa[2]) : yearIn(near);
   const publisher = PUBLISHER.test(tail.match(/^[\s"”*_]*(?:by [^(]*)?\(([^)]*)\)/)?.[1] ?? '');
   const arxivId = line.match(/arxiv(?:\.org\/(?:abs|pdf)\/|:\s*)([a-z-]+(?:\.[A-Z]{2})?\/\d{7}|\d{4}\.\d{4,5})/i)?.[1] ?? null;
-  return [title, ...more].map((t) => ({ title: cleanTitle(t), authors: authors ?? [], year, publisher, arxivId }));
+  const paper = PAPER_NOTE.test(near);
+  return [title, ...more].map((t) => ({ title: cleanTitle(t), authors: authors ?? [], year, publisher, arxivId, paper }));
 }
 
 /**
@@ -157,7 +165,8 @@ function parseEntry(line, listed) {
  */
 export function parseCitations(markdown, file) {
   const found = [], headings = [], seen = new Set();
-  for (const [i, raw] of String(markdown).split('\n').entries()) {
+  const lines = String(markdown).split('\n');
+  for (const [i, raw] of lines.entries()) {
     const h = raw.match(/^(#{1,6})\s+(.*)/);
     if (h) {
       headings.length = h[1].length - 1;
@@ -179,11 +188,19 @@ export function parseCitations(markdown, file) {
     }
     if (section === 'other' || (file === 'resources.md' && section === 'paper') || NOT_A_WORK.test(line)) continue;
     for (const entry of parseEntry(line, section === 'book') ?? []) {
-      const { title, authors, year, publisher, arxivId } = entry;
+      const { title, year, publisher, arxivId, paper } = entry;
+      let { authors } = entry;
+      // lib/core/research.js ends such a line with a citation count and puts the authors on the next.
+      if (!authors.length && /[—–]\s*\d+ citations\s*$/.test(line)) {
+        const next = lines[i + 1]?.match(/^\s+(?!https?:)(\S.*)/)?.[1];
+        authors = next?.split(',').map((n) => n.trim()).filter(Boolean) ?? [];
+      }
       if (title.length < 3 || /^https?:/.test(title)) continue;
       // Outside a book or paper list only "title + author" is a citation; inside one, a year or publisher will do.
       if (!authors.length && !arxivId && (section === 'neutral' || !(year || publisher) || /https?:\/\//.test(line))) continue;
-      const kind = section === 'paper' || arxivId ? 'paper' : section === 'book' || publisher || file === 'resources.md' ? 'book' : 'unknown';
+      // A textbook may link its free copy on arXiv, so the book heading outranks the id.
+      const kind = paper || section === 'paper' ? 'paper' : section === 'book' ? 'book'
+        : arxivId ? 'paper' : publisher || file === 'resources.md' ? 'book' : 'unknown';
       // The same title under another author is a second claim, and often the wrong one.
       const key = `${normalize(title)}|${authors.map(surname).join(' ')}`;
       if (seen.has(key)) continue;
