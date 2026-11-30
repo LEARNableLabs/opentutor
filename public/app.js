@@ -1,6 +1,13 @@
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => document.querySelectorAll(s);
 
+// Storage can be blocked while cookie sessions and the workspace still work (#323).
+const storage = {
+  get(key) { try { return localStorage.getItem(key); } catch { return null; } },
+  set(key, value) { try { localStorage.setItem(key, value); } catch { /* the choice lasts this page */ } },
+  remove(key) { try { localStorage.removeItem(key); } catch { /* the session flow can continue */ } },
+};
+
 // Sessions live in HttpOnly cookies. A single refresh request prevents rotating
 // the same refresh token concurrently when multiple API calls return 401.
 const nativeFetch = window.fetch.bind(window);
@@ -25,7 +32,7 @@ window.fetch = async (input, init = {}) => {
 };
 $('#btn-signout').addEventListener('click', async () => {
   const res=await nativeFetch('/api/account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'logout'})});
-  if(res.ok){localStorage.removeItem('opentutor-password');window.location.assign('/');}
+  if(res.ok){storage.remove('opentutor-password');window.location.assign('/');}
 });
 // #160: shown only to self-signup accounts; the operator removes everyone else.
 $('#btn-delete-account').addEventListener('click', async () => {
@@ -103,7 +110,7 @@ function appendToBubble(bubble, chunk) {
 // ── Theme toggle ───────────────────────────────────────────
 
 const themeToggle = $('#theme-toggle');
-const savedTheme = localStorage.getItem('theme') || 'light';
+const savedTheme = storage.get('theme');
 if (savedTheme === 'dark') {
   document.documentElement.setAttribute('data-theme', 'dark');
   themeToggle.textContent = 'Light theme';
@@ -114,11 +121,11 @@ themeToggle.addEventListener('click', () => {
   if (current === 'dark') {
     document.documentElement.removeAttribute('data-theme');
     themeToggle.textContent = 'Dark theme';
-    localStorage.setItem('theme', 'light');
+    storage.set('theme', 'light');
   } else {
     document.documentElement.setAttribute('data-theme', 'dark');
     themeToggle.textContent = 'Light theme';
-    localStorage.setItem('theme', 'dark');
+    storage.set('theme', 'dark');
   }
 });
 
@@ -242,11 +249,14 @@ $('#companion-hide').addEventListener('click', () => {
   showCompanion();
 });
 
+// An IME can use Enter to commit text. Some browsers report only keyCode 229 (#323).
+const submitsOnEnter = (e) => e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229;
+
 const lessonInput = $('#lesson-input');
 if (lessonInput) {
   lessonInput.addEventListener('input', () => { if (lessonInput.value.trim()) companion(null); });
   lessonInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (submitsOnEnter(e)) {
       e.preventDefault();
       sendLessonAnswer();
     }
@@ -508,8 +518,11 @@ async function sendLessonAnswer() {
     }
   } catch (err) {
     typing.remove();
-    if (current()) companion(null);
-    appendLessonMsg('tutor', `Error: ${err.message}`);
+    // The conversation may now belong to a different lesson (#323).
+    if (current()) {
+      companion(null);
+      appendLessonMsg('tutor', `Error: ${err.message}`);
+    }
   } finally {
     input.disabled = false;
     $('#btn-lesson-answer').disabled = false;
@@ -805,7 +818,7 @@ function watchTopicBuild(slug, waitingForStarter = false, open = false) {
 $('#btn-send').addEventListener('click', sendChat);
 $('#chat-input').addEventListener('input', () => { if ($('#chat-input').value.trim()) companion(null, 'chat'); });
 $('#chat-input').addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && !e.shiftKey) {
+  if (submitsOnEnter(e)) {
     e.preventDefault();
     sendChat();
   }
@@ -950,7 +963,7 @@ $('#btn-onboard-browse').addEventListener('click', () => {
   $('#search-topics').focus();
 });
 $('#onboarding-input').addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && !e.shiftKey) {
+  if (submitsOnEnter(e)) {
     e.preventDefault();
     sendOnboard();
   }
@@ -1265,13 +1278,20 @@ async function initializeLearning() {
   if (user?.id?.startsWith('acct-')) $('#btn-delete-account').classList.remove('hidden');
   await finishConnect();
   await restoreTopicBuild();
-  const topic = new URLSearchParams(window.location.search).get('topic');
+  const params = new URLSearchParams(window.location.search);
+  const topic = params.get('topic');
   // A link may only pre-select a ready-made topic; building a custom one must be the student's own click.
   if (topic && /^[a-z0-9-]{1,80}$/.test(topic)) {
     const catalog = await fetch('/api/catalog').then((r) => (r.ok ? r.json() : [])).catch(() => []);
     if (Array.isArray(catalog) && catalog.some((t) => t.slug === topic)) await selectTopic(topic);
   }
-  localStorage.removeItem('opentutor-pending-topic');
+  // A topic link is a one-time choice. Reloads should restore the latest lesson's topic (#323).
+  if (params.has('topic')) {
+    params.delete('topic');
+    const rest = params.toString();
+    window.history.replaceState(null, '', window.location.pathname + (rest ? `?${rest}` : '') + window.location.hash);
+  }
+  storage.remove('opentutor-pending-topic');
   checkOnboarding();
   loadKeyStatus().catch(() => {});
 }
