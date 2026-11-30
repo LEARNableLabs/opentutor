@@ -509,6 +509,8 @@ input::placeholder {
 }
 
 #btn-lesson-hint,
+#btn-lesson-skip,
+#btn-lesson-deeper,
 #lesson-help,
 #lesson-history {
   margin-top: 10px;

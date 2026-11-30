@@ -240,3 +240,25 @@ it('offers retry without claiming nonexistent lessons were saved', async () => {
   expect($('#topic-build-status').textContent).toContain('Starter lessons could not');
   expect($('#btn-retry-build').classList.contains('hidden')).toBe(false);
 });
+
+it('sends Skip and Go deeper from the current question and displays the new total (#291)', async () => {
+  const calls = [];
+  const { $, context } = frontend({ lesson: (body) => {
+    calls.push(body);
+    return {
+      done: body.answer === 'skip', lessonId: 'test-lesson', step: 0,
+      totalSteps: body.answer ? 4 : 3, reply: 'Question?', lesson: { title: 'Starter 1' },
+      canGoDeeper: !body.answer, ...(body.answer === 'go deeper' && { revision: 'deeper' }),
+    };
+  } });
+  await settle();
+  $('#active-topic').value = 'game-theory';
+  await context.startLesson();
+  await $('#btn-lesson-deeper').click();
+  expect(calls.at(-1)).toMatchObject({ lessonId: 'test-lesson', step: 0, answer: 'go deeper' });
+  expect($('#lesson-progress').textContent).toBe('Step 1 of 4');
+  expect($('#btn-lesson-deeper').classList.contains('hidden')).toBe(true);
+  await $('#btn-lesson-skip').click();
+  expect(calls.at(-1)).toMatchObject({ lessonId: 'test-lesson', step: 0, revision: 'deeper', answer: 'skip' });
+  expect($('#lesson-input-area').classList.contains('hidden')).toBe(true);
+});

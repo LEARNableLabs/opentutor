@@ -36,7 +36,9 @@ beforeEach(() => {
   state = new TutorStore(root);
   adapter = {
     generate: vi.fn(async (system) => (system.includes('## Current Step:')
-      ? { text: '<assessment>{"understanding":"full","score":0.9}</assessment>\nNice — and what follows from that?' }
+      ? { text: system.includes('web lesson presents')
+        ? '<assessment>{"understanding":"full","score":0.8}</assessment>\nNice work.'
+        : '<assessment>{"understanding":"full","score":0.9}</assessment>\nNice — and what follows from that?' }
       : { text: JSON.stringify(PLAN) })),
   };
   // Resolved only for a model call: that is where a trial student's allowance is checked.
@@ -745,7 +747,8 @@ it.each([null, PLAN.retrieval])('shows the planned explainer once after the diag
   expect(body.explainer).toEqual(EXPLAINER);
   const [system, history, options] = adapter.generate.mock.calls.at(-1);
   expect(system).toContain('card supplies the explanation');
-  expect(system).toContain('only answerable prompt');
+  expect(system).toContain('Do not ask a question. The web lesson presents');
+  expect(body.reply).toBe(`Nice work.\n\n${PLAN.followUp}`);
   expect(history.findLast(({ role }) => role === 'user').content).toBe('One player could switch.');
   expect(options.model).toBe('cheap');
   expect((await start()).body).toMatchObject({ explainer: EXPLAINER, resumed: true, step: body.step });
@@ -766,7 +769,7 @@ it.each([
   await lessonTurn(ctx, { topicSlug: 'demo' });
   const { body } = await lessonTurn(ctx, { topicSlug: 'demo', answer: 'My answer.' });
   expect(body.explainer).toBeUndefined();
-  expect(body.reply).toBe('Nice — and what follows from that?');
+  expect(body.reply).toBe(`Nice work.\n\n${PLAN.followUp}`);
   expect(adapter.generate.mock.calls.at(-1)[0]).not.toContain('card supplies the explanation');
 });
 
@@ -786,7 +789,7 @@ it.each([
   adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, retrieval: null, explainer }) });
   await start();
   const { body } = await lessonTurn(ctx, { topicSlug: 'demo', answer: 'My answer.' });
-  expect(body).toMatchObject({ reply: 'Nice — and what follows from that?', step: 1 });
+  expect(body).toMatchObject({ reply: `Nice work.\n\n${PLAN.followUp}`, step: 1 });
   expect(body.explainer).toBeUndefined();
   expect((await start()).body.explainer).toBeUndefined();
   expect(adapter.generate.mock.calls.at(-1)[0]).not.toContain('card supplies the explanation');
@@ -867,4 +870,80 @@ it('puts the validated lesson video in the concept card and resumes it without r
   } finally {
     vi.unstubAllGlobals();
   }
+});
+
+describe('#291 adaptive lessons', () => {
+  const topicSlug = 'demo';
+  const start = () => lessonTurn(ctx, { topicSlug });
+  const saved = () => JSON.parse(state.readKV('web_lesson:demo'));
+  const send = (question, answer) => lessonTurn(ctx, {
+    topicSlug, lessonId: question.lessonId, step: question.step, answer,
+    ...(question.revision && { revision: question.revision }),
+  });
+
+  it.each([
+    ['quick', '✓ ✓ ◐ ✓ ✓', ['retrieval', 'application']],
+    ['standard', '', ['retrieval', 'diagnostic', 'followUp', 'application']],
+    ['deep', '✓ ✓ ✗ ✗ ✗', ['retrieval', 'diagnostic', 'scaffolding', 'followUp', 'teachBack', 'application']],
+  ])('starts and resumes a %s lesson with the shared sequence', async (mode, marks, steps) => {
+    state.writeDomainFile(topicSlug, 'learning.md', marks);
+    const { body: opened } = await start();
+    expect(opened.totalSteps).toBe(steps.length);
+    expect(saved()).toMatchObject({ mode, steps });
+    state.writeDomainFile(topicSlug, 'learning.md', '✗ ✗ ✗ ✗');
+    expect((await start()).body).toEqual({ ...opened, resumed: true });
+    expect(saved()).toMatchObject({ mode, steps });
+    expect(ctx.getAdapter).toHaveBeenCalledTimes(1);
+  });
+
+  it('skips and saves completion without grading an answer', async () => {
+    const { body: opened } = await start();
+    const { body: done } = await send(opened, ' Skip ');
+    expect(done).toMatchObject({ done: true, lessonId: opened.lessonId });
+    expect(state.readCurriculum(topicSlug).lessons[0].status).toBe('completed');
+    expect(ctx.getAdapter).toHaveBeenCalledTimes(1);
+    const { body: recovered } = await lessonTurn(ctx, {
+      topicSlug, lessonId: opened.lessonId, step: opened.step, answer: ' Skip ', recover: true,
+    });
+    expect(recovered).toMatchObject({ recovery: 'finished', matched: true, done: true });
+  });
+
+  it('inserts one scaffolding question on a standard lesson', async () => {
+    const { body: opened } = await start();
+    const { body: deeper } = await send(opened, 'go deeper');
+    expect(deeper.totalSteps).toBe(opened.totalSteps + 1);
+    expect(saved().steps).toEqual(['scaffolding', 'retrieval', 'diagnostic', 'followUp', 'application']);
+    expect(ctx.getAdapter).toHaveBeenCalledTimes(1);
+  });
+
+  it('adds one scaffolding question and still lets the student answer the current application', async () => {
+    state.writeDomainFile(topicSlug, 'learning.md', '✓ ✓ ◐ ✓ ✓');
+    adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, retrieval: null }) });
+    const { body: opened } = await start();
+    expect(opened).toMatchObject({ totalSteps: 1, askConfidence: true });
+    const { body: deeper } = await send(opened, 'go deeper');
+    expect(deeper).toMatchObject({ done: false, totalSteps: 2 });
+    expect(deeper.askConfidence).toBeUndefined();
+    expect(saved()).toMatchObject({ mode: 'deep', steps: ['scaffolding', 'application'], assessments: [] });
+    expect((await start()).body).toEqual({ ...deeper, resumed: true });
+    const { body: recovered } = await lessonTurn(ctx, {
+      topicSlug, lessonId: opened.lessonId, step: opened.step, answer: 'go deeper', recover: true,
+    });
+    expect(recovered).toMatchObject({ recovery: 'advanced', matched: true, totalSteps: 2 });
+    expect((await send(opened, 'stale answer')).status).toBe(409);
+    expect((await send(deeper, 'go deeper')).status).toBe(409);
+    const { body: application } = await send(deeper, 'a small example');
+    expect(application).toMatchObject({ totalSteps: 2, askConfidence: true });
+  });
+
+  it.each([[0.9, 3], [0.2, 4]])('uses diagnostic score %s to set the total to %s', async (score, totalSteps) => {
+    const { body: opened } = await start();
+    const { body: diagnostic } = await send(opened, 'recall');
+    adapter.generate.mockResolvedValueOnce({ text: `<assessment>{"score":${score}}</assessment>Feedback.` });
+    const { body: next } = await send(diagnostic, 'A');
+    expect(next).toMatchObject({ step: 2, totalSteps });
+    expect(next.reply).toContain(score === 0.9 ? PLAN.application : PLAN.followUp);
+    expect(next.askConfidence).toBe(score === 0.9 ? true : undefined);
+    expect(next.reply).not.toContain('assessment');
+  });
 });

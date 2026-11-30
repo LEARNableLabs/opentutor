@@ -55,7 +55,7 @@ beforeEach(() => {
   plan = structuredClone(PLAN);
   const adapter = {
     generate: vi.fn(async (system) => (system.includes('## Current Step:')
-      ? { text: '<assessment>{"score":0.9}</assessment>\nGood — and why?' }
+      ? { text: '<assessment>{"score":0.8}</assessment>\nGood.' }
       : { text: JSON.stringify(plan) })),
   };
   ctx = { state: store(root), getAdapter: async () => adapter, skills: new Map(), getAdapterCalls: () => adapter.generate.mock.calls.map(([system]) => system) };
@@ -105,12 +105,13 @@ describe('suggested answers', () => {
   });
 });
 
-it('has the tutor ask the next question as planned when it comes with suggested answers', async () => {
+it('presents the planned question when it comes with suggested answers', async () => {
   const start = await lessonTurn(ctx, { topicSlug: 'demo' });
   const second = await answer(start, 'Because it compounds'); // next: the follow-up, which has answers
   await answer(second, 'A savings account'); // next: the application, which has none
   const prompts = ctx.getAdapterCalls().filter((system) => system.includes('## Current Step:'));
-  expect(prompts[0]).toMatch(/Ask the next question as the lesson plan words it/);
+  expect(prompts[0]).toContain('Do not ask a question. The web lesson presents');
+  expect(second.body.reply).toBe(`Good.\n\n${PLAN.followUp}`);
   expect(prompts[1]).not.toMatch(/Ask the next question as the lesson plan words it/);
 });
 
@@ -137,7 +138,8 @@ describe('Game Theory lesson 1 (#352)', () => {
       const grade = '<assessment>{"score":1}</assessment>\n';
       if (system.includes('## Current Step: diagnostic')) {
         const probe = system.includes('Were you reasoning that out or guessing?') ? '\n\nWere you reasoning that out or guessing?' : '';
-        return { text: grade + 'A game involves choices that affect each other.' + probe + '\n\n' + highway };
+        const question = system.includes('web lesson presents') ? '' : '\n\n' + highway;
+        return { text: '<assessment>{"score":0.8}</assessment>\nA game involves choices that affect each other.' + probe + question };
       }
       if (system.includes('## Current Step: followUp')) {
         const probe = system.includes('How confident are you in that?') ? '\n\nHow confident are you in that? 1-5' : '';
