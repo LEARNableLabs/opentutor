@@ -98,6 +98,22 @@ describe('running the lessons (#297)', () => {
     expect(adapter.calls.filter((c) => c.system.startsWith('## Simulated student')).every((c) => c.options.model === 'cheap')).toBe(true);
   });
 
+  it('gives the confused student and the judge a misconception about the concept a BLOCK review teaches', async () => {
+    const adapter = recording();
+    const lessons = SET.filter((e) => e.state === 'block');
+    const { runs } = await evaluate({ lessons, personas: ['confused'], adapter, concurrency: 1 });
+    const students = adapter.calls.filter((c) => c.system.startsWith('## Simulated student'));
+    const judged = adapter.calls.filter((c) => c.system.startsWith('## Lesson judge')).map((c) => JSON.parse(c.messages[0].content));
+    expect(runs.head).toHaveLength(lessons.length);
+    lessons.forEach((e, i) => {
+      // A review teaches the blocked concept, not the lesson it holds back: the belief must name it.
+      const belief = judged[i].misconception;
+      expect(judged[i].lesson.concepts, lessonId(e)).toEqual([e.priorConcept]);
+      expect(belief.toLowerCase(), lessonId(e)).toContain(e.priorConcept.toLowerCase());
+      expect(students.some((c) => c.system.includes(JSON.stringify(belief))), lessonId(e)).toBe(true);
+    });
+  });
+
   it('scores a prompt that says "never ask questions" clearly lower than the base (stub judge)', async () => {
     const lessons = [entry('game-theory', 'first'), entry('sourdough-science', 'first')];
     const broken = copyTree(lessons);

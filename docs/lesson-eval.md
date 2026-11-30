@@ -24,7 +24,9 @@ one. A `.env` file is not read: export the variables.
 - **Lesson types:** all six reach the planner. The web delivers them all the same way until
   #289, and has no quick or deep mode until #291.
 - **Students:** `strong`, `confused` (holds the first misconception the lesson plan names,
-  or the lesson set's when the plan names none), `minimal`, `off-track`.
+  or the lesson set's when the plan names none), `minimal`, `off-track`. A BLOCK review
+  plans nothing, so its lesson set misconception is about the blocked concept
+  (`priorConcept`), not the lesson it holds back.
 
 ## Scores
 
