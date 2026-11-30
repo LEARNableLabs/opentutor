@@ -210,6 +210,14 @@ describe('buildCriticPrompt', () => {
     expect(system).toContain('not grounds for REVISE');
   });
 
+  it('names clipped optional references too, and leaves short ones alone', () => {
+    const big = buildCriticPrompt('plan', '{}', 'map', 'notes', 'resources', { syllabi: 's'.repeat(8_001), wikiConcepts: 'w'.repeat(4_001) });
+    expect(big.system).toMatch(/cut for length \(reference-syllabi, wikipedia-concept-graph;/);
+    const small = buildCriticPrompt('plan', '{}', 'map', 'notes', 'resources', { syllabi: 'MIT 18.01', deadUrls: ['https://dead.link/1'], wikiConcepts: 'algebra' });
+    expect(small.system).not.toContain('cut for length');
+    expect(small.system).toContain('dead.link/1');
+  });
+
   it('tells the Critic to skip the teacher.md dimension when it is not supplied', () => {
     expect(buildCriticPrompt('plan', '{}', 'map', 'notes', 'resources').system).toContain('teacher.md — domain-specific or generic? (not supplied: skip this dimension)');
   });
