@@ -3,6 +3,7 @@
   "functions": {
     "api/build-topic.js": {
       "maxDuration": 300,
+      "excludeFiles": "{node_modules/better-sqlite3/**,skills/tutor/domains/**}",
       "experimentalTriggers": [
         {
           "type": "queue/v2beta",
@@ -10,16 +11,19 @@
         }
       ]
     },
-    "api/catalog.js": {
-      "maxDuration": 60,
-      "includeFiles": "skills/tutor/domains/*/curriculum.json"
-    },
     "api/lesson.js": {
       "maxDuration": 60,
+      "excludeFiles": "{node_modules/better-sqlite3/**,skills/tutor/domains/**}",
+      "includeFiles": "skills/tutor/domains/*/{curriculum.json,teacher.md,teaching-notes.md,concept-map.md,resources.md}"
+    },
+    "api/{add-topic,admin/students,catalog,chat,onboard,progress,topics,user}.js": {
+      "maxDuration": 60,
+      "excludeFiles": "{node_modules/better-sqlite3/**,skills/tutor/domains/**}",
       "includeFiles": "skills/tutor/domains/*/curriculum.json"
     },
     "api/**/*.js": {
-      "maxDuration": 60
+      "maxDuration": 60,
+      "excludeFiles": "{node_modules/better-sqlite3/**,skills/tutor/domains/**}"
     }
   },
   "rewrites": [
