@@ -31,6 +31,14 @@ describe('installing for an agent', () => {
     expect(bootFileFor('codex')).toEqual(['AGENTS.md']);
   });
 
+  // #350: Antigravity reads project skills from .agents/skills and boots from AGENTS.md.
+  it('installs Antigravity under .agents/skills and boots it from AGENTS.md', () => {
+    expect(bootFileFor('antigravity')).toEqual(['AGENTS.md']);
+    expect(fs.existsSync(path.join(root, '.agents', 'skills', 'tutor', 'SKILL.md'))).toBe(true);
+    expect(fs.existsSync(path.join(root, '.agents', 'skills', 'tutor-onboarding', 'SKILL.md'))).toBe(true);
+    expect(() => setupAgentSkills('antigravity', true, { name: 'Ada', timezone: 'Europe/Rome', level: '' })).toThrow(/project installs only/);
+  });
+
   it('boots Claude Code from CLAUDE.md', () => {
     expect(bootFileFor('claude-code')).toEqual(['CLAUDE.md']);
   });

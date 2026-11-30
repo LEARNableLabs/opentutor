@@ -130,8 +130,12 @@ export function setupAgentSkills(platformId, isGlobal, student) {
   const dirs = {
     'claude-code': ['.claude',  path.join(os.homedir(), '.claude'), 'CLAUDE.md'],
     'codex':       ['.codex',   path.join(os.homedir(), '.codex'),  'AGENTS.md'],
+    // Antigravity (agy) reads project skills from .agents/skills and boots from AGENTS.md (#350).
+    // Project installs only: no user-wide location has been verified.
+    'antigravity': ['.agents',  null,                               'AGENTS.md'],
   };
   const [projectDir, globalDir, bootFile] = dirs[platformId];
+  if (isGlobal && !globalDir) throw new Error(`${platformId} supports project installs only`);
   const baseDir = isGlobal ? globalDir : path.join(process.cwd(), projectDir);
 
   const skillDst = path.join(baseDir, 'skills', 'tutor');
@@ -250,6 +254,7 @@ async function setupNanoClaw(student) {
 const PLATFORMS = [
   { id: 'claude-code', name: 'Claude Code', hasScope: true,  run: (isGlobal, student) => setupAgentSkills('claude-code', isGlobal, student) },
   { id: 'codex',       name: 'Codex',       hasScope: true,  run: (isGlobal, student) => setupAgentSkills('codex', isGlobal, student) },
+  { id: 'antigravity', name: 'Antigravity', hasScope: false, run: (_ig, student) => setupAgentSkills('antigravity', false, student) },
   { id: 'openclaw',   name: 'OpenClaw',    hasScope: false, run: (_ig, student) => setupOpenClawLike('openclaw', student) },
   { id: 'nemoclaw',   name: 'NemoClaw',    hasScope: false, run: (_ig, student) => setupOpenClawLike('nemoclaw', student) },
   { id: 'nanoclaw',   name: 'NanoClaw',    hasScope: false, run: (_ig, student) => setupNanoClaw(student) },
