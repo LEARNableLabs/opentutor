@@ -546,7 +546,7 @@ function writeLearningLog(topicSlug, lesson, active, grade) {
   const engagement = assessEngagement(active.history);
 
   const studentMessages = active.history.filter((m) => m.role === 'user');
-  const exerciseHistory = completed.slice(-5).map((l) => lessonResultMark(l.engagement)).join(' ');
+  const exerciseHistory = completed.map((l) => lessonResultMark(l.engagement)).filter(Boolean).slice(-5).join(' ');
   const ratings = carryRatings(readDomainFile(topicSlug, 'learning.md'), {
     session: active, lesson, grade, outcome: retestOutcome(active, { passedReview: true }),
   });

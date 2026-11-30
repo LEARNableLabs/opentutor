@@ -27,6 +27,7 @@ import { parseAssessment, assessmentFilter, stripGrades } from '../lib/core/asse
 import { parseFirstJson } from '../lib/core/json.js';
 import { moonPhases } from '../public/lessons/moon-phases-script.js';
 import { lessonVideoResources, selectLessonVideo, videoIsAvailable } from '../lib/core/lesson-video.js';
+import { learningEvent, recordLearningEvents } from '../lib/core/learning-events.js';
 import { finishedCourse, nextCourses, priorCourseConcept } from '../lib/core/course-continuation.js';
 
 import { MODE_STEPS, selectMode } from '../lib/core/lesson-mode.js';
@@ -116,31 +117,14 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   // One record per topic: the lesson in flight, if any, and the reviews an open BLOCK has had
   // on the current lesson (#149). One record, so starting a review is a single write.
   const kvKey = `web_lesson:${topicSlug}`;
-  const raw = await state.readKV(kvKey);
-  const record = typeof raw === 'string' ? JSON.parse(raw) : raw;
-  const active = record?.plan ? { ...record } : null; // a record without a plan only counts reviews
-  // A lesson saved before explainer prompt validation can still be resumed.
-  if (active?.explainer && explainerHasPrompt(active.explainer)) delete active.explainer;
-  // Checked again, not trusted as saved: a lesson started before #293 may hold an invented resource.
-  // A saved sources line that cited a removed one was verified against it, so it counts as unverified.
-  if (active?.resources) {
-    const kept = lessonLinks(active.resources);
-    const shown = String(lastShown(active) ?? '');
-    if (active.resources.some((r) => !kept.includes(r) && shown.includes(r))) active.sourcesVerified = false;
-    active.resources = kept;
-  }
+  const readRecord = async () => {
+    const raw = await state.readKV(kvKey);
+    return typeof raw === 'string' ? JSON.parse(raw) : raw;
+  };
+  const record = await readRecord();
+  const active = activeLesson(record);
   // A lesson saved before #148 has no step list of its own.
   let steps = active?.steps || STEPS;
-
-  const shown = active && lastShown(active);
-  const currentView = () => {
-    // Legacy replies can contain unverified sources. Recovery uses the same display rules as resume.
-    const question = lastShown(active);
-    const reply = keepTrustedLinks(active.sourcesVerified === true ? question : withoutSources(question), active.resources);
-    return { reply, step: active.step, totalSteps: steps.length, done: false, lesson: active.lesson, lessonId: active.id, ...glossaryForReply(active.plan), ...lessonStepView(active, steps[active.step]) }; // #284: lessonStepView places the video
-  };
-
-  const resume = () => ({ ...currentView(), resumed: true });
 
   // #194: resolve an interrupted send without starting a lesson, claiming a turn, or using the model.
   if (recover === true) {
@@ -154,20 +138,21 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     if (receipt?.topicSlug === topicSlug && receipt.step >= at) {
       return checked('finished', { ...receipt.result, matched: at === receipt.step && !!said && receipt.revision === revision && receipt.answerHash === answerHash(said) });
     }
-    if (shown == null || active.id !== lessonId || active.step < at) return checked('unavailable');
+    const resumed = resumeLesson(active);
+    if (!resumed || active.id !== lessonId || active.step < at) return checked('unavailable');
     // #291: an inserted question occupies the old slot until it is answered.
     if (active.deeper?.step === at && revision !== active.deeper.revision) {
       return !revision && !!said && active.deeper.answerHash === answerHash(said)
-        ? checked('advanced', { ...resume(), matched: true }) : checked('unavailable');
+        ? checked('advanced', { ...resumed.body, matched: true }) : checked('unavailable');
     }
     if (active.step > at) {
       const accepted = active.history?.filter(({ role }) => role === 'user')[at]?.content;
-      return checked('advanced', { ...resume(), matched: !!said && accepted === said });
+      return checked('advanced', { ...resumed.body, matched: !!said && accepted === said });
     }
-    if (active.turnExpires > Date.now()) return checked('pending', resume());
+    if (active.turnExpires > Date.now()) return checked('pending', resumed.body);
     // The existing completion marker reserves the save. Only a receipt proves its outcome.
     if (completion != null) return checked('unavailable');
-    return checked('ready', resume());
+    return checked('ready', resumed.body);
   }
 
   // ── Continue active lesson ────────────────────────────────
@@ -190,7 +175,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     const stepName = steps[active.step];
     if (!stepName) {
       if (wantsHint) return { status: 409, body: STALE };
-      await state.deleteKV(kvKey);
+      await state.compareAndSetLesson(kvKey, active.turnVersion ?? null, closedLesson());
       return { status: 200, body: { done: true, message: 'Lesson already complete.' } };
     }
 
@@ -201,12 +186,10 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     const completed = await state.readKV(completion);
     if (completed != null) {
       if (wantsHint) return { status: 409, body: STALE };
-      const now = await state.readKV(kvKey);
-      const current = typeof now === 'string' ? JSON.parse(now) : now;
-      if (current?.id === active.id && current?.plan) {
+      const current = await readRecord();
+      if (current?.plan && current.id === active.id) {
         if (current.turnExpires > Date.now()) return { status: 409, body: STALE };
-        if (active.isReview) await state.writeKV(kvKey, { reviews: active.reviews, turnVersion: randomUUID() });
-        else await state.deleteKV(kvKey);
+        await state.compareAndSetLesson(kvKey, current.turnVersion ?? null, closedLesson(current));
       }
       const receipt = completionReceipt(completed);
       const warning = receipt ? receipt.result.warning : SAVE_WARNING;
@@ -224,14 +207,16 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     const claimed = { ...active, turnVersion: claim, turnExpires: now + TURN_LEASE_MS };
     if (!await state.compareAndSetLesson(kvKey, active.turnVersion ?? null, claimed)) return { status: 409, body: STALE };
 
+    active.eventId ??= active.id || randomUUID();
+
     async function publish() {
-      const advanced = { ...active, turnVersion: randomUUID(), turnExpires: null };
+      const advanced = { ...active, questionAt: Date.now(), turnVersion: randomUUID(), turnExpires: null };
       if (!await state.compareAndSetLesson(kvKey, claim, advanced)) return false;
       claim = null;
       return true;
     }
 
-    async function finish(result) {
+    async function finish(result, rows, { skipped = false } = {}) {
       // Confirm ownership and renew the lease before saving across multiple records (#322).
       const finishing = { ...claimed, turnVersion: randomUUID(), turnExpires: Date.now() + TURN_LEASE_MS };
       if (!await state.compareAndSetLesson(kvKey, claim, finishing)) return { status: 409, body: STALE };
@@ -243,15 +228,19 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       const day = active.lessonDay;
       // Grade the session, write the learning log, run the practitioner — the
       // adaptive half the web path used to skip entirely (#106).
+      let completionPersisted = false;
       const saved = await safely(() => completeLesson({
         state,
         topicSlug: active.topicSlug,
         lesson: { ...active.lesson, lesson: day },
         session: active,
+        skipped,
+        onCompletionPersisted: () => { completionPersisted = true; },
       }), FAILED, 'completeLesson');
       if (saved === FAILED) result.warning = SAVE_WARNING;
+      let completedCourse;
       if (finishedCourse(saved?.curriculum)) {
-        const finished = await safely(async () => {
+        completedCourse = await safely(async () => {
           const feedback = await state.readDomainFile(topicSlug, 'practice-feedback.md');
           const reviews = active.isReview ? active.reviews?.count : 0;
           // The final answer can close the course as soon as its last required review is settled (#213).
@@ -259,17 +248,33 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
             return courseCompletion(state, topicSlug, saved.curriculum);
           }
         }, null, 'course completion');
-        Object.assign(result, finished);
+        Object.assign(result, completedCourse);
       }
       // #194: preserve the sanitized closing reply and save outcome on the existing completion
       // marker. The marker claimed above, by itself, cannot tell a reconnecting browser either.
       if (active.id) {
         await state.writeKV(completion, { topicSlug, step: claimed.step, revision: questionRevision(claimed), answerHash: answerHash(said), result });
       }
-      // A finished review leaves its count behind for the next start; a lesson leaves nothing.
-      if (active.isReview) await state.writeKV(kvKey, { reviews: active.reviews, turnVersion: randomUUID() });
-      else await state.deleteKV(kvKey);
+      if (!await state.compareAndSetLesson(kvKey, claim, closedLesson(active))) return { status: 409, body: STALE };
       claim = null;
+
+      // #299: Only report the outcome after closing the attempt. Later bookkeeping
+      // can warn the student even after the completion was persisted.
+      if (saved === FAILED && !completionPersisted) return { status: 200, body: result };
+      const eventId = active.eventId;
+      const base = lessonFields(active);
+      rows.push(learningEvent(skipped ? 'lesson_skipped' : 'lesson_completed', `${eventId}:end`, {
+        ...base, steps_done: active.step, total_seconds: elapsed(active.startedAt, now),
+      }, now));
+      if (saved?.retest) {
+        rows.push(learningEvent('review_done', `${eventId}:review`, {
+          ...base, concept: saved.retest.concept, result: saved.retest.passed ? 'passed' : 'needs_review',
+        }));
+      }
+      if (completedCourse && !saved.curriculum.preliminary) {
+        rows.push(learningEvent('topic_finished', `topic_finished:${topicSlug}`, { topic: topicSlug }));
+      }
+      await recordLearningEvents(state, ...rows);
       return { status: 200, body: result };
     }
 
@@ -298,14 +303,14 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       }
 
       const command = said.toLowerCase();
-      if (command === 'skip') {
+      if (command === 'skip' || command === 'move on') {
         // #291: an opt-out shares the completion claim and receipt without grading a command.
         return await finish({
           reply: "Got it — moving on.", step: active.step + 1, totalSteps: steps.length,
           done: true, lesson: active.lesson, lessonId: active.id,
-        });
+        }, [], { skipped: true });
       }
-      if (command === 'go deeper') {
+      if (command === 'go deeper' || command === 'explain more') {
         if (!canGoDeeper(active)) {
           return { status: 409, body: { error: 'Go deeper is unavailable for this question.' } };
         }
@@ -321,7 +326,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
         active.reply = keepTrustedLinks(withoutSources(active.step === 0 ? withGoal(active.plan, question) : question), active.resources);
         active.history = [...active.history, { role: 'assistant', content: active.reply }];
         if (!await publish()) return { status: 409, body: STALE };
-        return { status: 200, body: currentView() };
+        return lessonView(active);
       }
 
       const final = active.step === steps.length - 1;
@@ -402,9 +407,22 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
         ...(mood && { mood }),
       };
 
-      if (done) return await finish(result);
+      const eventId = active.eventId;
+      const base = lessonFields(active);
+      // #299: A tap submits the same text as typing, so an exact match is the proxy for a tap.
+      const answeredByButton = typeof answer === 'string'
+        && suggestedAnswers(active.plan, stepName)?.includes(answer.trim());
+      const misconception = misconceptionLabel(active.plan, assessment);
+      const rows = [learningEvent('step_answered', `${eventId}:step:${active.step - 1}`, {
+        ...base, step: stepName, grade: assessment?.score ?? null,
+        ...(misconception && { misconception }),
+        answered_by: answeredByButton ? 'button' : 'typed',
+        seconds_since_question: elapsed(active.questionAt, now),
+      }, now)];
+      if (done) return await finish(result, rows);
       // An expired worker can no longer publish over a retry that took ownership (#322).
       if (!await publish()) return { status: 409, body: STALE };
+      await recordLearningEvents(state, ...rows);
 
       return { status: 200, body: result };
     } finally {
@@ -419,18 +437,35 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   // ── Resume the lesson in progress (#159) ──────────────────
   // A reload used to plan a new lesson over it: a model call, and a trial student's
   // free lesson. A new one is planned only when there is nothing to show.
-  if (shown != null) {
+  const resumed = resumeLesson(active);
+  if (resumed) {
+    if (active.id) return resumed;
     // #194: older saved questions need an identity before they can be safely retried after a reload.
-    if (!active.id) {
-      const legacyCompletion = `lesson_done:${topicSlug}:${active.lessonDay}:${active.isReview ? 'review' : 'lesson'}`;
-      if (await state.readKV(legacyCompletion) != null) return { status: 200, body: resume() };
-      const identified = { ...record, id: randomUUID(), turnVersion: randomUUID() };
-      if (record.turnExpires > Date.now() || !await state.compareAndSetLesson(kvKey, record.turnVersion ?? null, identified)) {
-        return { status: 409, body: STALE };
-      }
-      active.id = identified.id;
+    const legacyCompletion = `lesson_done:${topicSlug}:${active.lessonDay}:${active.isReview ? 'review' : 'lesson'}`;
+    if (await state.readKV(legacyCompletion) != null) return resumed;
+    const identified = { ...record, id: randomUUID(), turnVersion: randomUUID() };
+    if (record.turnExpires > Date.now() || !await state.compareAndSetLesson(kvKey, record.turnVersion ?? null, identified)) {
+      return { status: 409, body: STALE };
     }
-    return { status: 200, body: resume() };
+    resumed.body.lessonId = identified.id;
+    return resumed;
+  }
+
+  async function publishStart(started, body) {
+    const opened = Date.now();
+    started.startedAt = opened; // #211: learner-record duration starts when the opener is saved.
+    started.questionAt = opened;
+    const version = record == null ? undefined : record.turnVersion ?? null;
+    if (!await state.compareAndSetLesson(kvKey, version, started)) {
+      return resumeLesson(activeLesson(await readRecord())) ?? { status: 409, body: STALE };
+    }
+    // #299: Only the request that saved the opener records its start.
+    await recordLearningEvents(state, learningEvent('lesson_started', `${started.id}:start`, {
+      ...lessonFields(started), review: !!started.isReview,
+      ...(typeof lesson.type === 'string' && { type: lesson.type }),
+      ...(typeof lesson.mode === 'string' && { mode: lesson.mode }),
+    }, opened));
+    return { status: 200, body };
   }
 
   // ── Start new lesson ──────────────────────────────────────
@@ -477,7 +512,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   // MAX_REVIEWS in a row, then the next lesson, which still opens on the retest. The count
   // belongs to the lesson it holds back, so finishing that lesson starts a new one, and it is
   // saved with its review in one write: a failed write leaves neither, and two overlapping
-  // starts write the same review and count (a review is deterministic and plans nothing).
+  // starts share the same saved review and count.
   const block = directives.find((d) => d.type === 'BLOCK');
   let note;
   if (block) {
@@ -487,7 +522,6 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       const { plan, steps } = reviewLesson(block.target);
       const review = {
         id: randomUUID(),
-        startedAt: Date.now(),
         turnVersion: randomUUID(),
         topicSlug,
         lessonDay,
@@ -504,11 +538,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
         course,
         reviews: { concept: block.target, day: lessonDay, count: reviews + 1 },
       };
-      await state.writeKV(kvKey, review);
-      return {
-        status: 200,
-        body: { reply: review.reply, step: 0, totalSteps: steps.length, done: false, lesson: review.lesson, lessonId: review.id, note: `Let's revisit ${block.target} before moving on.` },
-      };
+      return publishStart(review, { reply: review.reply, step: 0, totalSteps: steps.length, done: false, lesson: review.lesson, lessonId: review.id, note: `Let's revisit ${block.target} before moving on.` });
     }
     note = `Let's move on for now. We'll keep coming back to ${block.target}.`;
   }
@@ -609,7 +639,6 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   const visual = video && await videoIsAvailable(video.visual.id) ? video.visual : null;
   const started = {
     id: randomUUID(),
-    startedAt: Date.now(), // for how long a lesson takes (#211)
     turnVersion: randomUUID(),
     topicSlug,
     lessonDay,
@@ -631,15 +660,85 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     ...(retest ? { retestConcept: retest.target } : {}),
   };
 
-  await state.writeKV(kvKey, started);
+  return publishStart(started, {
+    reply: started.reply,
+    step: 0,
+    totalSteps: lessonSteps.length,
+    done: false,
+    lesson: started.lesson,
+    lessonId: started.id,
+    ...(note ? { note } : {}),
+    ...glossaryForReply(plan),
+    ...lessonStepView(started, lessonSteps[0]),
+  });
+}
 
-  return { status: 200, body: { reply: started.reply, step: 0, totalSteps: lessonSteps.length, done: false, lesson: started.lesson, lessonId: started.id, ...(note ? { note } : {}), ...glossaryForReply(plan), ...lessonStepView(started, lessonSteps[0]) } };
+const elapsed = (from, to) => from == null ? null : Math.max(0, Math.round((to - from) / 1000));
+
+function lessonFields(active) {
+  return { topic: active.topicSlug, lesson_id: active.lessonDay, attempt_id: active.eventId || active.id };
+}
+
+function misconceptionLabel(plan, assessment) {
+  // #299: Keep a named label from the plan, never a quotation or model-generated explanation.
+  const labels = Array.isArray(plan.commonMisconceptions) ? plan.commonMisconceptions : [];
+  const label = assessment?.misconception;
+  return typeof label === 'string' && label.length <= 160
+    && labels.some((item) => item?.theyProbablyThink === label) ? label : undefined;
 }
 
 // ── Helpers ────────────────────────────────────────────────
 //
 // Store methods are sync on TutorState/TutorStore and async on SupabaseStore,
 // so everything here is awaited — awaiting a plain value is a no-op.
+
+function closedLesson(active) {
+  // Keep the version so a planner that read the key before this lesson started cannot insert again.
+  return { turnVersion: randomUUID(), ...(active?.isReview && { reviews: active.reviews }) };
+}
+
+function activeLesson(record) {
+  if (!record?.plan) return null;
+  const active = { ...record };
+  // A lesson saved before explainer prompt validation can still be resumed.
+  if (active.explainer && explainerHasPrompt(active.explainer)) delete active.explainer;
+  // A lesson saved before #293 may hold an invented resource. A reply verified against it
+  // loses that verification so its old sources footer won't be shown on resume.
+  if (active.resources) {
+    const kept = lessonLinks(active.resources);
+    const shown = String(lastShown(active) ?? '');
+    if (active.resources.some((r) => !kept.includes(r) && shown.includes(r))) active.sourcesVerified = false;
+    active.resources = kept;
+  }
+  return active;
+}
+
+function resumeLesson(active) {
+  const view = lessonView(active);
+  if (view) view.body.resumed = true;
+  return view;
+}
+
+function lessonView(active) {
+  const shown = active && lastShown(active);
+  if (shown == null) return null;
+  const steps = active.steps || STEPS;
+  // Legacy replies lose an unverified footer without fetching sources or touching the saved lesson.
+  const reply = keepTrustedLinks(active.sourcesVerified === true ? shown : withoutSources(shown), active.resources);
+  return {
+    status: 200,
+    body: {
+      reply,
+      step: active.step,
+      totalSteps: steps.length,
+      done: false,
+      lesson: active.lesson,
+      lessonId: active.id,
+      ...glossaryForReply(active.plan),
+      ...lessonStepView(active, steps[active.step]),
+    },
+  };
+}
 
 async function courseCompletion(state, slug, curriculum) {
   const nextTopics = await safely(() => nextCourses(state, slug, curriculum), [], 'course suggestions');

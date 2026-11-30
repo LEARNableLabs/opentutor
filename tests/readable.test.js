@@ -104,7 +104,8 @@ function demoLesson({ diagnostic = 'Why?', feedback = null, resources = [RESOURC
     async compareAndSetLesson(k, version, next) {
       const raw = kv.get(k);
       const current = typeof raw === 'string' ? JSON.parse(raw) : raw;
-      if (!current || (current.turnVersion ?? null) !== version) return false;
+      const currentVersion = current == null ? undefined : current.turnVersion ?? null;
+      if (currentVersion !== version) return false;
       kv.set(k, next);
       return true;
     },
