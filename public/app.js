@@ -709,11 +709,11 @@ function topicCard(t) {
   </button>`;
 }
 
-async function requestTopic(topic, level = 'intermediate') {
+async function requestTopic(topic, { level = 'intermediate', bySlug = false } = {}) {
   const res = await fetch('/api/add-topic', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ topic, level }),
+    body: JSON.stringify({ topic, level, ...(bySlug && { bySlug }) }),
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || `Could not add topic (${res.status}).`);
@@ -724,7 +724,7 @@ async function selectTopic(slug) {
   let mine = newChoice();
   try {
     $('#topic-error').textContent = '';
-    const data = await requestTopic(slug);
+    const data = await requestTopic(slug, { bySlug: true });
     if (mine !== latestChoice) return;
     mine = newChoice(); // the activation needs a snapshot taken after it completed
     if (data.status !== 'existing') watchTopicBuild(slug);
@@ -752,7 +752,7 @@ async function addTopic() {
   try {
     $('#topic-error').textContent = '';
     $('#topic-error').textContent = 'Preparing your starter lessons…';
-    const data = await requestTopic(topic, level);
+    const data = await requestTopic(topic, { level });
     if (mine !== latestChoice) return;
     mine = newChoice(); // don't reuse a Learn refresh that began before this addition
     $('#topic-error').textContent = '';
@@ -780,7 +780,7 @@ $('#btn-retry-build').addEventListener('click', async () => {
   let mine = newChoice();
   $('#btn-retry-build').disabled = true;
   try {
-    const data = await requestTopic(slug);
+    const data = await requestTopic(slug, { bySlug: true });
     if (mine !== latestChoice) return;
     mine = newChoice();
     await enterNewTopic(data, { choice: mine });
@@ -835,7 +835,7 @@ function watchTopicBuild(slug, waitingForStarter = false, open = false) {
       $('#btn-retry-build').classList.toggle('hidden', data.status !== 'failed');
       if (waitingForStarter && data.lessonCount) {
         waitingForStarter = false;
-        const ready = await requestTopic(slug);
+        const ready = await requestTopic(slug, { bySlug: true });
         if (watchedBuild !== slug) return;
         await loadActiveTopics();
         if (watchedBuild !== slug) return; // another course took over while the topics loaded
@@ -917,7 +917,7 @@ function offerCourse(course) {
     start.disabled = true;
     let mine = newChoice(); // from the click, so a later click wins whichever answers first
     try {
-      const added = await requestTopic(course.slug || course.topic);
+      const added = await requestTopic(course.slug || course.topic, { bySlug: Boolean(course.slug) });
       if (mine !== latestChoice) { start.disabled = false; return; }
       mine = newChoice();
       const outcome = await enterNewTopic(added, { open: mine });
@@ -1126,7 +1126,7 @@ async function sendOnboard() {
     onboardingHistory.push({ role: 'assistant', content: data.reply + offered });
 
     if (data.confirmedTopic) {
-      const topic = await requestTopic(data.confirmedTopic);
+      const topic = await requestTopic(data.confirmedTopic, { bySlug: data.confirmedBySlug });
       await enterNewTopic(topic);
       showTour(); // the student closes it when they have read it
     } else {

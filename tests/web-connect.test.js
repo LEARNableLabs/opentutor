@@ -189,7 +189,7 @@ it('pre-selects the linked topic once and restores the latest topic on reload (#
   await settle();
   const addTopic = calls.find((c) => c.url === '/api/add-topic');
   expect(addTopic).toBeTruthy();
-  expect(JSON.parse(addTopic.init.body)).toEqual({ topic: 'game-theory', level: 'intermediate' });
+  expect(JSON.parse(addTopic.init.body)).toEqual({ topic: 'game-theory', level: 'intermediate', bySlug: true });
   expect(context.history.replaceState).not.toHaveBeenCalled();
   adding.resolve([200, { slug: 'game-theory', status: 'existing', lessonCount: 29 }]);
   await settle();
@@ -1341,7 +1341,7 @@ it('turns a course offered in the chat into a button that starts it', async () =
   await button.click();
   await settle();
   const add = f.calls.find((c) => c.url === '/api/add-topic');
-  expect(JSON.parse(add.init.body)).toEqual({ topic: 'game-theory', level: 'intermediate' });
+  expect(JSON.parse(add.init.body)).toEqual({ topic: 'game-theory', level: 'intermediate', bySlug: true });
 });
 
 it('switches to the offered course even while another lesson is open', async () => {
