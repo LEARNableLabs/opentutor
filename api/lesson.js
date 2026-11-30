@@ -30,6 +30,7 @@ import { lessonVideoResources, videoIsAvailable } from '../lib/core/lesson-video
 import { selectLessonVisual } from '../lib/core/lesson-visual.js';
 import { scenePilotEnabled } from '../lib/core/lesson-scene.js';
 import { learningEvent, recordLearningEvents } from '../lib/core/learning-events.js';
+import { recallEvent } from '../lib/core/recall.js';
 import { finishedCourse, nextCourses, priorCourseConcept } from '../lib/core/course-continuation.js';
 
 import { MODE_STEPS, lessonPlanningOptions, resolveLessonDelivery, selectMode } from '../lib/core/lesson-mode.js';
@@ -447,6 +448,14 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
         answered_by: answeredByButton ? 'button' : 'typed',
         seconds_since_question: elapsed(active.questionAt, now),
       }, now)];
+      if (stepName === 'retrieval') {
+        const topic = active.priorRecall?.topic || topicSlug;
+        const curriculum = await safely(() => state.readCurriculum(topic), null, 'read recall history');
+        rows.push(recallEvent(`${eventId}:recall:${active.step - 1}`, {
+          topic, concept: active.retestConcept || active.priorRecall?.concept, grade: assessment?.score,
+          surface: 'web', source: 'retrieval', curriculum, question: active.plan.retrieval, now,
+        }));
+      }
       if (done) return await finish(result, rows);
       // An expired worker can no longer publish over a retry that took ownership (#322).
       if (!await publish()) return { status: 409, body: STALE };
@@ -594,8 +603,9 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   const planning = lessonPlanningOptions(scene ? {} : lesson, curriculum, mode, lessonResources);
   // The current course's retests take priority over cross-course retrieval (#213).
   const retest = directives.find((d) => d.type === 'REVISIT') || directives.find((d) => d.type === 'BLOCK');
-  const priorConcept = retest ? null
+  const prior = retest ? null
     : await safely(() => priorCourseConcept(state, topicSlug, lessonDay), null, 'cross-course retrieval');
+  const priorConcept = prior?.concept;
   const planPrompt = buildLessonPlanPrompt(skills, lesson, {
     teacherConfig, teachingNotes, conceptMap, resources, user, studentModel: modelText, directives, web: true,
     videoResources, sceneVisual, priorConcept, mode: scene ? undefined : mode, ...planning,
@@ -700,6 +710,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     course,
     // The concept the retrieval step retests (#227): a right answer settles it, as a passed review does.
     ...(retest ? { retestConcept: retest.target } : {}),
+    ...(prior && { priorRecall: prior }),
   };
 
   return publishStart(started, {

@@ -55,7 +55,13 @@ const REVIEW_CARDS_KEPT = 300;
 
 export function rememberReviewCard(id, card) {
   updateProgress((p) => {
-    p.review_cards = [...(p.review_cards || []), { id, ...card }].slice(-REVIEW_CARDS_KEPT);
+    const cards = p.review_cards || [];
+    // #214: Polls kept only for measurement cannot evict cards that still have to update the schedule.
+    const schedules = (entry) => entry.schedule !== false;
+    p.review_cards = [
+      ...cards.filter((entry) => schedules(entry) !== schedules(card)),
+      ...[...cards.filter((entry) => schedules(entry) === schedules(card)), { id, ...card }].slice(-REVIEW_CARDS_KEPT),
+    ];
   });
 }
 
