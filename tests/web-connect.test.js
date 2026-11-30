@@ -52,7 +52,7 @@ function frontend(route, search = '', options = {}) {
     localStorage: options.storage ?? { getItem: () => null, removeItem() {} }, sessionStorage: { removeItem() {} },
     location: { search, hash: options.hash ?? '', pathname: '/learn.html', assign: vi.fn(), replace: vi.fn() },
     history: { replaceState: vi.fn() },
-    Response, Headers, URLSearchParams, TextDecoder, AbortController, console, setTimeout: (fn) => (timers.push(fn), 0), clearTimeout() {},
+    Response, Headers, URL, URLSearchParams, TextDecoder, AbortController, console, setTimeout: (fn) => (timers.push(fn), 0), clearTimeout() {},
     ResizeObserver: class { observe() {} },
     fetch: async (url, init = {}) => {
       calls.push({ url, init });
@@ -2396,6 +2396,54 @@ it('prepends the resource player and renders the question with its lesson links 
   expect(bubble.innerHTML).toContain('<strong>What evidence</strong>');
   expect(bubble.innerHTML).toContain(`href="${resource}"`);
   expect(bubble.innerHTML).not.toContain('unlisted.invalid');
+});
+
+it.each([false, true])('shows only the lesson resources in the current question (resumed %s, #293)', async (resumed) => {
+  const [, opened] = lessonReply('alpha');
+  const article = 'https://ocw.mit.edu/notes?a="<b>chapter</b>&b=2';
+  const video = 'https://www.youtube.com/watch?v=aircAruvnKk&t=62';
+  const view = {
+    ...opened,
+    resumed,
+    reply: 'Why alpha? [Model suggestion](https://www.youtube.com/results?search_query=alpha)',
+    linkResources: [article, video],
+  };
+  const f = frontend((url, init) => {
+    if (url !== '/api/lesson') return null;
+    const { topicSlug, answer } = JSON.parse(init.body);
+    if (topicSlug !== 'alpha') return lessonReply(topicSlug);
+    if (answer === 'first') return [200, { ...view, step: 1, reply: 'What follows?' }];
+    if (answer) return [200, { ...view, done: true, reply: 'Well done.' }];
+    return [200, view];
+  });
+  await settle();
+  const prompt = f.$('#lesson-prompt');
+  f.$('#active-topic').value = 'alpha';
+  await f.$('#btn-next').click();
+
+  const [bubble, details] = prompt.children;
+  expect(bubble.innerHTML).toContain('Model suggestion');
+  expect(details?.className).toBe('lesson-resources');
+  expect(details.open).toBeFalsy();
+  const [summary, list] = details.children;
+  expect(summary.textContent).toBe('Watch / Read');
+  const links = list.children.map((row) => row.children[0]);
+  expect(links.map((link) => link.href)).toEqual([new URL(article).href, video]);
+  expect(links.map((link) => link.textContent)).toEqual([`Read · ${article}`, `Video · ${video}`]);
+  expect(links.map((link) => link.innerHTML)).toEqual(['', '']);
+
+  f.$('#lesson-input').value = 'first';
+  await f.$('#btn-lesson-answer').click();
+  expect(prompt.children[1]?.className).toBe('lesson-resources');
+  expect(f.$('#lesson-conversation').children).not.toContain(details);
+
+  f.$('#lesson-input').value = 'second';
+  await f.$('#btn-lesson-answer').click();
+  expect(prompt.children.some((child) => child.className === 'lesson-resources')).toBe(false);
+
+  f.$('#active-topic').value = 'beta';
+  await f.$('#btn-next').click();
+  expect(prompt.children).toHaveLength(1);
 });
 
 it('keeps a streamed fence literal until its closing line arrives (#290)', () => {

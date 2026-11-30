@@ -542,12 +542,24 @@ input::placeholder {
 }
 
 #lesson-help summary,
-#lesson-history summary {
+#lesson-history summary,
+.lesson-resources summary {
   width: fit-content;
   color: var(--accent);
   cursor: pointer;
   font-family: var(--sans);
   font-size: 14px;
+}
+
+.lesson-resources {
+  margin-bottom: 12px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.lesson-resources ul {
+  margin: 6px 0 0;
+  padding-inline-start: 20px;
 }
 
 /* ── Conversations: lessons, chat, onboarding ───────── */
@@ -1572,6 +1584,7 @@ input::placeholder {
 
   #lesson-help summary,
   #lesson-history summary,
+  .lesson-resources summary,
   #learner > summary {
     padding-block: 11px;
   }
