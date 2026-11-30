@@ -262,6 +262,7 @@ input::placeholder {
 #topic-select,
 .lesson-answer-row {
   display: flex;
+  flex-wrap: wrap; /* #193: with enlarged text the button takes a second row, and the field stays usable */
   gap: 8px;
 }
 
@@ -319,6 +320,19 @@ input::placeholder {
 #onboarding-input,
 #new-topic {
   flex: 1;
+}
+
+/* #193: the narrowest a field gets before its button wraps to the next row. */
+#chat-input-area,
+#onboarding-input-area {
+  flex-wrap: wrap;
+}
+
+#active-topic,
+#lesson-input,
+#chat-input,
+#onboarding-input {
+  flex: 1 1 10rem;
 }
 
 /* ── Learn ──────────────────────────────────────────── */
@@ -498,6 +512,8 @@ input::placeholder {
   margin-top: 8px;
   min-height: 28px; /* #303: room for the mark beside a first line */
   padding-left: 40px; /* the mark and the gap of a finished reply */
+  font-size: 1.12em; /* #193: set as the finished reply is, so the line being read doesn't move */
+  line-height: 1.45;
   color: var(--text-dim);
   overflow-wrap: anywhere;
 }
@@ -564,19 +580,21 @@ input::placeholder {
 #app:has(#view-chat.active) main {
   display: flex;
   flex-direction: column;
-  min-height: 0;
+  /* #193: no min-height: 0 here or on #view-chat, so neither gets shorter than its input and the
+     messages' floor. With less room the page scrolls; before, the account links were drawn over
+     the chat field and took its taps. */
 }
 
 #view-chat {
   flex: 1;
   flex-direction: column;
-  min-height: 0;
 }
 
 #view-chat #chat-messages {
-  flex: 1;
-  min-height: 0;
+  flex: 1 1 0;
+  min-height: 6rem; /* #193 */
   max-height: none;
+  contain: size; /* #193: the messages never count toward the column's height, in any engine */
 }
 
 .lesson-msg,
@@ -1173,6 +1191,23 @@ input::placeholder {
   }
 }
 
+/* #193: a keyboard or a turned phone leaves little height. The dialog keeps the question, the field
+   and Send together; the chat gives the companion's room to the messages. */
+@media (max-height: 500px) {
+  #onboarding-modal h2 {
+    padding-block: 10px 4px;
+    font-size: 22px;
+  }
+
+  #onboarding-chat {
+    min-height: 96px;
+  }
+
+  #view-chat #companion {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .primary,
   .secondary {
@@ -1492,4 +1527,31 @@ input::placeholder {
   #lesson-preview::before,
   .chat-msg.is-new .tutor-avatar,
   #onboarding-chat .tutor-avatar { animation: companion-twinkle 0.9s ease-in-out 1; }
+}
+
+/* ── Touch (#193) ─────────────────────────────────────── */
+/* A fingertip needs about 44px. Last, to win over the compact sizes above. */
+@media (pointer: coarse) {
+  .brand,
+  .nav-btn,
+  .primary,
+  .secondary,
+  #active-topic,
+  #new-level,
+  .account-actions button,
+  .companion-dismiss,
+  #learner button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  #lesson-help summary,
+  #lesson-history summary,
+  #learner > summary {
+    padding-block: 11px;
+  }
+
+  .companion-bubble {
+    align-items: center; /* the words stay level with the taller "Hide" */
+  }
 }

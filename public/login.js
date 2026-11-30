@@ -102,7 +102,7 @@ $('#account-form').addEventListener('submit', async (event) => {
       return;
     }
     clearOldPassword();
-    location.assign(next);
+    location.replace(next); // #193: Back from the lessons doesn't return to a spent sign-in form
   } catch (error) {
     $('#auth-status').textContent = error.message;
   } finally {
@@ -110,6 +110,8 @@ $('#account-form').addEventListener('submit', async (event) => {
   }
 });
 configure();
+// #193: Back can restore this page as it was left; check again whether the visitor is signed in.
+globalThis.addEventListener?.('pageshow', (event) => { if (event.persisted) location.reload(); });
 (async () => {
   if (code) {
     $('#auth-submit').disabled = true;

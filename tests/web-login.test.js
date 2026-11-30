@@ -17,7 +17,9 @@ function loginPage(search, account, options = {}) {
   const storage = new Map();
   const context = vm.createContext({
     document: { querySelector: (s) => nodes.get(s) ?? null, createElement: () => element() },
-    location: { search, replace: vi.fn(), assign: vi.fn() },
+    location: { search, replace: vi.fn(), assign: vi.fn(), reload: vi.fn() },
+    listeners: {},
+    addEventListener(name, fn) { this.listeners[name] = fn; },
     history: { replaceState: vi.fn() },
     localStorage: options.storage ?? { getItem: (k) => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, v), removeItem: (k) => storage.delete(k) },
     fetch: options.fetch ?? (async () => Response.json(account)),
@@ -55,7 +57,7 @@ it.each([
   await page.document.querySelector('#account-form').submit({ preventDefault });
   expect(preventDefault).toHaveBeenCalledOnce();
   expect(fetch).toHaveBeenCalledWith('/api/account', expect.objectContaining({ method: 'POST' }));
-  expect(page.location.assign).toHaveBeenCalledWith(next);
+  expect(page.location.replace).toHaveBeenCalledWith(next); // #193: Back skips the spent form
 });
 
 it('redirects after an email callback even when removing the old credential fails (#323)', async () => {
@@ -73,4 +75,13 @@ it('leaves a signed-out visitor on the signup form', async () => {
   const page = loginPage('?mode=signup', { user: null, available: true });
   await settle();
   expect(page.location.replace).not.toHaveBeenCalled();
+});
+
+it('checks the sign-in again when Back restores the page (#193)', async () => {
+  const page = loginPage('', { user: null, available: true });
+  expect(page.listeners.pageshow).toBeTypeOf('function');
+  page.listeners.pageshow({ persisted: false });
+  expect(page.location.reload).not.toHaveBeenCalled();
+  page.listeners.pageshow({ persisted: true });
+  expect(page.location.reload).toHaveBeenCalledOnce();
 });
