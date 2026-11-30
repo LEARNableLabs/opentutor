@@ -21,7 +21,7 @@ import { buildLessonPlanPrompt, buildSocraticResponsePrompt } from '../lib/core/
 import { buildStudentModel, formatStudentModel, isConfidence } from '../lib/core/student-model.js';
 import { completeLesson } from '../lib/core/lesson-completion.js';
 import { readLearnerRecord } from '../lib/core/learner-record.js';
-import { suggestedAnswers, settleOptions } from '../lib/core/answer-options.js';
+import { assessSuggestedAnswer, suggestedAnswers, settleOptions } from '../lib/core/answer-options.js';
 import { parseDirectives, parseRetested, reviewLesson, namesConcept } from '../lib/core/deliberate-practice.js';
 import { parseAssessment, assessmentFilter, stripGrades } from '../lib/core/assessment.js';
 import { parseFirstJson } from '../lib/core/json.js';
@@ -100,7 +100,7 @@ async function handler(req, res) {
  * (scripts/web/server.js) so the two cannot drift apart again.
  * `getAdapter` is called only for a model call, the way onboardTurn does it.
  */
-export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, answer, lessonId, step: at, hint, confidence, recover, revision }, { onToken } = {}) {
+export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, answer, choice, lessonId, step: at, hint, confidence, recover, revision }, { onToken } = {}) {
   // The grading block streams first, so it is filtered before the student sees anything.
   const sources = onToken ? sourceFilter(onToken) : null;
   const stream = sources ? { onToken: assessmentFilter(sources) } : {};
@@ -108,6 +108,11 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     return { status: 400, body: { error: 'A valid topicSlug is required' } };
   }
   const wantsHint = hint === true;
+  const tapped = choice != null;
+  if (tapped && (!Number.isInteger(choice) || choice < 0 || typeof answer !== 'string'
+    || (lessonId != null && typeof lessonId !== 'string') || !Number.isInteger(at) || at < 0)) {
+    return { status: 400, body: { error: 'A suggested answer must name its lesson, step, and option.' } };
+  }
   if (wantsHint && answer != null) {
     return { status: 400, body: { error: 'Ask for a hint separately from submitting an answer.' } };
   }
@@ -172,7 +177,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     // #228: an answer is for one lesson and one step. From a stale tab, or sent twice, it is for
     // another: grading it here would grade the wrong question, or record the lesson twice. A
     // client that sends neither, or a lesson saved without an id, is taken as before.
-    if ((wantsHint && (at == null || (active.id && lessonId == null)))
+    if ((wantsHint && at == null) || ((wantsHint || tapped) && active.id && lessonId == null)
       || (lessonId != null && active.id && lessonId !== active.id) || (at != null && at !== active.step)) {
       return { status: 409, body: STALE };
     }
@@ -209,6 +214,10 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     // one: other markup, an XML lesson's own <assessment> element included, is the student's answer.
     const said = wantsHint ? null : stripGrades(answer).trim();
     if (!wantsHint && !said) return { status: 400, body: { error: 'An answer must be text of 1 to 4,000 characters.' } };
+    // #255: Resolve the tap against this question's saved order, before paying for feedback.
+    if (tapped && suggestedAnswers(active.plan, stepName)?.[choice] !== said) {
+      return { status: 400, body: { error: 'That suggested answer does not match the current question.' } };
+    }
 
     const now = Date.now();
     let claim = randomUUID();
@@ -311,7 +320,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
         return { status: 200, body: { hint: clue, lessonId: active.id, step: active.step } };
       }
 
-      const command = said.toLowerCase();
+      const command = tapped ? null : said.toLowerCase();
       if (command === 'skip' || command === 'move on') {
         // #291: an opt-out shares the completion claim and receipt without grading a command.
         return await finish({
@@ -353,13 +362,15 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       const afterScaffold = questionRevision(active);
       const type = active.deliveryType || 'mini-lesson';
       const reviewConcept = active.reviewConcepts?.[stepName];
+      const keyedAssessment = assessSuggestedAnswer(active.plan, stepName, choice);
       // #289: The next typed question must match its resource, challenge, or assigned quiz concept.
-      const deferQuestion = !final && (scene || canShorten || afterScaffold || type !== 'mini-lesson');
+      // #255: The key only grades answers to the exact question the planner wrote.
+      const deferQuestion = !final && (scene || canShorten || afterScaffold || type !== 'mini-lesson' || active.plan.settledAnswerKeys?.[nextStep]);
       const askAsPlanned = !deferQuestion && !!suggestedAnswers(active.plan, nextStep);
       const explainer = stepName === 'diagnostic' ? active.explainer : undefined;
       const responsePrompt = buildSocraticResponsePrompt(active.plan, said, stepName, user, {
         final, markdown: true, course, nextStep, askAsPlanned, deferQuestion, explainer,
-        resources: active.resources || [], type, reviewConcept,
+        resources: active.resources || [], type, reviewConcept, keyedAssessment,
       });
       const adapter = await getAdapter('lesson-continue');
       let response;
@@ -371,7 +382,8 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
         );
       } finally { sources?.flush(); } // ordinary source-like prefixes survive completion and errors
 
-      const { assessment, visible } = parseAssessment(response.text);
+      const { assessment: modelAssessment, visible } = parseAssessment(response.text);
+      const assessment = keyedAssessment ?? modelAssessment;
       if (canShorten && assessment?.score >= 0.85) {
         steps = steps.filter((_step, index) => index !== active.step + 1);
         active.steps = steps;
@@ -406,9 +418,10 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       }
       // The tutor's turns keep their grade in the history it is sent: turns shown to it without one
       // taught it to stop grading, about 1 step in 6 (#224). The student only ever sees `reply`.
+      const gradedReply = keyedAssessment ? `<assessment>${JSON.stringify(keyedAssessment)}</assessment>\n${visible}` : response.text;
       active.history.push({
         role: 'assistant',
-        content: deferQuestion ? `${response.text}\n\n${active.plan[nextStep]}` : response.text,
+        content: deferQuestion ? `${gradedReply}\n\n${active.plan[nextStep]}` : gradedReply,
       });
       active.reply = reply;
       active.sourcesVerified = true;
@@ -425,9 +438,8 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
 
       const eventId = active.eventId;
       const base = lessonFields(active);
-      // #299: A tap submits the same text as typing, so an exact match is the proxy for a tap.
-      const answeredByButton = typeof answer === 'string'
-        && suggestedAnswers(active.plan, stepName)?.includes(answer.trim());
+      // #299: Older clients sent text alone, so keep their exact-match proxy.
+      const answeredByButton = tapped || (choice === undefined && suggestedAnswers(active.plan, stepName)?.includes(answer.trim()));
       const misconception = misconceptionLabel(active.plan, assessment);
       const rows = [learningEvent('step_answered', `${eventId}:step:${active.step - 1}`, {
         ...base, step: stepName, grade: assessment?.score ?? null,

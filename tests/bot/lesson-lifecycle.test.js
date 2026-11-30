@@ -43,11 +43,12 @@ vi.mock('../../scripts/bot/logger.js', () => ({
 const { generate } = await import('../../scripts/bot/claude.js');
 const { getDueReviews, recordReview } = await import('../../scripts/bot/spaced-repetition.js');
 const { deliverNextLesson, handleLessonAnswer, getActiveLesson } = await import('../../scripts/bot/lesson.js');
+const { handleCallback } = await import('../../scripts/bot/callbacks.js');
 const { evaluatePractice, formatPracticeFeedback } = await import('../../lib/core/deliberate-practice.js');
 
 const TOPIC = 'test-topic';
 const topicDir = path.join(PATHS.domains, TOPIC);
-const channel = { sendMessage: vi.fn(), sendTyping: vi.fn() };
+const channel = { sendMessage: vi.fn(), sendTyping: vi.fn(), answerCallback: vi.fn(), editMessageButtons: vi.fn() };
 
 const PLAN = {
   goal: 'Explain why alpha matters',
@@ -303,6 +304,34 @@ describe('suggested answers (#255)', () => {
       if (system.includes('## Current Step:')) return { text: REPLY };
       return { text: JSON.stringify({ ...PLAN, ...OPTIONS }) };
     });
+  });
+
+  it.each(['alpha is a bug', 'alpha is a base', 'typed'])('grades retrieval via the key only on a tap (%s)', async (selected) => {
+    const chatId = 205;
+    const label = 'Mistakes alpha for a bug';
+    generate.mockResolvedValueOnce({ text: JSON.stringify({
+      ...PLAN, ...OPTIONS, commonMisconceptions: [{ theyProbablyThink: label }],
+      answerKeys: { retrieval: { correctIndex: 0, misconceptions: { 1: 0, 2: 0 } } },
+    }) });
+    writeCurriculum([lesson(1, ['alpha'], { status: 'completed', engagement: 'correct' }), lesson(2, ['beta'])]);
+    getDueReviews.mockReturnValue([{ concept: 'alpha' }]);
+    await deliverNextLesson(TOPIC, chatId, channel, new Map());
+    const buttons = channel.sendMessage.mock.calls.at(-1)[2].buttons.flat();
+    generate.mockClear();
+    if (selected === 'typed') {
+      await answer(chatId, 'alpha is a base');
+    } else {
+      const { callback_data: data } = buttons.find((button) => button.text.endsWith(selected));
+      await handleCallback({ id: 'tap', data, message: { chat: { id: chatId }, message_id: 1 } }, channel, new Map());
+    }
+    const correct = selected === 'alpha is a base';
+    const typed = selected === 'typed';
+    expect(generate).toHaveBeenCalledTimes(typed ? 2 : 1);
+    expect(getActiveLesson(chatId).assessments[0]).toMatchObject({ score: typed ? 0.8 : Number(correct) });
+    expect(getActiveLesson(chatId).assessments[0].misconception).toBe(selected === 'alpha is a bug' ? label : undefined);
+    expect(recordReview).toHaveBeenCalledWith(TOPIC, 'alpha', correct || typed ? 'easy' : 'wrong');
+    expect(channel.sendMessage.mock.calls.at(-1)[1]).toContain('Good.');
+    expect(generate.mock.calls.at(-1)[0].includes('<assessment>')).toBe(typed);
   });
 
   it('puts the buttons on the opening retrieval question too', async () => {
