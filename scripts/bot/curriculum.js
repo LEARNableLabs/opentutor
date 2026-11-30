@@ -18,9 +18,12 @@ import { CurriculumPipeline } from '../../lib/core/pipeline.js';
 import { parseFirstJson } from '../../lib/core/json.js';
 import { createPipelineAdapterFromEnv } from '../../lib/adapters/index.js';
 import { TutorStore } from '../../lib/core/store.js';
+import { topicSlugCandidates, matchesTopicName, mainTopicTitle } from '../../lib/core/topic-slug.js';
+import { RequestError } from '../../lib/core/errors.js';
 import { log } from './logger.js';
 
 let _store;
+const pendingBuilds = new Map();
 function getStore() {
   if (!_store) {
     try { _store = new TutorStore(PATHS.root); } catch { return null; }
@@ -34,24 +37,42 @@ function getStore() {
  * curriculum so /next works right away. Kicks off full enrichment in background.
  */
 export async function generateAndRegisterTopic(topic, skills, chatId, channel, level) {
-  const slug = slugify(topic);
-  const domainDir = path.join(PATHS.domains, slug);
-
-  // Already exists — register and check for stale research
-  const existingCurriculum = readExistingCurriculum(slug);
-  if (existingCurriculum?.lessons?.length) {
-    // Asking for a course makes it the one /next teaches (#316).
-    registerTopic(slug, { front: true });
-
-    refreshResearchIfStale(slug, topic).catch((err) => {
-      log.error({ err, slug }, 'research refresh failed');
-    });
-
-    return { slug, intro: null };
+  const candidates = topicSlugCandidates(topic);
+  if (!candidates.length) throw new RequestError('Use letters or digits in the topic name.');
+  // #319: older Telegram courses with no ASCII letters or digits used a different hash.
+  if (!/[a-z0-9]/.test(topic.toLowerCase())) {
+    const oldSlug = `topic-${createHash('sha256').update(topic).digest('hex').slice(0, 12)}`;
+    if (readExistingCurriculum(oldSlug)?.lessons?.length) candidates.unshift(oldSlug);
   }
+  for (const slug of candidates) {
+    const existing = readExistingCurriculum(slug);
+    if (existing?.lessons?.length) {
+      if (typeof existing.topic === 'string' && !matchesTopicName(existing.topic, topic, slug)
+        && !matchesTopicName(mainTopicTitle(existing.topic), topic, slug)) continue;
+      // Asking for a course makes it the one /next teaches (#316).
+      registerTopic(slug, { front: true });
+      refreshResearchIfStale(slug, topic).catch((err) => {
+        log.error({ err, slug }, 'research refresh failed');
+      });
+      return { slug, intro: null };
+    }
+    // #319: another request can claim the slug while the quick curriculum is being generated.
+    const pending = pendingBuilds.get(slug);
+    if (pending) {
+      if (matchesTopicName(pending.topic, topic, slug)) return pending.build;
+      continue;
+    }
+    const build = buildStarterTopic(topic, slug, skills, chatId, channel, level);
+    pendingBuilds.set(slug, { topic, build });
+    try { return await build; }
+    finally { pendingBuilds.delete(slug); }
+  }
+  throw new RequestError('That topic name conflicts with existing courses. Try a more specific name.', 409);
+}
 
+async function buildStarterTopic(topic, slug, skills, chatId, channel, level) {
   const studentLevel = level || detectLevel() || 'intermediate';
-  fs.mkdirSync(domainDir, { recursive: true });
+  fs.mkdirSync(path.join(PATHS.domains, slug), { recursive: true });
 
   const quick = await generateQuickStart({
     adapter: { generate }, skills, topic, slug, level: studentLevel, format: 'telegram',
@@ -325,16 +346,4 @@ export function parseGeneratedDomain(text, topic, slug) {
   }
 
   throw new Error('Could not parse curriculum from Claude response');
-}
-
-export function slugify(text) {
-  const slug = text
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')
-    .slice(0, 80)
-    .replace(/-$/g, '');
-  if (slug) return slug;
-  const hash = createHash('sha256').update(String(text)).digest('hex').slice(0, 12);
-  return `topic-${hash}`;
 }

@@ -137,7 +137,7 @@ it('pre-selects a topic that is in the public catalog, from a link', async () =>
   await settle();
   const addTopic = calls.find((c) => c.url === '/api/add-topic');
   expect(addTopic).toBeTruthy();
-  expect(JSON.parse(addTopic.init.body)).toEqual({ topic: 'game-theory', level: 'intermediate' });
+  expect(JSON.parse(addTopic.init.body)).toEqual({ topic: 'game-theory', level: 'intermediate', bySlug: true });
 });
 
 it('keeps a signed-in student on the page during a sign-in outage, and sends only an ended session to login', async () => {
@@ -1183,7 +1183,7 @@ it('turns a course offered in the chat into a button that starts it', async () =
   await button.click();
   await settle();
   const add = f.calls.find((c) => c.url === '/api/add-topic');
-  expect(JSON.parse(add.init.body)).toEqual({ topic: 'game-theory', level: 'intermediate' });
+  expect(JSON.parse(add.init.body)).toEqual({ topic: 'game-theory', level: 'intermediate', bySlug: true });
 });
 
 it('switches to the offered course even while another lesson is open', async () => {

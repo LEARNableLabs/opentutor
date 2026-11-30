@@ -388,3 +388,26 @@ it('leaves a sentence that merely contains a bar alone', async () => {
   expect(res.body.options).toBeUndefined();
   expect(res.body.reply).toBe('Rock | paper | scissors is a classic game. What else do you like?');
 });
+
+it.each([
+  ['C++', 'C++', undefined],
+  ['Café culture', 'caf-culture', true],
+  ['c-plus-plus', 'c-plus-plus', true],
+])('distinguishes a new name from a stored course during onboarding (#319): %s', async (named, confirmedTopic, confirmedBySlug) => {
+  const curricula = { c: { topic: 'C' }, 'caf-culture': { topic: 'Café culture' }, 'c-plus-plus': { topic: 'C plus plus' } };
+  state.listTopics.mockResolvedValue(Object.keys(curricula));
+  state.readCurriculum = async (slug) => curricula[slug];
+  adapter.generate.mockResolvedValue({ text: `Good.\n<TOPIC>${named}</TOPIC>` });
+  const { body } = await call();
+  expect(body.confirmedTopic).toBe(confirmedTopic);
+  expect(body.confirmedBySlug).toBe(confirmedBySlug);
+});
+
+it('does not confirm a legacy C++ build at c when onboarding names plain C (#319)', async () => {
+  state.listTopics.mockResolvedValue(['c']);
+  state.readCurriculum = async () => ({ topic: 'C++' });
+  adapter.generate.mockResolvedValue({ text: 'Good.\n<TOPIC>c</TOPIC>' });
+  const { body } = await call();
+  expect(body.confirmedTopic).toBe('c');
+  expect(body.confirmedBySlug).toBeUndefined();
+});

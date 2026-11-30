@@ -1,5 +1,9 @@
-import { describe, expect, it } from 'vitest';
-import { parseGeneratedDomain, slugify } from '../../scripts/bot/curriculum.js';
+import fs from 'node:fs';
+import { describe, expect, it, vi } from 'vitest';
+import { generateAndRegisterTopic, parseGeneratedDomain } from '../../scripts/bot/curriculum.js';
+import { topicSlug } from '../../lib/core/topic-slug.js';
+
+vi.mock('../../scripts/bot/state.js', () => ({ updateProgress: vi.fn(), readDomainFile: vi.fn() }));
 
 describe('parseGeneratedDomain', () => {
   it('rejects generated curricula with no lessons', () => {
@@ -19,7 +23,25 @@ describe('parseGeneratedDomain', () => {
   });
 
   it('creates a safe non-empty slug for non-Latin topics', () => {
-    expect(slugify('日本史')).toMatch(/^topic-[a-f0-9]{12}$/);
-    expect(slugify('Political Economy')).toBe('political-economy');
+    expect(topicSlug('日本史')).toMatch(/^t-[a-f0-9]{8}$/);
+    expect(topicSlug('Political Economy')).toBe('political-economy');
   });
+});
+
+it.each([
+  ['C++', 'c-plus-plus'],
+  ['日本語', 'topic-77710aedc74e'],
+])('reopens the matching course in Telegram (#319): %s', async (topic, slug) => {
+  const courses = { c: 'C', 'c-plus-plus': 'C++', 'topic-77710aedc74e': '日本語' };
+  const readFile = fs.readFileSync;
+  const read = vi.spyOn(fs, 'readFileSync').mockImplementation((filename, ...args) => {
+    const match = typeof filename === 'string' && filename.match(/([^/]+)\/curriculum\.json$/);
+    if (match && Object.hasOwn(courses, match[1])) return JSON.stringify({ topic: courses[match[1]], lessons: [{ title: 'Start' }] });
+    return readFile(filename, ...args);
+  });
+  try {
+    expect(await generateAndRegisterTopic(topic, new Map())).toEqual({ slug, intro: null });
+  } finally {
+    read.mockRestore();
+  }
 });
