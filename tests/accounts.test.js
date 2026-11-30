@@ -73,6 +73,7 @@ beforeEach(() => {
 afterEach(() => {
   store.close();
   fs.rmSync(root, { recursive: true, force: true });
+  vi.useRealTimers();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -152,6 +153,65 @@ it('leaves a plain HTTP sign-in working, without Secure (#314)', async () => {
   expect(res.statusCode).toBe(200);
   expect(legacyCookie(res)).not.toContain('Secure');
 });
+
+const legacy = (credential, ip = '192.0.2.10', headers = {}) => ({
+  ...req({ action: 'legacy', credential }, headers),
+  socket: { remoteAddress: ip },
+});
+
+it('caps concurrent legacy attempts per socket address before checking the credential (#131)', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-10-01T12:01:00Z'));
+  const attempts = await Promise.all(Array.from({ length: 8 }, (_, i) =>
+    call(legacy('invalid', '192.0.2.10', { 'x-forwarded-for': `198.51.100.${i + 1}` })),
+  ));
+  expect(attempts.filter((res) => res.statusCode === 401)).toHaveLength(5);
+  expect(attempts.filter((res) => res.statusCode === 429)).toHaveLength(3);
+
+  const blocked = await call(legacy('shared'));
+  expect(blocked.statusCode).toBe(429);
+  expect(blocked.body).toEqual((await call(legacy('invalid'))).body);
+  expect(blocked.headers['Set-Cookie']).toBeUndefined();
+  expect((await call(legacy('shared', '192.0.2.20'))).statusCode).toBe(200);
+});
+
+it('renews the legacy allowance at the next window and clears older claims (#131)', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-10-01T12:14:59Z'));
+  for (let i = 0; i < 5; i++) expect((await call(legacy('shared'))).statusCode).toBe(200);
+  expect((await call(legacy('shared'))).statusCode).toBe(429);
+
+  vi.setSystemTime(new Date('2026-10-01T12:15:00Z'));
+  expect((await call(legacy('shared'))).statusCode).toBe(200);
+  expect(store.listKV('legacy:ip:')).toHaveLength(6);
+
+  vi.setSystemTime(new Date('2026-10-01T12:30:00Z'));
+  expect((await call(legacy('shared'))).statusCode).toBe(200);
+  expect(store.listKV('legacy:ip:')).toHaveLength(2);
+});
+
+it('uses the Vercel client address when clients share the same platform socket (#131)', async () => {
+  vi.stubEnv('VERCEL', '1');
+  vi.stubEnv('OPENTUTOR_PUBLIC_URL', '');
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-10-01T12:01:00Z'));
+  const signIn = (ip) => call(legacy('shared', '192.0.2.10', {
+    origin: 'https://localhost:3000',
+    'x-forwarded-for': ip,
+  }));
+  for (let i = 0; i < 5; i++) expect((await signIn('198.51.100.1')).statusCode).toBe(200);
+  expect((await signIn('198.51.100.1')).statusCode).toBe(429);
+  expect((await signIn('198.51.100.2')).statusCode).toBe(200);
+});
+
+it('fails legacy sign-in closed when the attempt store is unavailable (#131)', async () => {
+  vi.spyOn(store, 'listKV').mockRejectedValue(new Error('store unavailable'));
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const res = await call(legacy('shared'));
+  expect(res.statusCode).toBe(503);
+  expect(res.headers['Set-Cookie']).toBeUndefined();
+});
+
 it('rejects cross-origin login, refresh, logout, reset and callback before invoking the provider', async () => {
   for (const action of ['login', 'refresh', 'logout', 'reset', 'callback'])
     expect((await call(req({ action }, { origin: 'https://evil.test' }))).statusCode).toBe(403);

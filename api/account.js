@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { getState } from './_lib/init.js';
 import { readsJson } from './_lib/body.js';
 import { authenticateRequest } from './_lib/auth.js';
@@ -20,6 +21,32 @@ import {
   canReset,
 } from '../lib/core/accounts.js';
 import { decommissionStudent } from '../lib/core/students.js';
+import { claimSlot } from '../lib/core/llm-access.js';
+
+const LEGACY_ATTEMPTS = 5;
+const LEGACY_WINDOW_MS = 15 * 60_000;
+const LEGACY_IP_PREFIX = 'legacy:ip:';
+
+async function claimLegacyAttempt(store, req) {
+  // Vercel supplies the client IP. Standalone clients can set forwarding headers themselves (#131).
+  const forwarded = process.env.VERCEL && String(req.headers?.['x-forwarded-for'] || '').split(',')[0].trim();
+  const ip = forwarded || req.socket?.remoteAddress || '';
+  const start = Math.floor(Date.now() / LEGACY_WINDOW_MS) * LEGACY_WINDOW_MS;
+  const window = new Date(start).toISOString();
+  const address = createHash('sha256').update(`${window}:${ip}`).digest('hex');
+  const prefix = `${LEGACY_IP_PREFIX}${window}:${address}:`;
+  const slot = await claimSlot(store, prefix, LEGACY_ATTEMPTS);
+  if (slot === `${prefix}1`) {
+    // Keep the previous window so a sweep leaves claims in flight at the boundary alone.
+    const previous = new Date(start - LEGACY_WINDOW_MS).toISOString();
+    try {
+      await store.deleteKVBefore(LEGACY_IP_PREFIX, previous);
+    } catch {
+      console.error('[account] could not clear expired legacy attempts');
+    }
+  }
+  return slot;
+}
 
 export function accountHandler({ getStore = getState, clientFactory = createAccountClient } = {}) {
   return async (req, res) => {
@@ -73,6 +100,11 @@ export function accountHandler({ getStore = getState, clientFactory = createAcco
       if (action === 'legacy') {
         if (typeof body.credential !== 'string' || !body.credential)
           return res.status(400).json({ error: 'Enter your access token or instance password.' });
+        // Claim before checking either credential so every submission spends the same budget (#131).
+        if (!(await claimLegacyAttempt(await getStore(), req)))
+          return res.status(429).json({
+            error: 'Too many sign-in attempts right now. Please wait a few minutes and try again.',
+          });
         const auth = await authenticateRequest(
           {
             ...req,
