@@ -934,18 +934,26 @@ describe('#291 adaptive lessons', () => {
   });
 
   it("does not award today's concepts or raise difficulty after a correct retrieval followed by Skip", async () => {
-    adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, retrieval: 'What was prior beta?' }) });
+    state.writeKV('generated_topic:previous', {
+      curriculum: {
+        topic: 'Previous',
+        lessons: [{ lesson: 1, title: 'Prior lesson', concepts: ['prior beta'], status: 'pending' }],
+      },
+    });
+    state.markLessonComplete('previous', 1, 'correct');
+    adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, retrieval: null }) });
     const { body: opened } = await start();
+    expect(opened.reply).toContain('what is prior beta');
     adapter.generate.mockResolvedValueOnce({ text: '<assessment>{"score":0.9}</assessment>Correct.' });
     const { body: diagnostic } = await send(opened, 'My explanation of prior beta');
-    expect(graded()).toEqual(['retrieval']);
     expect(diagnostic).toMatchObject({ step: 1, done: false });
     expect(await send(diagnostic, 'skip')).toMatchObject({ status: 200, body: { done: true } });
+    expect(graded()).toEqual(['retrieval']);
 
     const curriculum = state.readCurriculum(topicSlug);
     const learning = state.readDomainFile(topicSlug, 'learning.md');
     expect(buildStudentModel(learning, curriculum)).toMatchObject({
-      concepts: { solid: [], shaky: [] }, recentAccuracy: 0.5, difficulty: { adjustment: 'none' },
+      concepts: { solid: [], shaky: [] }, exerciseCount: 0, recentAccuracy: 0.5, difficulty: { adjustment: 'none' },
     });
     expect(curriculum.lessons[0]).toMatchObject({ status: 'completed', engagement: 'skipped' });
     expect(learning).toContain('retrieval=0.9');
