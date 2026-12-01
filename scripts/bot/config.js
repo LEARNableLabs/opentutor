@@ -10,7 +10,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(__dirname, '../..');
 
 // Minimal .env parser (no dependency)
-function loadEnv(filePath) {
+export function loadEnv(filePath) {
   if (!fs.existsSync(filePath)) return;
   for (const line of fs.readFileSync(filePath, 'utf-8').split('\n')) {
     const trimmed = line.trim();
@@ -19,7 +19,8 @@ function loadEnv(filePath) {
     if (eq < 0) continue;
     const key = trimmed.slice(0, eq).trim();
     const val = trimmed.slice(eq + 1).trim().replace(/^["']|["']$/g, '');
-    if (!process.env[key]) process.env[key] = val;
+    // Only fill what is unset: an exported empty value is a deliberate choice (tests clear settings this way).
+    if (process.env[key] === undefined) process.env[key] = val;
   }
 }
 
@@ -82,8 +83,15 @@ export const CLAUDE = {
   strongModel: process.env.CLAUDE_STRONG_MODEL || 'claude-sonnet-4-20250514',
 };
 
-// Schedule defaults
+// Schedule defaults. Only well-formed HH:MM entries count: an empty or malformed value
+// would otherwise reach cron as "undefined" and stop the bot at startup (#444).
+export function scheduleTimes(value) {
+  const times = String(value ?? '').split(',').map((t) => t.trim())
+    .filter((t) => /^([01]?\d|2[0-3]):[0-5]\d$/.test(t));
+  return times.length ? times : ['09:00', '13:00', '19:00'];
+}
+
 export const SCHEDULE = {
-  times: process.env.SCHEDULE_TIMES?.split(',') || ['09:00', '13:00', '19:00'],
+  times: scheduleTimes(process.env.SCHEDULE_TIMES),
   timezone: process.env.SCHEDULE_TZ || 'America/New_York',
 };

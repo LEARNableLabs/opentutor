@@ -1,60 +1,16 @@
-/* The learning app and the admin page, in the public pages' design (welcome.css, #209):
-   self-hosted EB Garamond, upright only, Dartmouth green on paper. The token names are the
-   ones admin.css uses, so the admin page follows. */
-@font-face {
-  font-family: 'EB Garamond';
-  src: url('/fonts/eb-garamond-latin.woff2') format('woff2');
-  font-weight: 400 700;
-  font-style: normal;
-  font-display: swap;
-}
+@import url('/controls.css');
 
-:root {
-  --bg: #f5f1e8; /* paper */
-  --surface: #fbf9f4; /* card */
-  --surface-2: #fff; /* fields, and the student's replies, as in the landing page's example */
-  --border: #e2dccf;
-  --field: #8a8174; /* input borders: 3.8:1 on white */
-  --text: #2a2a2a;
-  --text-dim: #5f5a52; /* 6.1:1 on paper */
-  --accent: #00693e; /* Dartmouth green: 6.8:1 under white text */
-  --accent-dim: #004f2e;
-  --accent-soft: rgba(0, 105, 62, 0.08);
-  --on-accent: #fff;
-  --error: #a3261b;
-  --serif: 'EB Garamond', Georgia, serif;
-  --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-  --radius: 8px;
-  --radius-sm: 6px;
-  color-scheme: light; /* native controls (select menus, scrollbars, plain buttons) follow the theme */
-}
-
-/* A warm dark from the logo's leather, and a lighter green that still reads on it. */
-[data-theme='dark'] {
-  --bg: #1d1916;
-  --surface: #26211d;
-  --surface-2: #2f2924;
-  --border: #3b342e;
-  --field: #8d8275;
-  --text: #ece5d8;
-  --text-dim: #b3a999;
-  --accent: #6cc79a;
-  --accent-dim: #8fd8b2;
-  --accent-soft: rgba(108, 199, 154, 0.12);
-  --on-accent: #0f2419;
-  --error: #f08a7e;
-  color-scheme: dark;
-}
-
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
+@layer reset {
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
 }
 
 body {
   font-family: var(--serif);
-  font-size: 18px;
+  font-size: 1.125rem;
   line-height: 1.6;
   background: var(--bg);
   color: var(--text);
@@ -64,22 +20,6 @@ body {
 em,
 i {
   font-style: normal; /* upright throughout */
-}
-
-button,
-input,
-select {
-  font: inherit;
-  color: inherit;
-}
-
-button {
-  cursor: pointer;
-}
-
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
 }
 
 .dim {
@@ -147,28 +87,9 @@ header h1 .brand-mark {
 nav,
 .header-right {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 22px;
-}
-
-.nav-btn {
-  background: none;
-  border: none;
-  border-bottom: 2px solid transparent;
-  padding: 2px 0;
-  font-size: 18px;
-  color: var(--text-dim);
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.nav-btn:hover {
-  color: var(--text);
-}
-
-.nav-btn.active {
-  color: var(--accent);
-  border-bottom-color: var(--accent);
+  gap: 4px;
 }
 
 /* #292: the streak and this week's lessons, a quiet line of its own under the brand. */
@@ -194,71 +115,6 @@ nav,
   display: none !important;
 }
 
-/* ── Buttons and fields ─────────────────────────────── */
-
-.primary,
-.secondary {
-  border: 1px solid var(--accent);
-  border-radius: var(--radius);
-  padding: 9px 20px;
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 1.4;
-  white-space: nowrap;
-  transition: background 0.15s, border-color 0.15s;
-}
-
-.primary {
-  background: var(--accent);
-  color: var(--on-accent);
-}
-
-.primary:hover {
-  background: var(--accent-dim);
-  border-color: var(--accent-dim);
-}
-
-.secondary {
-  background: transparent;
-  color: var(--accent);
-}
-
-.secondary:hover {
-  background: var(--accent-soft);
-}
-
-.primary:disabled,
-.secondary:disabled {
-  opacity: 0.5;
-  cursor: wait;
-}
-
-input[type='text'],
-input[type='password'],
-select {
-  min-width: 0;
-  background: var(--surface-2);
-  border: 1px solid var(--field);
-  border-radius: var(--radius);
-  padding: 10px 13px;
-  font-family: var(--sans);
-  font-size: 16px; /* 16px keeps phones from zooming in on focus */
-  line-height: 1.4;
-}
-
-input[type='text']:focus,
-input[type='password']:focus,
-select:focus {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
-}
-
-input::placeholder {
-  color: var(--text-dim);
-  opacity: 1;
-}
-
 #topic-select,
 .lesson-answer-row {
   display: flex;
@@ -268,8 +124,7 @@ input::placeholder {
 
 /* #255: suggested answers sit above the answer box, one tap each. */
 #answer-options {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
   gap: 8px;
   margin-top: 12px;
 }
@@ -281,24 +136,30 @@ input::placeholder {
   align-items: center;
   gap: 8px;
   margin-bottom: 12px;
-  font-size: 15px;
+  font-size: 0.9375rem;
   color: var(--text-dim);
 }
 
 #confidence-choices {
   display: flex;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
-.confidence-choice[aria-pressed='true'] {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--on-accent);
+.confidence-choice {
+  min-inline-size: 44px;
+  padding-inline: 0;
+  font-variant-numeric: tabular-nums;
 }
 
 .answer-option {
+  --action-border: var(--field);
+  --action-fill: var(--surface-2);
+  --action-text: var(--text);
+  --action-hover-border: var(--accent);
+  justify-content: flex-start;
   text-align: left;
-  font-weight: 400;
+  font-weight: 500;
   white-space: normal;
 }
 
@@ -342,7 +203,15 @@ input::placeholder {
 }
 
 #topic-select {
-  margin-bottom: 20px;
+  margin-bottom: 16px;
+}
+
+/* #365: the visible welcome card leads with Continue (#193). Keep the picker
+   action available for switching courses and for learners without cards. */
+#view-learn:has(#empty-state:not(.hidden) #welcome:not(.hidden) #welcome-courses .primary) #btn-next {
+  --action-fill: var(--surface);
+  --action-text: var(--accent);
+  --action-hover: var(--accent-soft);
 }
 
 #topic-build-status {
@@ -360,11 +229,11 @@ input::placeholder {
 }
 
 #empty-state {
-  padding: 48px 0 16px;
+  padding: 16px 0;
 }
 
 #empty-title {
-  font-size: 32px;
+  font-size: 2rem;
   line-height: 1.2;
   letter-spacing: -0.4px;
   margin-bottom: 12px;
@@ -393,7 +262,7 @@ input::placeholder {
   list-style: none;
   display: grid;
   gap: 12px;
-  margin: 8px 0 24px;
+  margin: 12px 0 20px;
   max-width: 40em;
 }
 
@@ -414,6 +283,8 @@ input::placeholder {
 
 #welcome-courses p {
   margin: 4px 0 0;
+  font-size: 1.0625rem;
+  line-height: 1.5;
 }
 
 #welcome-courses button {
@@ -437,37 +308,23 @@ input::placeholder {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 40px 0;
+  padding: 16px 0;
   font-family: var(--sans);
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--text-dim);
 }
 
-.spinner {
-  width: 16px;
-  height: 16px;
-  border: 2px solid var(--border);
-  border-top-color: var(--accent);
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 #lesson-stage {
-  padding: clamp(14px, 4vw, 26px);
+  padding: clamp(14px, 4vw, 28px);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
 }
 
 #lesson-meta {
-  font-size: clamp(24px, 4vw, 30px);
+  font-size: clamp(1.5rem, 1.25rem + 1vw, 2rem);
   line-height: 1.15;
+  text-wrap: balance;
 }
 
 #lesson-meta:empty,
@@ -481,7 +338,7 @@ input::placeholder {
 #lesson-status {
   color: var(--accent);
   font-family: var(--sans);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 #lesson-progress,
@@ -489,12 +346,17 @@ input::placeholder {
   margin-top: 8px;
 }
 
+#lesson-stage.is-thinking #lesson-status:not(:empty)::before {
+  margin-inline-end: 0.5em;
+  vertical-align: -0.15em;
+}
+
 #lesson-note {
   margin-top: 8px;
 }
 
 #lesson-prompt {
-  margin-top: 16px;
+  margin-top: 20px;
   scroll-margin: 12px;
 }
 
@@ -503,7 +365,7 @@ input::placeholder {
 }
 
 #lesson-prompt .tutor {
-  font-size: 1.12em;
+  font-size: 1.18em;
   line-height: 1.45;
 }
 
@@ -512,7 +374,7 @@ input::placeholder {
   margin-top: 8px;
   min-height: 28px; /* #303: room for the mark beside a first line */
   padding-left: 40px; /* the mark and the gap of a finished reply */
-  font-size: 1.12em; /* #193: set as the finished reply is, so the line being read doesn't move */
+  font-size: 1.18em; /* #193: set as the finished reply is, so the line being read doesn't move */
   line-height: 1.45;
   color: var(--text-dim);
   overflow-wrap: anywhere;
@@ -526,10 +388,15 @@ input::placeholder {
 
 #btn-lesson-hint,
 #btn-lesson-skip,
-#btn-lesson-deeper,
+#btn-lesson-deeper {
+  margin-top: 12px;
+  --action-border: var(--field);
+  --action-text: var(--text-dim);
+}
+
 #lesson-help,
 #lesson-history {
-  margin-top: 10px;
+  margin-top: 12px;
 }
 
 #lesson-stage .companion-figure {
@@ -711,15 +578,6 @@ input::placeholder {
 .scene-label.scene-highlight { fill: var(--error); font-weight: bold; }
 
 .scene-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-.scene-controls button {
-  padding: 3px 12px;
-  color: var(--text);
-  background: var(--surface);
-  border: 1px solid var(--field);
-  border-radius: var(--radius-sm);
-}
-.scene-controls button:disabled { opacity: 0.5; cursor: default; }
-
 /* #303: a reply wears the same mark while it streams in (the lesson) or is on its way (the chat). */
 .tutor-avatar,
 #lesson-preview::before,
@@ -1044,13 +902,6 @@ input::placeholder {
 #learner-note {
   width: 100%;
   margin-top: 6px;
-  background: var(--surface-2);
-  color: var(--text);
-  border: 1px solid var(--field);
-  border-radius: var(--radius);
-  padding: 10px 13px;
-  font-family: var(--sans);
-  font-size: 16px;
 }
 
 .learner-actions {
@@ -1083,25 +934,8 @@ input::placeholder {
 .account-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 18px;
+  gap: 4px;
   margin-left: auto;
-}
-
-.account-actions button,
-#theme-toggle {
-  background: none;
-  border: none;
-  padding: 2px 0;
-  color: var(--text-dim);
-  text-decoration: underline;
-  text-decoration-color: transparent;
-  text-underline-offset: 3px;
-}
-
-.account-actions button:hover,
-#theme-toggle:hover {
-  color: var(--text);
-  text-decoration-color: currentColor;
 }
 
 #btn-delete-account:hover {
@@ -1222,19 +1056,6 @@ input::placeholder {
     height: 28px;
   }
 
-  nav,
-  .header-right {
-    gap: 18px;
-  }
-
-  .nav-btn {
-    font-size: 17px;
-  }
-
-  #empty-title {
-    font-size: 27px;
-  }
-
   #add-topic-form {
     flex-wrap: wrap;
   }
@@ -1280,17 +1101,6 @@ input::placeholder {
 
   #view-chat #companion {
     display: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .primary,
-  .secondary {
-    transition: none;
-  }
-
-  .spinner {
-    animation-duration: 2.4s;
   }
 }
 
@@ -1608,12 +1418,8 @@ input::placeholder {
 /* A fingertip needs about 44px. Last, to win over the compact sizes above. */
 @media (pointer: coarse) {
   .brand,
-  .nav-btn,
-  .primary,
-  .secondary,
   #active-topic,
   #new-level,
-  .account-actions button,
   .companion-dismiss,
   #learner button {
     min-height: 44px;

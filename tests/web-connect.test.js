@@ -1054,6 +1054,19 @@ it('keeps an incomplete preview until the interrupted turn is reconciled (#194)'
   expect(requests.filter((body) => !body.recover && body.answer)).toHaveLength(1);
 });
 
+it('removes the preview of a reply the provider rejected (#54)', async () => {
+  const f = await lessonWith([new Response(
+    'event: token\ndata: "Rejected words"\n\nevent: error\ndata: {"error":"Try again.","discard":true}\n\n',
+    { headers: { 'Content-Type': 'text/event-stream' } },
+  )]);
+  await answer(f, 'Saved reasoning');
+  expect(f.$('#lesson-preview').innerHTML).toBe('');
+  expect(f.$('#lesson-preview-status').classList.contains('hidden')).toBe(true);
+  expect(f.$('#lesson-status').textContent).toBe('Answer interrupted. Try again. Check your answer to continue.');
+  expect(f.$('#btn-lesson-recover').classList.contains('hidden')).toBe(false);
+  expect(f.$('#lesson-input').value).toBe('Saved reasoning');
+});
+
 it('restores an interrupted draft for the same account and clears it on account change (#194)', async () => {
   const saved = new Map();
   const storage = { getItem: (key) => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value), removeItem: (key) => saved.delete(key) };

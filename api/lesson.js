@@ -87,7 +87,9 @@ async function handler(req, res) {
       send(status === 200 ? 'done' : 'error', out);
     } catch (err) {
       if (!(err instanceof KeyRequired)) console.error('[lesson]', err.message);
-      send('error', err instanceof KeyRequired ? err.body : { error: 'The tutor is unavailable right now. Please try again.' });
+      // A reply the provider rejected is withdrawn from the screen too (#54).
+      const failure = { error: 'The tutor is unavailable right now. Please try again.', ...(err.rejected && { discard: true }) };
+      send('error', err instanceof KeyRequired ? err.body : failure);
     }
     res.end();
   } catch (err) {
@@ -102,7 +104,7 @@ async function handler(req, res) {
  * (scripts/web/server.js) so the two cannot drift apart again.
  * `getAdapter` is called only for a model call, the way onboardTurn does it.
  */
-export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, answer, choice, lessonId, step: at, hint, confidence, recover, revision }, { onToken } = {}) {
+export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, answer, choice, lessonId, step: at, hint, confidence, recover, revision }, { onToken, spacedReview } = {}) {
   // The grading block streams first, so it is filtered before the student sees anything.
   const sources = onToken ? sourceFilter(onToken) : null;
   const stream = sources ? { onToken: assessmentFilter(sources) } : {};
@@ -126,10 +128,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   // One record per topic: the lesson in flight, if any, and the reviews an open BLOCK has had
   // on the current lesson (#149). One record, so starting a review is a single write.
   const kvKey = `web_lesson:${topicSlug}`;
-  const readRecord = async () => {
-    const raw = await state.readKV(kvKey);
-    return typeof raw === 'string' ? JSON.parse(raw) : raw;
-  };
+  const readRecord = () => readLessonRecord(state, topicSlug);
   let record = await readRecord();
   let active = activeLesson(record);
   // A lesson saved before #148 has no step list of its own.
@@ -487,6 +486,13 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       // #299: Older clients sent text alone, so keep their exact-match proxy.
       const answeredByButton = tapped || (choice === undefined && suggestedAnswers(active.plan, stepName)?.includes(answer.trim()));
       const misconception = misconceptionLabel(active.plan, assessment);
+      const retestConcept = active.retestConcept || active.spacedReviewConcept;
+      const retrievalReview = stepName === 'retrieval' && retestConcept && assessment && spacedReview
+        ? { concept: retestConcept, quality: spacedReview.quality(assessment.score, elapsed(claimed.questionAt, now)), answeredAt: now }
+        : null;
+      // #295: Record a Telegram retest after the turn commits. Completion can retry
+      // the same progress update with its saved quality and attempt id.
+      if (retrievalReview) active.retrievalReview = retrievalReview;
       const rows = [learningEvent('step_answered', `${eventId}:step:${active.step - 1}`, {
         ...base, step: stepName, grade: assessment?.score ?? null,
         ...(misconception && { misconception }),
@@ -499,14 +505,17 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
         const topic = active.priorRecall?.topic || topicSlug;
         const curriculum = await safely(() => state.readCurriculum(topic), null, 'read recall history');
         rows.push(recallEvent(`${eventId}:recall:${active.step - 1}`, {
-          topic, concept: scheduledRecall ? active.reviewConcept : active.retestConcept || active.priorRecall?.concept,
-          grade: assessment?.score, surface: 'web', source: scheduledRecall ? 'spaced_repetition' : 'retrieval',
-          curriculum, question: active.plan[stepName], now,
+          topic, concept: scheduledRecall ? active.reviewConcept : retestConcept || active.priorRecall?.concept,
+          grade: assessment?.score, surface: spacedReview ? 'telegram' : 'web',
+          source: scheduledRecall ? 'spaced_repetition' : 'retrieval', curriculum, question: active.plan[stepName], now,
         }));
       }
       if (done) return await finish(result, rows);
       // An expired worker can no longer publish over a retry that took ownership (#322).
       if (!await publish()) return { status: 409, body: STALE };
+      if (retrievalReview) {
+        await safely(() => spacedReview.record(retrievalReview, eventId), null, 'spaced review recall');
+      }
       await recordLearningEvents(state, ...rows);
 
       return { status: 200, body: result };
@@ -800,6 +809,16 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     ...glossaryForReply(plan),
     ...lessonStepView(started, lessonSteps[0]),
   });
+}
+
+async function readLessonRecord(state, topicSlug) {
+  const raw = await state.readKV(`web_lesson:${topicSlug}`);
+  return typeof raw === 'string' ? JSON.parse(raw) : raw;
+}
+
+// #295: An incoming Telegram answer can look up its current question without starting a lesson.
+export async function readActiveLessonView(state, topicSlug) {
+  return resumeLesson(activeLesson(await readLessonRecord(state, topicSlug)))?.body ?? null;
 }
 
 const elapsed = (from, to) => from == null ? null : Math.max(0, Math.round((to - from) / 1000));

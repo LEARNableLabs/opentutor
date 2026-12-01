@@ -6,6 +6,7 @@
 import { getActiveLesson, handleLessonAnswer } from './lesson.js';
 import { suggestedAnswers } from '../../lib/core/answer-options.js';
 import { log } from './logger.js';
+import { usesSharedLessons, isScopedLessonChat } from './shared-lesson-state.js';
 
 export async function handleCallback(callbackQuery, channel, skills) {
   const cbId = callbackQuery.id;
@@ -20,6 +21,15 @@ export async function handleCallback(callbackQuery, channel, skills) {
 
   log.info({ callback: data, user_id: chatId }, 'callback received');
   await channel.answerCallback(cbId);
+
+  if (usesSharedLessons(chatId)) {
+    if (callbackQuery.from?.id !== chatId) return;
+    if (data.startsWith('sl:')) {
+      if (getActiveLesson(chatId)) return channel.sendMessage(chatId, 'That question has passed. Answer the latest one.');
+      return handleLessonAnswer('', chatId, channel, { callbackData: data, messageId });
+    }
+    if (!data.startsWith('ans:') && isScopedLessonChat(chatId)) return;
+  }
 
   // Suggested answer option tapped during Socratic lesson
   if (data.startsWith('ans:')) {
