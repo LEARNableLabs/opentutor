@@ -7,6 +7,12 @@ import { provisionStudent } from '../../lib/core/students.js';
 import { settleOptions } from '../../lib/core/answer-options.js';
 import { TelegramChannel } from '../../scripts/bot/channels/telegram.js';
 import { stripTelegramHtml } from '../../scripts/bot/message.js';
+import { log } from '../../scripts/bot/logger.js';
+
+vi.mock('../../scripts/bot/logger.js', async (importOriginal) => {
+  const original = await importOriginal();
+  return { ...original, log: { ...original.log, error: vi.fn() } };
+});
 
 const data = fs.mkdtempSync(path.join(os.tmpdir(), 'opentutor-shared-bot-'));
 const workspace = path.join(data, 'workspace');
@@ -155,6 +161,90 @@ it('retries an interrupted import and keeps existing store data and the original
     writeDomain.mockRestore();
     root.close();
   }
+});
+
+it.each(['/progress', '/topics'])('%s gives scoped learners an available command when empty', async (command) => {
+  await route(message(34, command), channel, skills);
+  expect(lastReply()).toEqual([34, expect.stringContaining('/next followed by a topic slug')]);
+  expect(lastReply()[1]).not.toContain('/add');
+});
+
+it.each([
+  ['1', '35', [0, 1, 2]], // listed scoped learner gets in
+  ['1', '', [0]], // shared lessons on, but nobody listed: owner only (#25: strangers stay off the quota)
+  ['', '35', [0]], // listed but shared lessons off: owner only
+])('restricts polling to the owner and listed private chats (flag %j, list %j)', async (flag, listed, routed) => {
+  const { scopedChatAllowed } = await import('../../scripts/bot/shared-lesson-state.js');
+  const onUpdate = vi.fn((update) => route(update, channel, skills));
+  const telegram = new TelegramChannel({ token: 'test', chatId: 11, onUpdate, acceptPrivateChat: scopedChatAllowed });
+  const owner = message(11, '/topics');
+  const learner = message(35, '/topics');
+  const callback = tap(35, 'sl:stale:skip');
+  const unrelated = [message(-100, '/topics', 35), message(36, '/topics', 35), tap(35, 'sl:stale:skip', 36)];
+  for (const update of [owner, learner, callback, ...unrelated]) {
+    const chat = update.message?.chat || update.callback_query.message.chat;
+    chat.type = chat.id > 0 ? 'private' : 'supergroup';
+  }
+  telegram._call = vi.fn(async () => {
+    await telegram.stop();
+    return [owner, learner, callback, ...unrelated].map((update, update_id) => ({ ...update, update_id }));
+  });
+  telegram.running = true;
+  vi.stubEnv('BOT_SHARED_LESSONS', flag);
+  vi.stubEnv('TELEGRAM_SCOPED_CHAT_IDS', listed);
+  try {
+    await telegram._poll();
+    expect(onUpdate.mock.calls.map(([update]) => update.update_id)).toEqual(routed);
+    expect(telegram.offset).toBe(6);
+  } finally {
+    vi.stubEnv('BOT_SHARED_LESSONS', '1');
+  }
+});
+
+it.each([
+  [37, 'tutor/progress.json', 'secret-fixture', 'SyntaxError', { active_topics: [slug] }],
+  [38, 'progress.json', [], 'TypeError', { active_topics: [slug] }],
+  [39, 'tutor/completions.json', 'secret-fixture', 'SyntaxError', {}],
+  [40, 'tutor/completions.json', { alpha: { 1: 'secret-fixture' } }, 'TypeError', {}],
+])('logs a safe migration diagnostic and retries after repairing chat %i', async (chatId, file, bad, errorClass, good) => {
+  const filename = path.join(workspace, 'students', String(chatId), file);
+  write(filename, bad);
+  const root = new TutorStore(process.cwd());
+  const state = root.forStudent(`telegram-${chatId}`);
+  try {
+    log.error.mockClear();
+    await route(message(chatId, '/next'), channel, skills);
+    expect(lastReply()[1]).toContain('Something went wrong');
+    expect(state.readKV('bot_lesson_files_v1')).toBeNull();
+    expect(log.error).toHaveBeenCalledExactlyOnceWith({
+      chat_id: chatId, file, error_class: errorClass,
+    }, 'legacy lesson state migration failed');
+    expect(JSON.stringify([log.error.mock.calls, lastReply()])).not.toContain('secret-fixture');
+
+    write(filename, good);
+    await route(message(chatId, '/topics'), channel, skills);
+    expect(state.readKV('bot_lesson_files_v1')).not.toBeNull();
+  } finally {
+    root.close();
+  }
+});
+
+it('records a graded course retest in the existing Telegram SM-2 schedule', async () => {
+  const { getSharedLessonState } = await import('../../scripts/bot/shared-lesson-state.js');
+  const state = await getSharedLessonState(41);
+  state.writeDomainFile(slug, 'practice-feedback.md', '**REVISIT** [high]: Prior concept');
+  state.writeProgress({
+    active_topics: [slug], history: [],
+    spaced_repetition: { 'alpha::prior-concept': {
+      topic: slug, concept: 'Prior concept', ease: 2.5, interval: 1, next_review: '2099-01-01', reps: 0, streak: 0,
+    } },
+  });
+  await route(message(41, '/next'), channel, skills);
+  expect(lastReply()[1]).toContain('Prior concept');
+  await route(message(41, 'An incorrect recollection'), channel, skills);
+  expect(state.readLearningEvents().find(({ event }) => event === 'recall_checked')?.data)
+    .toMatchObject({ concept: 'Prior concept', grade: 0, surface: 'telegram' });
+  expect(state.readProgress().spaced_repetition['alpha::prior-concept'].reps).toBe(1);
 });
 
 it('records a due concept once when Telegram repeats the same retrieval turn', async () => {

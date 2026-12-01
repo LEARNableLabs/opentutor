@@ -15,6 +15,7 @@ import { pruneOldSessions } from './session.js';
 import { TutorStore } from '../../lib/core/store.js';
 import { enrichExistingTopic } from './curriculum.js';
 import { logger } from './logger.js';
+import { scopedChatAllowed } from './shared-lesson-state.js';
 
 logger.info('OpenTutor Gateway starting');
 
@@ -80,6 +81,7 @@ const telegram = new TelegramChannel({
   token: TELEGRAM.token,
   chatId: TELEGRAM.chatId,
   mode: TELEGRAM.mode,
+  acceptPrivateChat: scopedChatAllowed,
   onUpdate: (update) => route(update, telegram, skills),
 });
 

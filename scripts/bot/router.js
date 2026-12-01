@@ -12,7 +12,7 @@ import { isGroupChat, addGroupMember, appendMemory, findReviewCard } from './sta
 import { recordCardAnswer } from './recall.js';
 import { runWithReqId, log } from './logger.js';
 import { readVoice } from './voice.js';
-import { isScopedLessonChat, usesSharedLessons } from './shared-lesson-state.js';
+import { isScopedLessonChat, LegacyLessonStateError, usesSharedLessons } from './shared-lesson-state.js';
 
 export async function route(update, channel, skills) {
   return runWithReqId(async () => {
@@ -22,7 +22,9 @@ export async function route(update, channel, skills) {
       // A handler blew up mid-conversation. Tell the student something rather than
       // going silent, but never surface the error itself.
       const chatId = update.message?.chat?.id || update.callback_query?.message?.chat?.id;
-      if (usesSharedLessons(chatId)) log.error({ chat_id: chatId }, 'shared lesson routing failed');
+      if (err instanceof LegacyLessonStateError) {
+        log.error({ chat_id: chatId, file: err.file, error_class: err.errorClass }, 'legacy lesson state migration failed');
+      } else if (usesSharedLessons(chatId)) log.error({ chat_id: chatId }, 'shared lesson routing failed');
       else log.error({ err, chat_id: chatId }, 'handler failed');
       if (chatId) {
         try {

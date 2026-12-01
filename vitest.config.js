@@ -7,6 +7,7 @@ export default defineConfig({
     env: {
       ANTHROPIC_API_KEY: '',
       BOT_SHARED_LESSONS: '',
+      TELEGRAM_SCOPED_CHAT_IDS: '',
       CLAUDE_BACKEND: '',
       CLAUDE_CHEAP_MODEL: '',
       CLAUDE_PIPELINE_BACKEND: '',

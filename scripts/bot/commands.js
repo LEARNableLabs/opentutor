@@ -119,7 +119,7 @@ async function cmdProgress(chatId, channel) {
   const progress = state ? await lessonProgress(chatId, state) : readProgress();
   const activeTopics = progress.active_topics || [];
   if (!activeTopics.length) {
-    await channel.sendMessage(chatId, "No topics yet. Type /add to start learning!");
+    await channel.sendMessage(chatId, noTopicsMessage(chatId));
     return;
   }
 
@@ -181,7 +181,7 @@ async function cmdTopics(chatId, channel) {
   const state = usesSharedLessons(chatId) ? await getSharedLessonState(chatId) : null;
   const topics = (state ? await lessonProgress(chatId, state) : readProgress()).active_topics || [];
   if (!topics.length) {
-    await channel.sendMessage(chatId, "No topics yet. Type /add to start learning!");
+    await channel.sendMessage(chatId, noTopicsMessage(chatId));
     return;
   }
 
@@ -194,6 +194,12 @@ async function cmdTopics(chatId, channel) {
   }
   // Telegram refuses a message over 4,096 characters; a long list goes in several.
   await sendStructuredMessage(channel, chatId, text);
+}
+
+function noTopicsMessage(chatId) {
+  return isScopedLessonChat(chatId)
+    ? 'No topics yet. Type /next followed by a topic slug to start a lesson.'
+    : 'No topics yet. Type /add to start learning!';
 }
 
 async function lessonProgress(chatId, state) {

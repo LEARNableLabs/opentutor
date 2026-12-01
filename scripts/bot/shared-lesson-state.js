@@ -14,6 +14,11 @@ export const usesSharedLessons = (chatId) => ['1', 'true'].includes(process.env.
   && Number.isSafeInteger(chatId) && chatId > 0;
 export const isScopedLessonChat = (chatId) => usesSharedLessons(chatId) && chatId !== TELEGRAM?.chatId;
 
+// A configured owner chat keeps strangers off the install's model quota (#25). Other private chats
+// get in only when the operator lists them: TELEGRAM_SCOPED_CHAT_IDS=111,222 (#295).
+export const scopedChatAllowed = (chatId) => isScopedLessonChat(chatId)
+  && String(process.env.TELEGRAM_SCOPED_CHAT_IDS || '').split(',').map((id) => Number(id.trim())).includes(chatId);
+
 async function optionalRead(read) {
   try { return await read(); }
   catch (err) { if (err.code === 'ENOENT') return null; throw err; }
@@ -23,11 +28,26 @@ function readText(filename) {
   return optionalRead(() => fs.readFile(filename, 'utf8'));
 }
 
-async function readObject(filename) {
-  const raw = await readText(filename);
+export class LegacyLessonStateError extends Error {
+  constructor(workspace, filename, errorClass) {
+    const file = path.relative(workspace, filename);
+    super(`Invalid legacy lesson state in ${file} (${errorClass})`);
+    this.file = file;
+    this.errorClass = errorClass;
+  }
+}
+
+async function readObject(workspace, filename) {
+  let raw;
+  try { raw = await readText(filename); }
+  catch { throw new LegacyLessonStateError(workspace, filename, 'Error'); }
   if (raw == null) return null;
-  const value = JSON.parse(raw);
-  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid legacy lesson state');
+  let value;
+  try { value = JSON.parse(raw); }
+  catch { throw new LegacyLessonStateError(workspace, filename, 'SyntaxError'); }
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new LegacyLessonStateError(workspace, filename, 'TypeError');
+  }
   return value;
 }
 
@@ -38,11 +58,12 @@ export async function migrateBotLessonFiles(state, workspace, canImport) {
   // #295: Read the sources strictly. A missing file is fine, but an unreadable one
   // must leave the migration retryable. Keep the original files in place.
   const tutor = path.join(workspace, 'tutor');
+  const completionFile = completionsFile(workspace);
   const [profile, progress, legacyGroupProgress, completions, dirs] = await Promise.all([
     readText(path.join(workspace, 'USER.md')),
-    readObject(path.join(tutor, 'progress.json')),
-    readObject(path.join(workspace, 'progress.json')),
-    readObject(completionsFile(workspace)),
+    readObject(workspace, path.join(tutor, 'progress.json')),
+    readObject(workspace, path.join(workspace, 'progress.json')),
+    readObject(workspace, completionFile),
     optionalRead(() => fs.readdir(path.join(tutor, 'domains'), { withFileTypes: true })),
   ]);
   const files = [];
@@ -56,7 +77,7 @@ export async function migrateBotLessonFiles(state, workspace, canImport) {
   for (const [slug, lessons] of Object.entries(completions || {})) {
     if (!validTopicSlug(slug) || !lessons || typeof lessons !== 'object' || Array.isArray(lessons)
       || Object.entries(lessons).some(([day, record]) => !/^\d+$/.test(day) || typeof record?.date !== 'string')) {
-      throw new Error('Invalid legacy completion state');
+      throw new LegacyLessonStateError(workspace, completionFile, 'TypeError');
     }
   }
 

@@ -444,8 +444,9 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       const misconception = misconceptionLabel(active.plan, assessment);
       // #295: Telegram records its existing SM-2 schedule only after the shared turn commits.
       const updateSpacedReview = async () => {
-        if (stepName === 'retrieval' && active.spacedReviewConcept && assessment && spacedReview?.record) {
-          await safely(() => spacedReview.record(active.spacedReviewConcept, assessment.score,
+        const concept = active.retestConcept || active.spacedReviewConcept;
+        if (stepName === 'retrieval' && concept && assessment && spacedReview?.record) {
+          await safely(() => spacedReview.record(concept, assessment.score,
             elapsed(claimed.questionAt, now)), null, 'spaced review recall');
         }
       };
