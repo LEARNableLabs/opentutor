@@ -8,6 +8,7 @@
 
 import http from 'http';
 import { accountHandler } from '../../api/account.js';
+import { parentHandler } from '../../api/_lib/parent.js';
 import { openrouterHandler } from '../../api/_lib/openrouter.js';
 import { demoHandler } from '../../api/_lib/demo.js';
 import { adapterFor, turnText, KeyRequired } from '../../lib/core/llm-access.js';
@@ -46,6 +47,7 @@ const HOST = process.env.OPENTUTOR_HOST || 'localhost';
 // ── State & adapters ────────────────────────────────────────
 
 const state = new TutorStore(ROOT);
+const parent = parentHandler({ getStore: async () => state });
 const chatAdapter = createAdapterFromEnv();
 const pipelineAdapter = createPipelineAdapterFromEnv();
 
@@ -248,6 +250,8 @@ async function handleAPI(req, res, url) {
 
   if(url.pathname==='/api/catalog' && req.method==='GET')return json(res,publicCatalog(ROOT));
   if (url.pathname === '/api/account') return mountHandler(req, res, accountHandler({ getStore: async () => state }));
+  if (url.pathname === '/api/parent')
+    return mountHandler(req, res, (request, response) => parent(request, response, Object.fromEntries(url.searchParams)));
   if (url.pathname === '/api/openrouter') return mountHandler(req, res, openrouterHandler({ getStore: async (id) => (id == null ? state : state.forStudent(id)) }));
   if (url.pathname === '/api/demo') return mountHandler(req, res, demoHandler({ getStore: async () => state, host: () => chatAdapter }));
   // Admin routes are checked first and against their own secret. Falling

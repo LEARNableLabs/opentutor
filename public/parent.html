@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en" class="system-theme">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Parent view · OpenTutor</title>
+    <link rel="stylesheet" href="/welcome.css" />
+    <link rel="stylesheet" href="/parent.css" />
+    <script src="/parent.js" defer></script>
+  </head>
+  <body class="auth-page">
+    <header class="site-header">
+      <a class="brand" href="/">Open<span>Tutor</span></a>
+      <a class="text-link" href="/learn.html">Student workspace</a>
+    </header>
+    <main class="parent-layout">
+      <h1 id="page-title">Parent view</h1>
+      <p id="status" role="status"></p>
+      <section class="auth-card" id="sign-in" hidden>
+        <h2>Parent account</h2>
+        <p>Use a separate account from your student's. You'll need an invite code from them to see their progress.</p>
+        <form id="sign-in-form" method="post">
+          <label for="email">Email</label>
+          <input id="email" type="email" autocomplete="username" maxlength="254" required />
+          <label for="password">Password</label>
+          <input id="password" type="password" autocomplete="current-password" maxlength="128" required />
+          <div class="parent-actions">
+            <button class="primary" value="login">Sign in</button>
+            <button class="secondary" value="signup">Create parent account</button>
+          </div>
+        </form>
+      </section>
+      <section class="auth-card" id="observer" hidden>
+        <h2 id="observer-name">Your parent account</h2>
+        <form id="redeem-form" method="post">
+          <label for="invite-code">Invite code from your student</label>
+          <input id="invite-code" autocomplete="off" spellcheck="false" maxlength="43" required />
+          <div class="parent-actions">
+            <button class="primary">Accept invite</button>
+            <button class="secondary" type="button" id="refresh">Refresh progress</button>
+            <button class="secondary" type="button" id="sign-out">Sign out</button>
+          </div>
+        </form>
+      </section>
+      <section id="student-cards" aria-label="Linked students"></section>
+      <section class="auth-card" id="sharing" hidden>
+        <h2>People with access</h2>
+        <p>Give your parent a one-time code to see your progress summaries. Your answers and conversations stay private.</p>
+        <button class="primary" type="button" id="create-invite">Create invite code</button>
+        <div id="new-invite" hidden>
+          <label for="new-code">Copy this code for your parent. It expires in 24 hours.</label>
+          <input id="new-code" readonly />
+        </div>
+        <ul id="sharing-links" class="sharing-links"></ul>
+        <a class="text-link" href="/parent.html">Open the parent sign-in page</a>
+      </section>
+    </main>
+  </body>
+</html>

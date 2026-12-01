@@ -3,6 +3,7 @@ import { getState } from './_lib/init.js';
 import { readsJson } from './_lib/body.js';
 import { authenticateRequest } from './_lib/auth.js';
 import { openrouterHandler } from './_lib/openrouter.js';
+import { parentHandler } from './_lib/parent.js';
 import {
   accountsConfigured,
   createAccountClient,
@@ -328,8 +329,12 @@ export function accountHandler({ getStore = getState, clientFactory = createAcco
     }
   };
 }
-// One function serves /api/account and /api/openrouter: the Hobby plan allows 12 functions
-// per deployment, and vercel.json rewrites /api/openrouter here with ?via=openrouter.
+// #300: Share the account function so the Hobby deployment stays within 12 functions.
 const account = accountHandler();
 const openrouter = openrouterHandler();
-export default readsJson((req, res) => (req.query?.via === 'openrouter' ? openrouter : account)(req, res));
+const parent = parentHandler({ getStore: getState });
+export default readsJson((req, res) => {
+  if (req.query?.via === 'openrouter') return openrouter(req, res);
+  if (req.query?.via === 'parent') return parent(req, res);
+  return account(req, res);
+});

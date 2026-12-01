@@ -180,6 +180,8 @@ Access and refresh tokens use HttpOnly cookies, with SameSite=Lax; they are Secu
 
 `OPENTUTOR_PUBLIC_URL` optionally pins the origin used for redirects and origin checks. Set it per environment; a production URL must not be applied to unrelated preview hosts. Outside Vercel, set it behind any proxy, including one in front of `npm run host`, and on any server with accounts enabled. Once set, browser sign-in works only from that address. Without it, confirmation and reset links are built from the request's `Host` header, which the client controls. With no Supabase configuration, public browsing still works and local installations retain the existing local workspace/token options.
 
+Apply migration 009 before enabling parent sharing (#300). Parents sign in on `/parent.html` with their own account. If email confirmation is enabled, add the exact `/parent.html` URL for each supported origin to the Supabase Auth redirect allowlist.
+
 ### Free trial and students' own OpenRouter keys
 
 Students who sign themselves up get 3 lessons on the deployment's model key, on the ready-made topics only. After that, and from the start for custom topics and free chat with OpenTutor, they connect their own OpenRouter account from the learn page, and every model call they make runs on their key. Onboarding is free for 12 messages. The owner and students created in the admin screen always use the deployment's key, without limits (#132).

@@ -1,5 +1,5 @@
 // Legacy credentials and verified account sessions share the same scoped-store boundary.
-import { accessToken, refreshToken, cookies, sameOrigin, createAccountClient, verifyAccountRequest, accountsConfigured } from '../../lib/core/accounts.js';
+import { accessToken, refreshToken, observerAccessToken, observerRefreshToken, cookies, sameOrigin, createAccountClient, verifyAccountRequest, accountsConfigured } from '../../lib/core/accounts.js';
 import { timingSafeEqual } from 'crypto';
 import { authenticateStudent } from '../../lib/core/student-auth.js';
 
@@ -99,6 +99,8 @@ export async function authenticateRequest(req, getRootStore) {
       return account?{ok:true,userId:account.id,account}:{ok:false,reason:'Please sign in again.'};
     } catch {return {ok:false,misconfigured:true,reason:'Sign-in is temporarily unavailable.'};}
   }
+  // #300: An observer session cannot select a legacy or unnamed workspace.
+  if (observerAccessToken(req) || observerRefreshToken(req)) return { ok: false, reason: 'Please sign in as a student.' };
   if(legacyCookie)req={...req,headers:{...req.headers,authorization:`Bearer ${legacyCookie}`}};
   const token = presentedSecret(req);
   if (typeof token === 'string' && process.env.OPENTUTOR_PASSWORD && sameSecret(token, process.env.OPENTUTOR_PASSWORD)) {
