@@ -47,6 +47,7 @@ opentutor/
 │   └── chat.js, onboard.js, topics.js, progress.js, user.js, add-topic.js
 ├── public/                           # Vanilla JS frontend (served by scripts/web/server.js)
 │   ├── index.html, app.js, style.css, favicon.png
+│   ├── voice-input.js                # Dictation into the lesson and chat fields with the browser's speech recognition; never sends (#25)
 │   ├── admin.html, admin.js, admin.css   # Students view (#80), behind the admin password
 ├── scripts/
 │   ├── setup.js                      # Interactive setup CLI (no flags — prompts for everything)

@@ -1,5 +1,6 @@
 import { isTrustedMarkdownLink } from './markdown-links.js';
 import { lessonMarkdown } from './lesson-markdown.js';
+import { attachVoiceInput } from './voice-input.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => document.querySelectorAll(s);
@@ -392,6 +393,7 @@ $$('.nav-btn').forEach((btn) => {
 window.addEventListener?.('popstate', (event) => showView(event.state?.view || 'learn'));
 
 function showView(name) {
+  stopVoice(); // #25: no microphone stays open on a tab the student has left
   $$('.nav-btn').forEach((b) => b.classList.remove('active'));
   $$('.view').forEach((v) => { v.classList.remove('active'); v.style.display = 'none'; });
   $(`.nav-btn[data-view="${name}"]`).classList.add('active');
@@ -449,6 +451,7 @@ window.addEventListener?.('storage', (event) => {
   }
 });
 document.addEventListener?.('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') stopVoice(); // #25
   if (document.visibilityState !== 'visible') return;
   // A suspended page can return with a stalled response. Ask the server where it stands.
   if (answerRequest) answerRequest.abort('resume lesson');
@@ -527,6 +530,20 @@ if (lessonInput) {
       sendLessonAnswer();
     }
   });
+}
+
+// #25: dictated text counts as typed: the companion steps back and the lesson draft is kept.
+const lessonVoice = attachVoiceInput({
+  view: window, field: $('#lesson-input'), button: $('#btn-lesson-voice'), status: $('#lesson-voice-status'),
+  onText: () => { companion(null); saveLessonInput(); },
+});
+const chatVoice = attachVoiceInput({
+  view: window, field: $('#chat-input'), button: $('#btn-chat-voice'), status: $('#chat-voice-status'),
+  onText: () => companion(null, 'chat'),
+});
+function stopVoice() {
+  lessonVoice.stop();
+  chatVoice.stop();
 }
 
 let activeRefresh;
@@ -839,6 +856,9 @@ function focusLessonPrompt() {
 }
 
 function setLessonRequestPending(pending) {
+  // #25: a send, a hint or a new question ends dictation, so a late result can't refill the box.
+  lessonVoice.stop();
+  $('#btn-lesson-voice').disabled = pending;
   $('#lesson-input').disabled = pending;
   $('#btn-lesson-answer').disabled = pending;
   $('#btn-lesson-hint').disabled = pending;
@@ -1560,6 +1580,7 @@ async function sendChat() {
 
   companion('chat-thinking', 'chat'); // first: it takes room from the messages, which then scroll past it
   appendChat('user', message);
+  chatVoice.stop(); // #25: a late result must not refill the box
   input.value = '';
   $('#btn-send').disabled = true;
 

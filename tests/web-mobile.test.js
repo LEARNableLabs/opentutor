@@ -265,6 +265,24 @@ describe.skipIf(!CHROME)('the learner journey on a phone (#193, emulated)', () =
     }
   });
 
+  // #25: headless Chrome has the Web Speech API; deleting it stands in for a browser without it.
+  it('shows the microphone buttons only where the browser can recognise speech', async () => {
+    const shown = () => run(`['#btn-lesson-voice', '#btn-chat-voice'].map((s) => getComputedStyle(document.querySelector(s)).display !== 'none')`);
+    await open();
+    await startLesson();
+    expect(await run(`!!(window.SpeechRecognition || window.webkitSpeechRecognition)`)).toBe(true);
+    expect(await shown()).toEqual([true, true]);
+    const { result } = await send('Page.addScriptToEvaluateOnNewDocument', { source: 'delete window.SpeechRecognition; delete window.webkitSpeechRecognition;' });
+    try {
+      await open();
+      await startLesson();
+      expect(await run(`!!(window.SpeechRecognition || window.webkitSpeechRecognition)`)).toBe(false);
+      expect(await shown()).toEqual([false, false]);
+    } finally {
+      await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: result.identifier });
+    }
+  });
+
   // #365: an enlarged hero heading must leave the demo in the viewport's scroll column.
   it('keeps the public demo reachable at 200% text size', async () => {
     await size(390, 664);

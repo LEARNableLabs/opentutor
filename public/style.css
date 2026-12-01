@@ -122,6 +122,32 @@ nav,
   gap: 8px;
 }
 
+/* #25: the microphone beside a field. Pressed (filled, from controls.css) while it listens; the
+   line under it says so in words, and takes no room while empty. */
+.voice-button {
+  min-inline-size: 44px;
+  padding-inline: 0;
+}
+
+.voice-button svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.voice-status {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--text-dim);
+}
+
+.voice-status:not(:empty) {
+  margin-top: 8px;
+}
+
 /* #255: suggested answers sit above the answer box, one tap each. */
 #answer-options {
   display: grid;
