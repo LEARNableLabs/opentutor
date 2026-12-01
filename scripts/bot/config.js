@@ -10,7 +10,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(__dirname, '../..');
 
 // Minimal .env parser (no dependency)
-function loadEnv(filePath) {
+export function loadEnv(filePath) {
   if (!fs.existsSync(filePath)) return;
   for (const line of fs.readFileSync(filePath, 'utf-8').split('\n')) {
     const trimmed = line.trim();
@@ -19,7 +19,8 @@ function loadEnv(filePath) {
     if (eq < 0) continue;
     const key = trimmed.slice(0, eq).trim();
     const val = trimmed.slice(eq + 1).trim().replace(/^["']|["']$/g, '');
-    if (!process.env[key]) process.env[key] = val;
+    // Only fill what is unset: an exported empty value is a deliberate choice (tests clear settings this way).
+    if (process.env[key] === undefined) process.env[key] = val;
   }
 }
 
