@@ -159,7 +159,7 @@ it('answers a spent daily budget with the 402 connect prompt, as JSON and as one
   vi.stubEnv('OPENTUTOR_TRIAL_CALLS_PER_DAY', '1');
   expect((await call(onboard, { message: 'hi' })).statusCode).toBe(200);
   const refusal = {
-    error: 'Free lessons are used up for today. Connect your OpenRouter account to keep going, or come back tomorrow.',
+    error: 'Free lessons are used up for today. Connect OpenRouter, add a provider key, or come back tomorrow.',
     connect: true,
     reason: 'daily_limit',
   };

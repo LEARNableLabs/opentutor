@@ -140,7 +140,7 @@ it('turns any 402 into the connect banner, in the server\'s words, and shows the
 });
 
 // #180: a spent daily trial budget reaches the page as the connect prompt, from either lesson path.
-const DAILY = { error: 'Free lessons are used up for today. Connect your OpenRouter account to keep going, or come back tomorrow.', connect: true, reason: 'daily_limit' };
+const DAILY = { error: 'Free lessons are used up for today. Connect OpenRouter, add a provider key, or come back tomorrow.', connect: true, reason: 'daily_limit' };
 it.each([
   ['a 402', () => new Response(JSON.stringify(DAILY), { status: 402 })],
   ['one SSE error event', () => new Response(`event: error\ndata: ${JSON.stringify(DAILY)}\n\n`, { headers: { 'Content-Type': 'text/event-stream' } })],
@@ -739,7 +739,7 @@ it('saves a pasted key, clears the field and closes the banner', async () => {
   await $('#key-form').dispatch('submit');
   await settle();
   const save = calls.find((c) => c.url === '/api/openrouter' && c.init.method === 'POST');
-  expect(JSON.parse(save.init.body)).toEqual({ action: 'save', key: 'sk-or-mine' });
+  expect(JSON.parse(save.init.body)).toEqual({ action: 'save', provider: 'openrouter', key: 'sk-or-mine' });
   expect($('#key-input').value).toBe('');
   expect($('#connect-banner').classList.contains('hidden')).toBe(true);
   expect($('#btn-save-key').disabled).toBe(false);
@@ -835,8 +835,8 @@ it('shows a started topic\'s recent accuracy on the Topics tab, and escapes its 
 });
 
 // #250: the chat always runs on the student's own key, so offer it before they type.
-const CHAT_OFFER = 'Chatting with OpenTutor uses your own OpenRouter key. Connect your account or paste a key to start.';
-it('offers OpenRouter setup as soon as a student without a key opens the chat', async () => {
+const CHAT_OFFER = 'Chatting with OpenTutor uses your own provider key. Connect OpenRouter or paste a key to start.';
+it('offers provider key setup as soon as a student without a key opens the chat', async () => {
   const { $ } = frontend(() => null); // base: connected false
   await settle();
   expect($('#connect-banner').classList.contains('hidden')).toBe(true);
@@ -2515,4 +2515,72 @@ it('keeps display math across blank lines and TeX inside fenced code literal (#2
   const html = context.md('Before\n\\[\nx\n\n+y\n\\]\n\n~~~text\n\\(a*b*c\\)\n~~~');
   expect(html).toContain('<span class="katex-display">');
   expect(html).toContain('<pre><code class="language-text">\\(a*b*c\\)\n</code></pre>');
+});
+
+it('offers a direct provider, clears the password on submit, and supports removal (#240)', async () => {
+  let provider;
+  const { $, calls } = frontend((url, init) => {
+    if (url !== '/api/openrouter') return null;
+    if (init.method === 'POST') {
+      const body = JSON.parse(init.body);
+      provider = body.action === 'save' ? body.provider : undefined;
+      return [200, { connected: Boolean(provider), provider }];
+    }
+    return [200, { connected: Boolean(provider), provider, trialLessonsLeft: 0, trialLessons: 3 }];
+  });
+  await settle();
+  $('#btn-manage-key').click();
+  expect($('#connect-banner').classList.contains('hidden')).toBe(false);
+  $('#key-provider').value = 'anthropic';
+  $('#key-input').value = 'fixture-secret';
+  await $('#key-form').dispatch('submit');
+  await settle();
+  const save = calls.find(({ url, init }) => url === '/api/openrouter' && init.method === 'POST');
+  expect(JSON.parse(save.init.body)).toEqual({ action: 'save', provider: 'anthropic', key: 'fixture-secret' });
+  expect($('#key-input').value).toBe('');
+  expect($('#key-status').textContent).toBe('Anthropic key saved');
+  expect($('#btn-disconnect').classList.contains('hidden')).toBe(false);
+  await $('#btn-disconnect').click();
+  await settle();
+  expect($('#btn-disconnect').classList.contains('hidden')).toBe(true);
+});
+
+// #240 review: a save still being checked would store the key again after a removal.
+it.each([
+  ['succeeds', [200, { connected: true }]],
+  ['is refused', [400, { error: 'refused' }]],
+])('does not offer Remove key while a save is pending, and offers it again once the save %s', async (_, answer) => {
+  const save = deferred();
+  const { $ } = frontend((url, init) => (url === '/api/openrouter' && init.method === 'POST' ? save.promise : null));
+  await settle();
+  $('#key-input').value = 'sk-or-mine';
+  const saving = $('#key-form').dispatch('submit');
+  expect([$('#btn-save-key').disabled, $('#btn-disconnect').disabled]).toEqual([true, true]);
+  save.resolve(answer);
+  await saving;
+  expect([$('#btn-save-key').disabled, $('#btn-disconnect').disabled]).toEqual([false, false]);
+});
+
+it.each([
+  ['succeeds', [200, { connected: false }]],
+  ['fails', [503, {}]],
+])('does not offer Save key while a removal is pending, and offers it again once the removal %s', async (_, answer) => {
+  const removal = deferred();
+  const { $ } = frontend((url, init) => (url === '/api/openrouter' && init.method === 'POST' ? removal.promise : null));
+  await settle();
+  const removing = $('#btn-disconnect').click();
+  expect([$('#btn-save-key').disabled, $('#btn-disconnect').disabled]).toEqual([true, true]);
+  removal.resolve(answer);
+  await removing;
+  expect([$('#btn-save-key').disabled, $('#btn-disconnect').disabled]).toEqual([false, false]);
+});
+
+it('offers neither Save key nor Remove key while an OpenRouter connection is being saved', async () => {
+  const connect = deferred();
+  const { $ } = frontend((url, init) => (url === '/api/openrouter' && init.method === 'POST' ? connect.promise : null), '?code=abc');
+  await settle();
+  expect([$('#btn-save-key').disabled, $('#btn-disconnect').disabled]).toEqual([true, true]);
+  connect.resolve([200, { connected: true }]);
+  await settle();
+  expect([$('#btn-save-key').disabled, $('#btn-disconnect').disabled]).toEqual([false, false]);
 });

@@ -24,7 +24,7 @@ opentutor/
 │   │   ├── calibration.js            # Confidence against score (#210), for the student model and the learner record
 │   │   ├── deliberate-practice.js    # DeliberatePractitioner — evaluates teaching, writes directives
 │   │   ├── students.js               # Provisioning registry (#80) — kept in kv, the one store all backends share
-│   │   ├── llm-access.js             # Which key pays: 3-lesson trial, then the student's own OpenRouter key (#132)
+│   │   ├── llm-access.js             # Which key pays: 3-lesson trial, then the student's provider key (#132, #240)
 │   │   ├── concept-graph.js          # Parses concept-map.md into a prerequisite graph
 │   │   └── index.js
 │   ├── adapters/
@@ -41,7 +41,7 @@ opentutor/
 │   ├── _lib/init.js                  # Shared store / adapter / skill-file resolution
 │   ├── _lib/admin-auth.js            # OPENTUTOR_ADMIN_PASSWORD — a second secret, never the student's
 │   ├── admin/students.js             # Provision / list / inspect / decommission students (#80)
-│   ├── _lib/openrouter.js            # A student's own OpenRouter key: connect (OAuth PKCE, #132) or paste it (#246); served by account.js via the /api/openrouter rewrite
+│   ├── _lib/openrouter.js            # Student key settings and OpenRouter OAuth; served by account.js via the /api/openrouter rewrite
 │   ├── _lib/demo.js                  # The landing page's one-reply demo on the deployment's key (#153): 3 per IP and 300 a day, claimed before the call; served by catalog.js via the /api/demo rewrite
 │   ├── lesson.js                     # lessonTurn() — the Socratic turn, shared with the web server
 │   └── chat.js, onboard.js, topics.js, progress.js, user.js, add-topic.js
@@ -200,7 +200,7 @@ The pipeline can use a separate backend: `OPENTUTOR_PIPELINE_LLM=claude-sdk`. Wi
 
 The web server, the Vercel routes, the curriculum pipeline and the Telegram bot all honour this. `CLAUDE_BACKEND` (`sdk` | `cli`) is an older name: model calls read it only when `OPENTUTOR_LLM` is unset, but the bot's startup check (`scripts/bot/config.js`) reads it on its own and exits without `ANTHROPIC_API_KEY` when it is `sdk` (#98).
 
-Self-signup accounts (`acct-…`) are the exception: `lib/core/llm-access.js` decides each of their model calls, 3 free lessons on the deployment's key and then their own OpenRouter key (#132). Every trial call also claims one of the day's shared trial calls (`OPENTUTOR_TRIAL_CALLS_PER_DAY`, default 300, #180). Anything a student triggers asks `adapterFor()`, never `getAdapter()` directly.
+Self-signup accounts (`acct-…`) are the exception: `lib/core/llm-access.js` decides each of their model calls. They get 3 free lessons on the deployment's key and can connect OpenRouter or save their own OpenRouter, Anthropic or OpenAI key (#132, #240). Every trial call also claims one of the day's shared trial calls (`OPENTUTOR_TRIAL_CALLS_PER_DAY`, default 300, #180). Anything a student triggers asks `adapterFor()`, never `getAdapter()` directly. The direct model pairs in `.env.example` need a short `npm run eval:lessons` run (#297) before rollout.
 
 ## Deployment boundaries
 

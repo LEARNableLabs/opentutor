@@ -5,6 +5,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { TutorStore } from '../lib/core/store.js';
 import { ensureAccount, accountId } from '../lib/core/accounts.js';
+import { decommissionStudent } from '../lib/core/students.js';
 import { readKey, saveKey } from '../lib/core/llm-access.js';
 import { openrouterHandler } from '../api/_lib/openrouter.js';
 import accountRoute from '../api/account.js';
@@ -69,7 +70,7 @@ it('sends the student to OpenRouter with a challenge that matches the verifier u
   expect(connected.body).toEqual({ connected: true, freeTier: false, limitRemaining: 5 });
   const exchange = JSON.parse(openrouter.mock.calls.find(([u]) => u.endsWith('/auth/keys'))[1].body);
   expect(createHash('sha256').update(exchange.code_verifier).digest('base64url')).toBe(url.searchParams.get('code_challenge'));
-  expect(await readKey(aliceStore())).toBe('sk-or-student');
+  expect(await readKey(aliceStore())).toEqual({ provider: 'openrouter', apiKey: 'sk-or-student' });
   expect(JSON.stringify(connected.body) + JSON.stringify(connected.headers)).not.toContain('sk-or-student');
 });
 
@@ -144,7 +145,7 @@ it('saves a pasted key only after OpenRouter accepts it, and never sends it back
   expect(saved.statusCode).toBe(200);
   expect(saved.body).toEqual({ connected: true, freeTier: false, limitRemaining: 5 });
   expect(openrouter).toHaveBeenCalledWith(expect.stringMatching(/\/key$/), expect.objectContaining({ headers: { Authorization: 'Bearer sk-or-student' } }));
-  expect(await readKey(aliceStore())).toBe('sk-or-student');
+  expect(await readKey(aliceStore())).toEqual({ provider: 'openrouter', apiKey: 'sk-or-student' });
   expect(JSON.stringify(saved.body) + JSON.stringify(saved.headers)).not.toContain('sk-or-student');
 });
 
@@ -176,4 +177,80 @@ it('lets only a self-signup account save a key, from the same origin', async () 
   expect(crossSite.statusCode).toBe(403);
   expect(openrouter).not.toHaveBeenCalled();
   expect(await readKey(aliceStore())).toBeNull();
+});
+
+// #240: validate the direct-provider key before replacing the single saved credential.
+it.each([
+  ['anthropic', 'api.anthropic.com', '/v1/messages', 'x-api-key', 'claude-haiku-4-5-20251001',
+    { content: [{ type: 'text', text: 'OK' }], usage: { input_tokens: 2, output_tokens: 1 } }],
+  ['openai', 'api.openai.com', '/v1/chat/completions', 'authorization', 'gpt-5.4-mini-2026-03-17',
+    { choices: [{ message: { content: 'OK' } }], usage: { prompt_tokens: 2, completion_tokens: 1 } }],
+])('validates %s on its own endpoint, seals it, and reports and removes only Alice’s key', async (provider, hostname, pathname, header, model, reply) => {
+  const key = 'fixture-direct-secret';
+  const auth = globalThis.fetch;
+  const upstream = vi.fn(async () => Response.json(reply));
+  vi.stubGlobal('fetch', (url, init) => new URL(url).hostname === 'supabase.test' ? auth(url, init) : upstream(url, init));
+  vi.stubEnv('ANTHROPIC_BASE_URL', 'https://deployment-proxy.test');
+  vi.stubEnv('OPENAI_BASE_URL', 'https://deployment-proxy.test');
+  vi.stubEnv('ANTHROPIC_AUTH_TOKEN', 'deployment-secret');
+
+  const saved = await call(request('POST', { action: 'save', provider, key, userId: accountId(bob) }));
+  expect(saved.statusCode).toBe(200);
+  expect(saved.body).toEqual({ connected: true, provider });
+  expect(JSON.stringify([saved.body, saved.headers])).not.toContain(key);
+  expect(upstream).toHaveBeenCalledOnce();
+  const [[url, init]] = upstream.mock.calls;
+  expect(new URL(url).host).toBe(hostname);
+  expect(new URL(url).pathname).toBe(pathname);
+  const headers = new Headers(init.headers);
+  expect(headers.get(header)).toBe(provider === 'openai' ? `Bearer ${key}` : key);
+  expect(JSON.stringify([...headers])).not.toContain('deployment-secret');
+  expect(JSON.parse(init.body)).toMatchObject({ model, [provider === 'openai' ? 'max_completion_tokens' : 'max_tokens']: 1 });
+  expect(aliceStore().readKV('openrouter_key')).not.toContain(key);
+  expect((await call(request('GET'))).body).toMatchObject({ connected: true, provider, limitRemaining: null });
+  expect((await call(request('GET', undefined, 'ot_access=bob'))).body.connected).toBe(false);
+  expect(upstream).toHaveBeenCalledOnce();
+  expect(openrouter).not.toHaveBeenCalled();
+  expect((await call(request('POST', { action: 'disconnect' }))).body).toEqual({ connected: false });
+  expect(aliceStore().readKV('openrouter_key')).toBeNull();
+});
+
+it.each([
+  [401, 'invalid_api_key', /rejected the key/],
+  [402, 'billing_error', /out of credits/],
+  [429, 'insufficient_quota', /out of credits/],
+  [429, 'rate_limit_exceeded', /rate-limited/],
+  [500, 'server_error', /unavailable/],
+])('summarizes OpenAI validation failure %i %s without retaining the failed key', async (status, code, message) => {
+  await saveKey(aliceStore(), 'sk-or-student');
+  const before = aliceStore().readKV('openrouter_key');
+  const key = 'fixture-direct-secret';
+  const auth = globalThis.fetch;
+  const upstream = vi.fn(async () => Response.json({ error: { code, message: `upstream-private ${key}` } }, { status }));
+  vi.stubGlobal('fetch', (url, init) => new URL(url).hostname === 'supabase.test' ? auth(url, init) : upstream(url, init));
+  const result = await call(request('POST', { action: 'save', provider: 'openai', key }));
+  expect(result.statusCode).toBe(status === 500 ? 503 : 400);
+  expect(result.body.error).toMatch(message);
+  expect(JSON.stringify([result.body, result.headers])).not.toMatch(/fixture-direct-secret|upstream-private/);
+  expect(upstream).toHaveBeenCalledOnce();
+  expect(aliceStore().readKV('openrouter_key')).toBe(before);
+});
+
+it('rejects unknown providers before sending credentials anywhere', async () => {
+  const result = await call(request('POST', { action: 'save', provider: 'other', key: 'sk-or-student' }));
+  expect(result.statusCode).toBe(400);
+  expect(openrouter).not.toHaveBeenCalled();
+  expect(aliceStore().readKV('openrouter_key')).toBeNull();
+});
+
+it('cannot save a credential if the account is deleted while validation is in flight (#240)', async () => {
+  const auth = globalThis.fetch;
+  vi.stubGlobal('fetch', async (url, init) => {
+    if (new URL(url).hostname === 'supabase.test') return auth(url, init);
+    await decommissionStudent(store, accountId(alice));
+    return Response.json({ choices: [{ message: { content: 'OK' } }] });
+  });
+  const saved = await call(request('POST', { action: 'save', provider: 'openai', key: 'fixture-direct-secret' }));
+  expect(saved.statusCode).toBe(401);
+  expect(aliceStore().readKV('openrouter_key')).toBeNull();
 });

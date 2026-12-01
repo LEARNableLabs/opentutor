@@ -147,7 +147,7 @@ it('lets a hint and the last trial answer share the daily budget, then refuses t
     body: JSON.stringify(body),
   });
   const refusal = {
-    error: 'Free lessons are used up for today. Connect your OpenRouter account to keep going, or come back tomorrow.',
+    error: 'Free lessons are used up for today. Connect OpenRouter, add a provider key, or come back tomorrow.',
     connect: true,
     reason: 'daily_limit',
   };
