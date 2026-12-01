@@ -747,7 +747,9 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
 
 async function readLessonRecord(state, topicSlug) {
   const raw = await state.readKV(`web_lesson:${topicSlug}`);
-  return typeof raw === 'string' ? JSON.parse(raw) : raw;
+  if (typeof raw !== 'string') return raw;
+  // #296: the unreadable row is still present. Start can replace it through the unversioned CAS.
+  try { return JSON.parse(raw) ?? {}; } catch { return {}; }
 }
 
 // #295: An incoming Telegram answer can look up its current question without starting a lesson.

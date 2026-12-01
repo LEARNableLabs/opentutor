@@ -84,5 +84,8 @@ it('pins Node to the major CI tests', () => {
   const ci = fs.readFileSync('.github/workflows/ci.yml', 'utf8');
   const major = pkg.engines.node.match(/^(\d+)\.x$/)?.[1];
   expect(major).toBeTruthy();
-  expect([...ci.matchAll(/node-version: '(\d+)'/g)].map((m) => m[1])).toEqual([major, major]);
+  // #296: every Node setup must pin the supported major, including the browser job.
+  const versions = [...ci.matchAll(/node-version: '(\d+)'/g)].map((m) => m[1]);
+  expect(versions).toHaveLength([...ci.matchAll(/uses: actions\/setup-node@/g)].length);
+  expect(new Set(versions)).toEqual(new Set([major]));
 });
