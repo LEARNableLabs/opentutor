@@ -72,7 +72,6 @@ export function findReviewCard(id) {
 }
 
 export async function findSharedReviewCard(id, state) {
-  // The one-time import may already have copied legacy review_cards into this store.
   return (await state.readProgress()).shared_review_cards?.find((c) => c.id === id) || null;
 }
 

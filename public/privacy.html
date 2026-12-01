@@ -45,9 +45,9 @@
           account; an unfinished lesson has no automatic expiry.
         </li>
         <li>
-          <strong>Your OpenRouter key,</strong> only if you connect your OpenRouter account. It is
-          stored encrypted and is used only for your OpenTutor requests, including lessons and
-          topics you ask it to build. Disconnecting deletes our stored copy.
+          <strong>Your API key,</strong> if you connect OpenRouter or save an OpenRouter, Anthropic,
+          or OpenAI key. We store it encrypted and use it for your OpenTutor requests, including
+          lessons and topics you ask it to build. Choose <strong>Remove key</strong> to delete our stored copy.
         </li>
       </ul>
 
@@ -66,9 +66,9 @@
       <p>
         To write the tutor’s replies, your answers and messages are sent, together with the lesson’s
         context and your profile, to an AI model through
-        <a href="https://openrouter.ai/privacy">OpenRouter</a>. During your free lessons this uses
-        OpenTutor’s OpenRouter account; once you connect your own, it uses yours. OpenRouter and
-        the model provider handle these requests under their own terms, so please don’t share
+        <a href="https://openrouter.ai/privacy">OpenRouter</a> during your free trial. When you
+        save your own key, requests go through the provider you chose, and that provider bills
+        your account. Providers handle these requests under their own terms, so please don’t share
         anything in a lesson that you wouldn’t want an AI service to process.
       </p>
       <p>
@@ -78,6 +78,14 @@
         level you chose go to an AI model, the same way, to write the course. Available source
         material, such as a Wikipedia summary, may also be included; a failed or timed-out search
         may contribute no results.
+      </p>
+
+      <h2>Speaking your answers</h2>
+      <p>
+        The microphone button uses your browser’s own speech recognition. OpenTutor never receives the
+        audio, only the text that appears in the answer box, which you can edit before sending. Some
+        browsers send the audio to their maker’s speech service to turn it into text (Chrome does), under
+        that company’s terms. If you’d rather not, type instead: the button is optional.
       </p>
 
       <h2>Learning activity</h2>
@@ -125,9 +133,9 @@
         Sign in, open the learning app, choose <strong>Delete account</strong> next to Log out, and
         type DELETE to confirm. That deletes your sign-in (your email address and password), your
         profile, progress, learning events and notes, any topics built for you, and our copy of your
-        OpenRouter key. It can’t be undone. In the account database we keep a marker that the account was closed,
-        with no name or email, so it can’t be reopened; you can sign up again as a new account. To
-        cancel the OpenRouter key itself, delete it in your OpenRouter settings. If the team set up
+        API key. It can’t be undone. In the account database we keep a marker that the account was closed,
+        with no name or email, so it can’t be reopened. You can sign up again as a new account.
+        To revoke the key itself, delete it in your provider’s settings. If the team set up
         your account for you, ask them to remove it. If any step of a deletion fails, the team
         finishes it by hand.
       </p>

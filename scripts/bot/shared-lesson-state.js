@@ -18,8 +18,10 @@ export const usesSharedLessons = (chatId) => ['1', 'true'].includes(process.env.
 export const isScopedLessonChat = (chatId) => usesSharedLessons(chatId) && chatId !== TELEGRAM?.chatId;
 
 export async function getSharedReviewState(chatId) {
-  if (usesSharedLessons(chatId) && !isScopedLessonChat(chatId)) return getSharedLessonState(chatId);
-  return null;
+  if (!usesSharedLessons(chatId) || isScopedLessonChat(chatId)) return null;
+  const state = await getSharedLessonState(chatId);
+  await migrateOwnerReviewCards(state, chatId);
+  return state;
 }
 
 // A configured owner chat keeps strangers off the install's model quota (#25). Other private chats
@@ -130,6 +132,20 @@ async function migrateOwnerSchedule(state, workspace) {
   // A retry after a failed marker write can replay the merge without changing
   // a matching or newer shared schedule.
   await state.insertKV(SCHEDULE_MIGRATION, '1');
+}
+
+async function migrateOwnerReviewCards(state, chatId) {
+  if ((await state.readProgress()).bot_review_cards_imported) return;
+  const legacy = (await readObject(PATHS.workspace, PATHS.progress))?.review_cards;
+  const ownerCards = (Array.isArray(legacy) ? legacy : []).filter((card) => card?.chatId === chatId);
+  await state.updateProgress((progress) => {
+    // Store the marker with the cards so a retry cannot reintroduce an answered card.
+    if (progress.bot_review_cards_imported) return;
+    const shared = progress.shared_review_cards ?? [];
+    const ids = new Set(shared.map(({ id }) => id));
+    progress.shared_review_cards = [...ownerCards.filter(({ id }) => !ids.has(id)), ...shared];
+    progress.bot_review_cards_imported = true;
+  });
 }
 
 export async function getSharedLessonState(chatId) {

@@ -162,6 +162,39 @@ describe('owner reviews with shared lessons', () => {
     }
   });
 
+  it.each([
+    ['poll', 'legacy-poll', false],
+    ['flashcard button', 'f1a5ca4d', true],
+  ])('applies a pre-upgrade %s to the owner’s shared schedule once', async (_kind, id, scheduleAlreadyImported) => {
+    const state = await getState();
+    state.writeKV('bot_lesson_files_v1', '1');
+    due(TOPIC, CONCEPT);
+    rememberReviewCard(id, { chatId: STUDENT, topic: TOPIC, concept: CONCEPT, correctIndex: 2 });
+    // Other chats' cards still belong to the filesystem store.
+    rememberReviewCard('other-poll', { chatId: 99, topic: TOPIC, concept: CONCEPT, correctIndex: 2 });
+    const answer = scheduleAlreadyImported ? () => tap(`fc::${id}::correct`) : () => answerPoll(id, [2]);
+    vi.stubEnv('BOT_SHARED_LESSONS', '1');
+    try {
+      if (scheduleAlreadyImported) await getSharedLessonState(STUDENT);
+      await answerPoll(id, [2], 99);
+      expect.soft(record(CONCEPT).reps).toBe(0);
+      await Promise.all([answer(), answer()]);
+      await answer();
+      const progress = state.readProgress();
+      expect.soft(find(progress.spaced_repetition, TOPIC, CONCEPT)).toMatchObject({ reps: 1, streak: 1 });
+      expect.soft(find(progress.spaced_repetition, TOPIC, CONCEPT)?.next_review > TODAY).toBe(true);
+      expect.soft(record(CONCEPT).reps).toBe(0);
+      expect.soft(progress.shared_review_cards).toEqual([]);
+      expect.soft(findReviewCard('other-poll')).not.toBeNull();
+      expect.soft(await state.readLearningEvents()).toHaveLength(1);
+    } finally {
+      state.deleteKV('bot_lesson_schedule_v1');
+      state.deleteKV('bot_lesson_files_v1');
+      state.writeProgress({ active_topics: [], history: [] });
+      vi.unstubAllEnvs();
+    }
+  });
+
   async function completeSharedLesson(state) {
     const curriculum = await state.readCurriculum(TOPIC);
     await state.updateProgress((p) => { p.active_topics = [TOPIC]; });

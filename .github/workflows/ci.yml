@@ -26,6 +26,43 @@ jobs:
       - name: Run simulations
         run: node tests/simulations/run.js --lessons=5
 
+  browser-journey:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    concurrency:
+      group: browser-journey-${{ github.ref }}
+      cancel-in-progress: true
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - run: npm ci
+
+      # #296: use the runner's Chrome so there is no browser download during CI.
+      - name: Run browser journey
+        run: |
+          google-chrome --version
+          npm run test:journey
+
+      - name: Upload failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-journey-failure
+          path: .test-data/journey/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
+
   lint:
     runs-on: ubuntu-latest
 

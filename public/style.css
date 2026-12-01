@@ -122,6 +122,32 @@ nav,
   gap: 8px;
 }
 
+/* #25: the microphone beside a field. Pressed (filled, from controls.css) while it listens; the
+   line under it says so in words, and takes no room while empty. */
+.voice-button {
+  min-inline-size: 44px;
+  padding-inline: 0;
+}
+
+.voice-button svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.voice-status {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--text-dim);
+}
+
+.voice-status:not(:empty) {
+  margin-top: 8px;
+}
+
 /* #255: suggested answers sit above the answer box, one tap each. */
 #answer-options {
   display: grid;
@@ -647,6 +673,27 @@ nav,
   font-size: 0.88em;
 }
 
+.md-callout {
+  margin: 8px 0;
+  padding: 6px 12px;
+  border-left: 3px solid var(--accent);
+  background: var(--bg);
+}
+
+.md-callout-title {
+  display: block;
+}
+
+.md-answer {
+  display: inline-block;
+  vertical-align: top;
+}
+
+.md-answer summary {
+  color: var(--accent);
+  cursor: pointer;
+}
+
 .md-h {
   margin: 2px 0 4px;
   font-size: 1.05em;
@@ -978,6 +1025,11 @@ nav,
   flex: 1 1 14rem;
 }
 
+#key-note {
+  flex: 1 1 100%;
+  color: var(--text-dim);
+}
+
 /* ── Onboarding ─────────────────────────────────────── */
 
 #onboarding-overlay {
@@ -1240,7 +1292,7 @@ nav,
   #onboarding-tour { padding: 12px 18px 18px; }
 }
 
-/* #363: both renderers share the lesson's layout, controls, and captions. */
+/* #363: the sketch, the 3D view and the stills share the lesson's layout, controls, and captions. */
 #lesson-activity:not(:empty) {
   margin: 0 0 16px;
 }
@@ -1279,15 +1331,26 @@ nav,
 .moon-disk-panel,
 .moon-sequence figure {
   border-radius: var(--radius-sm);
-  background: #152633;
-  color: #faf6ea;
+  border: 1px solid #cfc6b0;
+  background: #fbf6e9;
+  color: #26231f;
 }
 
-.moon-orbit canvas,
+.moon-orbit-diagram text,
+.moon-disk text {
+  font-family: var(--serif);
+}
+
+.moon-3d canvas,
 .moon-orbit-diagram {
   display: block;
   width: 100%;
   aspect-ratio: 480 / 248;
+}
+
+.moon-3d canvas {
+  max-width: 480px;
+  border-radius: var(--radius-sm);
 }
 
 .moon-disk-panel {
@@ -1327,6 +1390,13 @@ nav,
 
 .moon-legend span:nth-child(2)::before { background: #579dbd; }
 .moon-legend span:nth-child(3)::before { background: #8e8b7e; }
+
+.moon-playback {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+}
 
 .moon-controls {
   display: flex;

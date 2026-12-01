@@ -1,4 +1,6 @@
 import { isTrustedMarkdownLink } from './markdown-links.js';
+import { lessonMarkdown } from './lesson-markdown.js';
+import { attachVoiceInput } from './voice-input.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => document.querySelectorAll(s);
@@ -76,7 +78,7 @@ window.fetch = async (input, init = {}) => {
     }
     if(res.status===401)window.location.assign('/login.html');
   }
-  // #132: a 402 means this student needs their own OpenRouter key.
+  // #132: a 402 means this student needs to add or fix their own key.
   if (url.startsWith('/api/') && res.status === 402) {
     const body = await res.clone().json().catch(() => null);
     if (body?.connect) showConnect(body);
@@ -193,7 +195,7 @@ themeToggle.addEventListener('click', () => {
 // ── Markdown rendering ─────────────────────────────────────
 
 // #290: Model and student text enter the same parser. Only the renderer creates HTML.
-const replyMarkdown = globalThis.markdownit({ html: false });
+const replyMarkdown = globalThis.markdownit({ html: false }).use(lessonMarkdown);
 const replyRules = replyMarkdown.renderer.rules;
 
 replyMarkdown.inline.ruler.before('escape', 'lesson_math', (state, silent) => {
@@ -272,6 +274,18 @@ replyRules.heading_open = () => '<h4 class="md-h">';
 replyRules.heading_close = () => '</h4>';
 replyRules.blockquote_open = () => '<blockquote class="md-quote">';
 replyRules.blockquote_close = () => '</blockquote>';
+replyRules.lesson_callout_open = (tokens, index) => {
+  const { kind, title } = tokens[index].meta;
+  return `<aside class="md-callout md-callout-${kind}"><strong class="md-callout-title">${escapeHTML(title)}</strong>`;
+};
+replyRules.lesson_callout_close = () => '</aside>';
+replyRules.lesson_literal = (tokens, index) => escapeHTML(tokens[index].content).replace(/\n/g, '<br>');
+replyRules.lesson_spoiler = (tokens, index, _options, env) => {
+  const { content, markup } = tokens[index];
+  // #290: A disclosure control cannot sit inside an anchor.
+  if (env.inLink) return escapeHTML(markup);
+  return `<details class="md-answer"><summary>Show answer</summary>${escapeHTML(content)}</details>`;
+};
 const renderFence = replyRules.fence;
 replyRules.fence = (tokens, index, options, env, renderer) => {
   if (env.streaming) {
@@ -379,6 +393,7 @@ $$('.nav-btn').forEach((btn) => {
 window.addEventListener?.('popstate', (event) => showView(event.state?.view || 'learn'));
 
 function showView(name) {
+  stopVoice(); // #25: no microphone stays open on a tab the student has left
   $$('.nav-btn').forEach((b) => b.classList.remove('active'));
   $$('.view').forEach((v) => { v.classList.remove('active'); v.style.display = 'none'; });
   $(`.nav-btn[data-view="${name}"]`).classList.add('active');
@@ -390,6 +405,7 @@ function showView(name) {
   if (name === 'topics' && $('#learner').open) learnerCall(); // lessons since it was opened
   if (name === 'learn') loadActiveTopics().catch(() => {}); // the picker keeps what it had
   openView = name;
+  if (name !== 'learn') lessonActivity?.pause(); // #363: narration belongs to the lesson on screen
   // The chat greets when it opens, unless a reply is on its way or the student left a draft there.
   if (openView === 'chat' && !companionFor.chat && !$('#chat-input').value.trim()) companionFor.chat = 'chat-idle';
   showCompanion();
@@ -436,6 +452,7 @@ window.addEventListener?.('storage', (event) => {
   }
 });
 document.addEventListener?.('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') stopVoice(); // #25
   if (document.visibilityState !== 'visible') return;
   // A suspended page can return with a stalled response. Ask the server where it stands.
   if (answerRequest) answerRequest.abort('resume lesson');
@@ -514,6 +531,20 @@ if (lessonInput) {
       sendLessonAnswer();
     }
   });
+}
+
+// #25: dictated text counts as typed: the companion steps back and the lesson draft is kept.
+const lessonVoice = attachVoiceInput({
+  view: window, field: $('#lesson-input'), button: $('#btn-lesson-voice'), status: $('#lesson-voice-status'),
+  onText: () => { companion(null); saveLessonInput(); },
+});
+const chatVoice = attachVoiceInput({
+  view: window, field: $('#chat-input'), button: $('#btn-chat-voice'), status: $('#chat-voice-status'),
+  onText: () => companion(null, 'chat'),
+});
+function stopVoice() {
+  lessonVoice.stop();
+  chatVoice.stop();
 }
 
 let activeRefresh;
@@ -826,6 +857,9 @@ function focusLessonPrompt() {
 }
 
 function setLessonRequestPending(pending) {
+  // #25: a send, a hint or a new question ends dictation, so a late result can't refill the box.
+  lessonVoice.stop();
+  $('#btn-lesson-voice').disabled = pending;
   $('#lesson-input').disabled = pending;
   $('#btn-lesson-answer').disabled = pending;
   $('#btn-lesson-hint').disabled = pending;
@@ -1547,6 +1581,7 @@ async function sendChat() {
 
   companion('chat-thinking', 'chat'); // first: it takes room from the messages, which then scroll past it
   appendChat('user', message);
+  chatVoice.stop(); // #25: a late result must not refill the box
   input.value = '';
   $('#btn-send').disabled = true;
 
@@ -1905,7 +1940,7 @@ function appendOnboardMsg(classes, text) {
   return div;
 }
 
-// ── OpenRouter (#132): 3 free lessons, then the student's own key ──
+// ── Student keys (#132, #240) ──
 
 function showConnect({ error }) {
   chatOffer = false; // whatever shows the banner now owns it
@@ -1926,15 +1961,28 @@ $('#btn-connect').addEventListener('click', async () => {
     $('#btn-connect').disabled = false;
   }
 });
-// #246: or paste a key. The server checks it with OpenRouter before keeping it.
+$('#btn-manage-key').addEventListener('click', () => {
+  showConnect({ error: 'Choose how to pay for your tutor requests.' });
+  $('#key-provider').focus();
+});
+
+// #240: one change to the saved key at a time. A save still being checked would
+// store the key again after a removal that overtook it.
+function keyBusy(busy) {
+  $('#btn-save-key').disabled = busy; // also blocks Enter in the key field
+  $('#btn-disconnect').disabled = busy;
+}
+
+// #240: the server checks the selected provider before replacing the saved key.
 $('#key-form').addEventListener('submit', async (event) => {
   event.preventDefault();
+  const provider = $('#key-provider').value || 'openrouter';
   const key = $('#key-input').value.trim();
   if (!key) return;
   $('#key-input').value = ''; // read once: a secret must not stay in the page, whatever the answer
-  $('#btn-save-key').disabled = true;
+  keyBusy(true);
   try {
-    const res = await fetch('/api/openrouter', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'save', key }) });
+    const res = await fetch('/api/openrouter', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'save', provider, key }) });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) return void ($('#connect-message').textContent = data.error || 'Could not save the key. Please try again.');
     knowKey(true);
@@ -1944,7 +1992,7 @@ $('#key-form').addEventListener('submit', async (event) => {
   } catch {
     $('#connect-message').textContent = 'Could not save the key. Please try again.';
   } finally {
-    $('#btn-save-key').disabled = false;
+    keyBusy(false);
   }
 });
 $('#btn-connect-browse').addEventListener('click', () => {
@@ -1952,10 +2000,19 @@ $('#btn-connect-browse').addEventListener('click', () => {
   $('.nav-btn[data-view="topics"]').click();
 });
 $('#btn-disconnect').addEventListener('click', async () => {
-  const res = await fetch('/api/openrouter', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'disconnect' }) });
-  if (res.ok) knowKey(false);
-  showConnect({ error: 'Disconnected. To revoke the key itself, delete it in your OpenRouter settings (openrouter.ai/settings/keys).' });
-  loadKeyStatus().catch(() => {});
+  keyBusy(true);
+  const failure = 'Could not remove the key. Please try again.';
+  try {
+    const res = await fetch('/api/openrouter', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'disconnect' }) });
+    if (!res.ok) return showConnect({ error: failure });
+    knowKey(false);
+    showConnect({ error: 'Key removed. You can also revoke it in your provider’s settings.' });
+    loadKeyStatus().catch(() => {});
+  } catch {
+    showConnect({ error: failure });
+  } finally {
+    keyBusy(false);
+  }
 });
 
 // #250: the chat always runs on the student's own key, so say so before they type.
@@ -1967,7 +2024,7 @@ async function offerKeyForChat() {
   // The student may have left Chat while it loaded, and another message may already hold the banner.
   if (!chatNeedsKey || !$('#view-chat').classList.contains('active')) return;
   if (!$('#connect-banner').classList.contains('hidden')) return;
-  showConnect({ error: 'Chatting with OpenTutor uses your own OpenRouter key. Connect your account or paste a key to start.' });
+  showConnect({ error: 'Chatting with OpenTutor uses your own provider key. Connect OpenRouter or paste a key to start.' });
   chatOffer = true;
 }
 
@@ -1989,8 +2046,10 @@ async function loadKeyStatus() {
   const s = await res.json();
   if (seq !== keyStatusSeq) return;
   chatNeedsKey = !s.connected;
-  $('#key-status').textContent = s.connected ? 'OpenRouter connected' : `${s.trialLessonsLeft} of ${s.trialLessons} free lessons left`;
+  const provider = { openrouter: 'OpenRouter', anthropic: 'Anthropic', openai: 'OpenAI' }[s.provider];
+  $('#key-status').textContent = s.connected ? (provider ? `${provider} key saved` : 'Key saved') : `${s.trialLessonsLeft} of ${s.trialLessons} free lessons left`;
   $('#key-status').classList.remove('hidden');
+  $('#btn-manage-key').classList.remove('hidden');
   $('#btn-disconnect').classList.toggle('hidden', !s.connected);
 }
 
@@ -2002,6 +2061,7 @@ async function finishConnect() {
   params.delete('code');
   const rest = params.toString();
   window.history.replaceState(null, '', window.location.pathname + (rest ? `?${rest}` : ''));
+  keyBusy(true);
   try {
     const res = await fetch('/api/openrouter', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'connect', code }) });
     const data = await res.json().catch(() => ({}));
@@ -2010,6 +2070,8 @@ async function finishConnect() {
     if (res.ok && data.freeTier) showConnect({ error: 'Connected, but your OpenRouter account has no credits yet. Add some at openrouter.ai to keep learning.' });
   } catch {
     showConnect({ error: 'Could not connect OpenRouter. Please try again.' });
+  } finally {
+    keyBusy(false);
   }
 }
 
@@ -2066,6 +2128,7 @@ async function initializeLearning() {
   }
   setDraftOwner(workspaceId({ user }));
   if (user?.id?.startsWith('acct-')) $('#btn-delete-account').classList.remove('hidden');
+  if (user?.id) $('#parent-sharing-link').classList.remove('hidden');
   await finishConnect();
   const params = new URLSearchParams(window.location.search);
   const topic = params.get('topic');

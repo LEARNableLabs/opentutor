@@ -57,11 +57,10 @@ async function dispatch(update, channel, skills) {
     // A forwarded poll can collect strangers' votes (#294). Count only the intended student's answer.
     if (!optionIds.length) return;
     const state = await getSharedReviewState(answer.user?.id);
-    const shared = state ? await findSharedReviewCard(answer.poll_id, state) : null;
-    const card = shared || findReviewCard(answer.poll_id);
+    const card = state ? await findSharedReviewCard(answer.poll_id, state) : findReviewCard(answer.poll_id);
     if (card && answer.user?.id === card.chatId) {
       const grade = Number.isInteger(card.correctIndex) ? Number(optionIds[0] === card.correctIndex) : null;
-      await recordCardAnswer(card, grade, undefined, shared ? state : null);
+      await recordCardAnswer(card, grade, undefined, state);
     }
     return;
   }

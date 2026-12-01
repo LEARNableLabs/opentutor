@@ -78,11 +78,10 @@ export async function deliverFlashcards(chatId, channel, skills, limit = 1) {
 export async function handleFlashcardCallback(data, chatId, channel, messageId) {
   const [, id, verdict] = data.match(/^fc::([a-f0-9]{8})::(correct|wrong)$/) || [];
   const state = id ? await getSharedReviewState(chatId) : null;
-  const shared = state ? await findSharedReviewCard(id, state) : null;
-  const card = shared || (id ? findReviewCard(id) : null);
+  const card = id && (state ? await findSharedReviewCard(id, state) : findReviewCard(id));
   const correct = verdict === 'correct';
   const saved = card && (card.chatId == null || card.chatId === chatId)
-    && await recordCardAnswer(card, Number(correct), 'flashcard', shared ? state : null);
+    && await recordCardAnswer(card, Number(correct), 'flashcard', state);
 
   // Remove buttons
   try {

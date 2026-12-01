@@ -33,9 +33,15 @@
         <button id="btn-connect" type="button" class="primary">Connect OpenRouter</button>
         <button id="btn-connect-browse" type="button" class="secondary">Browse ready-made topics</button>
         <form id="key-form">
-          <label for="key-input">Or paste an OpenRouter key</label>
-          <input id="key-input" type="password" autocomplete="off" spellcheck="false" placeholder="sk-or-…" />
+          <label for="key-provider">Or use an API key from</label>
+          <select id="key-provider">
+            <option value="openrouter">OpenRouter</option>
+            <option value="anthropic">Anthropic</option>
+            <option value="openai">OpenAI</option>
+          </select>
+          <input id="key-input" type="password" autocomplete="off" spellcheck="false" aria-label="API key" aria-describedby="key-note" required />
           <button id="btn-save-key" type="submit" class="secondary">Save key</button>
+          <small id="key-note">Your key is stored encrypted. You can replace or remove it at any time.</small>
         </form>
       </div>
 
@@ -82,8 +88,11 @@
                 </div>
                 <div class="lesson-answer-row">
                   <input type="text" id="lesson-input" placeholder="Your answer" aria-label="Your answer" />
+                  <!-- #25: shown by voice-input.js only where the browser can recognise speech. -->
+                  <button type="button" id="btn-lesson-voice" class="secondary voice-button hidden" aria-label="Dictate your answer" title="Dictate your answer" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
                   <button id="btn-lesson-answer" class="primary">Send</button>
                 </div>
+                <p id="lesson-voice-status" class="voice-status" role="status"></p>
                 <div id="answer-options" class="hidden" role="group" aria-label="Suggested answers"></div>
                 <button type="button" id="btn-lesson-hint" class="secondary">Get a hint</button>
                 <button type="button" id="btn-lesson-skip" class="secondary">Skip</button>
@@ -189,8 +198,10 @@
           <div id="chat-messages"></div>
           <div id="chat-input-area">
             <input type="text" id="chat-input" placeholder="Ask me anything" aria-label="Your message" />
+            <button type="button" id="btn-chat-voice" class="secondary voice-button hidden" aria-label="Dictate your message" title="Dictate your message" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
             <button id="btn-send" class="primary">Send</button>
           </div>
+          <p id="chat-voice-status" class="voice-status" role="status"></p>
         </section>
       </main>
 
@@ -198,7 +209,9 @@
       <footer class="account-bar">
         <span id="key-status" class="hidden"></span>
         <div class="account-actions">
-          <button id="btn-disconnect" type="button" class="hidden">Disconnect OpenRouter</button>
+          <a id="parent-sharing-link" class="hidden" href="/parent.html?view=sharing">Share progress</a>
+          <button id="btn-manage-key" type="button" class="hidden">Manage key</button>
+          <button id="btn-disconnect" type="button" class="hidden">Remove key</button>
           <button id="btn-signout" type="button">Log out</button>
           <button id="btn-delete-account" type="button" class="hidden">Delete account</button>
           <button id="theme-toggle" type="button">Dark theme</button>

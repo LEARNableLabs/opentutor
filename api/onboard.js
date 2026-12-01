@@ -76,7 +76,7 @@ export async function onboardTurn({ state, skills, getAdapter }, { message, hist
   // A marker that confirmed nothing (refused, empty or broken) leaves words that may promise a
   // course that isn't coming, so they are replaced, not added to.
   if (!confirmedTopic && /<\s*\/?\s*TOPIC\s*>/i.test(response.text)) {
-    reply = named ? "That one isn't a ready-made course yet. Pick one of the ready-made topics, or connect your OpenRouter account to have your own built." : ask;
+    reply = named ? "That one isn't a ready-made course yet. Pick a ready-made topic. To build your own, connect OpenRouter or add a provider key." : ask;
   } else if (!reply) reply = confirmedTopic ? `Good choice: ${confirmedTopic.replace(/-/g, ' ')}. Your first lesson is ready.` : ask;
   // The model gets the trimmed history; the profile gets what the student said from the
   // start, so a name given in the first answer survives a long conversation.

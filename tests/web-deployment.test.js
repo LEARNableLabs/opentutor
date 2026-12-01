@@ -24,11 +24,14 @@ it('stays within the Hobby plan\'s 12-function limit', () => {
   expect(countFunctionFiles('api')).toBeLessThanOrEqual(12);
 });
 
-it('serves /api/demo from the catalog function, with the rewrite ahead of the generic one', () => {
+it.each([
+  ['/api/demo', '/api/catalog?via=demo'],
+  ['/api/parent', '/api/account?via=parent'],
+])('serves %s from an existing function, with the rewrite ahead of the generic one', (source, destination) => {
   const { rewrites } = JSON.parse(fs.readFileSync('vercel.json', 'utf8'));
-  const demo = rewrites.findIndex((r) => r.source === '/api/demo');
-  expect(rewrites[demo]?.destination).toBe('/api/catalog?via=demo');
-  expect(demo).toBeLessThan(rewrites.findIndex((r) => r.source === '/api/:path*'));
+  const specific = rewrites.findIndex((r) => r.source === source);
+  expect(rewrites[specific]?.destination).toBe(destination);
+  expect(specific).toBeLessThan(rewrites.findIndex((r) => r.source === '/api/:path*'));
 });
 
 // #217: the first matching Vercel rule must exclude the native SQLite package
@@ -37,7 +40,7 @@ const functionRules = JSON.parse(fs.readFileSync('vercel.json', 'utf8')).functio
 const deployedFunctions = fs.globSync('api/**/*.js').filter((file) => !file.split('/').some((part) => part.startsWith('_')));
 const settingsFor = (file) => Object.entries(functionRules).find(([pattern]) => path.matchesGlob(file, pattern))?.[1];
 const curriculumRoutes = new Set([
-  'api/add-topic.js', 'api/admin/students.js', 'api/catalog.js', 'api/chat.js',
+  'api/account.js', 'api/add-topic.js', 'api/admin/students.js', 'api/catalog.js', 'api/chat.js',
   'api/lesson.js', 'api/onboard.js', 'api/progress.js', 'api/topics.js', 'api/user.js',
 ]);
 
