@@ -6,7 +6,7 @@ import { TutorStore } from '../lib/core/store.js';
 import { lessonTurn } from '../api/lesson.js';
 import { completeLesson } from '../lib/core/lesson-completion.js';
 import { buildStudentModel } from '../lib/core/student-model.js';
-import { registerConcepts } from '../lib/core/spaced-repetition.js';
+import { recordReviewResult, registerConcepts } from '../lib/core/spaced-repetition.js';
 
 // The web lesson protocol that public/app.js speaks: start with { topicSlug },
 // continue with { topicSlug, answer }, read { reply, step, totalSteps, done, lesson }.
@@ -968,6 +968,34 @@ describe('#291 adaptive lessons', () => {
     expect(records['demo::prior-beta']).toMatchObject({ reps: 1, streak: 1 });
     expect(records['demo::prior-beta'].next_review > '2020-01-02').toBe(true);
     expect(records['demo::alpha']).toBeUndefined();
+  });
+
+  it('preserves a newer flashcard review when skipping after a web retrieval miss', async ({ onTestFinished }) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    onTestFinished(() => vi.useRealTimers());
+    const answeredAt = Date.parse('2026-12-01T12:00:00Z');
+    vi.setSystemTime(answeredAt);
+    const concept = 'prior beta';
+    const key = 'demo::prior-beta';
+    state.updateProgress((p) => {
+      p.spaced_repetition = registerConcepts({}, topicSlug, [concept], '2026-11-01');
+      Object.assign(p.spaced_repetition[key], { interval: 9, ease: 2.7, reps: 3, streak: 3 });
+    });
+    const { body: opened } = await start();
+    expect(opened.reply).toContain('what is prior beta');
+    adapter.generate.mockResolvedValueOnce({ text: '<assessment>{"score":0.1}</assessment>Try again later.' });
+    const { body: diagnostic } = await send(opened, 'I don’t remember');
+    expect(diagnostic).toMatchObject({ step: 1, done: false });
+    expect(graded()).toEqual(['retrieval']);
+
+    vi.setSystemTime(answeredAt + 1000);
+    state.updateProgress((p) => recordReviewResult(p.spaced_repetition, topicSlug, concept, 'easy'));
+    const reviewed = state.readProgress().spaced_repetition[key];
+    expect(reviewed).toMatchObject({ interval: 25, streak: 4 });
+
+    vi.setSystemTime(answeredAt + 2000);
+    expect(await send(diagnostic, 'skip')).toMatchObject({ status: 200, body: { done: true } });
+    expect(state.readProgress().spaced_repetition[key]).toEqual(reviewed);
   });
 
   it("does not award today's concepts or raise difficulty after a correct retrieval followed by Skip", async () => {

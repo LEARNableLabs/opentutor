@@ -487,12 +487,13 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       const answeredByButton = tapped || (choice === undefined && suggestedAnswers(active.plan, stepName)?.includes(answer.trim()));
       const misconception = misconceptionLabel(active.plan, assessment);
       const retestConcept = active.retestConcept || active.spacedReviewConcept;
-      const retrievalReview = stepName === 'retrieval' && retestConcept && assessment && spacedReview
-        ? { concept: retestConcept, quality: spacedReview.quality(assessment.score, elapsed(claimed.questionAt, now)), answeredAt: now }
-        : null;
-      // #295: Record a Telegram retest after the turn commits. Completion can retry
-      // the same progress update with its saved quality and attempt id.
-      if (retrievalReview) active.retrievalReview = retrievalReview;
+      const gradedRetest = stepName === 'retrieval' && retestConcept && assessment;
+      if (gradedRetest) {
+        const quality = spacedReview?.quality(assessment.score, elapsed(claimed.questionAt, now))
+          ?? (assessment.score >= 0.7 ? 'easy' : 'wrong');
+        // Completion uses the answer time to preserve any newer review of this concept.
+        active.retrievalReview = { concept: retestConcept, quality, answeredAt: now };
+      }
       const rows = [learningEvent('step_answered', `${eventId}:step:${active.step - 1}`, {
         ...base, step: stepName, grade: assessment?.score ?? null,
         ...(misconception && { misconception }),
@@ -513,8 +514,9 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       if (done) return await finish(result, rows);
       // An expired worker can no longer publish over a retry that took ownership (#322).
       if (!await publish()) return { status: 409, body: STALE };
-      if (retrievalReview) {
-        await safely(() => spacedReview.record(retrievalReview, eventId), null, 'spaced review recall');
+      if (gradedRetest && spacedReview) {
+        // #295: Telegram records a retest after the turn commits. Completion can retry it.
+        await safely(() => spacedReview.record(active.retrievalReview, eventId), null, 'spaced review recall');
       }
       await recordLearningEvents(state, ...rows);
 
