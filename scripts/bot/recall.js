@@ -1,27 +1,41 @@
 import { getState } from '../../api/_lib/init.js';
 import { recordLearningEvents } from '../../lib/core/learning-events.js';
 import { recallEvent } from '../../lib/core/recall.js';
+import { recordReviewResult } from '../../lib/core/spaced-repetition.js';
 import { readCurriculum, updateProgress } from './state.js';
 import { recordReview } from './spaced-repetition.js';
 
-export async function recordBotRecall(id, { topic, concept, grade, source, now }) {
+export async function recordBotRecall(id, { topic, concept, grade, source, now }, state) {
   try {
     // #214: The bot's teaching history lives in the shared workspace; use the unnamed event scope too.
-    const curriculum = concept ? readCurriculum(topic) : null;
+    const curriculum = concept ? (state ? await state.readCurriculum(topic) : readCurriculum(topic)) : null;
     const event = recallEvent(`telegram:${id}`, { topic, concept, grade, surface: 'telegram', source, curriculum, now });
-    await recordLearningEvents(await getState(), event);
+    await recordLearningEvents(state ?? await getState(), event);
   } catch {
     console.error('[learning-events] Could not record bot recall.');
   }
 }
 
-export function recordCardAnswer(card, grade, source = card.source ?? 'poll') {
+export async function recordCardAnswer(card, grade, source = card.source ?? 'poll', state) {
   const now = Date.now();
-  if (grade == null || card.schedule === false) {
+  const graded = grade != null && card.schedule !== false;
+  const quality = grade === 1 ? 'easy' : 'wrong';
+  if (state) {
+    let consumed;
+    await state.updateProgress((p) => {
+      const cards = p.shared_review_cards ?? [];
+      consumed = cards.some(({ id }) => id === card.id);
+      if (!consumed) return;
+      p.shared_review_cards = cards.filter(({ id }) => id !== card.id);
+      if (graded) recordReviewResult(p.spaced_repetition ??= {}, card.topic, card.concept, quality, now);
+    });
+    if (!consumed) return false;
+  } else if (!graded) {
     // #214: Ungraded cards and extra quiz questions are observed without advancing the schedule.
     updateProgress((p) => { p.review_cards = p.review_cards.filter(({ id }) => id !== card.id); });
   } else {
-    recordReview(card.topic, card.concept, grade === 1 ? 'easy' : 'wrong', card.id);
+    recordReview(card.topic, card.concept, quality, card.id);
   }
-  return recordBotRecall(`card:${card.id}`, { topic: card.topic, concept: card.concept, grade, source, now });
+  await recordBotRecall(`card:${card.id}`, { topic: card.topic, concept: card.concept, grade, source, now }, state);
+  return true;
 }

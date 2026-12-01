@@ -9,7 +9,7 @@ import { deliverFlashcards } from './flashcard.js';
 import { getDueReviews } from './spaced-repetition.js';
 import { SCHEDULE, TELEGRAM } from './config.js';
 import { logger } from './logger.js';
-import { getSharedLessonState, usesSharedLessons } from './shared-lesson-state.js';
+import { getSharedReviewState } from './shared-lesson-state.js';
 
 let jobs = [];
 
@@ -36,24 +36,23 @@ export function startScheduler(schedule, channel, skills) {
 
       try {
         // Keep the filesystem's default topic first, as /next does.
-        let topic = progress.active_topics?.[0];
-        if (!topic && usesSharedLessons(chatId)) {
-          const state = await getSharedLessonState(chatId);
-          topic = (await state.readProgress()).active_topics?.[0];
-        }
-        if (!topic) return;
+        const localTopic = progress.active_topics?.[0];
+        const state = isLastSlot || !localTopic ? await getSharedReviewState(chatId) : null;
+        const shared = state ? await state.readProgress() : null;
+        const topic = localTopic || shared?.active_topics?.[0];
 
         // Last slot of the day → spaced repetition review (if anything is due)
-        if (isLastSlot) {
-          const due = getDueReviews(null, 3);
+        if (isLastSlot && (topic || shared)) {
+          const due = getDueReviews(null, 3, shared ?? progress);
           if (due.length > 0) {
             logger.info({ time, due_count: due.length }, 'scheduler: flashcard review');
-            await deliverFlashcards(chatId, channel, skills, Math.min(due.length, 3));
+            await deliverFlashcards(chatId, channel, skills, due.length);
             return;
           }
         }
 
         // Regular slot → deliver next lesson
+        if (!topic) return;
         logger.info({ time, topic }, 'scheduler: delivering lesson');
         await deliverNextLesson(topic, chatId, channel, skills);
       } catch (err) {

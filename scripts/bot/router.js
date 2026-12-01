@@ -8,11 +8,11 @@ import { handleCallback } from './callbacks.js';
 import { handleOnboarding, isOnboarding } from './onboarding.js';
 import { handleChat } from './chat.js';
 import { getActiveLesson, handleLessonAnswer } from './lesson.js';
-import { isGroupChat, addGroupMember, appendMemory, findReviewCard } from './state.js';
+import { isGroupChat, addGroupMember, appendMemory, findReviewCard, findSharedReviewCard } from './state.js';
 import { recordCardAnswer } from './recall.js';
 import { runWithReqId, log } from './logger.js';
 import { readVoice } from './voice.js';
-import { isScopedLessonChat, LegacyLessonStateError, usesSharedLessons } from './shared-lesson-state.js';
+import { getSharedReviewState, isScopedLessonChat, LegacyLessonStateError, usesSharedLessons } from './shared-lesson-state.js';
 
 export async function route(update, channel, skills) {
   return runWithReqId(async () => {
@@ -55,10 +55,13 @@ async function dispatch(update, channel, skills) {
     const optionIds = answer.option_ids || [];
     appendMemory(`Quiz poll answered: options [${optionIds.join(', ')}] by user ${answer.user?.id || 'unknown'}`);
     // A forwarded poll can collect strangers' votes (#294). Count only the intended student's answer.
-    const card = findReviewCard(answer.poll_id);
-    if (card && optionIds.length && answer.user?.id === card.chatId) {
+    if (!optionIds.length) return;
+    const state = await getSharedReviewState(answer.user?.id);
+    const shared = state ? await findSharedReviewCard(answer.poll_id, state) : null;
+    const card = shared || findReviewCard(answer.poll_id);
+    if (card && answer.user?.id === card.chatId) {
       const grade = Number.isInteger(card.correctIndex) ? Number(optionIds[0] === card.correctIndex) : null;
-      await recordCardAnswer(card, grade);
+      await recordCardAnswer(card, grade, undefined, shared ? state : null);
     }
     return;
   }

@@ -4,7 +4,7 @@ import path from 'node:path';
 import cron from 'node-cron';
 import { expect, it, vi } from 'vitest';
 
-it('delivers a scheduled lesson for an owner topic activated through /next', async () => {
+it('delivers scheduled owner lessons and uses shared due concepts in the last slot', async () => {
   const data = fs.mkdtempSync(path.join(os.tmpdir(), 'opentutor-bot-scheduler-'));
   const progressFile = path.join(data, 'workspace/tutor/progress.json');
   const curriculumFile = path.join(data, 'domains/alpha/curriculum.json');
@@ -50,6 +50,18 @@ it('delivers a scheduled lesson for an owner topic activated through /next', asy
     await runSlot();
     expect(channel.sendMessage).toHaveBeenCalledWith(
       11, expect.stringContaining('Explain alpha?'), expect.objectContaining({ buttons: expect.any(Array) }),
+    );
+
+    await state.updateProgress((p) => {
+      p.spaced_repetition = { 'alpha::alpha': { topic: 'alpha', concept: 'alpha', next_review: '2020-01-01', reps: 0, streak: 0 } };
+    });
+    fetch.mockResolvedValueOnce(Response.json({
+      choices: [{ message: { content: 'What is alpha?' } }],
+    }));
+    channel.sendMessage.mockClear();
+    await cronSchedule.mock.calls[1][1]();
+    expect(channel.sendMessage).toHaveBeenCalledWith(
+      11, '🔁 What is alpha?', expect.objectContaining({ buttons: expect.any(Array) }),
     );
   } finally {
     stopScheduler();

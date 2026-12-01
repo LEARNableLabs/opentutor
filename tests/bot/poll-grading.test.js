@@ -12,6 +12,7 @@ const DATA_DIR = await vi.hoisted(async () => {
   const path = await import('node:path');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'opentutor-polls-'));
   process.env.OPENTUTOR_DATA_DIR = dir;
+  process.env.TELEGRAM_CHAT_ID = '42';
   return dir;
 });
 
@@ -25,6 +26,9 @@ vi.mock('../../scripts/bot/logger.js', () => {
 const { generate } = await import('../../scripts/bot/claude.js');
 const { route } = await import('../../scripts/bot/router.js');
 const { getState } = await import('../../api/_lib/init.js');
+const { getSharedLessonState } = await import('../../scripts/bot/shared-lesson-state.js');
+const { completeLesson } = await import('../../lib/core/lesson-completion.js');
+const { progressView } = await import('../../lib/core/progress-stats.js');
 const { completionsFile, recordCompletion } = await import('../../lib/core/progress.js');
 const { PATHS } = await import('../../scripts/bot/config.js');
 const { deliverFlashcards } = await import('../../scripts/bot/flashcard.js');
@@ -93,6 +97,85 @@ afterAll(async () => {
   (await getState()).close();
   delete process.env.OPENTUTOR_DATA_DIR;
   fs.rmSync(DATA_DIR, { recursive: true, force: true });
+});
+
+describe('owner reviews with shared lessons', () => {
+  async function completeSharedLesson(state) {
+    const curriculum = await state.readCurriculum(TOPIC);
+    await state.updateProgress((p) => { p.active_topics = [TOPIC]; });
+    vi.setSystemTime(new Date(Date.now() - 8 * 86_400_000));
+    try {
+      await completeLesson({
+        state, topicSlug: TOPIC, lesson: curriculum.lessons[1],
+        session: { history: [{ role: 'user', content: 'Fixture answer' }], assessments: [] },
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  }
+
+  it('finds a newly due concept via /review and consumes its poll only once', async () => {
+    vi.stubEnv('BOT_SHARED_LESSONS', '1');
+    const state = await getSharedLessonState(STUDENT);
+    try {
+      await completeSharedLesson(state);
+      quizReply([CONCEPT, 2]);
+      await send('/review game-theory');
+      expect.soft(sentText()).toContain('Spaced review');
+      expect.soft(channel.sendPoll).toHaveBeenCalledTimes(1);
+      expect.soft(await progressView(state)).not.toHaveProperty('shared_review_cards');
+      await answerPoll('poll-1', [2], 99);
+      expect.soft(find((await state.readProgress()).spaced_repetition, TOPIC, CONCEPT).reps).toBe(0);
+      await Promise.all([answerPoll('poll-1', [2]), answerPoll('poll-1', [2])]);
+      expect(find((await state.readProgress()).spaced_repetition, TOPIC, CONCEPT)).toMatchObject({ reps: 1, streak: 1 });
+      expect(record(CONCEPT)).toBeUndefined();
+    } finally {
+      await state.writeProgress({ active_topics: [], history: [] });
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('delivers a due shared flashcard and updates the shared schedule on a button tap', async () => {
+    vi.stubEnv('BOT_SHARED_LESSONS', '1');
+    const state = await getSharedLessonState(STUDENT);
+    try {
+      await completeSharedLesson(state);
+      generate.mockResolvedValue({ text: 'What is a Nash equilibrium?' });
+      await deliverFlashcards(STUDENT, channel, new Map());
+      expect(channel.sendMessage).toHaveBeenCalledWith(
+        STUDENT, '🔁 What is a Nash equilibrium?', expect.objectContaining({ buttons: expect.any(Array) }),
+      );
+      const [[gotIt]] = channel.sendMessage.mock.lastCall[2].buttons;
+      await Promise.all([tap(gotIt.callback_data), tap(gotIt.callback_data)]);
+      expect(find((await state.readProgress()).spaced_repetition, TOPIC, CONCEPT)).toMatchObject({ reps: 1, streak: 1 });
+      expect(record(CONCEPT)).toBeUndefined();
+    } finally {
+      await state.writeProgress({ active_topics: [], history: [] });
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('ignores a stale filesystem schedule after the shared concept has been reviewed', async () => {
+    vi.stubEnv('BOT_SHARED_LESSONS', '1');
+    const state = await getSharedLessonState(STUDENT);
+    try {
+      due(TOPIC, CONCEPT);
+      await completeSharedLesson(state);
+      await state.updateProgress((p) => {
+        for (const record of Object.values(p.spaced_repetition)) record.next_review = '2099-01-01';
+      });
+      quizReply([CONCEPT, 2]);
+      await send('/review');
+      await deliverFlashcards(STUDENT, channel, new Map());
+
+      expect(generate).not.toHaveBeenCalled();
+      expect(sentText()).toContain('Nothing due for review');
+      expect(record(CONCEPT).next_review).toBe('2020-01-01');
+    } finally {
+      await state.writeProgress({ active_topics: [], history: [] });
+      vi.unstubAllEnvs();
+    }
+  });
 });
 
 describe('quiz poll answers reach spaced review', () => {

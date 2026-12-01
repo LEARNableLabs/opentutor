@@ -14,7 +14,7 @@ import { log } from './logger.js';
 import { SCHEDULE } from './config.js';
 import { sendStructuredMessage, existingCourseMessage } from './message.js';
 import { topicProgress } from '../../lib/core/progress.js';
-import { getSharedLessonState, isScopedLessonChat, usesSharedLessons, validTopicSlug } from './shared-lesson-state.js';
+import { getSharedLessonState, getSharedReviewState, isScopedLessonChat, usesSharedLessons, validTopicSlug } from './shared-lesson-state.js';
 
 export function isCommand(text) {
   return text.startsWith('/');
@@ -95,13 +95,14 @@ async function cmdQuiz(chatId, channel, skills, args) {
 }
 
 async function cmdReview(chatId, channel, skills, args) {
-  const progress = readProgress();
+  const state = await getSharedReviewState(chatId);
+  const progress = state ? await state.readProgress() : readProgress();
   const topic = args ? resolveTopic(args, progress.active_topics || []) : null;
   if (args && !topic) {
     await channel.sendMessage(chatId, 'Topic not found — try /topics to see your list');
     return;
   }
-  const due = getDueReviews(topic, 3);
+  const due = getDueReviews(topic, 3, progress);
   if (!due.length) {
     await channel.sendMessage(chatId, "Nothing due for review right now. Keep learning!");
     return;
@@ -111,7 +112,7 @@ async function cmdReview(chatId, channel, skills, args) {
   await channel.sendMessage(chatId, `🔄 <b>Spaced review</b> — ${due.length} concept${due.length > 1 ? 's' : ''} due\n`);
 
   // Generate a quick quiz on the due concepts
-  await generateQuiz(due[0].topic, chatId, channel, skills, due);
+  await generateQuiz(due[0].topic, chatId, channel, skills, due, state);
 }
 
 async function cmdProgress(chatId, channel) {

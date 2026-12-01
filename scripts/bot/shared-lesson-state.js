@@ -14,6 +14,11 @@ export const usesSharedLessons = (chatId) => ['1', 'true'].includes(process.env.
   && Number.isSafeInteger(chatId) && chatId > 0;
 export const isScopedLessonChat = (chatId) => usesSharedLessons(chatId) && chatId !== TELEGRAM?.chatId;
 
+export async function getSharedReviewState(chatId) {
+  if (usesSharedLessons(chatId) && !isScopedLessonChat(chatId)) return getSharedLessonState(chatId);
+  return null;
+}
+
 // A configured owner chat keeps strangers off the install's model quota (#25). Other private chats
 // get in only when the operator lists them: TELEGRAM_SCOPED_CHAT_IDS=111,222 (#295).
 export const scopedChatAllowed = (chatId) => isScopedLessonChat(chatId)
