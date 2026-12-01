@@ -76,7 +76,7 @@ window.fetch = async (input, init = {}) => {
     }
     if(res.status===401)window.location.assign('/login.html');
   }
-  // #132: a 402 means this student needs their own OpenRouter key.
+  // #132: a 402 means this student needs to add or fix their own key.
   if (url.startsWith('/api/') && res.status === 402) {
     const body = await res.clone().json().catch(() => null);
     if (body?.connect) showConnect(body);
@@ -1905,7 +1905,7 @@ function appendOnboardMsg(classes, text) {
   return div;
 }
 
-// ── OpenRouter (#132): 3 free lessons, then the student's own key ──
+// ── Student keys (#132, #240) ──
 
 function showConnect({ error }) {
   chatOffer = false; // whatever shows the banner now owns it
@@ -1926,15 +1926,21 @@ $('#btn-connect').addEventListener('click', async () => {
     $('#btn-connect').disabled = false;
   }
 });
-// #246: or paste a key. The server checks it with OpenRouter before keeping it.
+$('#btn-manage-key').addEventListener('click', () => {
+  showConnect({ error: 'Choose how to pay for your tutor requests.' });
+  $('#key-provider').focus();
+});
+
+// #240: the server checks the selected provider before replacing the saved key.
 $('#key-form').addEventListener('submit', async (event) => {
   event.preventDefault();
+  const provider = $('#key-provider').value || 'openrouter';
   const key = $('#key-input').value.trim();
   if (!key) return;
   $('#key-input').value = ''; // read once: a secret must not stay in the page, whatever the answer
   $('#btn-save-key').disabled = true;
   try {
-    const res = await fetch('/api/openrouter', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'save', key }) });
+    const res = await fetch('/api/openrouter', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'save', provider, key }) });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) return void ($('#connect-message').textContent = data.error || 'Could not save the key. Please try again.');
     knowKey(true);
@@ -1952,10 +1958,19 @@ $('#btn-connect-browse').addEventListener('click', () => {
   $('.nav-btn[data-view="topics"]').click();
 });
 $('#btn-disconnect').addEventListener('click', async () => {
-  const res = await fetch('/api/openrouter', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'disconnect' }) });
-  if (res.ok) knowKey(false);
-  showConnect({ error: 'Disconnected. To revoke the key itself, delete it in your OpenRouter settings (openrouter.ai/settings/keys).' });
-  loadKeyStatus().catch(() => {});
+  $('#btn-disconnect').disabled = true;
+  const failure = 'Could not remove the key. Please try again.';
+  try {
+    const res = await fetch('/api/openrouter', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'disconnect' }) });
+    if (!res.ok) return showConnect({ error: failure });
+    knowKey(false);
+    showConnect({ error: 'Key removed. You can also revoke it in your provider’s settings.' });
+    loadKeyStatus().catch(() => {});
+  } catch {
+    showConnect({ error: failure });
+  } finally {
+    $('#btn-disconnect').disabled = false;
+  }
 });
 
 // #250: the chat always runs on the student's own key, so say so before they type.
@@ -1967,7 +1982,7 @@ async function offerKeyForChat() {
   // The student may have left Chat while it loaded, and another message may already hold the banner.
   if (!chatNeedsKey || !$('#view-chat').classList.contains('active')) return;
   if (!$('#connect-banner').classList.contains('hidden')) return;
-  showConnect({ error: 'Chatting with OpenTutor uses your own OpenRouter key. Connect your account or paste a key to start.' });
+  showConnect({ error: 'Chatting with OpenTutor uses your own provider key. Connect OpenRouter or paste a key to start.' });
   chatOffer = true;
 }
 
@@ -1989,8 +2004,10 @@ async function loadKeyStatus() {
   const s = await res.json();
   if (seq !== keyStatusSeq) return;
   chatNeedsKey = !s.connected;
-  $('#key-status').textContent = s.connected ? 'OpenRouter connected' : `${s.trialLessonsLeft} of ${s.trialLessons} free lessons left`;
+  const provider = { openrouter: 'OpenRouter', anthropic: 'Anthropic', openai: 'OpenAI' }[s.provider];
+  $('#key-status').textContent = s.connected ? (provider ? `${provider} key saved` : 'Key saved') : `${s.trialLessonsLeft} of ${s.trialLessons} free lessons left`;
   $('#key-status').classList.remove('hidden');
+  $('#btn-manage-key').classList.remove('hidden');
   $('#btn-disconnect').classList.toggle('hidden', !s.connected);
 }
 

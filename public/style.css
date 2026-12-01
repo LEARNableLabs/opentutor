@@ -978,6 +978,11 @@ nav,
   flex: 1 1 14rem;
 }
 
+#key-note {
+  flex: 1 1 100%;
+  color: var(--text-dim);
+}
+
 /* ── Onboarding ─────────────────────────────────────── */
 
 #onboarding-overlay {

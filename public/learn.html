@@ -33,9 +33,15 @@
         <button id="btn-connect" type="button" class="primary">Connect OpenRouter</button>
         <button id="btn-connect-browse" type="button" class="secondary">Browse ready-made topics</button>
         <form id="key-form">
-          <label for="key-input">Or paste an OpenRouter key</label>
-          <input id="key-input" type="password" autocomplete="off" spellcheck="false" placeholder="sk-or-…" />
+          <label for="key-provider">Or use an API key from</label>
+          <select id="key-provider">
+            <option value="openrouter">OpenRouter</option>
+            <option value="anthropic">Anthropic</option>
+            <option value="openai">OpenAI</option>
+          </select>
+          <input id="key-input" type="password" autocomplete="off" spellcheck="false" aria-label="API key" aria-describedby="key-note" required />
           <button id="btn-save-key" type="submit" class="secondary">Save key</button>
+          <small id="key-note">Your key is stored encrypted. You can replace or remove it at any time.</small>
         </form>
       </div>
 
@@ -198,7 +204,8 @@
       <footer class="account-bar">
         <span id="key-status" class="hidden"></span>
         <div class="account-actions">
-          <button id="btn-disconnect" type="button" class="hidden">Disconnect OpenRouter</button>
+          <button id="btn-manage-key" type="button" class="hidden">Manage key</button>
+          <button id="btn-disconnect" type="button" class="hidden">Remove key</button>
           <button id="btn-signout" type="button">Log out</button>
           <button id="btn-delete-account" type="button" class="hidden">Delete account</button>
           <button id="theme-toggle" type="button">Dark theme</button>
