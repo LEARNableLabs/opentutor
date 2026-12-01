@@ -1931,6 +1931,13 @@ $('#btn-manage-key').addEventListener('click', () => {
   $('#key-provider').focus();
 });
 
+// #240: one change to the saved key at a time. A save still being checked would
+// store the key again after a removal that overtook it.
+function keyBusy(busy) {
+  $('#btn-save-key').disabled = busy; // also blocks Enter in the key field
+  $('#btn-disconnect').disabled = busy;
+}
+
 // #240: the server checks the selected provider before replacing the saved key.
 $('#key-form').addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -1938,7 +1945,7 @@ $('#key-form').addEventListener('submit', async (event) => {
   const key = $('#key-input').value.trim();
   if (!key) return;
   $('#key-input').value = ''; // read once: a secret must not stay in the page, whatever the answer
-  $('#btn-save-key').disabled = true;
+  keyBusy(true);
   try {
     const res = await fetch('/api/openrouter', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'save', provider, key }) });
     const data = await res.json().catch(() => ({}));
@@ -1950,7 +1957,7 @@ $('#key-form').addEventListener('submit', async (event) => {
   } catch {
     $('#connect-message').textContent = 'Could not save the key. Please try again.';
   } finally {
-    $('#btn-save-key').disabled = false;
+    keyBusy(false);
   }
 });
 $('#btn-connect-browse').addEventListener('click', () => {
@@ -1958,7 +1965,7 @@ $('#btn-connect-browse').addEventListener('click', () => {
   $('.nav-btn[data-view="topics"]').click();
 });
 $('#btn-disconnect').addEventListener('click', async () => {
-  $('#btn-disconnect').disabled = true;
+  keyBusy(true);
   const failure = 'Could not remove the key. Please try again.';
   try {
     const res = await fetch('/api/openrouter', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'disconnect' }) });
@@ -1969,7 +1976,7 @@ $('#btn-disconnect').addEventListener('click', async () => {
   } catch {
     showConnect({ error: failure });
   } finally {
-    $('#btn-disconnect').disabled = false;
+    keyBusy(false);
   }
 });
 
@@ -2019,6 +2026,7 @@ async function finishConnect() {
   params.delete('code');
   const rest = params.toString();
   window.history.replaceState(null, '', window.location.pathname + (rest ? `?${rest}` : ''));
+  keyBusy(true);
   try {
     const res = await fetch('/api/openrouter', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'connect', code }) });
     const data = await res.json().catch(() => ({}));
@@ -2027,6 +2035,8 @@ async function finishConnect() {
     if (res.ok && data.freeTier) showConnect({ error: 'Connected, but your OpenRouter account has no credits yet. Add some at openrouter.ai to keep learning.' });
   } catch {
     showConnect({ error: 'Could not connect OpenRouter. Please try again.' });
+  } finally {
+    keyBusy(false);
   }
 }
 

@@ -2502,3 +2502,43 @@ it('offers a direct provider, clears the password on submit, and supports remova
   await settle();
   expect($('#btn-disconnect').classList.contains('hidden')).toBe(true);
 });
+
+// #240 review: a save still being checked would store the key again after a removal.
+it.each([
+  ['succeeds', [200, { connected: true }]],
+  ['is refused', [400, { error: 'refused' }]],
+])('does not offer Remove key while a save is pending, and offers it again once the save %s', async (_, answer) => {
+  const save = deferred();
+  const { $ } = frontend((url, init) => (url === '/api/openrouter' && init.method === 'POST' ? save.promise : null));
+  await settle();
+  $('#key-input').value = 'sk-or-mine';
+  const saving = $('#key-form').dispatch('submit');
+  expect([$('#btn-save-key').disabled, $('#btn-disconnect').disabled]).toEqual([true, true]);
+  save.resolve(answer);
+  await saving;
+  expect([$('#btn-save-key').disabled, $('#btn-disconnect').disabled]).toEqual([false, false]);
+});
+
+it.each([
+  ['succeeds', [200, { connected: false }]],
+  ['fails', [503, {}]],
+])('does not offer Save key while a removal is pending, and offers it again once the removal %s', async (_, answer) => {
+  const removal = deferred();
+  const { $ } = frontend((url, init) => (url === '/api/openrouter' && init.method === 'POST' ? removal.promise : null));
+  await settle();
+  const removing = $('#btn-disconnect').click();
+  expect([$('#btn-save-key').disabled, $('#btn-disconnect').disabled]).toEqual([true, true]);
+  removal.resolve(answer);
+  await removing;
+  expect([$('#btn-save-key').disabled, $('#btn-disconnect').disabled]).toEqual([false, false]);
+});
+
+it('offers neither Save key nor Remove key while an OpenRouter connection is being saved', async () => {
+  const connect = deferred();
+  const { $ } = frontend((url, init) => (url === '/api/openrouter' && init.method === 'POST' ? connect.promise : null), '?code=abc');
+  await settle();
+  expect([$('#btn-save-key').disabled, $('#btn-disconnect').disabled]).toEqual([true, true]);
+  connect.resolve([200, { connected: true }]);
+  await settle();
+  expect([$('#btn-save-key').disabled, $('#btn-disconnect').disabled]).toEqual([false, false]);
+});
