@@ -265,3 +265,38 @@ it('preserves video and article URLs when splitting a resumed lesson reply', asy
   expect(messages[0].reply_markup).toBeUndefined();
   expect(messages.at(-1).reply_markup.inline_keyboard.flat()).toContainEqual(expect.objectContaining({ text: 'Skip' }));
 });
+
+it('shows the four Moon positions before each authored question on Telegram', async () => {
+  const topic = 'archaeoastronomy';
+  const chatId = 99;
+  write(path.join(data, 'domains', topic, 'curriculum.json'),
+    fs.readFileSync(new URL('../../skills/tutor/domains/archaeoastronomy/curriculum.json', import.meta.url), 'utf8'));
+  const { getSharedLessonState } = await import('../../scripts/bot/shared-lesson-state.js');
+  const state = await getSharedLessonState(chatId);
+  state.markLessonComplete(topic, 1, 'correct');
+
+  const telegram = new TelegramChannel({ token: 'test' });
+  const send = vi.spyOn(telegram, '_call').mockResolvedValue({});
+  for (const [input, question] of [
+    [`/next ${topic}`, 'At the marked 90° position'],
+    [`/next ${topic}`, 'At the marked 90° position'],
+    ['Half of the disk looks lit.', 'Explain why we see a half-lit disk at 90°'],
+    ['The lit side points toward the Sun.', 'Compare 0° and 180°'],
+  ]) {
+    send.mockClear();
+    await route(message(chatId, input), telegram, skills);
+    const messages = send.mock.calls.filter(([method]) => method === 'sendMessage').map(([, body]) => body);
+    const visible = messages.map(({ text }) => stripTelegramHtml(text)).join('\n');
+    expect(visible).toContain(question);
+    const beforeQuestion = visible.split(question)[0];
+    expect(beforeQuestion).toContain('0° to its right and angles increasing counterclockwise');
+    expect(beforeQuestion).toContain('Sunlight comes from the right.');
+    expect(beforeQuestion).toContain([
+      '0° · New Moon · 0% lit from Earth',
+      '90° · First quarter · 50% lit from Earth',
+      '180° · Full Moon · 100% lit from Earth',
+      '270° · Third quarter · 50% lit from Earth',
+    ].join('\n'));
+    expect(messages.at(-1).reply_markup.inline_keyboard.flat().map(({ text }) => text)).toEqual(['Skip']);
+  }
+});

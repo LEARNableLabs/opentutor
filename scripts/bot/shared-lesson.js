@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { getAdapter } from '../../api/_lib/init.js';
 import { lessonTurn, readActiveLessonView } from '../../api/lesson.js';
 import { turnText } from '../../lib/core/llm-access.js';
+import { moonPhases, moonPosition, sequenceAngles } from '../../public/lessons/moon-phases-script.js';
 import { getSharedLessonState, isScopedLessonChat, validTopicSlug } from './shared-lesson-state.js';
 import { getDueReviews, recordReview, registerLessonConcepts, registerStoredLessonConcepts } from './spaced-repetition.js';
 import { sendConceptPhoto, sendLessonGlossary } from './lesson-media.js';
@@ -10,6 +11,13 @@ import { stripTelegramHtml } from './message.js';
 
 const ACTIVE_TOPIC = 'bot_active_lesson_topic';
 const PASSED = 'That question has passed. Type /next to see your current question.';
+const moonPhasesText = [
+  `Earth is at the center, with 0° to its right and angles increasing counterclockwise. ${moonPhases.sunlight}`,
+  ...sequenceAngles.map((angle) => {
+    const { phase, lit } = moonPosition(angle);
+    return `${angle}° · ${phase} · ${lit}% lit from Earth`;
+  }),
+].join('\n');
 
 // #295: Bind each tap to the shared question revision and option index, within Telegram's 64 bytes.
 function buttonData(view, action) {
@@ -53,7 +61,8 @@ async function showTurn(chatId, channel, { status, body }) {
   }
   const listedOptions = numbered && options.map((text, i) => `${i + 1}\\. ${escapeMarkdown(text)}`).join('\n');
   const visualLink = body.visual?.kind === 'video' && `[Watch the lesson video](https://www.youtube.com/watch?v=${body.visual.id})`;
-  const reply = [body.note, body.resourceFirst && visualLink, body.reply, !body.resourceFirst && visualLink,
+  const reply = [body.note, body.resourceFirst && visualLink, body.scene?.id === moonPhases.id && moonPhasesText,
+    body.reply, !body.resourceFirst && visualLink,
     explainerText(body.explainer), listedOptions,
     !body.done && body.askConfidence && 'Optionally include your confidence, for example “4/5”, with your answer.',
     body.message, body.warning].filter(Boolean).join('\n\n');
