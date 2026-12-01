@@ -164,6 +164,7 @@ describe('progressView', () => {
       calibration: null, // no answer rated yet (#210)
       mastered: 5, // lesson 1's four concepts, and the payoff matrix its retest settled
       reviewDue: 2, // lesson 2's other two
+      scheduledReviews: 0, // #357: the two shaky concepts have no saved review dates
       nextLesson: "Why don't both prisoners stay silent?",
     }]);
   });

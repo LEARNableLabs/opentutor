@@ -427,7 +427,11 @@ let recoveryDraft;
 let recoveryUnavailable = false;
 let answerRequest;
 
-$('#btn-next').addEventListener('click', startLesson);
+$('#btn-next').addEventListener('click', () => startLesson());
+$('#btn-review').addEventListener('click', () => {
+  const topic = dueReviewTopics().find(({ slug }) => !unfinished.has(slug));
+  if (topic) return startLesson({ reviewTopic: topic.slug });
+});
 $('#active-topic').addEventListener('change', showLessonAction);
 $('#btn-lesson-answer').addEventListener('click', () => sendLessonAnswer());
 $('#btn-lesson-hint').addEventListener('click', requestLessonHint);
@@ -613,6 +617,7 @@ function showProgress(data, asked) {
   const line = [streakText(data?.streak), week].filter(Boolean).join(' · ');
   $('#stats-line').textContent = line;
   $('#stats-line').classList.toggle('hidden', !line);
+  showReviewAction();
   if (openView === 'topics' && allTopics.length) refreshTopics();
 }
 
@@ -663,16 +668,33 @@ function newChoice() {
 // #193: courses with a question waiting, as the server's welcome or an opened lesson showed them.
 const unfinished = new Set();
 
+function dueReviewTopics() {
+  return (progressStats.topics || []).filter(({ scheduledReviews }) => counted(scheduledReviews));
+}
+
+function showReviewAction() {
+  const button = $('#btn-review');
+  const topics = dueReviewTopics();
+  const count = topics.reduce((total, { scheduledReviews }) => total + scheduledReviews, 0);
+  button.classList.toggle('hidden', !count);
+  button.textContent = count ? `Review ${plural(count, 'concept')}` : '';
+  // #357: keep the same-topic question available for Continue while other courses can be reviewed.
+  const available = topics.some(({ slug }) => !unfinished.has(slug));
+  button.disabled = !available || Boolean(cancelPendingStart);
+  button.title = count && !available ? 'Continue your lesson to get back to review.' : '';
+}
+
 // #364: keep the picker available for switching topics while the lesson has its own actions.
 function showLessonAction() {
   const picked = $('#active-topic').value;
   $('#btn-next').textContent = unfinished.has(picked) ? 'Continue lesson' : 'Next lesson';
   $('#btn-next').classList.toggle('hidden', lessonActive && picked === activeTopicSlug);
+  showReviewAction();
 }
 
-/** Opens the picker's topic: 'opened' with its lesson on screen, 'complete' when it has none left, else null. */
-async function startLesson() {
-  const slug = $('#active-topic').value;
+/** Opens a lesson or due review: 'opened' with its question on screen, 'complete' when done, else null. */
+async function startLesson({ reviewTopic } = {}) {
+  const slug = reviewTopic || $('#active-topic').value;
   if (!slug) return null;
 
   const choice = newChoice();
@@ -686,6 +708,7 @@ async function startLesson() {
     $('#lesson-loading').classList.add('hidden');
     $('#lesson-area').classList.add('hidden');
     $('#empty-state').classList.remove('hidden');
+    showReviewAction();
   };
   activeTopicSlug = slug;
   lessonActive = false;
@@ -729,7 +752,7 @@ async function startLesson() {
       return current() ? 'opened' : null;
     }
 
-    const data = await streamLesson({ topicSlug: slug }, (chunk) => {
+    const data = await streamLesson({ topicSlug: slug, ...(reviewTopic && { review: true }) }, (chunk) => {
       if (!current()) return;
       $('#lesson-area').classList.remove('hidden');
       appendToBubble($('#lesson-preview'), chunk);
@@ -755,6 +778,7 @@ async function startLesson() {
     if (current()) {
       $('#lesson-meta').textContent = 'Error';
       showLessonPrompt(err.message);
+      if (reviewTopic) loadProgress().catch(() => {});
     }
     return null;
   } finally {
@@ -763,6 +787,7 @@ async function startLesson() {
       if (!recoveryDraft) clearLessonPreview();
       $('#btn-next').disabled = false;
       $('#lesson-loading').classList.add('hidden');
+      showReviewAction();
       focusLessonPrompt();
     }
     loadKeyStatus().catch(() => {});
