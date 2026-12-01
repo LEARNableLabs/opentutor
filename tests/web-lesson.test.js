@@ -535,6 +535,24 @@ describe('#194 answer recovery', () => {
     expect(ctx.getAdapter).not.toHaveBeenCalled();
     expect(state.readKV('web_lesson:demo')).toBeNull();
   });
+
+  it('replaces an unreadable saved lesson only when the student starts a new one (#296)', async () => {
+    const key = 'web_lesson:demo';
+    state.writeKV(key, '{damaged lesson');
+    expect(await lessonTurn(ctx, { topicSlug: 'demo', answer: 'A stale answer' })).toMatchObject({
+      status: 400, body: { error: 'No active lesson. Start one without an answer field.' },
+    });
+    expect(state.readKV(key)).toBe('{damaged lesson');
+    expect(ctx.getAdapter).not.toHaveBeenCalled();
+
+    const started = await lessonTurn(ctx, { topicSlug: 'demo' });
+    expect(started).toMatchObject({ status: 200, body: { lessonId: expect.any(String), step: 0 } });
+    expect(JSON.parse(state.readKV(key))).toMatchObject({ id: started.body.lessonId });
+    expect(await lessonTurn(ctx, { topicSlug: 'demo' })).toMatchObject({
+      status: 200, body: { resumed: true, lessonId: started.body.lessonId, reply: started.body.reply },
+    });
+    expect(ctx.getAdapter).toHaveBeenCalledOnce();
+  });
 });
 
 // #363: exercise metadata and reveal follow the committed tutor turn, including resume.
