@@ -2,9 +2,9 @@ import { createHash } from 'node:crypto';
 import { getAdapter } from '../../api/_lib/init.js';
 import { lessonTurn, readActiveLessonView } from '../../api/lesson.js';
 import { turnText } from '../../lib/core/llm-access.js';
+import { recordLessonRetest } from '../../lib/core/spaced-repetition.js';
 import { moonPhases, moonPosition, sequenceAngles } from '../../public/lessons/moon-phases-script.js';
-import { getSharedLessonState, isScopedLessonChat, validTopicSlug } from './shared-lesson-state.js';
-import { getDueReviews, recordReview, registerLessonConcepts, registerStoredLessonConcepts } from './spaced-repetition.js';
+import { getSharedLessonState, validTopicSlug } from './shared-lesson-state.js';
 import { sendConceptPhoto, sendLessonGlossary } from './lesson-media.js';
 import { markdownToTelegramHTML } from './markdown.js';
 import { stripTelegramHtml } from './message.js';
@@ -27,16 +27,12 @@ function buttonData(view, action) {
   return `sl:${key}:${action}`;
 }
 
-function spacedReview(state, chatId, topicSlug, dueConcept) {
-  const scoped = isScopedLessonChat(chatId);
+function spacedReview(state, topicSlug) {
   return {
-    dueConcept,
-    register: (concepts) => scoped
-      ? registerStoredLessonConcepts(state, topicSlug, concepts)
-      : registerLessonConcepts(topicSlug, concepts),
-    record: (concept, score, seconds) => recordReview(topicSlug, concept,
-      score < 0.4 ? 'wrong' : score < 0.7 || seconds > 30 ? 'hard' : 'easy', undefined,
-      scoped ? state.updateProgress.bind(state) : undefined),
+    quality: (score, seconds) => score < 0.4 ? 'wrong' : score < 0.7 || seconds > 30 ? 'hard' : 'easy',
+    record: ({ concept, quality, answeredAt }, attemptId) => state.updateProgress((p) => {
+      recordLessonRetest(p.spaced_repetition ??= {}, topicSlug, concept, quality, attemptId, answeredAt);
+    }),
   };
 }
 
@@ -119,10 +115,9 @@ function splitReply(reply) {
 export async function deliverSharedLesson(topicSlug, chatId, channel, skills) {
   const state = await getSharedLessonState(chatId);
   const progress = await state.readProgress();
-  const due = getDueReviews(topicSlug, 1, isScopedLessonChat(chatId) ? progress : undefined)[0]?.concept;
   await channel.sendTyping(chatId);
   const result = await lessonTurn({ state, getAdapter, skills }, { topicSlug },
-    { spacedReview: spacedReview(state, chatId, topicSlug, due) });
+    { spacedReview: spacedReview(state, topicSlug) });
   if (result.status === 200 && !result.body.done) {
     if (!progress.active_topics?.includes(topicSlug)) {
       await state.updateProgress((p) => {
@@ -167,7 +162,7 @@ export async function answerSharedLesson(text, chatId, channel, { callbackData, 
   const result = await lessonTurn({ state, getAdapter }, {
     topicSlug, answer, choice, lessonId: active.lessonId, step: active.step, revision: active.revision,
     confidence: active.askConfidence && choice == null ? statedConfidence(answer) : undefined,
-  }, { spacedReview: spacedReview(state, chatId, topicSlug) });
+  }, { spacedReview: spacedReview(state, topicSlug) });
   if (callbackData && result.status === 200) {
     try { await channel.editMessageButtons(chatId, messageId, []); } catch { /* The turn is already saved. */ }
   }

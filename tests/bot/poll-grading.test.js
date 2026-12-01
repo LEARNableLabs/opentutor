@@ -12,6 +12,7 @@ const DATA_DIR = await vi.hoisted(async () => {
   const path = await import('node:path');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'opentutor-polls-'));
   process.env.OPENTUTOR_DATA_DIR = dir;
+  process.env.TELEGRAM_CHAT_ID = '42';
   return dir;
 });
 
@@ -25,6 +26,9 @@ vi.mock('../../scripts/bot/logger.js', () => {
 const { generate } = await import('../../scripts/bot/claude.js');
 const { route } = await import('../../scripts/bot/router.js');
 const { getState } = await import('../../api/_lib/init.js');
+const { getSharedLessonState } = await import('../../scripts/bot/shared-lesson-state.js');
+const { completeLesson } = await import('../../lib/core/lesson-completion.js');
+const { progressView } = await import('../../lib/core/progress-stats.js');
 const { completionsFile, recordCompletion } = await import('../../lib/core/progress.js');
 const { PATHS } = await import('../../scripts/bot/config.js');
 const { deliverFlashcards } = await import('../../scripts/bot/flashcard.js');
@@ -93,6 +97,300 @@ afterAll(async () => {
   (await getState()).close();
   delete process.env.OPENTUTOR_DATA_DIR;
   fs.rmSync(DATA_DIR, { recursive: true, force: true });
+});
+
+describe('owner reviews with shared lessons', () => {
+  it('imports owner schedules added or updated since the original lesson migration', async () => {
+    vi.stubEnv('BOT_SHARED_LESSONS', '1');
+    const state = await getState();
+    const legacyOnly = 'Dominant strategy';
+    const sharedNewer = 'Mixed strategy';
+    state.writeKV('bot_lesson_files_v1', '1');
+    due(TOPIC, legacyOnly);
+    due(TOPIC, CONCEPT, { reps: 3, streak: 0, interval: 1, ease: 2.1, next_review: '2022-01-01' });
+    due(TOPIC, sharedNewer, { reps: 5, next_review: '2021-01-01' });
+    const legacyProgress = readProgress();
+    const legacy = legacyProgress.spaced_repetition;
+    state.writeProgress({
+      active_topics: [TOPIC],
+      history: [],
+      shared_review_cards: [{ id: 'existing-card' }],
+      spaced_repetition: {
+        [`${TOPIC}::nash-equilibrium`]: {
+          ...find(legacy, TOPIC, CONCEPT), reps: 1, interval: 30, next_review: '2022-01-20',
+          last_retest_id: 'saved-retest', last_review_id: 'saved-review',
+        },
+        [`${TOPIC}::mixed-strategy`]: { ...find(legacy, TOPIC, sharedNewer), reps: 2, next_review: '2099-01-01' },
+      },
+    });
+    try {
+      fs.writeFileSync(PATHS.progress, '{');
+      await expect.soft(deliverFlashcards(STUDENT, channel, new Map())).rejects.toThrow(
+        'Invalid legacy lesson state in tutor/progress.json (SyntaxError)',
+      );
+      expect.soft(state.readKV('bot_lesson_schedule_v1')).toBeNull();
+      fs.writeFileSync(PATHS.progress, JSON.stringify(legacyProgress));
+
+      generate.mockResolvedValueOnce({ text: 'What is a dominant strategy?' });
+      await deliverFlashcards(STUDENT, channel, new Map());
+      expect.soft(channel.sendMessage).toHaveBeenCalledWith(
+        STUDENT, '🔁 What is a dominant strategy?', expect.objectContaining({ buttons: expect.any(Array) }),
+      );
+      expect.soft(generate.mock.calls[0]?.[1][0].content).toContain(legacyOnly);
+
+      const progress = state.readProgress();
+      expect.soft(find(progress.spaced_repetition, TOPIC, legacyOnly)).toEqual(find(legacy, TOPIC, legacyOnly));
+      expect.soft(find(progress.spaced_repetition, TOPIC, CONCEPT)).toEqual({
+        ...find(legacy, TOPIC, CONCEPT), last_retest_id: 'saved-retest', last_review_id: 'saved-review',
+      });
+      expect.soft(find(progress.spaced_repetition, TOPIC, sharedNewer)).toMatchObject({ reps: 2, next_review: '2099-01-01' });
+      expect.soft(progress.shared_review_cards).toContainEqual({ id: 'existing-card' });
+
+      quizReply([CONCEPT, 2]);
+      await send('/review');
+      expect.soft(sentText()).toContain('2 concepts due');
+      expect.soft(channel.sendPoll).toHaveBeenCalledTimes(1);
+
+      due(TOPIC, sharedNewer, { reps: 6, next_review: '2099-02-01' });
+      await getSharedLessonState(STUDENT);
+      expect(find(state.readProgress().spaced_repetition, TOPIC, sharedNewer)).toMatchObject({ reps: 2, next_review: '2099-01-01' });
+    } finally {
+      state.deleteKV('bot_lesson_schedule_v1');
+      state.deleteKV('bot_lesson_files_v1');
+      state.writeProgress({ active_topics: [], history: [] });
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it.each([
+    ['poll', 'legacy-poll', false],
+    ['flashcard button', 'f1a5ca4d', true],
+  ])('applies a pre-upgrade %s to the owner’s shared schedule once', async (_kind, id, scheduleAlreadyImported) => {
+    const state = await getState();
+    state.writeKV('bot_lesson_files_v1', '1');
+    due(TOPIC, CONCEPT);
+    rememberReviewCard(id, { chatId: STUDENT, topic: TOPIC, concept: CONCEPT, correctIndex: 2 });
+    // Other chats' cards still belong to the filesystem store.
+    rememberReviewCard('other-poll', { chatId: 99, topic: TOPIC, concept: CONCEPT, correctIndex: 2 });
+    const answer = scheduleAlreadyImported ? () => tap(`fc::${id}::correct`) : () => answerPoll(id, [2]);
+    vi.stubEnv('BOT_SHARED_LESSONS', '1');
+    try {
+      if (scheduleAlreadyImported) await getSharedLessonState(STUDENT);
+      await answerPoll(id, [2], 99);
+      expect.soft(record(CONCEPT).reps).toBe(0);
+      await Promise.all([answer(), answer()]);
+      await answer();
+      const progress = state.readProgress();
+      expect.soft(find(progress.spaced_repetition, TOPIC, CONCEPT)).toMatchObject({ reps: 1, streak: 1 });
+      expect.soft(find(progress.spaced_repetition, TOPIC, CONCEPT)?.next_review > TODAY).toBe(true);
+      expect.soft(record(CONCEPT).reps).toBe(0);
+      expect.soft(progress.shared_review_cards).toEqual([]);
+      expect.soft(findReviewCard('other-poll')).not.toBeNull();
+      expect.soft(await state.readLearningEvents()).toHaveLength(1);
+    } finally {
+      state.deleteKV('bot_lesson_schedule_v1');
+      state.deleteKV('bot_lesson_files_v1');
+      state.writeProgress({ active_topics: [], history: [] });
+      vi.unstubAllEnvs();
+    }
+  });
+
+  async function completeSharedLesson(state) {
+    const curriculum = await state.readCurriculum(TOPIC);
+    await state.updateProgress((p) => { p.active_topics = [TOPIC]; });
+    vi.setSystemTime(new Date(Date.now() - 8 * 86_400_000));
+    try {
+      await completeLesson({
+        state, topicSlug: TOPIC, lesson: curriculum.lessons[1],
+        session: { history: [{ role: 'user', content: 'Fixture answer' }], assessments: [] },
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  }
+
+  it.each([
+    ['/quiz', false],
+    ['/quiz game-theory', true],
+  ])('updates the shared schedule for %s', async (command, hasLegacyProgress) => {
+    vi.stubEnv('BOT_SHARED_LESSONS', '1');
+    const state = await getSharedLessonState(STUDENT);
+    try {
+      await completeSharedLesson(state);
+      await state.markLessonComplete(TOPIC, 1, 'correct');
+      if (hasLegacyProgress) {
+        due(TOPIC, CONCEPT);
+        markLessonComplete(TOPIC, 1);
+        markLessonComplete(TOPIC, 2);
+      }
+      quizReply([CONCEPT, 2]);
+      await send(command);
+      expect.soft(channel.sendPoll).toHaveBeenCalledTimes(1);
+      await answerPoll('poll-1', [2]);
+      expect(find((await state.readProgress()).spaced_repetition, TOPIC, CONCEPT)).toMatchObject({ reps: 1, streak: 1 });
+      expect(record(CONCEPT)?.reps).toBe(hasLegacyProgress ? 0 : undefined);
+    } finally {
+      await state.writeProgress({ active_topics: [], history: [] });
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('finds a newly due concept via /review and consumes its poll only once', async () => {
+    vi.stubEnv('BOT_SHARED_LESSONS', '1');
+    const state = await getSharedLessonState(STUDENT);
+    try {
+      await completeSharedLesson(state);
+      quizReply([CONCEPT, 2]);
+      await send('/review game-theory');
+      expect.soft(sentText()).toContain('Spaced review');
+      expect.soft(channel.sendPoll).toHaveBeenCalledTimes(1);
+      expect.soft(await progressView(state)).not.toHaveProperty('shared_review_cards');
+      await answerPoll('poll-1', [2], 99);
+      expect.soft(find((await state.readProgress()).spaced_repetition, TOPIC, CONCEPT).reps).toBe(0);
+      await Promise.all([answerPoll('poll-1', [2]), answerPoll('poll-1', [2])]);
+      expect(find((await state.readProgress()).spaced_repetition, TOPIC, CONCEPT)).toMatchObject({ reps: 1, streak: 1 });
+      expect(record(CONCEPT)).toBeUndefined();
+    } finally {
+      await state.writeProgress({ active_topics: [], history: [] });
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('delivers a due shared flashcard and updates the shared schedule on a button tap', async () => {
+    vi.stubEnv('BOT_SHARED_LESSONS', '1');
+    const state = await getSharedLessonState(STUDENT);
+    try {
+      await completeSharedLesson(state);
+      generate.mockResolvedValue({ text: 'What is a Nash equilibrium?' });
+      await deliverFlashcards(STUDENT, channel, new Map());
+      expect(channel.sendMessage).toHaveBeenCalledWith(
+        STUDENT, '🔁 What is a Nash equilibrium?', expect.objectContaining({ buttons: expect.any(Array) }),
+      );
+      const [[gotIt]] = channel.sendMessage.mock.lastCall[2].buttons;
+      await Promise.all([tap(gotIt.callback_data), tap(gotIt.callback_data)]);
+      expect(find((await state.readProgress()).spaced_repetition, TOPIC, CONCEPT)).toMatchObject({ reps: 1, streak: 1 });
+      expect(record(CONCEPT)).toBeUndefined();
+    } finally {
+      await state.writeProgress({ active_topics: [], history: [] });
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it.each([
+    ['taught but never registered is scheduled by its graded answer', 'correct', { reps: 1, streak: 1 }],
+    ['skipped stays unscheduled', 'skipped', undefined],
+  ])('a shared /quiz concept whose lesson was %s', async (_case, grade, expected) => {
+    vi.stubEnv('BOT_SHARED_LESSONS', '1');
+    const state = await getSharedLessonState(STUDENT);
+    try {
+      // As when the schedule write failed at completion: the lesson is done, its concepts untracked.
+      await state.updateProgress((p) => { p.active_topics = [TOPIC]; });
+      await state.markLessonComplete(TOPIC, 1, 'correct');
+      await state.markLessonComplete(TOPIC, 2, grade);
+      quizReply([CONCEPT, 2]);
+      await send('/quiz');
+      await answerPoll('poll-1', [2]);
+
+      const progress = await state.readProgress();
+      const saved = find(progress.spaced_repetition, TOPIC, CONCEPT);
+      if (expected) expect(saved).toMatchObject(expected);
+      else expect(saved).toBeUndefined();
+      expect(progress.shared_review_cards).toEqual([]);
+    } finally {
+      await state.writeProgress({ active_topics: [], history: [] });
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('a recovered retest does not overwrite a later flashcard review', async () => {
+    vi.stubEnv('BOT_SHARED_LESSONS', '1');
+    const state = await getSharedLessonState(STUDENT);
+    try {
+      await completeSharedLesson(state);
+      const answeredAt = Date.now() - 2 * 86_400_000;
+      generate.mockResolvedValue({ text: 'What is a Nash equilibrium?' });
+      await deliverFlashcards(STUDENT, channel, new Map());
+      const [[gotIt]] = channel.sendMessage.mock.lastCall[2].buttons;
+      await tap(gotIt.callback_data);
+      const reviewed = find((await state.readProgress()).spaced_repetition, TOPIC, CONCEPT);
+
+      const curriculum = await state.readCurriculum(TOPIC);
+      await completeLesson({
+        state, topicSlug: TOPIC, lesson: curriculum.lessons[0],
+        session: {
+          id: 'recovered', history: [], assessments: [],
+          retrievalReview: { concept: CONCEPT, quality: 'wrong', answeredAt },
+        },
+      });
+
+      expect(find((await state.readProgress()).spaced_repetition, TOPIC, CONCEPT)).toEqual(reviewed);
+    } finally {
+      await state.writeProgress({ active_topics: [], history: [] });
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('defers the owner migration until a legacy lesson in flight has finished', async () => {
+    const { deliverNextLesson, handleLessonAnswer, getActiveLesson, clearActiveLesson } = await import('../../scripts/bot/lesson.js');
+    const state = await getState();
+    for (const key of ['bot_lesson_files_v1', 'bot_lesson_schedule_v1']) state.deleteKV(key);
+    state.writeProgress({ active_topics: [], history: [] });
+    due(TOPIC, CONCEPT);
+    generate.mockResolvedValueOnce({ text: JSON.stringify({ diagnostic: 'What is a dominant strategy?', followUp: 'Why?', application: 'Give an example.' }) });
+    await deliverNextLesson(TOPIC, STUDENT, channel, new Map()); // flag off: a filesystem lesson
+    vi.stubEnv('BOT_SHARED_LESSONS', '1');
+    try {
+      // The upgraded bot reads the owner's state before the lesson is answered.
+      await send('/progress');
+      await send('/topics');
+      await send('/review');
+      expect.soft(sentText()).toContain('Game Theory');
+      expect.soft(state.readKV('bot_lesson_files_v1')).toBeNull();
+      expect.soft(state.readKV('bot_lesson_schedule_v1')).toBeNull();
+
+      generate.mockReset();
+      generate
+        .mockResolvedValueOnce({ text: 'easy' })
+        .mockResolvedValueOnce({ text: '<assessment>{"score":0.9}</assessment>Good.' });
+      await handleLessonAnswer('A stable outcome nobody leaves alone', STUDENT, channel);
+      await handleLessonAnswer('skip', STUDENT, channel);
+      expect(getActiveLesson(STUDENT)).toBeNull();
+
+      const shared = await getSharedLessonState(STUDENT);
+      expect.soft(find((await shared.readProgress()).spaced_repetition, TOPIC, CONCEPT)).toEqual(record(CONCEPT));
+      expect.soft(record(CONCEPT).reps).toBeGreaterThan(0);
+      expect.soft((await shared.readCurriculum(TOPIC)).lessons[0].status).toBe('completed');
+      expect.soft(await shared.readDomainFile(TOPIC, 'learning.md')).toContain('Day 1');
+    } finally {
+      clearActiveLesson(STUDENT);
+      state.deleteKV('bot_lesson_schedule_v1');
+      state.deleteKV('bot_lesson_files_v1');
+      state.writeProgress({ active_topics: [], history: [] });
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('ignores a stale filesystem schedule after the shared concept has been reviewed', async () => {
+    vi.stubEnv('BOT_SHARED_LESSONS', '1');
+    const state = await getSharedLessonState(STUDENT);
+    try {
+      due(TOPIC, CONCEPT);
+      await completeSharedLesson(state);
+      await state.updateProgress((p) => {
+        for (const record of Object.values(p.spaced_repetition)) record.next_review = '2099-01-01';
+      });
+      quizReply([CONCEPT, 2]);
+      await send('/review');
+      await deliverFlashcards(STUDENT, channel, new Map());
+
+      expect(generate).not.toHaveBeenCalled();
+      expect(sentText()).toContain('Nothing due for review');
+      expect(record(CONCEPT).next_review).toBe('2020-01-01');
+    } finally {
+      await state.writeProgress({ active_topics: [], history: [] });
+      vi.unstubAllEnvs();
+    }
+  });
 });
 
 describe('quiz poll answers reach spaced review', () => {

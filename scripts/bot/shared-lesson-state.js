@@ -3,16 +3,42 @@ import path from 'node:path';
 import { createStateGetter } from '../../api/_lib/init.js';
 import { hasProfileContent } from '../../lib/core/onboarding-profile.js';
 import { completionsFile } from '../../lib/core/progress.js';
+import { conceptKey } from '../../lib/core/spaced-repetition.js';
 import { findStudent } from '../../lib/core/students.js';
 import { PATHS, TELEGRAM } from './config.js';
 
 let getState;
 const MIGRATION = 'bot_lesson_files_v1';
+const SCHEDULE_MIGRATION = 'bot_lesson_schedule_v1';
+const DAY_MS = 86_400_000;
 export const validTopicSlug = (slug) => typeof slug === 'string' && /^[a-z0-9][a-z0-9-]{0,79}$/.test(slug);
 
 export const usesSharedLessons = (chatId) => ['1', 'true'].includes(process.env.BOT_SHARED_LESSONS)
   && Number.isSafeInteger(chatId) && chatId > 0;
 export const isScopedLessonChat = (chatId) => usesSharedLessons(chatId) && chatId !== TELEGRAM?.chatId;
+
+export async function getSharedReviewState(chatId) {
+  if (isScopedLessonChat(chatId)) return null;
+  const state = await getSharedViewState(chatId);
+  if (state) await migrateOwnerReviewCards(state, chatId);
+  return state;
+}
+
+// Null sends the caller to the filesystem: shared lessons are off, or the owner's import is waiting.
+export async function getSharedViewState(chatId) {
+  if (!usesSharedLessons(chatId)) return null;
+  const state = await getSharedLessonState(chatId);
+  if (isScopedLessonChat(chatId) || !await legacyLessonInFlight(chatId)) return state;
+  const imported = await state.readKV(MIGRATION) != null && await state.readKV(SCHEDULE_MIGRATION) != null;
+  return imported ? state : null;
+}
+
+// A lesson started before the upgrade saves its results to the filesystem only. Imported on
+// demand: lesson.js imports this module.
+async function legacyLessonInFlight(chatId) {
+  const { getActiveLesson } = await import('./lesson.js');
+  return !!getActiveLesson(chatId);
+}
 
 // A configured owner chat keeps strangers off the install's model quota (#25). Other private chats
 // get in only when the operator lists them: TELEGRAM_SCOPED_CHAT_IDS=111,222 (#295).
@@ -88,6 +114,56 @@ export async function migrateBotLessonFiles(state, workspace, canImport) {
   });
 }
 
+function hasNewerSchedule(legacy, shared) {
+  // A fresh registration should never erase a graded review. SM-2 stores the
+  // next due date and interval, which together recover the day of the last update.
+  if (!shared) return true;
+  if (!legacy.reps || !shared.reps) return legacy.reps > shared.reps;
+  const legacyDay = Date.parse(legacy.next_review) - legacy.interval * DAY_MS;
+  const sharedDay = Date.parse(shared.next_review) - shared.interval * DAY_MS;
+  return legacyDay > sharedDay || (legacyDay === sharedDay && legacy.reps > shared.reps);
+}
+
+async function migrateOwnerSchedule(state, workspace) {
+  if (await state.readKV(SCHEDULE_MIGRATION) != null) return;
+  const filename = path.join(workspace, 'tutor', 'progress.json');
+  const legacy = (await readObject(workspace, filename))?.spaced_repetition;
+  if (legacy != null) {
+    const entries = Object.entries(legacy);
+    if (typeof legacy !== 'object' || Array.isArray(legacy)
+      || entries.some(([key, record]) => typeof record?.topic !== 'string' || typeof record.concept !== 'string'
+        || key !== conceptKey(record.topic, record.concept) || !Number.isInteger(record.reps)
+        || !Number.isFinite(record.interval) || !Number.isFinite(Date.parse(record.next_review)))) {
+      throw new LegacyLessonStateError(workspace, filename, 'TypeError');
+    }
+    await state.updateProgress((progress) => {
+      const records = (progress.spaced_repetition ??= {});
+      for (const [key, record] of entries) {
+        const shared = records[key];
+        // Keep the shared attempt IDs used to deduplicate lesson retries.
+        if (hasNewerSchedule(record, shared)) records[key] = { ...shared, ...record };
+      }
+    });
+  }
+  // A retry after a failed marker write can replay the merge without changing
+  // a matching or newer shared schedule.
+  await state.insertKV(SCHEDULE_MIGRATION, '1');
+}
+
+async function migrateOwnerReviewCards(state, chatId) {
+  if ((await state.readProgress()).bot_review_cards_imported) return;
+  const legacy = (await readObject(PATHS.workspace, PATHS.progress))?.review_cards;
+  const ownerCards = (Array.isArray(legacy) ? legacy : []).filter((card) => card?.chatId === chatId);
+  await state.updateProgress((progress) => {
+    // Store the marker with the cards so a retry cannot reintroduce an answered card.
+    if (progress.bot_review_cards_imported) return;
+    const shared = progress.shared_review_cards ?? [];
+    const ids = new Set(shared.map(({ id }) => id));
+    progress.shared_review_cards = [...ownerCards.filter(({ id }) => !ids.has(id)), ...shared];
+    progress.bot_review_cards_imported = true;
+  });
+}
+
 export async function getSharedLessonState(chatId) {
   if (!usesSharedLessons(chatId)) throw new Error('Shared lessons require a private Telegram user');
   // #295: Older shared content can carry the installation owner's completion fields.
@@ -102,9 +178,12 @@ export async function getSharedLessonState(chatId) {
   const state = scoped ? root.forStudent(userId) : root;
   // #295: Only the configured private chat can claim the legacy unnamed profile.
   const workspace = scoped ? path.join(PATHS.workspace, 'students', String(chatId)) : PATHS.workspace;
+  // The imports run once, so the owner's wait for that lesson's results.
+  if (!scoped && await legacyLessonInFlight(chatId)) return state;
   // A registered numeric id belongs to the web student, even with a free Telegram id.
   await migrateBotLessonFiles(state, workspace, scoped ? async () => !await findStudent(root, String(chatId)) : undefined);
   if (!scoped) {
+    await migrateOwnerSchedule(state, workspace);
     // Owner onboarding still saves USER.md. Recover an earlier import of the blank
     // template without replacing a profile that the web has already filled in.
     const stored = await state.readKV('user_profile');

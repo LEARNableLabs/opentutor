@@ -25,6 +25,7 @@ import { assessSuggestedAnswer, suggestedAnswers, settleOptions } from '../lib/c
 import { parseDirectives, parseRetested, reviewLesson, namesConcept } from '../lib/core/deliberate-practice.js';
 import { parseAssessment, assessmentFilter, stripGrades } from '../lib/core/assessment.js';
 import { parseFirstJson } from '../lib/core/json.js';
+import { dueConcepts } from '../lib/core/spaced-repetition.js';
 import { moonPhases } from '../public/lessons/moon-phases-script.js';
 import { lessonVideoResources, videoIsAvailable } from '../lib/core/lesson-video.js';
 import { selectLessonVisual } from '../lib/core/lesson-visual.js';
@@ -128,12 +129,80 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   // on the current lesson (#149). One record, so starting a review is a single write.
   const kvKey = `web_lesson:${topicSlug}`;
   const readRecord = () => readLessonRecord(state, topicSlug);
-  const record = await readRecord();
-  const active = activeLesson(record);
+  let record = await readRecord();
+  let active = activeLesson(record);
   // A lesson saved before #148 has no step list of its own.
   let steps = active?.steps || STEPS;
 
-  // #194: resolve an interrupted send without starting a lesson, claiming a turn, or using the model.
+  async function saveCompletion(session, result, rows, answeredAt, skipped) {
+    let completionPersisted = false;
+    const saved = await safely(() => completeLesson({
+      state, topicSlug, lesson: { ...session.lesson, lesson: session.lessonDay }, session, skipped,
+      onCompletionPersisted: () => { completionPersisted = true; },
+    }), FAILED, 'completeLesson');
+    if (saved === FAILED && session.isReview) return { saved };
+    if (saved === FAILED) result.warning = SAVE_WARNING;
+    let completedCourse;
+    if (finishedCourse(saved?.curriculum)) {
+      completedCourse = await safely(async () => {
+        const feedback = await state.readDomainFile(topicSlug, 'practice-feedback.md');
+        const reviews = session.isReview ? session.reviews?.count : 0;
+        // The final answer can close the course as soon as its last required review is settled (#213).
+        if (!parseDirectives(feedback).some((d) => d.type === 'BLOCK') || reviews >= MAX_REVIEWS) {
+          return courseCompletion(state, topicSlug, saved.curriculum);
+        }
+      }, null, 'course completion');
+      Object.assign(result, completedCourse);
+    }
+    if (saved === FAILED && !completionPersisted) return { saved, events: [] };
+
+    const eventId = session.eventId || session.id;
+    const base = lessonFields(session);
+    const events = [...rows, learningEvent(skipped ? 'lesson_skipped' : 'lesson_completed', `${eventId}:end`, {
+      ...base, steps_done: session.step, total_seconds: elapsed(session.startedAt, answeredAt),
+    }, answeredAt)];
+    if (saved?.retest) {
+      events.push(learningEvent('review_done', `${eventId}:review`, {
+        ...base, concept: saved.retest.concept, result: saved.retest.passed ? 'passed' : 'needs_review',
+      }, answeredAt));
+    }
+    if (completedCourse && !saved.curriculum.preliminary) {
+      events.push(learningEvent('topic_finished', `topic_finished:${topicSlug}`, { topic: topicSlug }));
+    }
+    return { saved, events };
+  }
+
+  async function finishReview(expectedVersion, pending) {
+    // Keep the accepted answer and its grades under the same lease as the turn (#322).
+    const finishing = {
+      ...record, id: pending.session.id, reviewCompletion: pending,
+      turnVersion: randomUUID(), turnExpires: Date.now() + TURN_LEASE_MS,
+    };
+    if (!await state.compareAndSetLesson(kvKey, expectedVersion, finishing)) return { status: 409, body: STALE };
+
+    const { session, rows, answeredAt, skipped } = pending;
+    const result = { ...pending.result };
+    const { saved, events } = await saveCompletion(session, result, rows, answeredAt, skipped);
+    if (saved === FAILED) {
+      await state.compareAndSetLesson(kvKey, finishing.turnVersion, {
+        ...finishing, turnVersion: randomUUID(), turnExpires: null,
+      });
+      return { status: 503, body: { error: 'This review could not be saved. Please try again.' } };
+    }
+
+    // Keep the lease through receipt publication. The event IDs make a replay safe if receipt
+    // publication fails, and the receipt makes closing the active record retryable (#194).
+    const renewed = { ...finishing, turnVersion: randomUUID(), turnExpires: Date.now() + TURN_LEASE_MS };
+    if (!await state.compareAndSetLesson(kvKey, finishing.turnVersion, renewed)) return { status: 409, body: STALE };
+    await recordLearningEvents(state, ...events);
+    await state.writeKV(`lesson_done:${session.id}`, {
+      topicSlug, step: record.step, revision: questionRevision(record), answerHash: pending.answerHash, result,
+    });
+    if (!await state.compareAndSetLesson(kvKey, renewed.turnVersion, closedLesson(session))) return { status: 409, body: STALE };
+    return { status: 200, body: result };
+  }
+
+  // #194: resolve an interrupted send without starting a lesson or using the model.
   if (recover === true) {
     if (wantsHint || typeof lessonId !== 'string' || !/^[\w-]{1,100}$/.test(lessonId) || !Number.isInteger(at) || at < 0) {
       return { status: 400, body: { error: 'A lesson id and step are required to check an answer.' } };
@@ -163,9 +232,17 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       const accepted = active.history?.filter(({ role }) => role === 'user')[at]?.content;
       return checked('advanced', { ...resumed.body, matched: !!said && accepted === said });
     }
-    if (active.turnExpires > Date.now()) return checked('pending', resumed.body);
+    if (turnInFlight(active)) return checked('pending', resumed.body);
+    if (active.isReview && active.reviewCompletion) {
+      if (questionRevision(active) !== revision) return checked('unavailable');
+      const pending = pendingReview(active);
+      const finished = await finishReview(active.turnVersion ?? null, pending);
+      return finished.status === 200
+        ? checked('finished', { ...finished.body, matched: !!said && pending.answerHash === answerHash(said) })
+        : finished;
+    }
     // The existing completion marker reserves the save. Only a receipt proves its outcome.
-    if (completion != null) return checked('unavailable');
+    if (completion != null && !active.isReview) return checked('unavailable');
     return checked('ready', resumed.body);
   }
 
@@ -182,7 +259,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       return { status: 409, body: STALE };
     }
 
-    if ((at != null && questionRevision(active) !== revision) || active.turnExpires > Date.now()) {
+    if ((at != null && questionRevision(active) !== revision) || turnInFlight(active)) {
       return { status: 409, body: STALE };
     }
 
@@ -193,16 +270,16 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       return { status: 200, body: { done: true, message: 'Lesson already complete.' } };
     }
 
-    // A lesson whose completion is already claimed is finished, or being finished, by another
-    // request. What is left of it (a save that failed after the claim, a request stopped there, or
-    // a late turn that wrote the record back) is cleared, so the student is never held on it (#228).
+    // An old bare review claim is recoverable. A receipt or an ordinary lesson claim
+    // means another request finished or reserved the save. A lesson whose completion is claimed is
+    // cleared so the student is never held on it (#228).
     const completion = `lesson_done:${active.id || `${topicSlug}:${active.lessonDay}:${active.isReview ? 'review' : 'lesson'}`}`;
     const completed = await state.readKV(completion);
-    if (completed != null) {
+    if (completed != null && (!active.isReview || completionReceipt(completed))) {
       if (wantsHint) return { status: 409, body: STALE };
       const current = await readRecord();
       if (current?.plan && current.id === active.id) {
-        if (current.turnExpires > Date.now()) return { status: 409, body: STALE };
+        if (turnInFlight(current) && !active.isReview) return { status: 409, body: STALE };
         await state.compareAndSetLesson(kvKey, current.turnVersion ?? null, closedLesson(current));
       }
       const receipt = completionReceipt(completed);
@@ -214,6 +291,11 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     // one: other markup, an XML lesson's own <assessment> element included, is the student's answer.
     const said = wantsHint ? null : stripGrades(answer).trim();
     if (!wantsHint && !said) return { status: 400, body: { error: 'An answer must be text of 1 to 4,000 characters.' } };
+    if (active.isReview && active.reviewCompletion) {
+      const pending = pendingReview(active);
+      if (!said || pending.answerHash !== answerHash(said)) return { status: 409, body: STALE };
+      return finishReview(active.turnVersion ?? null, pending);
+    }
     // #255: Resolve the tap against this question's saved order, before paying for feedback.
     if (tapped && suggestedAnswers(active.plan, stepName)?.[choice] !== said) {
       return { status: 400, body: { error: 'That suggested answer does not match the current question.' } };
@@ -235,6 +317,11 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     }
 
     async function finish(result, rows, { skipped = false } = {}) {
+      if (active.isReview) {
+        active.id ||= randomUUID(); // older saved reviews can lack an id
+        result.lessonId = active.id;
+        return finishReview(claim, { session: active, result, rows, answeredAt: now, skipped, answerHash: answerHash(said) });
+      }
       // Confirm ownership and renew the lease before saving across multiple records (#322).
       const finishing = { ...claimed, turnVersion: randomUUID(), turnExpires: Date.now() + TURN_LEASE_MS };
       if (!await state.compareAndSetLesson(kvKey, claim, finishing)) return { status: 409, body: STALE };
@@ -243,59 +330,14 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       const token = randomUUID();
       await state.insertKV(completion, token);
       if (String(await state.readKV(completion)) !== token) return { status: 409, body: STALE };
-      const day = active.lessonDay;
-      // Grade the session, write the learning log, run the practitioner — the
-      // adaptive half the web path used to skip entirely (#106).
-      let completionPersisted = false;
-      const saved = await safely(() => completeLesson({
-        state,
-        topicSlug: active.topicSlug,
-        lesson: { ...active.lesson, lesson: day },
-        session: active,
-        skipped,
-        onCompletionPersisted: () => { completionPersisted = true; },
-      }), FAILED, 'completeLesson');
-      if (saved === FAILED) result.warning = SAVE_WARNING;
-      let completedCourse;
-      if (finishedCourse(saved?.curriculum)) {
-        completedCourse = await safely(async () => {
-          const feedback = await state.readDomainFile(topicSlug, 'practice-feedback.md');
-          const reviews = active.isReview ? active.reviews?.count : 0;
-          // The final answer can close the course as soon as its last required review is settled (#213).
-          if (!parseDirectives(feedback).some((d) => d.type === 'BLOCK') || reviews >= MAX_REVIEWS) {
-            return courseCompletion(state, topicSlug, saved.curriculum);
-          }
-        }, null, 'course completion');
-        Object.assign(result, completedCourse);
-      }
-      // #194: preserve the sanitized closing reply and save outcome on the existing completion
-      // marker. The marker claimed above, by itself, cannot tell a reconnecting browser either.
+      const { events } = await saveCompletion(active, result, rows, now, skipped);
+      // #194: preserve the sanitized closing reply and save outcome on the completion marker.
       if (active.id) {
         await state.writeKV(completion, { topicSlug, step: claimed.step, revision: questionRevision(claimed), answerHash: answerHash(said), result });
       }
       if (!await state.compareAndSetLesson(kvKey, claim, closedLesson(active))) return { status: 409, body: STALE };
       claim = null;
-
-      // #299: Only report the outcome after closing the attempt. Later bookkeeping
-      // can warn the student even after the completion was persisted.
-      if (saved === FAILED && !completionPersisted) return { status: 200, body: result };
-      if (!active.isReview && spacedReview?.register) {
-        await safely(() => spacedReview.register(active.lesson.concepts || []), null, 'spaced review registration');
-      }
-      const eventId = active.eventId;
-      const base = lessonFields(active);
-      rows.push(learningEvent(skipped ? 'lesson_skipped' : 'lesson_completed', `${eventId}:end`, {
-        ...base, steps_done: active.step, total_seconds: elapsed(active.startedAt, now),
-      }, now));
-      if (saved?.retest) {
-        rows.push(learningEvent('review_done', `${eventId}:review`, {
-          ...base, concept: saved.retest.concept, result: saved.retest.passed ? 'passed' : 'needs_review',
-        }));
-      }
-      if (completedCourse && !saved.curriculum.preliminary) {
-        rows.push(learningEvent('topic_finished', `topic_finished:${topicSlug}`, { topic: topicSlug }));
-      }
-      await recordLearningEvents(state, ...rows);
+      await recordLearningEvents(state, ...events);
       return { status: 200, body: result };
     }
 
@@ -444,37 +486,38 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       // #299: Older clients sent text alone, so keep their exact-match proxy.
       const answeredByButton = tapped || (choice === undefined && suggestedAnswers(active.plan, stepName)?.includes(answer.trim()));
       const misconception = misconceptionLabel(active.plan, assessment);
-      // #295: Telegram records its existing SM-2 schedule only after the shared turn commits.
-      const updateSpacedReview = async () => {
-        const concept = active.retestConcept || active.spacedReviewConcept;
-        if (stepName === 'retrieval' && concept && assessment && spacedReview?.record) {
-          await safely(() => spacedReview.record(concept, assessment.score,
-            elapsed(claimed.questionAt, now)), null, 'spaced review recall');
-        }
-      };
+      const retestConcept = active.retestConcept || active.spacedReviewConcept;
+      const gradedRetest = stepName === 'retrieval' && retestConcept && assessment;
+      if (gradedRetest) {
+        const quality = spacedReview?.quality(assessment.score, elapsed(claimed.questionAt, now))
+          ?? (assessment.score >= 0.7 ? 'easy' : 'wrong');
+        // Completion uses the answer time to preserve any newer review of this concept.
+        active.retrievalReview = { concept: retestConcept, quality, answeredAt: now };
+      }
       const rows = [learningEvent('step_answered', `${eventId}:step:${active.step - 1}`, {
         ...base, step: stepName, grade: assessment?.score ?? null,
         ...(misconception && { misconception }),
         answered_by: answeredByButton ? 'button' : 'typed',
         seconds_since_question: elapsed(active.questionAt, now),
       }, now)];
-      if (stepName === 'retrieval') {
+      // The scheduled review opens with unaided recall before feedback and practice.
+      const scheduledRecall = active.scheduledReview && stepName === 'diagnostic';
+      if (stepName === 'retrieval' || scheduledRecall) {
         const topic = active.priorRecall?.topic || topicSlug;
         const curriculum = await safely(() => state.readCurriculum(topic), null, 'read recall history');
         rows.push(recallEvent(`${eventId}:recall:${active.step - 1}`, {
-          topic, concept: active.retestConcept || active.spacedReviewConcept || active.priorRecall?.concept,
+          topic, concept: scheduledRecall ? active.reviewConcept : retestConcept || active.priorRecall?.concept,
           grade: assessment?.score, surface: spacedReview ? 'telegram' : 'web',
-          source: 'retrieval', curriculum, question: active.plan.retrieval, now,
+          source: scheduledRecall ? 'spaced_repetition' : 'retrieval', curriculum, question: active.plan[stepName], now,
         }));
       }
-      if (done) {
-        const finished = await finish(result, rows);
-        if (finished.status === 200) await updateSpacedReview();
-        return finished;
-      }
+      if (done) return await finish(result, rows);
       // An expired worker can no longer publish over a retry that took ownership (#322).
       if (!await publish()) return { status: 409, body: STALE };
-      await updateSpacedReview();
+      if (gradedRetest && spacedReview) {
+        // #295: Telegram records a retest after the turn commits. Completion can retry it.
+        await safely(() => spacedReview.record(active.retrievalReview, eventId), null, 'spaced review recall');
+      }
       await recordLearningEvents(state, ...rows);
 
       return { status: 200, body: result };
@@ -490,14 +533,24 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   // ── Resume the lesson in progress (#159) ──────────────────
   // A reload used to plan a new lesson over it: a model call, and a trial student's
   // free lesson. A new one is planned only when there is nothing to show.
+  if (active?.isReview && active.id && active.reviewCompletion) {
+    const receipt = completionReceipt(await state.readKV(`lesson_done:${active.id}`));
+    if (receipt?.topicSlug === topicSlug) {
+      await state.compareAndSetLesson(kvKey, active.turnVersion ?? null, closedLesson(active));
+      record = await readRecord();
+      active = activeLesson(record);
+    }
+  }
   const resumed = resumeLesson(active);
   if (resumed) {
     if (active.id) return resumed;
     // #194: older saved questions need an identity before they can be safely retried after a reload.
     const legacyCompletion = `lesson_done:${topicSlug}:${active.lessonDay}:${active.isReview ? 'review' : 'lesson'}`;
     if (await state.readKV(legacyCompletion) != null) return resumed;
-    const identified = { ...record, id: randomUUID(), turnVersion: randomUUID() };
-    if (record.turnExpires > Date.now() || !await state.compareAndSetLesson(kvKey, record.turnVersion ?? null, identified)) {
+    const identified = {
+      ...record, id: record.reviewCompletion?.session.id || randomUUID(), turnVersion: randomUUID(),
+    };
+    if (turnInFlight(record) || !await state.compareAndSetLesson(kvKey, record.turnVersion ?? null, identified)) {
       return { status: 409, body: STALE };
     }
     resumed.body.lessonId = identified.id;
@@ -566,36 +619,46 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   // belongs to the lesson it holds back, so finishing that lesson starts a new one, and it is
   // saved with its review in one write: a failed write leaves neither, and two overlapping
   // starts share the same saved review and count.
+  const startReview = (concept, reviews, note, scheduledReview = false) => {
+    const { plan, steps } = reviewLesson(concept);
+    const review = {
+      id: randomUUID(),
+      turnVersion: randomUUID(),
+      topicSlug,
+      lessonDay,
+      lesson: { day: lessonDay, title: `Review: ${concept}`, module: lesson.module, concepts: [concept], review: true },
+      plan,
+      steps,
+      step: 0,
+      // The concept comes from a curriculum, which a model may have written: no resources, only the allowlist.
+      reply: keepTrustedLinks(withGoal(plan, `Explain **${concept}** in your own words: what is it, and why does it matter?`)),
+      history: [],
+      assessments: [],
+      isReview: true,
+      reviewConcept: concept,
+      scheduledReview,
+      course,
+      reviews,
+    };
+    return publishStart(review, { reply: review.reply, step: 0, totalSteps: steps.length, done: false, lesson: review.lesson, lessonId: review.id, note });
+  };
   const block = directives.find((d) => d.type === 'BLOCK');
   let note;
   if (block) {
     const held = record?.reviews;
     const reviews = held?.day === lessonDay ? held.count : 0;
     if (reviews < MAX_REVIEWS) {
-      const { plan, steps } = reviewLesson(block.target);
-      const review = {
-        id: randomUUID(),
-        turnVersion: randomUUID(),
-        topicSlug,
-        lessonDay,
-        lesson: { day: lessonDay, title: `Review: ${block.target}`, module: lesson.module, concepts: [block.target], review: true },
-        plan,
-        steps,
-        step: 0,
-        // The concept comes from a curriculum, which a model may have written: no resources, only the allowlist.
-        reply: keepTrustedLinks(withGoal(plan, `Explain **${block.target}** in your own words: what is it, and why does it matter?`)),
-        history: [],
-        assessments: [],
-        isReview: true,
-        reviewConcept: block.target,
-        course,
-        reviews: { concept: block.target, day: lessonDay, count: reviews + 1 },
-      };
-      return publishStart(review, { reply: review.reply, step: 0, totalSteps: steps.length, done: false, lesson: review.lesson, lessonId: review.id, note: `Let's revisit ${block.target} before moving on.` });
+      return startReview(block.target, { concept: block.target, day: lessonDay, count: reviews + 1 }, `Let's revisit ${block.target} before moving on.`);
     }
     note = `Let's move on for now. We'll keep coming back to ${block.target}.`;
   }
-  if (allDone) return { status: 200, body: { done: true, ...await courseCompletion(state, topicSlug, curriculum) } };
+  if (allDone) {
+    // A completed course can still have due concepts. Keep its BLOCK counter intact.
+    const progress = await state.readProgress();
+    const due = dueConcepts(progress?.spaced_repetition ?? undefined, { topicSlug, limit: 1 })[0];
+    if (due) return startReview(due.concept, record?.reviews, `Time to revisit ${due.concept}.`, true);
+    return { status: 200, body: { done: true, ...await courseCompletion(state, topicSlug, curriculum) } };
+  }
 
   const scene = topicSlug === 'archaeoastronomy' && lesson.scene === moonPhases.id;
   const learningMd = (await safely(() => state.readDomainFile(topicSlug, 'learning.md'), '')) || '';
@@ -617,14 +680,20 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   const videoResources = lessonVideoResources(lessonResources);
   const sceneVisual = scenePilotEnabled(topicSlug);
   const planning = lessonPlanningOptions(scene ? {} : lesson, curriculum, mode, lessonResources);
-  // The current course's retests take priority over cross-course retrieval (#213).
-  const retest = directives.find((d) => d.type === 'REVISIT') || directives.find((d) => d.type === 'BLOCK');
-  const dueConcept = retest ? null : spacedReview?.dueConcept;
-  const prior = retest || dueConcept ? null
-    : await safely(() => priorCourseConcept(state, topicSlug, lessonDay), null, 'cross-course retrieval');
-  const priorConcept = dueConcept ?? prior?.concept;
+  // Practice retests and scheduled concepts both precede cross-course retrieval (#213).
+  const directedRetest = directives.find((d) => d.type === 'REVISIT') || block;
+  const progress = directedRetest ? null : await safely(() => state.readProgress?.(), null, 'read progress');
+  const due = dueConcepts(progress?.spaced_repetition ?? undefined, {
+    topicSlug, limit: 1, exclude: lesson.concepts ?? [],
+  })[0];
+  const scheduledRetest = due && { type: 'REVISIT', target: due.concept };
+  const retest = directedRetest || scheduledRetest;
+  const prior = retest ? null
+    : await safely(() => priorCourseConcept(state, topicSlug, lessonDay, progress ?? null), null, 'cross-course retrieval');
+  const priorConcept = prior?.concept;
   const planPrompt = buildLessonPlanPrompt(skills, lesson, {
-    teacherConfig, teachingNotes, conceptMap, resources, user, studentModel: modelText, directives, web: true,
+    teacherConfig, teachingNotes, conceptMap, resources, user, studentModel: modelText, web: true,
+    directives: scheduledRetest ? [...directives, scheduledRetest] : directives,
     videoResources, sceneVisual, priorConcept, mode: scene ? undefined : mode, ...planning,
   });
   const adapter = await getAdapter('lesson-start');
@@ -727,7 +796,6 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     course,
     // The concept the retrieval step retests (#227): a right answer settles it, as a passed review does.
     ...(retest ? { retestConcept: retest.target } : {}),
-    ...(dueConcept && lessonSteps.includes('retrieval') && { spacedReviewConcept: dueConcept }),
     ...(prior && { priorRecall: prior }),
   };
 
@@ -897,6 +965,27 @@ function lastShown({ reply, history, step, plan }) {
   if (last) return parseAssessment(last.content).visible || "Thanks, noted. Let's keep going.";
   const opening = step === 0 && (plan?.retrieval || plan?.diagnostic);
   return opening ? withGoal(plan, opening) : null;
+}
+
+function turnInFlight(active) {
+  const now = Date.now();
+  return active.turnExpires > now || active.reviewCompletion?.expiresAt > now;
+}
+
+function pendingReview(active) {
+  const pending = active.reviewCompletion;
+  if (pending.result) return pending;
+  // A review saved by the earlier completion lease already has the final graded session.
+  const session = { ...pending.session, id: pending.session.id || active.id || randomUUID() };
+  const { reply, step, lesson, id } = session;
+  const answer = session.history.findLast(({ role }) => role === 'user')?.content;
+  return {
+    session,
+    result: { reply, step, totalSteps: step, done: true, lesson, lessonId: id, ...(pending.mood && { mood: pending.mood }) },
+    rows: [],
+    answeredAt: Date.now(),
+    answerHash: answerHash(answer || ''),
+  };
 }
 
 function completionReceipt(value) {

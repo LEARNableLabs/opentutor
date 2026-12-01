@@ -53,20 +53,26 @@ export function updateProgress(fn) {
 // reaches spaced review (#294). Kept with progress to survive a restart; only the newest are kept.
 const REVIEW_CARDS_KEPT = 300;
 
-export function rememberReviewCard(id, card) {
-  updateProgress((p) => {
-    const cards = p.review_cards || [];
+export function rememberReviewCard(id, card, state) {
+  const key = state ? 'shared_review_cards' : 'review_cards';
+  const remember = (p) => {
+    const cards = p[key] || [];
     // #214: Polls kept only for measurement cannot evict cards that still have to update the schedule.
     const schedules = (entry) => entry.schedule !== false;
-    p.review_cards = [
+    p[key] = [
       ...cards.filter((entry) => schedules(entry) !== schedules(card)),
       ...[...cards.filter((entry) => schedules(entry) === schedules(card)), { id, ...card }].slice(-REVIEW_CARDS_KEPT),
     ];
-  });
+  };
+  return state ? state.updateProgress(remember) : updateProgress(remember);
 }
 
 export function findReviewCard(id) {
   return readProgress().review_cards?.find((c) => c.id === id) || null;
+}
+
+export async function findSharedReviewCard(id, state) {
+  return (await state.readProgress()).shared_review_cards?.find((c) => c.id === id) || null;
 }
 
 // ── User profile ────────────────────────────────────────────

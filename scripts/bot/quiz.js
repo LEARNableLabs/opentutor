@@ -9,8 +9,8 @@ import { sleep } from './helpers.js';
 import { log } from './logger.js';
 
 /** @param {Array<{topic: string, concept: string}>} [dueReviews] - quiz these instead of recent lessons */
-export async function generateQuiz(topicSlug, chatId, channel, skills, dueReviews) {
-  const curriculum = readCurriculum(topicSlug);
+export async function generateQuiz(topicSlug, chatId, channel, skills, dueReviews, state) {
+  const curriculum = state ? await state.readCurriculum(topicSlug) : readCurriculum(topicSlug);
   if (!curriculum) {
     await channel.sendMessage(chatId, "Can't find that curriculum. Try /topics to see what's available.");
     return;
@@ -69,9 +69,9 @@ export async function generateQuiz(topicSlug, chatId, channel, skills, dueReview
       if (sent?.poll?.id) {
         const schedule = !!tested && !graded.has(tested);
         if (schedule) graded.add(tested);
-        rememberReviewCard(sent.poll.id, {
+        await rememberReviewCard(sent.poll.id, {
           chatId, topic: tested?.topic ?? topicSlug, concept: tested?.concept, correctIndex: q.correct, source: 'quiz', schedule,
-        });
+        }, state);
       }
       await sleep(1500);
     }

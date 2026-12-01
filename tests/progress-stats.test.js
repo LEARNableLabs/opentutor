@@ -174,6 +174,27 @@ describe('progressView', () => {
     expect(store.readProgress().history).toEqual([expect.objectContaining(when), expect.objectContaining(when)]);
   });
 
+  it('counts scheduled reviews due today or earlier for the active topic', async () => {
+    const topic = 'game-theory';
+    await store.writeProgress({
+      active_topics: [topic], history: [],
+      spaced_repetition: {
+        [`${topic}::games`]: { topic, next_review: daysAgo(1) },
+        [`${topic}::payoffs`]: { topic, next_review: daysAgo(0) },
+        [`${topic}::equilibria`]: { topic, next_review: daysAgo(-1) },
+        'knots::loops': { topic: 'knots', next_review: daysAgo(1) },
+      },
+      review_cards: [{ chatId: 42, correctIndex: 1 }],
+      shared_review_cards: [{ chatId: 42, correctIndex: 1 }],
+      bot_review_cards_imported: true,
+    });
+    const view = await progressView(store, 'America/Los_Angeles', NOW);
+    expect(view.topics).toEqual([expect.objectContaining({ slug: topic, reviewDue: 2 })]);
+    for (const key of ['review_cards', 'shared_review_cards', 'bot_review_cards_imported']) {
+      expect(view).not.toHaveProperty(key);
+    }
+  });
+
   it('shows no accuracy before a graded lesson, rather than the model\'s starting guess of 50%', async () => {
     await store.writeProgress({ active_topics: ['game-theory', 'no-such-topic'], schedule: {}, history: [] });
     const view = await progressView(store);

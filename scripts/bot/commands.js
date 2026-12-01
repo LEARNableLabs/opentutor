@@ -14,7 +14,7 @@ import { log } from './logger.js';
 import { SCHEDULE } from './config.js';
 import { sendStructuredMessage, existingCourseMessage } from './message.js';
 import { topicProgress } from '../../lib/core/progress.js';
-import { getSharedLessonState, isScopedLessonChat, usesSharedLessons, validTopicSlug } from './shared-lesson-state.js';
+import { getSharedLessonState, getSharedReviewState, getSharedViewState, isScopedLessonChat, usesSharedLessons, validTopicSlug } from './shared-lesson-state.js';
 
 export function isCommand(text) {
   return text.startsWith('/');
@@ -81,7 +81,8 @@ async function cmdNext(chatId, channel, skills, args) {
 }
 
 async function cmdQuiz(chatId, channel, skills, args) {
-  const progress = readProgress();
+  const state = await getSharedReviewState(chatId);
+  const progress = state ? await lessonProgress(chatId, state) : readProgress();
   if (!progress.active_topics?.length) {
     await channel.sendMessage(chatId, "Nothing to quiz on yet — start a topic first with /add");
     return;
@@ -91,17 +92,18 @@ async function cmdQuiz(chatId, channel, skills, args) {
     await channel.sendMessage(chatId, 'Topic not found — try /topics to see your list');
     return;
   }
-  await generateQuiz(topic, chatId, channel, skills);
+  await generateQuiz(topic, chatId, channel, skills, undefined, state);
 }
 
 async function cmdReview(chatId, channel, skills, args) {
-  const progress = readProgress();
+  const state = await getSharedReviewState(chatId);
+  const progress = state ? await state.readProgress() : readProgress();
   const topic = args ? resolveTopic(args, progress.active_topics || []) : null;
   if (args && !topic) {
     await channel.sendMessage(chatId, 'Topic not found — try /topics to see your list');
     return;
   }
-  const due = getDueReviews(topic, 3);
+  const due = getDueReviews(topic, 3, progress);
   if (!due.length) {
     await channel.sendMessage(chatId, "Nothing due for review right now. Keep learning!");
     return;
@@ -111,11 +113,11 @@ async function cmdReview(chatId, channel, skills, args) {
   await channel.sendMessage(chatId, `🔄 <b>Spaced review</b> — ${due.length} concept${due.length > 1 ? 's' : ''} due\n`);
 
   // Generate a quick quiz on the due concepts
-  await generateQuiz(due[0].topic, chatId, channel, skills, due);
+  await generateQuiz(due[0].topic, chatId, channel, skills, due, state);
 }
 
 async function cmdProgress(chatId, channel) {
-  const state = usesSharedLessons(chatId) ? await getSharedLessonState(chatId) : null;
+  const state = await getSharedViewState(chatId);
   const progress = state ? await lessonProgress(chatId, state) : readProgress();
   const activeTopics = progress.active_topics || [];
   if (!activeTopics.length) {
@@ -135,7 +137,7 @@ async function cmdProgress(chatId, channel) {
     const bar = progressBar(p.percent);
     const learningMd = (state ? await state.readDomainFile(slug, 'learning.md') : readDomainFile(slug, 'learning.md')) || '';
     const model = buildStudentModel(learningMd, curriculum, '');
-    const sr = getRepetitionSummary(slug, isScopedLessonChat(chatId) ? progress : undefined);
+    const sr = getRepetitionSummary(slug, progress);
     const accuracy = Math.round(model.recentAccuracy * 100);
 
     text += `\n<b>${p.topic}</b> — Day ${p.completed}/${p.total}\n`;
@@ -178,7 +180,7 @@ async function cmdResume(chatId, channel, skills) {
 async function cmdTopics(chatId, channel) {
   // The student's own topics, as /help says; every curriculum on disk is all 293 shipped ones,
   // far past Telegram's 4,096-character message limit.
-  const state = usesSharedLessons(chatId) ? await getSharedLessonState(chatId) : null;
+  const state = await getSharedViewState(chatId);
   const topics = (state ? await lessonProgress(chatId, state) : readProgress()).active_topics || [];
   if (!topics.length) {
     await channel.sendMessage(chatId, noTopicsMessage(chatId));
@@ -210,6 +212,7 @@ async function lessonProgress(chatId, state) {
     ...stored,
     schedule: local.schedule,
     active_topics: [...new Set([...(local.active_topics || []), ...(stored.active_topics || [])])],
+    spaced_repetition: { ...local.spaced_repetition, ...stored.spaced_repetition },
   };
 }
 
