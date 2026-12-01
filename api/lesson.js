@@ -86,7 +86,9 @@ async function handler(req, res) {
       send(status === 200 ? 'done' : 'error', out);
     } catch (err) {
       if (!(err instanceof KeyRequired)) console.error('[lesson]', err.message);
-      send('error', err instanceof KeyRequired ? err.body : { error: 'The tutor is unavailable right now. Please try again.' });
+      // A reply the provider rejected is withdrawn from the screen too (#54).
+      const failure = { error: 'The tutor is unavailable right now. Please try again.', ...(err.rejected && { discard: true }) };
+      send('error', err instanceof KeyRequired ? err.body : failure);
     }
     res.end();
   } catch (err) {

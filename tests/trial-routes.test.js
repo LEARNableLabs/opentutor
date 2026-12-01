@@ -104,6 +104,23 @@ it('resumes the lesson in progress after the free lessons are used, without a mo
   expect(host.generate).not.toHaveBeenCalled();
 });
 
+// #54: a reply the provider blocks mid-stream must not stay on the student's screen.
+it('tells the browser to discard a streamed reply the provider rejected, and only that', async () => {
+  await startNewLessons(1);
+  for (const rejected of [true, false]) {
+    host.generate.mockImplementationOnce(async (_system, _messages, { onToken }) => {
+      onToken('Earlier words. ');
+      throw Object.assign(new Error('no complete reply'), { rejected });
+    });
+    const res = sseResponse();
+    await lesson({ method: 'POST', headers: { accept: 'text/event-stream' }, body: { topicSlug: 'demo', answer: 'alpha' } }, res);
+    expect(res.events.at(-1)).toEqual({ event: 'error', data: {
+      error: 'The tutor is unavailable right now. Please try again.', ...(rejected && { discard: true }),
+    } });
+    expect(res.ended).toBe(1);
+  }
+});
+
 it('streams the trial refusal for a new lesson as one error event, with headers written once', async () => {
   await startNewLessons(3);
   store.forStudent(ACCT).deleteKV('web_lesson:demo');

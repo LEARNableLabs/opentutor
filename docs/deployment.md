@@ -44,7 +44,7 @@ Do not configure a Telegram token or webhook secret in this Vercel project. The 
 
 ### LLM selection
 
-Set `OPENTUTOR_LLM` to `claude-sdk`, `openrouter`, `openai`, `ollama`, or `cli` to override detection. Without it, keys are checked in this order: Anthropic, OpenRouter, OpenAI. Use a remote API backend on Vercel; `cli` and a local Ollama server require a suitable local environment.
+Set `OPENTUTOR_LLM` to `claude-sdk`, `openrouter`, `openai`, `ollama`, `cli`, or `gemini` to override detection. Without it, keys are checked in this order: Anthropic, OpenRouter, OpenAI. Gemini is never detected: set `OPENTUTOR_LLM=gemini` and `GEMINI_API_KEY`. Use a remote API backend on Vercel; `cli` and a local Ollama server require a suitable local environment.
 
 On OpenRouter, both roles default to `deepseek/deepseek-v4.1-flash` (#239). A lesson is four or five model calls (a plan, then three or four answers: the fourth is the retrieval check, asked only when a concept is due for review) at about $0.0009 each, measured on production, so about $0.0036 to $0.0045 a lesson. Set `OPENROUTER_STRONG_MODEL` / `OPENROUTER_CHEAP_MODEL` to change them, for example to `anthropic/claude-sonnet-5` / `anthropic/claude-haiku-4.5`, at roughly an order of magnitude more per lesson. `npm run web` prints the models it runs on.
 
