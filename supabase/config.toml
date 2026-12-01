@@ -17,6 +17,7 @@ site_url = "http://localhost:3000"
 additional_redirect_urls = [
   "http://localhost:3000/login.html",
   "http://localhost:3000/login.html?mode=reset",
+  "http://localhost:3000/parent.html",
 ]
 
 [auth.email]

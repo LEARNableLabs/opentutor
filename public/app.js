@@ -2127,6 +2127,7 @@ async function initializeLearning() {
   }
   setDraftOwner(workspaceId({ user }));
   if (user?.id?.startsWith('acct-')) $('#btn-delete-account').classList.remove('hidden');
+  if (user?.id) $('#parent-sharing-link').classList.remove('hidden');
   await finishConnect();
   const params = new URLSearchParams(window.location.search);
   const topic = params.get('topic');
