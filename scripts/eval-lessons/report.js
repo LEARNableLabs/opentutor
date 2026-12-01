@@ -50,11 +50,14 @@ function table(summary, compared) {
   return [header, header.map(() => '---'), ...rows].map((r) => `| ${r.join(' | ')} |`).join('\n');
 }
 
-export function buildReport({ runs, usage, bound, notes = [] }) {
+// `inComment`: for a pull request comment, where a relative link leads nowhere and a backend's error
+// text is not repeated in public; both are in the run's artifact (#297).
+export function buildReport({ runs, usage, bound, notes = [], inComment = false }) {
   const { head, base } = runs;
   const personas = [...new Set(head.map((c) => c.persona))];
   const worst = head.filter((c) => c.scores).sort((a, b) => caseMean(a) - caseMean(b)).slice(0, 5);
-  const failed = Object.entries(runs).flatMap(([name, cases]) => cases.filter((c) => c.error).map((c) => `- ${name}/${c.id}: ${c.error.replace(/\s+/g, ' ')}`));
+  const failed = Object.entries(runs).flatMap(([name, cases]) => cases.filter((c) => c.error)
+    .map((c) => `- ${name}/${c.id}${inComment ? '' : `: ${c.error.replace(/\s+/g, ' ')}`}`));
   const ended = Object.entries(runs).map(([name, cases]) => `${name} ${cases.filter((c) => c.ended).length}/${cases.length}`).join(', ');
   return [
     '# Lesson eval',
@@ -63,7 +66,7 @@ export function buildReport({ runs, usage, bound, notes = [] }) {
     '## All students', table(summarize(head, base), !!base),
     ...personas.flatMap((p) => [`## ${p}`, table(summarize(head.filter((c) => c.persona === p), base), !!base)]),
     '## Worst transcripts (head)',
-    worst.map((c) => `- [${c.id}](head/${c.id}.md) ${show(caseMean(c))}`).join('\n') || 'None scored.',
+    worst.map((c) => `- ${inComment ? `head/${c.id}.md` : `[${c.id}](head/${c.id}.md)`} ${show(caseMean(c))}`).join('\n') || 'None scored.',
     `## Failed runs (${failed.length})`, failed.join('\n') || 'None.',
     '## Run',
     `Lessons that reached the end: ${ended}.`,
