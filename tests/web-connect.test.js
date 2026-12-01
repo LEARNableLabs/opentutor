@@ -2390,6 +2390,48 @@ it('applies the lesson link allowlist to parsed links (#290)', () => {
     .toBe('&lt;img src=&quot;https://unlisted.invalid/track&quot;&gt; Alt');
 });
 
+it.each([
+  ['key Custom <label>', 'key', 'Custom &lt;label&gt;'],
+  ['mistake', 'mistake', 'Common mistake'],
+  ['example', 'example', 'Worked example'],
+])('draws the %s lesson callout with renderer-owned markup (#290)', (opener, kind, title) => {
+  const { context } = frontend(() => null);
+  const body = '**Think** <tag> [Notes](https://en.wikipedia.org/wiki/Nash) [Other](https://unlisted.invalid/)';
+  const source = `Before\n:::${opener}\n${body}\n:::\nAfter`;
+  expect(context.md(source, { links: true })).toBe(
+    `Before<br><aside class="md-callout md-callout-${kind}"><strong class="md-callout-title">${title}</strong><strong>Think</strong> &lt;tag&gt; <a href="https://en.wikipedia.org/wiki/Nash" target="_blank" rel="noopener noreferrer">Notes</a> Other</aside>After`,
+  );
+  expect(context.md(source)).not.toContain('<a ');
+});
+
+it('keeps an unfinished streamed callout and unknown blocks literal (#290)', () => {
+  const { context } = frontend(() => null);
+  const body = { dataset: {}, innerHTML: '' };
+  const bubble = { querySelector: () => body };
+  context.appendToBubble(bubble, ':::key\n**Think** <tag>');
+  expect(body.innerHTML).toBe(':::key<br>**Think** &lt;tag&gt;');
+  context.appendToBubble(bubble, '\n:::\n');
+  expect(body.innerHTML).toContain('<aside class="md-callout md-callout-key">');
+  expect(body.innerHTML).toContain('<strong>Think</strong>');
+  expect(context.md(':::unknown\n**literal** <tag>\n:::\n\n**Next**')).toBe(
+    ':::unknown<br>**literal** &lt;tag&gt;<br>:::<br><strong>Next</strong>',
+  );
+});
+
+it('offers a native answer reveal only for complete spoiler pairs outside code (#290)', () => {
+  const { context } = frontend(() => null);
+  expect(context.md('Try ||<answer> & 42|| now')).toBe(
+    'Try <details class="md-answer"><summary>Show answer</summary>&lt;answer&gt; &amp; 42</details> now',
+  );
+  expect(context.md('Try ||unfinished', { streaming: true })).toBe('Try ||unfinished');
+  expect(context.md('`||literal||` and ||||')).toBe('<code>||literal||</code> and ||||');
+  expect(context.md('|||literal||| and ||42||')).toBe(
+    '|||literal||| and <details class="md-answer"><summary>Show answer</summary>42</details>',
+  );
+  expect(context.md('~~~\n:::key\n||literal||\n:::\n~~~')).toContain('<code>:::key\n||literal||\n:::\n</code>');
+  expect(context.md(':::example\n~~~\n:::\n~~~\n:::')).toContain('<pre><code>:::\n</code></pre></aside>');
+});
+
 it('prepends the resource player and renders the question with its lesson links (#289, #290)', async () => {
   const [, opened] = lessonReply('alpha');
   const resource = 'https://ocw.mit.edu/notes.pdf';

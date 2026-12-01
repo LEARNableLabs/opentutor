@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { TelegramChannel } from '../../scripts/bot/channels/telegram.js';
+import { markdownToTelegramHTML } from '../../scripts/bot/markdown.js';
 
 const channel = () => {
   const telegram = new TelegramChannel({ token: 'test-token' });
@@ -29,4 +30,24 @@ it('retries converted Markdown as plain text on a Telegram entity error (#290)',
   expect(telegram._call).toHaveBeenNthCalledWith(3, 'sendMessage', {
     chat_id: 42, text: '<blockquote expandable>Key terms</blockquote>', parse_mode: 'HTML',
   });
+});
+
+it.each([
+  ['key Custom <label>', 'blockquote', 'Custom &lt;label&gt;'],
+  ['mistake', 'blockquote', 'Common mistake'],
+  ['example', 'blockquote expandable', 'Worked example'],
+])('converts the %s lesson callout to a Telegram quote (#290)', (opener, tag, title) => {
+  expect(markdownToTelegramHTML(`:::${opener}\n**Think** <tag>\n:::`)).toBe(
+    `<${tag}><b>${title}</b>\n<b>Think</b> &lt;tag&gt;</blockquote>`,
+  );
+});
+
+it('uses a Telegram spoiler and leaves unknown and incomplete blocks literal (#290)', () => {
+  expect(markdownToTelegramHTML('Try ||<answer> & 42|| now')).toBe(
+    'Try <tg-spoiler>&lt;answer&gt; &amp; 42</tg-spoiler> now',
+  );
+  expect(markdownToTelegramHTML(':::unknown\n**literal** <tag>\n:::\n\n**Next**')).toBe(
+    ':::unknown\n**literal** &lt;tag&gt;\n:::\n\n<b>Next</b>',
+  );
+  expect(markdownToTelegramHTML(':::key\n**literal** ||unfinished')).toBe(':::key\n**literal** ||unfinished');
 });

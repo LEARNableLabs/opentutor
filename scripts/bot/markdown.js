@@ -1,6 +1,7 @@
 import markdownit from '../../public/vendor/markdown-it/markdown-it.min.js';
+import { lessonMarkdown } from '../../public/lesson-markdown.js';
 
-const parser = markdownit({ html: false });
+const parser = markdownit({ html: false }).use(lessonMarkdown);
 const escape = parser.utils.escapeHtml;
 
 function inlineHTML(tokens, quoted) {
@@ -10,6 +11,7 @@ function inlineHTML(tokens, quoted) {
     switch (token.type) {
       case 'text':
       case 'text_special': return escape(token.content);
+      case 'lesson_spoiler': return link ? escape(token.markup) : `<tg-spoiler>${escape(token.content)}</tg-spoiler>`;
       case 'softbreak':
       case 'hardbreak': return '\n';
       case 'strong_open': styles++; return '<b>';
@@ -47,9 +49,15 @@ export function markdownToTelegramHTML(markdown) {
       case 'blockquote_open':
         if (quotes++ === 0) html += '<blockquote>';
         break;
+      case 'lesson_callout_open':
+        if (quotes++ === 0) html += token.meta.kind === 'example' ? '<blockquote expandable>' : '<blockquote>';
+        html += `<b>${escape(token.meta.title)}</b>\n`;
+        break;
       case 'blockquote_close':
+      case 'lesson_callout_close':
         if (--quotes === 0) html = html.trimEnd() + '</blockquote>\n\n';
         break;
+      case 'lesson_literal': html += escape(token.content).trimEnd() + '\n\n'; break;
       case 'fence':
       case 'code_block': {
         const code = escape(token.content);
