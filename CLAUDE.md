@@ -55,7 +55,7 @@ opentutor/
 │   ├── backfill-topic-levels.js      # Rates each shipped topic beginner/intermediate/advanced (#251); one cheap model call per topic
 │   ├── check-resource-links.js       # Removes lesson resources whose shape can't be real (invented YouTube ids, placeholders) from the shipped curricula (#293)
 │   ├── verify-links.js               # Checks the shipped domains' links and removes confirmed-dead ones; .github/workflows/link-audit.yml runs it weekly and opens a PR (#293)
-│   ├── eval-lessons/                 # Lesson-quality eval: 30 lessons × 4 simulated students through lessonTurn, scored by a judge (#297, docs/lesson-eval.md)
+│   ├── eval-lessons/                 # Lesson-quality eval: 30 lessons × 4 simulated students through lessonTurn, scored by a judge; .github/workflows/lesson-eval.yml comments the diff on teaching PRs (#297, docs/lesson-eval.md)
 │   ├── bot/                          # Telegram bot adapter
 │   │   ├── index.js                  # Entry point (npm run bot)
 │   │   ├── claude.js                 # LLM wrapper — the same backend factories as the web (#98)
