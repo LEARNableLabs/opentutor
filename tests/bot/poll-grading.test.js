@@ -100,6 +100,68 @@ afterAll(async () => {
 });
 
 describe('owner reviews with shared lessons', () => {
+  it('imports owner schedules added or updated since the original lesson migration', async () => {
+    vi.stubEnv('BOT_SHARED_LESSONS', '1');
+    const state = await getState();
+    const legacyOnly = 'Dominant strategy';
+    const sharedNewer = 'Mixed strategy';
+    state.writeKV('bot_lesson_files_v1', '1');
+    due(TOPIC, legacyOnly);
+    due(TOPIC, CONCEPT, { reps: 3, streak: 0, interval: 1, ease: 2.1, next_review: '2022-01-01' });
+    due(TOPIC, sharedNewer, { reps: 5, next_review: '2021-01-01' });
+    const legacyProgress = readProgress();
+    const legacy = legacyProgress.spaced_repetition;
+    state.writeProgress({
+      active_topics: [TOPIC],
+      history: [],
+      shared_review_cards: [{ id: 'existing-card' }],
+      spaced_repetition: {
+        [`${TOPIC}::nash-equilibrium`]: {
+          ...find(legacy, TOPIC, CONCEPT), reps: 1, interval: 30, next_review: '2022-01-20',
+          last_retest_id: 'saved-retest', last_review_id: 'saved-review',
+        },
+        [`${TOPIC}::mixed-strategy`]: { ...find(legacy, TOPIC, sharedNewer), reps: 2, next_review: '2099-01-01' },
+      },
+    });
+    try {
+      fs.writeFileSync(PATHS.progress, '{');
+      await expect.soft(deliverFlashcards(STUDENT, channel, new Map())).rejects.toThrow(
+        'Invalid legacy lesson state in tutor/progress.json (SyntaxError)',
+      );
+      expect.soft(state.readKV('bot_lesson_schedule_v1')).toBeNull();
+      fs.writeFileSync(PATHS.progress, JSON.stringify(legacyProgress));
+
+      generate.mockResolvedValueOnce({ text: 'What is a dominant strategy?' });
+      await deliverFlashcards(STUDENT, channel, new Map());
+      expect.soft(channel.sendMessage).toHaveBeenCalledWith(
+        STUDENT, '🔁 What is a dominant strategy?', expect.objectContaining({ buttons: expect.any(Array) }),
+      );
+      expect.soft(generate.mock.calls[0]?.[1][0].content).toContain(legacyOnly);
+
+      const progress = state.readProgress();
+      expect.soft(find(progress.spaced_repetition, TOPIC, legacyOnly)).toEqual(find(legacy, TOPIC, legacyOnly));
+      expect.soft(find(progress.spaced_repetition, TOPIC, CONCEPT)).toEqual({
+        ...find(legacy, TOPIC, CONCEPT), last_retest_id: 'saved-retest', last_review_id: 'saved-review',
+      });
+      expect.soft(find(progress.spaced_repetition, TOPIC, sharedNewer)).toMatchObject({ reps: 2, next_review: '2099-01-01' });
+      expect.soft(progress.shared_review_cards).toContainEqual({ id: 'existing-card' });
+
+      quizReply([CONCEPT, 2]);
+      await send('/review');
+      expect.soft(sentText()).toContain('2 concepts due');
+      expect.soft(channel.sendPoll).toHaveBeenCalledTimes(1);
+
+      due(TOPIC, sharedNewer, { reps: 6, next_review: '2099-02-01' });
+      await getSharedLessonState(STUDENT);
+      expect(find(state.readProgress().spaced_repetition, TOPIC, sharedNewer)).toMatchObject({ reps: 2, next_review: '2099-01-01' });
+    } finally {
+      state.deleteKV('bot_lesson_schedule_v1');
+      state.deleteKV('bot_lesson_files_v1');
+      state.writeProgress({ active_topics: [], history: [] });
+      vi.unstubAllEnvs();
+    }
+  });
+
   async function completeSharedLesson(state) {
     const curriculum = await state.readCurriculum(TOPIC);
     await state.updateProgress((p) => { p.active_topics = [TOPIC]; });
