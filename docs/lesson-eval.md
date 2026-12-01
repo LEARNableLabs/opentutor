@@ -62,7 +62,25 @@ model calls and output tokens. The harness fails a lesson run that would exceed 
 Retries inside a backend's own SDK are not counted, and input tokens are only reported
 afterwards.
 
+## On pull requests
+
+`.github/workflows/lesson-eval.yml` runs the whole set when a pull request touches
+`lib/core/prompts.js`, `api/lesson.js` or `skills/tutor/references/`. It compares the pull
+request merged into its base with that base, and keeps one comment up to date with the mode,
+the cost bound and the per-dimension difference. The report and transcripts are the run's
+`lesson-eval` artifact (14 days). It never fails the check for low scores or unscored runs.
+
+- **Without the secret** `LESSON_EVAL_ANTHROPIC_API_KEY` it runs `--stub`: no model is called,
+  and the comment says so.
+- **With it** (Settings → Secrets and variables → Actions), every push to a matching pull
+  request calls Anthropic for 30 lessons × 4 students × 2 trees, up to the printed bound. A
+  newer push cancels the older run, but what it already spent stays spent. A spending limit on
+  the key is the way to cap the money. The eval step stops after 90 minutes.
+- A pull request from a fork gets no secret and a read-only token: it runs `--stub`, and the
+  text is in the run summary instead of a comment.
+- Someone who can push a branch to this repository can change the code the secret is handed to,
+  so treat write access as access to the key.
+
 ## Not done yet
 
-- Running on pull requests (the CI workflow).
 - The same students against an agent following `SKILL.md`.
