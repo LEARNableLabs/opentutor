@@ -300,3 +300,49 @@ it('shows the four Moon positions before each authored question on Telegram', as
     expect(messages.at(-1).reply_markup.inline_keyboard.flat().map(({ text }) => text)).toEqual(['Skip']);
   }
 });
+
+it('sends the planner’s scene captions as literal text before the Telegram question', async () => {
+  const topic = 'classical-mechanics';
+  const chatId = 101;
+  const diagnostic = 'What is the magnitude of the vector in the diagram?';
+  const captions = [
+    'Draw **v** from (0, 0) to (3, 4).',
+    'Highlight <b>v</b> & label it &lt;v&gt;.',
+  ];
+  const scene = {
+    axes: { x: [-1, 5], y: [-1, 5], grid: true },
+    objects: [{ id: 'v', type: 'arrow', from: [0, 0], to: [3, 4] }],
+    timeline: [
+      { type: 'create', target: 'v', caption: captions[0] },
+      { type: 'highlight', target: 'v', caption: captions[1] },
+    ],
+  };
+  const visual = { kind: 'scene', scene };
+  write(path.join(data, 'domains', topic, 'curriculum.json'), {
+    topic: 'Classical Mechanics', slug: topic, lessons: [lesson(1)],
+  });
+  model.mockResolvedValueOnce(Response.json({ choices: [{ message: {
+    content: JSON.stringify({ ...plan, diagnostic, visual }),
+  } }] }));
+  const telegram = new TelegramChannel({ token: 'test' });
+  const send = vi.spyOn(telegram, '_call').mockResolvedValue({});
+
+  vi.stubEnv('OPENTUTOR_VISUALS', 'scene');
+  try {
+    const { getSharedLessonState } = await import('../../scripts/bot/shared-lesson-state.js');
+    const state = await getSharedLessonState(chatId);
+    for (let turn = 0; turn < 2; turn++) {
+      send.mockClear();
+      await route(message(chatId, `/next ${topic}`), telegram, skills);
+      expect(JSON.parse(state.readKV(`web_lesson:${topic}`)).visual).toEqual(visual);
+      const messages = send.mock.calls.filter(([method]) => method === 'sendMessage').map(([, body]) => body);
+      expect(messages.map(({ text }) => stripTelegramHtml(text))).toEqual([
+        captions.join('\n'), expect.stringContaining(diagnostic),
+      ]);
+      expect(messages[0].reply_markup).toBeUndefined();
+      expect(messages[1].reply_markup.inline_keyboard.flat()).toContainEqual(expect.objectContaining({ text: 'Skip' }));
+    }
+  } finally {
+    vi.stubEnv('OPENTUTOR_VISUALS', '');
+  }
+});

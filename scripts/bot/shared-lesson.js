@@ -68,6 +68,10 @@ async function showTurn(chatId, channel, { status, body }) {
     body.message, body.warning].filter(Boolean).join('\n\n');
   const visual = () => sendConceptPhoto(channel, chatId, body.visual);
   if (body.resourceFirst) await visual();
+  if (body.visual?.kind === 'scene') {
+    const captions = body.visual.scene.timeline.map(({ caption }) => escapeMarkdown(caption)).join('\n');
+    await channel.sendMessage(chatId, captions, { markdown: true });
+  }
   const chunks = splitReply(reply);
   for (const [index, chunk] of chunks.entries()) {
     if (index === chunks.length - 1 && buttons.length) chunk.options.buttons = buttons;
@@ -78,7 +82,7 @@ async function showTurn(chatId, channel, { status, body }) {
 }
 
 function escapeMarkdown(text) {
-  return text.replace(/[\\`*_{}\[\]()#+.!|>~<-]/g, '\\$&');
+  return text.replace(/[\\`*_{}\[\]()#+.!|>~<&=-]/g, '\\$&');
 }
 
 function explainerText(explainer) {
