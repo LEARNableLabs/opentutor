@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { TutorStore } from '../lib/core/store.js';
 import {
-  saveKey, readKey, deleteKey, adapterFor, trialLessonsLeft, trimHistory, turnText,
+  sealKey, saveKey, readKey, deleteKey, adapterFor, trialLessonsLeft, trimHistory, turnText,
   KeyRequired, TRIAL_LESSONS, ONBOARDING_MESSAGES, TRIAL_CALLS_PER_DAY,
 } from '../lib/core/llm-access.js';
 
@@ -28,41 +28,43 @@ afterEach(() => {
 
 it('seals a student key, binds it to that student, and forgets it on tampering, rotation or disconnect', async () => {
   const state = account();
-  await saveKey(state, 'sk-or-student');
-  const sealed = state.readKV('openrouter_key');
+  // #240: pre-existing OpenRouter rows had no provider tag.
+  const sealed = sealKey(state.userId, 'sk-or-student');
+  state.writeKV('openrouter_key', sealed);
   expect(sealed.startsWith('v1.')).toBe(true);
   expect(sealed).not.toContain('sk-or-student');
-  expect(await readKey(state)).toBe('sk-or-student');
+  expect(await readKey(state)).toEqual({ provider: 'openrouter', apiKey: 'sk-or-student' });
 
   const theirs = other();
   theirs.writeKV('openrouter_key', sealed); // copied into another student's record
-  expect(await readKey(theirs)).toBeNull();
+  expect(await readKey(theirs)).toMatchObject({ apiKey: null });
 
   const [version, iv, tag, body] = sealed.split('.');
   state.writeKV('openrouter_key', [version, iv, tag, body.slice(0, -2) + (body.endsWith('AA') ? 'BB' : 'AA')].join('.'));
-  expect(await readKey(state)).toBeNull();
+  expect(await readKey(state)).toMatchObject({ apiKey: null });
 
   const truncatedTag = Buffer.from(tag, 'base64url').subarray(0, 4).toString('base64url');
   state.writeKV('openrouter_key', [version, iv, truncatedTag, body].join('.'));
-  expect(await readKey(state)).toBeNull();
+  expect(await readKey(state)).toMatchObject({ apiKey: null });
 
   state.writeKV('openrouter_key', sealed + '.junk');
-  expect(await readKey(state)).toBeNull();
+  expect(await readKey(state)).toMatchObject({ apiKey: null });
 
   await saveKey(state, 'sk-or-student');
+  expect(state.readKV('openrouter_key')).toMatch(/^openrouter:v1\./);
   vi.stubEnv('SUPABASE_SECRET_KEY', 'rotated-secret');
-  expect(await readKey(state)).toBeNull();
+  expect(await readKey(state)).toMatchObject({ apiKey: null });
 
   vi.stubEnv('SUPABASE_SECRET_KEY', 'server-secret');
   await deleteKey(state);
   expect(await readKey(state)).toBeNull();
 });
-it('is deleted with the account', async () => {
+it.each(['openrouter', 'anthropic', 'openai'])('deletes the saved %s key with the account', async (provider) => {
   const { ensureAccount, accountId } = await import('../lib/core/accounts.js');
   const { decommissionStudent } = await import('../lib/core/students.js');
   const user = { id: '11111111-1111-4111-8111-111111111111', email: 'a@example.test', email_confirmed_at: '2026-01-01' };
   await ensureAccount(store, user);
-  await saveKey(store.forStudent(accountId(user)), 'sk-or-student');
+  await saveKey(store.forStudent(accountId(user)), 'fixture-student-key', provider);
   await decommissionStudent(store, accountId(user));
   expect(store.forStudent(accountId(user)).readKV('openrouter_key')).toBeNull();
 });
@@ -205,7 +207,7 @@ describe('the daily budget of trial calls', () => {
     // The refused request gave its own free lesson back: the student did not get the call.
     expect(await trialLessonsLeft(late)).toBe(TRIAL_LESSONS);
     expect(new KeyRequired('daily_limit').body).toEqual({
-      error: 'Free lessons are used up for today. Connect your OpenRouter account to keep going, or come back tomorrow.',
+      error: 'Free lessons are used up for today. Connect OpenRouter, add a provider key, or come back tomorrow.',
       connect: true,
       reason: 'daily_limit',
     });
@@ -289,4 +291,51 @@ it('pays for a trial account\'s greeting from the day\'s shared calls, and from 
   expect((await adapter.generate('x', [])).text).toBe('hello');
   expect(fetch.mock.calls[0][1].headers.Authorization).toBe('Bearer sk-or-own');
   expect(host.generate).toHaveBeenCalledTimes(1);
+});
+
+it.each([
+  ['anthropic', 'claude-sdk', { content: [{ type: 'text', text: 'reply' }], usage: { input_tokens: 3, output_tokens: 1 } }],
+  ['openai', 'openai', { choices: [{ message: { content: 'reply' } }], usage: { prompt_tokens: 3, completion_tokens: 1 } }],
+])('routes %s cheap and strong calls to the configured pair and records student spend (#240)', async (provider, backend, reply) => {
+  const state = account();
+  const hostFn = vi.fn(() => host);
+  const record = vi.spyOn(state, 'recordModelCall');
+  vi.stubEnv(`OPENTUTOR_STUDENT_${provider.toUpperCase()}_CHEAP_MODEL`, 'student-cheap');
+  vi.stubEnv(`OPENTUTOR_STUDENT_${provider.toUpperCase()}_STRONG_MODEL`, 'student-strong');
+  const fetch = vi.fn(async () => Response.json(reply));
+  vi.stubGlobal('fetch', fetch);
+  await saveKey(state, 'fixture-key', provider);
+  const adapter = await adapterFor({ state, use: 'chat', host: hostFn });
+  expect(adapter.name).toBe(backend);
+  for (const model of ['cheap', 'strong']) {
+    expect(await adapter.generate('system', [{ role: 'user', content: 'hi' }], { model })).toMatchObject({ model: `student-${model}`, text: 'reply' });
+    expect(JSON.parse(fetch.mock.calls.at(-1)[1].body).model).toBe(`student-${model}`);
+    expect(record).toHaveBeenLastCalledWith(expect.objectContaining({ payer: 'student', trial: false, backend, model: `student-${model}`, input_tokens: 3, output_tokens: 1, purpose: 'chat' }));
+  }
+  expect(hostFn).not.toHaveBeenCalled();
+});
+
+it.each(['anthropic', 'openai'])('maps %s provider refusals without retries or a host fallback (#240)', async (provider) => {
+  const state = account();
+  const hostFn = vi.fn(() => host);
+  await saveKey(state, 'fixture-key', provider);
+  const adapter = await adapterFor({ state, use: 'chat', host: hostFn });
+  for (const [status, reason] of [[401, 'reconnect'], [402, 'no_credits'], [429, 'no_credits']]) {
+    const fetch = vi.fn(async () => Response.json({ error: { message: 'upstream-private fixture-key' } }, { status }));
+    vi.stubGlobal('fetch', fetch);
+    await expect(adapter.generate('system', [{ role: 'user', content: 'hi' }])).rejects.toMatchObject({ reason, message: expect.not.stringMatching(/upstream-private|fixture-key/) });
+    expect(fetch).toHaveBeenCalledOnce();
+  }
+  expect(hostFn).not.toHaveBeenCalled();
+});
+
+it('authenticates the provider tag and refuses a relabelled credential (#240)', async () => {
+  const state = account();
+  const hostFn = vi.fn(() => host);
+  await saveKey(state, 'fixture-anthropic-key', 'anthropic');
+  const row = state.readKV('openrouter_key');
+  expect(row).toMatch(/^anthropic:/);
+  state.writeKV('openrouter_key', row.replace(/^anthropic:/, 'openai:'));
+  await expect(adapterFor({ state, use: 'chat', host: hostFn })).rejects.toMatchObject({ reason: 'reconnect' });
+  expect(hostFn).not.toHaveBeenCalled();
 });

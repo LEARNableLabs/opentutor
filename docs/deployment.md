@@ -80,6 +80,12 @@ claimed call slots and configured cap.
 
 The 293 shipped curricula are read-only content included in the deployment. Runtime state belongs in Supabase. Pushes to `main` trigger Vercel deployments; run newly added database migrations before deploying code that needs them.
 
+### Web voice input
+
+The lesson answer field and the chat field have a microphone button where the browser offers the Web Speech API (`SpeechRecognition` or `webkitSpeechRecognition`). It needs `https` or `localhost`, and is hidden otherwise. The words are written into the field for the student to check and send; nothing is sent automatically. There is nothing to configure, and OpenTutor's server receives only the text the student sends.
+
+Recognition belongs to the browser, and many browsers send the audio to a vendor's service: [MDN names Chrome](https://developer.mozilla.org/docs/Web/API/Web_Speech_API/Using_the_Web_Speech_API) as one that does. Safari uses the engine behind Siri and Dictation. Firefox does not offer the API by default, so it shows no button. Some Chromium-based browsers show the button but cannot reach a speech service; the student is told so and can type. Tell students this before offering the tutor where audio must not leave the device.
+
 ## Telegram on a separate host
 
 Use an always-on machine with Node 22 or newer:
@@ -94,7 +100,7 @@ Set `TELEGRAM_CHAT_ID` for scheduled daily lessons. Keep this process running us
 
 ### Voice messages
 
-The bot transcribes Telegram voice messages and treats them as typed text in lessons, chat and onboarding. It shows the student what it heard, then replies to it; a student who was misheard types the correction as their next message. Voice does not run slash commands, and the web version has no voice input.
+The bot transcribes Telegram voice messages and treats them as typed text in lessons, chat and onboarding. It shows the student what it heard, then replies to it; a student who was misheard types the correction as their next message. Voice does not run slash commands. Web voice input is separate and needs none of the settings below (see [Web voice input](#web-voice-input)).
 
 Set one key on the bot host:
 
