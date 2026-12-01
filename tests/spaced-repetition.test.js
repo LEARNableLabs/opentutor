@@ -135,6 +135,33 @@ describe('spaced repetition in the web lesson', () => {
     await expect(lessonTurn(ctx, { topicSlug: 'demo' })).rejects.toThrow('database unavailable');
   });
 
+  it('records only the opening answer of a scheduled review as delayed recall', async () => {
+    vi.setSystemTime(day(0));
+    try {
+      for (let n = 1; n <= 3; n++) store.markLessonComplete('demo', n, 'correct');
+      store.updateProgress((p) => { p.spaced_repetition = registerConcepts({}, 'demo', ['c1'], day(0)); });
+      const taught = store.readCurriculum('demo').lessons[0];
+      vi.setSystemTime(day(7));
+      const { lessonId } = (await lessonTurn(ctx, { topicSlug: 'demo' })).body;
+      const opening = { topicSlug: 'demo', lessonId, step: 0, answer: 'Opening answer' };
+      score = 0.6;
+      expect((await lessonTurn(ctx, opening)).status).toBe(200);
+      expect((await lessonTurn(ctx, opening)).status).toBe(409);
+      const recall = () => store.readLearningEvents().filter(({ event }) => event === 'recall_checked').map(({ data }) => data);
+      expect(recall()).toEqual([
+        { topic: 'demo', concept: 'c1', days_since_taught: 7, grade: 0.6, surface: 'web', source: 'spaced_repetition' },
+      ]);
+
+      score = 0.9;
+      await finish();
+      expect(recall()).toHaveLength(1);
+      expect(store.readCurriculum('demo').lessons[0]).toEqual(taught);
+      expect(store.readProgress().spaced_repetition['demo::c1']).toMatchObject({ reps: 1, streak: 1 });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('retains a review after a schedule-save failure and lets its last answer be retried', async () => {
     for (let n = 1; n <= 3; n++) store.markLessonComplete('demo', n, 'correct');
     store.updateProgress((p) => { p.spaced_repetition = registerConcepts({}, 'demo', ['c1'], day(0)); });

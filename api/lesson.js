@@ -31,6 +31,7 @@ import { lessonVideoResources, videoIsAvailable } from '../lib/core/lesson-video
 import { selectLessonVisual } from '../lib/core/lesson-visual.js';
 import { scenePilotEnabled } from '../lib/core/lesson-scene.js';
 import { learningEvent, recordLearningEvents } from '../lib/core/learning-events.js';
+import { recallEvent } from '../lib/core/recall.js';
 import { finishedCourse, nextCourses, priorCourseConcept } from '../lib/core/course-continuation.js';
 
 import { MODE_STEPS, lessonPlanningOptions, resolveLessonDelivery, selectMode } from '../lib/core/lesson-mode.js';
@@ -492,6 +493,17 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
         answered_by: answeredByButton ? 'button' : 'typed',
         seconds_since_question: elapsed(active.questionAt, now),
       }, now)];
+      // The scheduled review opens with unaided recall before feedback and practice.
+      const scheduledRecall = active.scheduledReview && stepName === 'diagnostic';
+      if (stepName === 'retrieval' || scheduledRecall) {
+        const topic = active.priorRecall?.topic || topicSlug;
+        const curriculum = await safely(() => state.readCurriculum(topic), null, 'read recall history');
+        rows.push(recallEvent(`${eventId}:recall:${active.step - 1}`, {
+          topic, concept: scheduledRecall ? active.reviewConcept : active.retestConcept || active.priorRecall?.concept,
+          grade: assessment?.score, surface: 'web', source: scheduledRecall ? 'spaced_repetition' : 'retrieval',
+          curriculum, question: active.plan[stepName], now,
+        }));
+      }
       if (done) return await finish(result, rows);
       // An expired worker can no longer publish over a retry that took ownership (#322).
       if (!await publish()) return { status: 409, body: STALE };
@@ -596,7 +608,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   // belongs to the lesson it holds back, so finishing that lesson starts a new one, and it is
   // saved with its review in one write: a failed write leaves neither, and two overlapping
   // starts share the same saved review and count.
-  const startReview = (concept, reviews, note) => {
+  const startReview = (concept, reviews, note, scheduledReview = false) => {
     const { plan, steps } = reviewLesson(concept);
     const review = {
       id: randomUUID(),
@@ -613,6 +625,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       assessments: [],
       isReview: true,
       reviewConcept: concept,
+      scheduledReview,
       course,
       reviews,
     };
@@ -632,7 +645,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     // A completed course can still have due concepts. Keep its BLOCK counter intact.
     const progress = await state.readProgress();
     const due = dueConcepts(progress?.spaced_repetition ?? undefined, { topicSlug, limit: 1 })[0];
-    if (due) return startReview(due.concept, record?.reviews, `Time to revisit ${due.concept}.`);
+    if (due) return startReview(due.concept, record?.reviews, `Time to revisit ${due.concept}.`, true);
     return { status: 200, body: { done: true, ...await courseCompletion(state, topicSlug, curriculum) } };
   }
 
@@ -664,8 +677,9 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   })[0];
   const scheduledRetest = due && { type: 'REVISIT', target: due.concept };
   const retest = directedRetest || scheduledRetest;
-  const priorConcept = retest ? null
+  const prior = retest ? null
     : await safely(() => priorCourseConcept(state, topicSlug, lessonDay, progress ?? null), null, 'cross-course retrieval');
+  const priorConcept = prior?.concept;
   const planPrompt = buildLessonPlanPrompt(skills, lesson, {
     teacherConfig, teachingNotes, conceptMap, resources, user, studentModel: modelText, web: true,
     directives: scheduledRetest ? [...directives, scheduledRetest] : directives,
@@ -771,6 +785,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     course,
     // The concept the retrieval step retests (#227): a right answer settles it, as a passed review does.
     ...(retest ? { retestConcept: retest.target } : {}),
+    ...(prior && { priorRecall: prior }),
   };
 
   return publishStart(started, {
