@@ -1,4 +1,5 @@
 import { isTrustedMarkdownLink } from './markdown-links.js';
+import { lessonMarkdown } from './lesson-markdown.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => document.querySelectorAll(s);
@@ -193,7 +194,7 @@ themeToggle.addEventListener('click', () => {
 // ── Markdown rendering ─────────────────────────────────────
 
 // #290: Model and student text enter the same parser. Only the renderer creates HTML.
-const replyMarkdown = globalThis.markdownit({ html: false });
+const replyMarkdown = globalThis.markdownit({ html: false }).use(lessonMarkdown);
 const replyRules = replyMarkdown.renderer.rules;
 
 replyMarkdown.inline.ruler.before('escape', 'lesson_math', (state, silent) => {
@@ -272,6 +273,18 @@ replyRules.heading_open = () => '<h4 class="md-h">';
 replyRules.heading_close = () => '</h4>';
 replyRules.blockquote_open = () => '<blockquote class="md-quote">';
 replyRules.blockquote_close = () => '</blockquote>';
+replyRules.lesson_callout_open = (tokens, index) => {
+  const { kind, title } = tokens[index].meta;
+  return `<aside class="md-callout md-callout-${kind}"><strong class="md-callout-title">${escapeHTML(title)}</strong>`;
+};
+replyRules.lesson_callout_close = () => '</aside>';
+replyRules.lesson_literal = (tokens, index) => escapeHTML(tokens[index].content).replace(/\n/g, '<br>');
+replyRules.lesson_spoiler = (tokens, index, _options, env) => {
+  const { content, markup } = tokens[index];
+  // #290: A disclosure control cannot sit inside an anchor.
+  if (env.inLink) return escapeHTML(markup);
+  return `<details class="md-answer"><summary>Show answer</summary>${escapeHTML(content)}</details>`;
+};
 const renderFence = replyRules.fence;
 replyRules.fence = (tokens, index, options, env, renderer) => {
   if (env.streaming) {
