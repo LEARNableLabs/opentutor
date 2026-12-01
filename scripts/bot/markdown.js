@@ -28,7 +28,11 @@ function inlineHTML(tokens, quoted) {
         link = /^https?:\/\//.test(url);
         return link ? `<a href="${escape(url)}">` : '';
       }
-      case 'link_close': return link ? '</a>' : '';
+      case 'link_close': {
+        const close = link ? '</a>' : '';
+        link = false;
+        return close;
+      }
       case 'image': return escape(parser.renderer.renderInlineAsText(token.children, parser.options, {}));
       default: return '';
     }

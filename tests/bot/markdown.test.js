@@ -51,3 +51,12 @@ it('uses a Telegram spoiler and leaves unknown and incomplete blocks literal (#2
   );
   expect(markdownToTelegramHTML(':::key\n**literal** ||unfinished')).toBe(':::key\n**literal** ||unfinished');
 });
+
+it.each(['[Read](https://example.com)', '<https://example.com>'])(
+  'keeps spoilers and code formatting after the link %s closes (#290)',
+  (link) => {
+    expect(markdownToTelegramHTML(`${link} ||42|| \`x\``)).toMatch(
+      /<\/a> <tg-spoiler>42<\/tg-spoiler> <code>x<\/code>$/,
+    );
+  },
+);
