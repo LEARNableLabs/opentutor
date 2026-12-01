@@ -10,6 +10,7 @@ import { TutorStore } from '../lib/core/store.js';
 import { ensureAccount, accountId } from '../lib/core/accounts.js';
 import { saveKey } from '../lib/core/llm-access.js';
 import { formatPracticeFeedback } from '../lib/core/deliberate-practice.js';
+import { registerConcepts } from '../lib/core/spaced-repetition.js';
 
 // #148 and #159 on the local server, which has its own /api/lesson route. The real
 // scripts/web/server.js runs as a child process; its model is a fake OpenRouter here
@@ -107,6 +108,63 @@ const post = (route, body, headers = {}) => fetch(`${base}${route}`, {
   method: 'POST',
   headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${PASSWORD}`, ...headers },
   body: JSON.stringify(body),
+});
+
+// #357: review work comes from the saved schedule and can be opened before a course ends.
+it('counts only due concepts and saves a standalone review without advancing the course', async () => {
+  const topicSlug = 'amateur-radio';
+  vi.stubEnv('OPENTUTOR_DATA_DIR', dataDir);
+  const store = new TutorStore(ROOT);
+  vi.unstubAllEnvs();
+  // The child and this fixture use the same isolated database.
+  const progress = async () => {
+    const res = await fetch(`${base}/api/progress`, { headers: { Authorization: `Bearer ${PASSWORD}` } });
+    expect(res.status).toBe(200);
+    return (await res.json()).topics.find(({ slug }) => slug === topicSlug);
+  };
+  try {
+    store.updateProgress((p) => {
+      p.active_topics.push(topicSlug);
+      registerConcepts((p.spaced_repetition ??= {}), topicSlug, ['future'], '2099-01-01');
+    });
+    expect(await progress()).toMatchObject({ scheduledReviews: 0, completed: 0 });
+    const request = { topicSlug, review: true };
+    const stale = await post('/api/lesson', request);
+    expect(stale.status).toBe(409);
+    store.updateProgress((p) => {
+      registerConcepts(p.spaced_repetition, topicSlug, ['propagation', 'antenna'], '2026-01-01');
+    });
+    expect(await progress()).toMatchObject({ scheduledReviews: 2 });
+    const before = prompts.length;
+    const starts = await Promise.all([post('/api/lesson', request), post('/api/lesson', request)]);
+    expect(starts.map(({ status }) => status)).toEqual([200, 200]);
+    const turns = await Promise.all(starts.map((res) => res.json()));
+    let [turn] = turns;
+    expect(turn).toMatchObject({ lesson: { review: true, concepts: ['propagation'] }, note: expect.stringMatching(/remember/) });
+    expect(turns[1].lessonId).toBe(turn.lessonId);
+    expect(prompts).toHaveLength(before);
+    expect(await progress()).toMatchObject({ scheduledReviews: 2 });
+    expect(await (await post('/api/lesson', { topicSlug })).json()).toMatchObject({
+      resumed: true, lessonId: turn.lessonId, note: turn.note,
+    });
+    for (let i = 0; i < 3; i++) {
+      const res = await post('/api/lesson', { topicSlug, lessonId: turn.lessonId, step: turn.step, answer: 'My explanation' });
+      expect(res.status).toBe(200);
+      turn = await res.json();
+    }
+    expect(turn.done).toBe(true);
+    const recall = store.readLearningEvents().filter(({ event, data }) => event === 'recall_checked' && data.topic === topicSlug);
+    expect(recall.map(({ data }) => data)).toEqual([
+      { topic: topicSlug, concept: 'propagation', days_since_taught: null, grade: 0.8, surface: 'web', source: 'spaced_repetition' },
+    ]);
+    expect(await progress()).toMatchObject({ scheduledReviews: 1, completed: 0 });
+    const lesson = await (await post('/api/lesson', { topicSlug })).json();
+    expect(lesson.lesson.review).toBeUndefined();
+    expect((await post('/api/lesson', request)).status).toBe(409);
+    expect(await (await post('/api/lesson', { topicSlug })).json()).toMatchObject({ resumed: true, lessonId: lesson.lessonId });
+  } finally {
+    store.close();
+  }
 });
 
 it('opens on the diagnostic, grades the first answer as one, and resumes on a reload without a model call', async () => {

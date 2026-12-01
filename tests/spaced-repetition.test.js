@@ -135,14 +135,20 @@ describe('spaced repetition in the web lesson', () => {
     await expect(lessonTurn(ctx, { topicSlug: 'demo' })).rejects.toThrow('database unavailable');
   });
 
-  it('records only the opening answer of a scheduled review as delayed recall', async () => {
+  it.each(['both fields', 'only the flag', 'only the note'])('records only the opening answer of a scheduled review as delayed recall when saved with %s', async (format) => {
     vi.setSystemTime(day(0));
     try {
       for (let n = 1; n <= 3; n++) store.markLessonComplete('demo', n, 'correct');
       store.updateProgress((p) => { p.spaced_repetition = registerConcepts({}, 'demo', ['c1'], day(0)); });
       const taught = store.readCurriculum('demo').lessons[0];
       vi.setSystemTime(day(7));
-      const { lessonId } = (await lessonTurn(ctx, { topicSlug: 'demo' })).body;
+      const { lessonId, note } = (await lessonTurn(ctx, { topicSlug: 'demo' })).body;
+      const saved = JSON.parse(store.readKV('web_lesson:demo'));
+      if (format === 'only the flag') delete saved.scheduledReviewNote;
+      if (format === 'only the note') delete saved.scheduledReview;
+      store.writeKV('web_lesson:demo', JSON.stringify(saved));
+      const resumed = await lessonTurn(ctx, { topicSlug: 'demo', review: true });
+      expect(resumed).toMatchObject({ status: 200, body: { resumed: true, lessonId, note } });
       const opening = { topicSlug: 'demo', lessonId, step: 0, answer: 'Opening answer' };
       score = 0.6;
       expect((await lessonTurn(ctx, opening)).status).toBe(200);

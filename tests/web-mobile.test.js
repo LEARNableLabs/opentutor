@@ -19,12 +19,15 @@ const LESSON = { module: 'Basics', day: 1, title: 'What is a game?' };
 const course = (slug, inFlight) => ({ slug, topic: slug, completed: 0, total: 3, next: { day: 1, title: 'Start' }, inFlight });
 let held; // the reply being held back: call it to finish the stream
 let onboarded = true;
+let scheduledReviews = 0;
 
 function api(req, res, url, body) {
   const json = (data, status = 200) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(data)); };
   if (url.pathname === '/api/account') return json({ user: { id: 'acct-1' } });
   // The picker's own default is the first course; the unfinished one is the second.
-  if (url.pathname === '/api/progress') return json({ active_topics: ['alpha', 'beta'], history: [] });
+  if (url.pathname === '/api/progress') return json({
+    active_topics: ['alpha', 'beta'], history: [], topics: [{ slug: 'alpha', scheduledReviews }],
+  });
   if (url.pathname === '/api/user') {
     if (url.searchParams.has('greeting')) return json({});
     if (!onboarded) return json({ hasProfile: false, onboarded: false });
@@ -35,11 +38,21 @@ function api(req, res, url, body) {
   if (url.pathname === '/api/topics') return json([]);
   if (url.pathname === '/api/chat') { held = () => json({ reply: LONG }); return; }
   if (url.pathname === '/api/lesson') {
+    const request = JSON.parse(body);
+    const review = { ...LESSON, title: 'Review: payoffs', review: true };
+    if (request.review && request.topicSlug === 'alpha') return json({
+      lessonId: 'r1', totalSteps: 1, step: 0, lesson: review,
+      reply: 'What are payoffs?', note: 'This review helps you remember payoffs.',
+    });
+    if (request.lessonId === 'r1') {
+      scheduledReviews--;
+      return json({ lessonId: 'r1', lesson: review, done: true, reply: 'Good recall.' });
+    }
     const turn = { lessonId: 'l1', totalSteps: 3, lesson: LESSON, done: false };
-    if (JSON.parse(body).answer === undefined) return json({ ...turn, step: 0, reply: 'What makes a situation a game?' });
+    if (request.answer === undefined) return json({ ...turn, step: 0, reply: 'What makes a situation a game?' });
     res.writeHead(200, { 'Content-Type': 'text/event-stream' });
     res.write(`event: token\ndata: ${JSON.stringify(LONG)}\n\n`);
-    held = () => res.end(`event: done\ndata: ${JSON.stringify({ ...turn, step: JSON.parse(body).step + 1, reply: LONG })}\n\n`);
+    held = () => res.end(`event: done\ndata: ${JSON.stringify({ ...turn, step: request.step + 1, reply: LONG })}\n\n`);
     return;
   }
   return json({}, 404);
@@ -141,6 +154,30 @@ describe.skipIf(!CHROME)('the learner journey on a phone (#193, emulated)', () =
     expect(await run(`document.querySelector('#btn-next').textContent`)).toBe('Continue lesson');
     await run(`(() => { const p = document.querySelector('#active-topic'); p.value = 'alpha'; p.dispatchEvent(new Event('change')); })()`);
     expect(await run(`document.querySelector('#btn-next').textContent`)).toBe('Next lesson');
+  });
+
+  // #357: the action shares the phone's wrapping controls and keeps Continue first.
+  it('shows due work beside Continue and refreshes the count after each review', async () => {
+    scheduledReviews = 2;
+    try {
+      await open(320);
+      const label = await run(`document.querySelector('#btn-review')?.textContent`);
+      expect(label).toBe('Review 2 concepts');
+      expect(await run(`document.querySelector('#btn-next').textContent`)).toBe('Continue lesson');
+      expect(await top('#btn-next')).toBeLessThanOrEqual(await top('#btn-review'));
+      expect(await run(`document.documentElement.scrollWidth`)).toBe(320);
+      for (const remaining of [1, 0]) {
+        await click('#btn-review');
+        await until(`document.querySelector('#lesson-note').textContent.includes('remember payoffs')`);
+        await run(`document.querySelector('#lesson-input').value = 'The outcomes players value'`);
+        await click('#btn-lesson-answer');
+        await until(remaining
+          ? `document.querySelector('#btn-review').textContent === 'Review 1 concept'`
+          : `document.querySelector('#btn-review').classList.contains('hidden')`);
+      }
+    } finally {
+      scheduledReviews = 0;
+    }
   });
 
   it('goes back a tab on Back, and keeps the tab on a reload', async () => {

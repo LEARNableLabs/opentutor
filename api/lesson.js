@@ -104,7 +104,7 @@ async function handler(req, res) {
  * (scripts/web/server.js) so the two cannot drift apart again.
  * `getAdapter` is called only for a model call, the way onboardTurn does it.
  */
-export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, answer, choice, lessonId, step: at, hint, confidence, recover, revision }, { onToken, spacedReview } = {}) {
+export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, answer, choice, lessonId, step: at, hint, confidence, recover, revision, review }, { onToken, spacedReview } = {}) {
   // The grading block streams first, so it is filtered before the student sees anything.
   const sources = onToken ? sourceFilter(onToken) : null;
   const stream = sources ? { onToken: assessmentFilter(sources) } : {};
@@ -542,6 +542,10 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     }
   }
   const resumed = resumeLesson(active);
+  // #357: an explicit review can resume another scheduled review, but must leave an
+  // unfinished lesson on its saved question, including when the browser's list is stale.
+  const unfinished = { status: 409, body: { error: 'Continue your unfinished lesson in this topic before starting a review.' } };
+  if (review === true && active && !active.scheduledReview) return unfinished;
   if (resumed) {
     if (active.id) return resumed;
     // #194: older saved questions need an identity before they can be safely retried after a reload.
@@ -563,7 +567,9 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     started.questionAt = opened;
     const version = record == null ? undefined : record.turnVersion ?? null;
     if (!await state.compareAndSetLesson(kvKey, version, started)) {
-      return resumeLesson(activeLesson(await readRecord())) ?? { status: 409, body: STALE };
+      const winner = activeLesson(await readRecord());
+      if (review === true && winner && !winner.scheduledReview) return unfinished;
+      return resumeLesson(winner) ?? { status: 409, body: STALE };
     }
     // #299: Only the request that saved the opener records its start.
     await recordLearningEvents(state, learningEvent('lesson_started', `${started.id}:start`, {
@@ -606,10 +612,6 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   curriculum ??= await safely(() => state.readCurriculum(topicSlug));
   // The tutor is told the course, so a profile about another subject can't take the lesson over (#225).
   const course = curriculum?.topic || topicSlug.replace(/-/g, ' ');
-  // Not safely(): an unreadable feedback file is not "no BLOCK", and reading it as one
-  // would let the student past the BLOCK. The error reaches the route's generic 500.
-  const feedback = await state.readDomainFile(topicSlug, 'practice-feedback.md');
-  const directives = parseDirectives(feedback);
 
   // #149: an open BLOCK holds the student back, as the bot does: a review lesson on the
   // blocked concept instead of the next lesson. It plans nothing (no model call), it is not
@@ -637,11 +639,28 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       isReview: true,
       reviewConcept: concept,
       scheduledReview,
+      ...(scheduledReview && { scheduledReviewNote: note }),
       course,
       reviews,
     };
     return publishStart(review, { reply: review.reply, step: 0, totalSteps: steps.length, done: false, lesson: review.lesson, lessonId: review.id, note });
   };
+  const startScheduledReview = async () => {
+    const progress = await state.readProgress();
+    const due = dueConcepts(progress?.spaced_repetition ?? undefined, { topicSlug, limit: 1 })[0];
+    if (due) {
+      // #357: scheduled practice keeps any existing BLOCK counter for the next lesson.
+      return startReview(due.concept, record?.reviews, scheduledReviewReason(due.concept), true);
+    }
+  };
+  if (review === true) {
+    return await startScheduledReview() ?? { status: 409, body: { error: 'No concepts are due for review in this topic.' } };
+  }
+
+  // Not safely(): an unreadable feedback file is not "no BLOCK", and reading it as one
+  // would let the student past the BLOCK. The error reaches the route's generic 500.
+  const feedback = await state.readDomainFile(topicSlug, 'practice-feedback.md');
+  const directives = parseDirectives(feedback);
   const block = directives.find((d) => d.type === 'BLOCK');
   let note;
   if (block) {
@@ -653,10 +672,8 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     note = `Let's move on for now. We'll keep coming back to ${block.target}.`;
   }
   if (allDone) {
-    // A completed course can still have due concepts. Keep its BLOCK counter intact.
-    const progress = await state.readProgress();
-    const due = dueConcepts(progress?.spaced_repetition ?? undefined, { topicSlug, limit: 1 })[0];
-    if (due) return startReview(due.concept, record?.reviews, `Time to revisit ${due.concept}.`, true);
+    const scheduled = await startScheduledReview();
+    if (scheduled) return scheduled;
     return { status: 200, body: { done: true, ...await courseCompletion(state, topicSlug, curriculum) } };
   }
 
@@ -849,9 +866,14 @@ function closedLesson(active) {
   return { turnVersion: randomUUID(), ...(active?.isReview && { reviews: active.reviews }) };
 }
 
+const scheduledReviewReason = (concept) => `You're due to revisit ${concept}. Recalling it after a break helps you remember it longer.`;
+
 function activeLesson(record) {
   if (!record?.plan) return null;
   const active = { ...record };
+  // Reviews saved on either side of the merge can carry just one of these fields.
+  if (active.scheduledReviewNote) active.scheduledReview = true;
+  if (active.scheduledReview) active.scheduledReviewNote ||= scheduledReviewReason(active.reviewConcept);
   // A lesson saved before explainer prompt validation can still be resumed.
   if (active.explainer && explainerHasPrompt(active.explainer)) delete active.explainer;
   // A lesson saved before #293 may hold an invented resource. A reply verified against it
@@ -901,6 +923,7 @@ function lessonView(active) {
       done: false,
       lesson: active.lesson,
       lessonId: active.id,
+      ...(active.scheduledReviewNote && { note: active.scheduledReviewNote }),
       ...linkResources(active),
       ...glossaryForReply(active.plan),
       ...lessonStepView(active, steps[active.step]),
