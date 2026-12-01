@@ -1,0 +1,184 @@
+/* #365: Keep the same paper, heading face and control states from the demo through a lesson. */
+@font-face {
+  font-family: 'EB Garamond';
+  src: url('/fonts/eb-garamond-latin.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  --bg: light-dark(#f5f1e8, #1d1916);
+  --surface: light-dark(#fbf9f4, #26211d);
+  --surface-2: light-dark(#fff, #2f2924);
+  --border: light-dark(#e2dccf, #3b342e);
+  --field: light-dark(#8a8174, #8d8275);
+  --text: light-dark(#2a2a2a, #ece5d8);
+  --text-dim: light-dark(#5f5a52, #b3a999);
+  --accent: light-dark(#00693e, #6cc79a);
+  --accent-dim: light-dark(#004f2e, #8fd8b2);
+  --accent-soft: light-dark(#e7efe7, #303d33);
+  --on-accent: light-dark(#fff, #0f2419);
+  --error: light-dark(#a3261b, #f08a7e);
+  --serif: 'EB Garamond', Georgia, serif;
+  --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --radius: 8px;
+  --radius-sm: 6px;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+/* The public pages have no theme toggle. Follow the device preference there. */
+:root.system-theme {
+  color-scheme: light dark;
+}
+
+:where(button) {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+:where(.primary, .secondary, .button, .admin-token, .admin-remove, .scene-controls button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  max-inline-size: 100%;
+  min-block-size: 2.75rem;
+  padding: 0.625em 1em;
+  border: 1px solid var(--action-border, var(--accent));
+  border-radius: var(--radius);
+  background: var(--action-fill, var(--accent));
+  color: var(--action-text, var(--on-accent));
+  font: 600 0.9375rem / 1.4 var(--sans);
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+:where(.secondary, .admin-token, .admin-remove, .scene-controls button) {
+  --action-fill: var(--surface);
+  --action-text: var(--accent);
+  --action-hover: var(--accent-soft);
+}
+
+:where(.primary, .secondary, .button, .admin-token, .admin-remove, .scene-controls button):hover:not(:where(:disabled, [aria-pressed='true'])) {
+  background: var(--action-hover, var(--accent-dim));
+  border-color: var(--action-hover-border, var(--action-border, var(--accent)));
+}
+
+:where(.primary, .secondary, .button, .admin-token, .admin-remove, .scene-controls button,
+  .nav-btn, .site-header nav a:not(.button), #theme-toggle, .account-actions button):active:not(:disabled) {
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+
+:where(.primary, .secondary, .button, .admin-token, .admin-remove, .scene-controls button)[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+:where(input:not([type]), input[type='text'], input[type='email'], input[type='password'],
+  input[type='search'], select, textarea) {
+  min-inline-size: 0;
+  min-block-size: 2.75rem;
+  max-inline-size: 100%;
+  padding: 0.625em 0.75em;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--field);
+  border-radius: var(--radius);
+  font: 1rem / 1.4 var(--sans);
+}
+
+:where(input, select, textarea):focus {
+  border-color: var(--accent);
+}
+
+:where(input, textarea)::placeholder {
+  color: var(--text-dim);
+  opacity: 1;
+}
+
+:where(.primary, .secondary, .button, .admin-token, .admin-remove, .scene-controls button,
+  input, select, textarea):disabled {
+  color: var(--text-dim);
+  background: var(--bg);
+  border: 1px dashed var(--field);
+  cursor: not-allowed;
+}
+
+:where(.nav-btn, .site-header nav a:not(.button), #theme-toggle, .account-actions button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 2.75rem;
+  padding: 0.375em 0.625em;
+  background: transparent;
+  color: var(--text-dim);
+  border: 0;
+  border-radius: var(--radius-sm);
+  font: 600 0.875rem / 1.4 var(--sans);
+  text-align: center;
+  text-decoration: none;
+}
+
+:where(.nav-btn, .site-header nav a:not(.button), #theme-toggle, .account-actions button):hover,
+.nav-btn.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.nav-btn.active {
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+
+/* The existing loading text stays readable even when the indicator is stationary. */
+.spinner,
+#auth-status:empty + #auth-submit:disabled::after,
+#lesson-stage.is-thinking #lesson-status:not(:empty)::before {
+  content: '';
+  display: inline-block;
+  flex: none;
+  inline-size: 1em;
+  block-size: 1em;
+  border: 2px solid var(--accent);
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(1turn); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(.primary, .secondary, .button, .admin-token, .admin-remove, .scene-controls button) {
+    transition: none;
+  }
+
+  .spinner,
+  #auth-status:empty + #auth-submit:disabled::after,
+  #lesson-stage.is-thinking #lesson-status:not(:empty)::before {
+    animation: none;
+  }
+}
+
+@media (pointer: coarse) {
+  :where(.nav-btn, .site-header nav a:not(.button), #theme-toggle, .account-actions button,
+    .primary, .secondary, .button, .admin-token, .admin-remove, .scene-controls button) {
+    min-block-size: 44px;
+    min-inline-size: 44px;
+  }
+}

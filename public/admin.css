@@ -9,33 +9,7 @@
 
 .admin-add input {
   flex: 1 1 180px;
-  padding: 10px 12px;
-  border: 1px solid var(--field); /* 3:1 for a field's edge, as on the learn page */
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  color: var(--text);
-  font-family: var(--sans);
-  font-size: 16px;
 }
-
-.admin-add input:focus {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
-}
-
-.admin-add button {
-  padding: 10px 18px;
-  border: none;
-  border-radius: var(--radius-sm);
-  background: var(--accent);
-  color: var(--on-accent); /* dark on the dark theme's light green */
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.admin-add button:hover { background: var(--accent-dim); }
 
 .admin-error {
   margin: -8px 0 16px;
@@ -64,8 +38,9 @@
 .admin-card > header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  justify-content: flex-start;
+  gap: 8px;
+  padding-top: 0;
   margin-bottom: 12px;
 }
 
@@ -77,28 +52,12 @@
   font-size: 0.85rem;
 }
 
-.admin-token,
-.admin-remove {
-  padding: 6px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text-dim);
-  font: inherit;
-  font-size: 0.85rem;
-  cursor: pointer;
+/* #365: let a long student name wrap before it crowds the row actions. */
+.admin-card > header > div {
+  flex: 1 1 9rem;
+  overflow-wrap: anywhere;
 }
 
-.admin-token {
-  margin-left: auto; /* with Remove, at the right of the card, not floating mid-row */
-}
-
-.admin-token:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-/* Irreversible, so it only looks dangerous once the pointer is on it. */
 .admin-remove:hover {
   border-color: var(--error);
   color: var(--error);
