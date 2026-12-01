@@ -348,11 +348,73 @@ it('reports only aggregate learning activity, including idle attempts and comple
   store.forStudent('bob').recordLearningEvents([
     session(1), lesson('lesson_started', 'attempt-b', 'start'),
   ]);
-  await expect(readLearningReport(store, on(10))).resolves.toEqual({
+  await expect(readLearningReport(store, on(10))).resolves.toMatchObject({
     funnel: { started: 2, steps: { diagnostic: 1 }, completed: 1, skipped: 0, abandoned: 1 },
     answers: { button: 1, typed: 0 },
     topics: [{ topic: topicSlug, started: 2, abandoned: 1 }],
     retention: [{ days: 1, eligible: 2, returned: 1 }, { days: 7, eligible: 2, returned: 1 }],
   });
+  expect((await readLearningReport(store, on(10))).recall).toEqual(
+    ['1', '2–6', '7–13', '14–29', '30+'].map((delay) => ({ delay, checks: 0, recalled: 0, rate: null })),
+  );
   await expect(readLearningReport(state, on(10))).rejects.toThrow('root store');
+});
+
+it('records cross-course recall once without lowering the new lesson grade (#214)', async () => {
+  vi.setSystemTime(new Date('2026-11-23T12:00:00Z'));
+  state.writeCurriculum('earlier', { lessons: [
+    { day: 1, title: 'Beta', concepts: ['beta'] },
+    { day: 2, title: 'Beta again', concepts: ['Beta'] },
+    { day: 3, title: 'Skipped beta', concepts: ['beta'] },
+  ] });
+  state.markLessonComplete('earlier', 1, 'correct');
+  vi.setSystemTime(new Date('2026-11-25T12:00:00Z'));
+  state.markLessonComplete('earlier', 2, 'correct');
+  vi.setSystemTime(new Date('2026-11-29T12:00:00Z'));
+  state.markLessonComplete('earlier', 3, 'skipped');
+  vi.setSystemTime(new Date('2026-12-02T12:00:00Z'));
+  ctx.getAdapter = async () => ({
+    generate: async (system) => ({ text: system.includes('## Current Step:')
+      ? `<assessment>{"score":${system.includes('## Current Step: retrieval') ? 0 : 0.8}}</assessment>Private feedback`
+      : JSON.stringify(plan) }),
+  });
+  try {
+    const { lessonId, totalSteps, reply } = (await turn()).body;
+    expect(reply).toContain('what is beta');
+    const recall = { lessonId, step: 0, answer: 'Private recall answer' };
+    expect((await Promise.all([turn(recall), turn(recall)])).map(({ status }) => status).sort()).toEqual([200, 409]);
+    for (let step = 1; step < totalSteps; step++) await turn({ lessonId, step, answer: 'Private lesson answer' });
+    const curriculum = state.readCurriculum(topicSlug);
+    const scores = JSON.parse(state.readKV('learner_record')).observations[0];
+    expect({
+      grade: curriculum.lessons[0].engagement,
+      average: scores.score,
+      recall: state.readLearningEvents().filter(({ event }) => event === 'recall_checked').map(({ data }) => data),
+    }).toEqual({
+      grade: 'correct',
+      average: expect.closeTo(0.8),
+      recall: [{ topic: 'earlier', concept: 'beta', days_since_taught: 7, grade: 0, surface: 'web', source: 'retrieval' }],
+    });
+    expect(state.readDomainFile(topicSlug, 'learning.md')).toContain('**Last 5:** ✓');
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('reports recall by delay with sample counts and empty buckets (#214)', async () => {
+  const fixtures = [[0, 1], [1, 0.7], [2, 1], [6, 0.69], [7, 0], [13, 1],
+    [14, 0.4], [29, null], [30, 0.8], [60, 0], [null, 1]];
+  for (const [i, [days_since_taught, grade]] of fixtures.entries()) {
+    const student = i % 2 ? state : store.forStudent('bob');
+    student.recordLearningEvents([learningEvent('recall_checked', `recall:${i}`, {
+      topic: topicSlug, concept: 'alpha', days_since_taught, grade,
+    })]);
+  }
+  expect((await readLearningReport(store)).recall).toEqual([
+    { delay: '1', checks: 1, recalled: 1, rate: 1 },
+    { delay: '2–6', checks: 2, recalled: 1, rate: 0.5 },
+    { delay: '7–13', checks: 2, recalled: 1, rate: 0.5 },
+    { delay: '14–29', checks: 1, recalled: 0, rate: 0 },
+    { delay: '30+', checks: 2, recalled: 1, rate: 0.5 },
+  ]);
 });

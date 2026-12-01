@@ -45,7 +45,9 @@
     "web:dev": "node --watch scripts/web/server.js",
     "web:test": "OPENTUTOR_DATA_DIR=.test-data node scripts/web/server.js",
     "cost": "node scripts/cost.js",
+    "retention": "node scripts/retention.js",
     "lint": "eslint lib scripts api",
+    "bundle-report": "node scripts/bundle-report.js",
     "eval:lessons": "node scripts/eval-lessons/index.js",
     "test": "vitest run",
     "build:claude-web-skill": "node scripts/build-claude-web-skill.js"
@@ -59,6 +61,7 @@
     "pino": "^10.3.1"
   },
   "devDependencies": {
+    "@vercel/nft": "1.10.0",
     "eslint": "^10.9.1",
     "pino-pretty": "^13.1.3",
     "vitest": "^4.1.11"

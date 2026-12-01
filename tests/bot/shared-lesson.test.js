@@ -3,6 +3,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterAll, expect, it, vi } from 'vitest';
 import { TutorStore } from '../../lib/core/store.js';
+import { provisionStudent } from '../../lib/core/students.js';
+import { settleOptions } from '../../lib/core/answer-options.js';
 
 const data = fs.mkdtempSync(path.join(os.tmpdir(), 'opentutor-shared-bot-'));
 const workspace = path.join(data, 'workspace');
@@ -167,4 +169,73 @@ it('records a due concept once when Telegram repeats the same retrieval turn', a
   const update = message(44, 'An incorrect recollection');
   await Promise.all([route(update, channel, skills), route(update, channel, skills)]);
   expect(state.readProgress().spaced_repetition['alpha::prior-concept']).toMatchObject({ reps: 1, ease: 2.3 });
+  const recall = state.readLearningEvents().filter(({ event }) => event === 'recall_checked');
+  expect(recall).toHaveLength(1);
+  expect(recall[0].data).toMatchObject({ topic: slug, concept: 'Prior concept', grade: 0, surface: 'telegram', source: 'retrieval' });
+});
+
+it('leaves a registered numeric web student’s files out of Telegram migration', async () => {
+  const root = new TutorStore(process.cwd(), { domains: path.join(data, 'domains') });
+  try {
+    await provisionStudent(root, '55');
+    const web = root.forStudent('55');
+    write(path.join(workspace, 'students/55/USER.md'), 'Web-only profile');
+    web.writeDomainFile(slug, 'learning.md', 'Web-only learning log');
+    web.markLessonComplete(slug, 1, 'correct');
+
+    await route(message(55, '/next alpha'), channel, skills);
+    const telegram = root.forStudent('telegram-55');
+    expect({
+      profile: telegram.readKV('user_profile'),
+      log: telegram.readDomainFile(slug, 'learning.md'),
+      day: telegram.getNextLesson(slug).lesson,
+    }).toEqual({ profile: null, log: null, day: 1 });
+    expect(web.readDomainFile(slug, 'learning.md')).toBe('Web-only learning log');
+    expect(web.getNextLesson(slug).lesson).toBe(2);
+  } finally {
+    root.close();
+  }
+});
+
+function saveLegacyLesson(chatId) {
+  const root = new TutorStore(process.cwd());
+  const savedPlan = structuredClone(plan);
+  settleOptions(savedPlan);
+  try {
+    root.writeKV(`active_lesson:${chatId}`, {
+      id: '79a82dd1', topicSlug: slug, lessonDay: 2, lesson: lesson(2), mode: 'quick',
+      plan: savedPlan, steps: ['diagnostic', 'application'], step: 0, history: [], assessments: [], startedAt: Date.now(),
+    });
+    return savedPlan.settledAnswerKeys.diagnostic.correctIndex;
+  } finally {
+    root.close();
+  }
+}
+
+it('routes text to a saved legacy lesson while the shared flag is on', async () => {
+  saveLegacyLesson(66);
+  const { getActiveLesson } = await import('../../scripts/bot/lesson.js');
+  await route(message(66, 'My legacy answer'), channel, skills);
+  expect(getActiveLesson(66).step, lastReply()[1]).toBe(1);
+  await route(message(66, '/next alpha'), channel, skills);
+  expect(lastReply()[1]).toContain('already in progress');
+  await route(message(66, 'My application answer'), channel, skills);
+  expect(getActiveLesson(66)).toBeNull();
+  await route(message(66, '/next alpha'), channel, skills);
+  expect(button('Skip')).toMatch(/^sl:/);
+});
+
+it('routes a current legacy button with the shared flag on and rejects a stale tap', async () => {
+  const choice = saveLegacyLesson(77);
+  const { getActiveLesson } = await import('../../scripts/bot/lesson.js');
+  const data = `ans:79a82dd1:diagnostic:${choice}`;
+  const count = model.mock.calls.length;
+  await route(tap(77, data, 11), channel, skills);
+  expect(model).toHaveBeenCalledTimes(count);
+  await route(tap(77, data), channel, skills);
+  expect(getActiveLesson(77).step, lastReply()[1]).toBe(1);
+  expect(getActiveLesson(77).assessments[0].score).toBe(1);
+  await route(tap(77, data), channel, skills);
+  expect(lastReply()[1]).toContain('That question has passed');
+  expect(model).toHaveBeenCalledTimes(count + 1);
 });

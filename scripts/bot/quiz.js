@@ -63,14 +63,15 @@ export async function generateQuiz(topicSlug, chatId, channel, skills, dueReview
         continue;
       }
       sentCount += 1;
-      // The answer reaches spaced review through the topic and concept the question names (#294): two
-      // topics can share a concept name. Once per quiz: three questions on one concept are one
-      // review, not three steps out in its schedule.
+      // #214: Measure every poll even when several questions share one scheduling decision (#294).
       const tested = concepts.find((c) => c.topic === String(q.topic ?? '').trim()
         && c.concept.toLowerCase() === String(q.concept ?? '').trim().toLowerCase());
-      if (sent?.poll?.id && tested && !graded.has(tested)) {
-        graded.add(tested);
-        rememberReviewCard(sent.poll.id, { chatId, topic: tested.topic, concept: tested.concept, correctIndex: q.correct });
+      if (sent?.poll?.id) {
+        const schedule = !!tested && !graded.has(tested);
+        if (schedule) graded.add(tested);
+        rememberReviewCard(sent.poll.id, {
+          chatId, topic: tested?.topic ?? topicSlug, concept: tested?.concept, correctIndex: q.correct, source: 'quiz', schedule,
+        });
       }
       await sleep(1500);
     }

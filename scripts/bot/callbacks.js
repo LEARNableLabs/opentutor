@@ -24,9 +24,11 @@ export async function handleCallback(callbackQuery, channel, skills) {
 
   if (usesSharedLessons(chatId)) {
     if (callbackQuery.from?.id !== chatId) return;
-    if (data.startsWith('sl:')) return handleLessonAnswer('', chatId, channel, { callbackData: data, messageId });
-    if (data.startsWith('ans:')) return channel.sendMessage(chatId, 'That question has passed. Type /next to start a shared lesson.');
-    if (isScopedLessonChat(chatId)) return;
+    if (data.startsWith('sl:')) {
+      if (getActiveLesson(chatId)) return channel.sendMessage(chatId, 'That question has passed. Answer the latest one.');
+      return handleLessonAnswer('', chatId, channel, { callbackData: data, messageId });
+    }
+    if (!data.startsWith('ans:') && isScopedLessonChat(chatId)) return;
   }
 
   // Suggested answer option tapped during Socratic lesson

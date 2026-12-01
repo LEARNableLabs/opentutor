@@ -30,6 +30,7 @@ import { lessonVideoResources, videoIsAvailable } from '../lib/core/lesson-video
 import { selectLessonVisual } from '../lib/core/lesson-visual.js';
 import { scenePilotEnabled } from '../lib/core/lesson-scene.js';
 import { learningEvent, recordLearningEvents } from '../lib/core/learning-events.js';
+import { recallEvent } from '../lib/core/recall.js';
 import { finishedCourse, nextCourses, priorCourseConcept } from '../lib/core/course-continuation.js';
 
 import { MODE_STEPS, lessonPlanningOptions, resolveLessonDelivery, selectMode } from '../lib/core/lesson-mode.js';
@@ -442,7 +443,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       const answeredByButton = tapped || (choice === undefined && suggestedAnswers(active.plan, stepName)?.includes(answer.trim()));
       const misconception = misconceptionLabel(active.plan, assessment);
       // #295: Telegram records its existing SM-2 schedule only after the shared turn commits.
-      const recordRecall = async () => {
+      const updateSpacedReview = async () => {
         if (stepName === 'retrieval' && active.spacedReviewConcept && assessment && spacedReview?.record) {
           await safely(() => spacedReview.record(active.spacedReviewConcept, assessment.score,
             elapsed(claimed.questionAt, now)), null, 'spaced review recall');
@@ -454,14 +455,23 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
         answered_by: answeredByButton ? 'button' : 'typed',
         seconds_since_question: elapsed(active.questionAt, now),
       }, now)];
+      if (stepName === 'retrieval') {
+        const topic = active.priorRecall?.topic || topicSlug;
+        const curriculum = await safely(() => state.readCurriculum(topic), null, 'read recall history');
+        rows.push(recallEvent(`${eventId}:recall:${active.step - 1}`, {
+          topic, concept: active.retestConcept || active.spacedReviewConcept || active.priorRecall?.concept,
+          grade: assessment?.score, surface: spacedReview ? 'telegram' : 'web',
+          source: 'retrieval', curriculum, question: active.plan.retrieval, now,
+        }));
+      }
       if (done) {
         const finished = await finish(result, rows);
-        if (finished.status === 200) await recordRecall();
+        if (finished.status === 200) await updateSpacedReview();
         return finished;
       }
       // An expired worker can no longer publish over a retry that took ownership (#322).
       if (!await publish()) return { status: 409, body: STALE };
-      await recordRecall();
+      await updateSpacedReview();
       await recordLearningEvents(state, ...rows);
 
       return { status: 200, body: result };
@@ -607,9 +617,9 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   // The current course's retests take priority over cross-course retrieval (#213).
   const retest = directives.find((d) => d.type === 'REVISIT') || directives.find((d) => d.type === 'BLOCK');
   const dueConcept = retest ? null : spacedReview?.dueConcept;
-  const priorConcept = retest ? null : dueConcept
-    ? dueConcept
+  const prior = retest || dueConcept ? null
     : await safely(() => priorCourseConcept(state, topicSlug, lessonDay), null, 'cross-course retrieval');
+  const priorConcept = dueConcept ?? prior?.concept;
   const planPrompt = buildLessonPlanPrompt(skills, lesson, {
     teacherConfig, teachingNotes, conceptMap, resources, user, studentModel: modelText, directives, web: true,
     videoResources, sceneVisual, priorConcept, mode: scene ? undefined : mode, ...planning,
@@ -715,6 +725,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     // The concept the retrieval step retests (#227): a right answer settles it, as a passed review does.
     ...(retest ? { retestConcept: retest.target } : {}),
     ...(dueConcept && lessonSteps.includes('retrieval') && { spacedReviewConcept: dueConcept }),
+    ...(prior && { priorRecall: prior }),
   };
 
   return publishStart(started, {

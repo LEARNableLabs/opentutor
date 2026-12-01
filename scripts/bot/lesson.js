@@ -16,7 +16,7 @@ import { buildLessonPlanPrompt, buildSocraticResponsePrompt, untrustedData, with
 import { parseFirstJson } from '../../lib/core/json.js';
 import { keepVerifiedGlossary, lessonLinks } from '../../lib/core/links.js';
 import { parseAssessment } from '../../lib/core/assessment.js';
-import { lessonResultMark, stepScores, carryRatings, carryQuizScores } from '../../lib/core/lesson-completion.js';
+import { gradeFromAssessments, lessonResultMark, stepScores, carryRatings, carryQuizScores } from '../../lib/core/lesson-completion.js';
 import { buildStudentModel, formatStudentModel, formatConfidence, isConfidence } from '../../lib/core/student-model.js';
 import { lessonVideoResources, videoIsAvailable } from '../../lib/core/lesson-video.js';
 import { selectLessonVisual } from '../../lib/core/lesson-visual.js';
@@ -33,6 +33,7 @@ import { log } from './logger.js';
 import { escapeHtml, sendConceptPhoto, formatLessonGlossary, sendLessonGlossary } from './lesson-media.js';
 import { usesSharedLessons } from './shared-lesson-state.js';
 import { deliverSharedLesson, answerSharedLesson } from './shared-lesson.js';
+import { recordBotRecall } from './recall.js';
 
 // Lazy SQLite connection for lesson state persistence
 let _db;
@@ -85,7 +86,12 @@ export function clearActiveLesson(chatId) {
 // ── Main entry: generate plan and send diagnostic ──────────
 
 export async function deliverNextLesson(topicSlug, chatId, channel, skills) {
-  if (usesSharedLessons(chatId)) return deliverSharedLesson(topicSlug, chatId, channel, skills);
+  if (usesSharedLessons(chatId)) {
+    if (getActiveLesson(chatId)) {
+      return channel.sendMessage(chatId, 'A lesson is already in progress. Answer its latest question or type skip to finish it.');
+    }
+    return deliverSharedLesson(topicSlug, chatId, channel, skills);
+  }
   const curriculum = readCurriculum(topicSlug);
 
   // Read and enforce deliberate practice directives
@@ -333,9 +339,8 @@ export async function deliverNextLesson(topicSlug, chatId, channel, skills) {
 // ── Handle student's answer during a Socratic lesson ───────
 
 export async function handleLessonAnswer(text, chatId, channel, choice) {
-  if (usesSharedLessons(chatId)) return answerSharedLesson(text, chatId, channel, choice);
-  const active = activeLessons[chatId];
-  if (!active) return false;
+  const active = getActiveLesson(chatId);
+  if (!active) return usesSharedLessons(chatId) ? answerSharedLesson(text, chatId, channel, choice) : false;
 
   // Student autonomy: allow explicit control
   const lower = choice == null ? text.toLowerCase().trim() : null;
@@ -345,7 +350,8 @@ export async function handleLessonAnswer(text, chatId, channel, choice) {
     return true;
   }
 
-  const responseTimeMs = Date.now() - (active.stepStartedAt || Date.now());
+  const answeredAt = Date.now();
+  const responseTimeMs = answeredAt - (active.stepStartedAt || answeredAt);
   await channel.sendTyping(chatId);
 
   const stepName = active.steps[active.step];
@@ -456,6 +462,11 @@ export async function handleLessonAnswer(text, chatId, channel, choice) {
   appendMessage(chatId, 'assistant', visibleText);
   if (question) appendMessage(chatId, 'assistant', question);
 
+  const recall = stepName === 'retrieval' ? recordBotRecall(`lesson:${active.id || active.topicSlug}:${active.startedAt}:${active.step}`, {
+    topic: active.topicSlug, concept: active.retrievalConcept, grade: assessment?.score,
+    source: 'retrieval', now: answeredAt,
+  }) : undefined;
+
   if (step >= steps.length) {
     completeSocraticLesson(chatId, delivered, text);
     if (active.mode !== 'quick') {
@@ -472,6 +483,7 @@ export async function handleLessonAnswer(text, chatId, channel, choice) {
     await sendConceptPhoto(channel, chatId, active.visual);
   }
 
+  await recall;
   return true;
 }
 
@@ -509,14 +521,7 @@ function completeSocraticLesson(chatId, active, _lastAnswer) {
 
   const engagement = assessEngagement(active.history);
 
-  // Use assessment scores for accuracy if available, otherwise fall back to engagement
-  const assessments = active.assessments || [];
-  const avgScore = assessments.length
-    ? assessments.reduce((sum, a) => sum + (a.score || 0), 0) / assessments.length
-    : null;
-  const accuracyLabel = avgScore !== null
-    ? (avgScore >= 0.7 ? 'correct' : avgScore >= 0.4 ? 'partial' : 'incorrect')
-    : engagement;
+  const accuracyLabel = gradeFromAssessments(active.assessments, engagement);
 
   // Skip marking complete if this was a review (BLOCK directive)
   if (!active.isReview) {

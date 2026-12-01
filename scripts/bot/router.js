@@ -9,7 +9,7 @@ import { handleOnboarding, isOnboarding } from './onboarding.js';
 import { handleChat } from './chat.js';
 import { getActiveLesson, handleLessonAnswer } from './lesson.js';
 import { isGroupChat, addGroupMember, appendMemory, findReviewCard } from './state.js';
-import { recordReview } from './spaced-repetition.js';
+import { recordCardAnswer } from './recall.js';
 import { runWithReqId, log } from './logger.js';
 import { readVoice } from './voice.js';
 import { isScopedLessonChat, usesSharedLessons } from './shared-lesson-state.js';
@@ -52,12 +52,11 @@ async function dispatch(update, channel, skills) {
     const answer = update.poll_answer;
     const optionIds = answer.option_ids || [];
     appendMemory(`Quiz poll answered: options [${optionIds.join(', ')}] by user ${answer.user?.id || 'unknown'}`);
-    // Graded only for a quiz (one right answer, one vote), answered by the student it was sent to (#294):
-    // spaced repetition keeps one record per concept, not one per group member, and a forwarded poll
-    // collects strangers' votes.
+    // A forwarded poll can collect strangers' votes (#294). Count only the intended student's answer.
     const card = findReviewCard(answer.poll_id);
-    if (card && Number.isInteger(card.correctIndex) && optionIds.length && answer.user?.id === card.chatId) {
-      recordReview(card.topic, card.concept, optionIds[0] === card.correctIndex ? 'easy' : 'wrong', card.id);
+    if (card && optionIds.length && answer.user?.id === card.chatId) {
+      const grade = Number.isInteger(card.correctIndex) ? Number(optionIds[0] === card.correctIndex) : null;
+      await recordCardAnswer(card, grade);
     }
     return;
   }

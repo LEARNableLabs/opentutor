@@ -3,7 +3,7 @@
  */
 
 import { readProgress, updateProgress, getTopicProgress, readDomainFile, readCurriculum } from './state.js';
-import { deliverNextLesson } from './lesson.js';
+import { deliverNextLesson, getActiveLesson } from './lesson.js';
 import { generateQuiz } from './quiz.js';
 import { startScheduler, stopScheduler } from './scheduler.js';
 import { generateAndRegisterTopic } from './curriculum.js';
@@ -51,6 +51,8 @@ export async function handleCommand(text, chatId, channel, skills) {
 
 async function cmdNext(chatId, channel, skills, args) {
   if (usesSharedLessons(chatId)) {
+    const legacy = getActiveLesson(chatId);
+    if (legacy) return deliverNextLesson(legacy.topicSlug, chatId, channel, skills);
     const state = await getSharedLessonState(chatId);
     const { active_topics } = await lessonProgress(chatId, state);
     const slug = args.trim().toLowerCase();

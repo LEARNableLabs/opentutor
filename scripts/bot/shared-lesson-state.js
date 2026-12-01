@@ -30,8 +30,9 @@ async function readObject(filename) {
   return value;
 }
 
-export async function migrateBotLessonFiles(state, workspace) {
+export async function migrateBotLessonFiles(state, workspace, canImport) {
   if (await state.readKV(MIGRATION) != null) return;
+  if (canImport && !await canImport()) return;
 
   // #295: Read the sources strictly. A missing file is fine, but an unreadable one
   // must leave the migration retryable. Keep the original files in place.
@@ -58,6 +59,8 @@ export async function migrateBotLessonFiles(state, workspace) {
     }
   }
 
+  // Provisioning can take place while the files are being read.
+  if (canImport && !await canImport()) return;
   await state.importBotLessonState(MIGRATION, {
     profile, progress: progress ?? legacyGroupProgress, completions: completions ?? {}, files,
   });
@@ -69,13 +72,15 @@ export async function getSharedLessonState(chatId) {
   getState ??= createStateGetter({ root: PATHS.root, domains: PATHS.domains, sharedDomains: true });
   const scoped = isScopedLessonChat(chatId);
   const userId = scoped ? `telegram-${chatId}` : null;
-  if (scoped && await findStudent(await getState(), userId)) {
+  const root = await getState();
+  if (scoped && await findStudent(root, userId)) {
     // #295: A deployment may have already provisioned this id before it was reserved.
     throw new Error('Telegram student id is already provisioned');
   }
-  const state = await getState(userId);
+  const state = scoped ? root.forStudent(userId) : root;
   // #295: Only the configured private chat can claim the legacy unnamed profile.
   const workspace = scoped ? path.join(PATHS.workspace, 'students', String(chatId)) : PATHS.workspace;
-  await migrateBotLessonFiles(state, workspace);
+  // A registered numeric id belongs to the web student, even with a free Telegram id.
+  await migrateBotLessonFiles(state, workspace, scoped ? async () => !await findStudent(root, String(chatId)) : undefined);
   return state;
 }

@@ -22,6 +22,9 @@ export function createStateGetter({ root = process.cwd(), domains, sharedDomains
         // filesystem, so a fallback here looks healthy and loses every write.
         throw new Error(`SupabaseStore unavailable: ${err.message}`);
       }
+    } else if (process.env.VERCEL) {
+      // #217: deployed functions omit SQLite because it cannot persist there.
+      throw new Error('Supabase configuration is required on Vercel');
     } else {
       const { TutorStore } = await import('../../lib/core/store.js');
       return new TutorStore(root, { domains, sharedDomains });
