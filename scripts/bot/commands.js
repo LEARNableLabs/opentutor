@@ -14,7 +14,7 @@ import { log } from './logger.js';
 import { SCHEDULE } from './config.js';
 import { sendStructuredMessage, existingCourseMessage } from './message.js';
 import { topicProgress } from '../../lib/core/progress.js';
-import { getSharedLessonState, getSharedReviewState, isScopedLessonChat, usesSharedLessons, validTopicSlug } from './shared-lesson-state.js';
+import { getSharedLessonState, getSharedReviewState, getSharedViewState, isScopedLessonChat, usesSharedLessons, validTopicSlug } from './shared-lesson-state.js';
 
 export function isCommand(text) {
   return text.startsWith('/');
@@ -117,7 +117,7 @@ async function cmdReview(chatId, channel, skills, args) {
 }
 
 async function cmdProgress(chatId, channel) {
-  const state = usesSharedLessons(chatId) ? await getSharedLessonState(chatId) : null;
+  const state = await getSharedViewState(chatId);
   const progress = state ? await lessonProgress(chatId, state) : readProgress();
   const activeTopics = progress.active_topics || [];
   if (!activeTopics.length) {
@@ -180,7 +180,7 @@ async function cmdResume(chatId, channel, skills) {
 async function cmdTopics(chatId, channel) {
   // The student's own topics, as /help says; every curriculum on disk is all 293 shipped ones,
   // far past Telegram's 4,096-character message limit.
-  const state = usesSharedLessons(chatId) ? await getSharedLessonState(chatId) : null;
+  const state = await getSharedViewState(chatId);
   const topics = (state ? await lessonProgress(chatId, state) : readProgress()).active_topics || [];
   if (!topics.length) {
     await channel.sendMessage(chatId, noTopicsMessage(chatId));

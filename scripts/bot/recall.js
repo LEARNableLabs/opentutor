@@ -1,7 +1,7 @@
 import { getState } from '../../api/_lib/init.js';
 import { recordLearningEvents } from '../../lib/core/learning-events.js';
 import { recallEvent } from '../../lib/core/recall.js';
-import { recordReviewResult } from '../../lib/core/spaced-repetition.js';
+import { conceptKey, registerConcepts, recordReviewResult } from '../../lib/core/spaced-repetition.js';
 import { readCurriculum, updateProgress } from './state.js';
 import { recordReview } from './spaced-repetition.js';
 
@@ -21,13 +21,24 @@ export async function recordCardAnswer(card, grade, source = card.source ?? 'pol
   const graded = grade != null && card.schedule !== false;
   const quality = grade === 1 ? 'easy' : 'wrong';
   if (state) {
+    // A completed lesson can lack schedules if saving them failed. Its graded answer starts one;
+    // a skipped lesson's concepts stay untracked.
+    let taught = false;
+    if (graded && !(await state.readProgress()).spaced_repetition?.[conceptKey(card.topic, card.concept)]) {
+      const key = conceptKey(card.topic, card.concept);
+      taught = !!(await state.readCurriculum(card.topic))?.lessons?.some((lesson) => lesson.status === 'completed'
+        && lesson.engagement !== 'skipped' && lesson.concepts?.some((c) => conceptKey(card.topic, c) === key));
+    }
     let consumed;
     await state.updateProgress((p) => {
       const cards = p.shared_review_cards ?? [];
       consumed = cards.some(({ id }) => id === card.id);
       if (!consumed) return;
       p.shared_review_cards = cards.filter(({ id }) => id !== card.id);
-      if (graded) recordReviewResult(p.spaced_repetition ??= {}, card.topic, card.concept, quality, now);
+      if (!graded) return;
+      const records = (p.spaced_repetition ??= {});
+      if (taught) registerConcepts(records, card.topic, [card.concept], now);
+      recordReviewResult(records, card.topic, card.concept, quality, now);
     });
     if (!consumed) return false;
   } else if (!graded) {
