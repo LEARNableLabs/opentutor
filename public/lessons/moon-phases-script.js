@@ -15,7 +15,37 @@ export const moonPhases = {
   commonMisconceptions: ['Earth’s shadow causes ordinary phases.', 'A quarter Moon has only one quarter of its visible disk lit.'],
 };
 
-export const sequenceAngles = [0, 90, 180, 270];
+// #363: one script feeds the captions, the voice and the static sequence. The
+// preview plays before the prediction, so it asks and never explains.
+export const previewStory = [
+  { angle: 90, caption: moonPhases.sunlight },
+  { angle: 270, caption: 'The Moon circles Earth.' },
+  { angle: 450, caption: 'At the marked spot, how much of the Moon’s disk will look lit from Earth?' },
+];
+
+const orbitStory = [
+  { angle: 0, caption: 'New Moon: the lit half faces away from Earth.' },
+  { angle: 90, caption: 'First quarter: the side of the disk toward the Sun looks lit.' },
+  { angle: 180, caption: 'Full Moon: the lit half faces Earth.' },
+  { angle: 270, caption: 'Third quarter: now the other side of the disk looks lit.' },
+];
+
+export const sequence = orbitStory;
+export const sequenceAngles = sequence.map(({ angle }) => angle);
+
+// #363: the cue for each lesson step, shown whenever no animation is running.
+export const stepCues = {
+  diagnostic: previewStory.map(({ caption }) => caption).join(' '),
+  followUp: moonPhases.explanation,
+  application: moonPhases.eclipse,
+};
+
+export function storyFor(stage) {
+  if (stage === 'diagnostic') return previewStory;
+  const story = [...orbitStory, { angle: 360, caption: moonPhases.explanation }];
+  if (stage === 'application') story.push({ angle: 360, caption: moonPhases.eclipse });
+  return story;
+}
 const phases = ['New Moon', 'Waxing crescent', 'First quarter', 'Waxing gibbous', 'Full Moon', 'Waning gibbous', 'Third quarter', 'Waning crescent'];
 
 export function moonPosition(angle) {

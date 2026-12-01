@@ -1240,7 +1240,7 @@ nav,
   #onboarding-tour { padding: 12px 18px 18px; }
 }
 
-/* #363: both renderers share the lesson's layout, controls, and captions. */
+/* #363: the sketch, the 3D view and the stills share the lesson's layout, controls, and captions. */
 #lesson-activity:not(:empty) {
   margin: 0 0 16px;
 }
@@ -1279,15 +1279,26 @@ nav,
 .moon-disk-panel,
 .moon-sequence figure {
   border-radius: var(--radius-sm);
-  background: #152633;
-  color: #faf6ea;
+  border: 1px solid #cfc6b0;
+  background: #fbf6e9;
+  color: #26231f;
 }
 
-.moon-orbit canvas,
+.moon-orbit-diagram text,
+.moon-disk text {
+  font-family: var(--serif);
+}
+
+.moon-3d canvas,
 .moon-orbit-diagram {
   display: block;
   width: 100%;
   aspect-ratio: 480 / 248;
+}
+
+.moon-3d canvas {
+  max-width: 480px;
+  border-radius: var(--radius-sm);
 }
 
 .moon-disk-panel {
@@ -1327,6 +1338,13 @@ nav,
 
 .moon-legend span:nth-child(2)::before { background: #579dbd; }
 .moon-legend span:nth-child(3)::before { background: #8e8b7e; }
+
+.moon-playback {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+}
 
 .moon-controls {
   display: flex;
