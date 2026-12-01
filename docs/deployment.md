@@ -151,6 +151,8 @@ The standalone web server scans saved SQLite build rows and resumes after restar
 
 Set `OPENTUTOR_LLM=cli` to use Claude Code CLI with no API key. Without `OPENTUTOR_LLM`, the CLI is used only when no API key is found; see [LLM selection](#llm-selection).
 
+For repeatable test learners, a local email inbox and cleanup, see [test accounts](test-accounts.md).
+
 ## Student sign-in
 
 Set a separate `OPENTUTOR_ADMIN_PASSWORD` and open `/admin.html`. Adding a student shows a one-time access token. Give that token to the student, who enters it through **Switch student** in the web UI or sends it as `Authorization: Bearer <token>`. Never put the token in a URL.

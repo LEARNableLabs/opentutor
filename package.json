@@ -45,6 +45,7 @@
     "web:dev": "node --watch scripts/web/server.js",
     "web:test": "OPENTUTOR_DATA_DIR=.test-data node scripts/web/server.js",
     "cost": "node scripts/cost.js",
+    "test-learner": "node scripts/test-learner.js",
     "retention": "node scripts/retention.js",
     "lint": "eslint lib scripts api",
     "bundle-report": "node scripts/bundle-report.js",
