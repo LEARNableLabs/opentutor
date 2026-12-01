@@ -139,6 +139,8 @@ export function mountMoonPhases(root, initialStage) {
 
   // Reads what is on screen: in the static version, the sequence and then the cue.
   function sayScreen() {
+    // #363: a late reply can move the step while the page is hidden or another tab is open.
+    if (document.visibilityState === 'hidden' || root.closest('.view:not(.active)')) return;
     const stills = motion.matches && stage !== 'diagnostic' ? moments.map((moment) => moment.caption) : [];
     narrator.say(...stills, currentCaption());
   }

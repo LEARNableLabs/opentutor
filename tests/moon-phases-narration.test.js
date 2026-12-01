@@ -18,6 +18,7 @@ function element() {
     setAttribute: (name, value) => attributes.set(name, value),
     getAttribute: (name) => attributes.get(name),
     toggleAttribute() {},
+    closest: () => null,
     hasChildNodes() { return this.innerHTML !== ''; },
     replaceChildren() { this.innerHTML = ''; },
     append() {},
@@ -52,7 +53,7 @@ function mount(stage, { reducedMotion = false, speech = true } = {}) {
   const activity = mountMoonPhases(root, stage);
   const $ = (selector) => root.querySelector(selector);
   return {
-    activity, synth, spoken, page, frames, $,
+    root, activity, synth, spoken, page, frames, $,
     caption: () => $('.moon-caption').textContent,
     click: (selector) => $(selector).emit('click'),
     run(ms, step = 50) {
@@ -178,6 +179,25 @@ describe('Moon phases narration and sketch (#363)', () => {
       expect(lesson.synth.cancel.mock.calls.length).toBeGreaterThan(cancels);
     }
     expect(lesson.frames.size).toBe(0);
+  });
+
+  it.each([
+    ['the page is hidden', (lesson) => { lesson.page.visibilityState = 'hidden'; lesson.page.emit('visibilitychange'); },
+      (lesson) => { lesson.page.visibilityState = 'visible'; lesson.page.emit('visibilitychange'); }],
+    ['another tab is open', (lesson) => { lesson.root.closest = (selector) => (selector === '.view:not(.active)' ? {} : null); lesson.activity.pause(); },
+      (lesson) => { lesson.root.closest = () => null; }],
+  ])('stays quiet when a late reply moves the step while %s', (_, leave, comeBack) => {
+    const lesson = mount('diagnostic');
+    lesson.click('.moon-voice');
+    const count = lesson.spoken.length;
+    leave(lesson);
+    lesson.activity.update('followUp');
+    expect(lesson.spoken).toHaveLength(count);
+    expect(lesson.caption()).toBe(moonPhases.explanation);
+    comeBack(lesson);
+    expect(lesson.spoken).toHaveLength(count); // returning does not start the voice by itself
+    lesson.activity.update('application');
+    expect(lesson.spoken.at(-1).text).toBe(moonPhases.eclipse);
   });
 
   it('returns the reveal to the marked position when the preview is interrupted', () => {
