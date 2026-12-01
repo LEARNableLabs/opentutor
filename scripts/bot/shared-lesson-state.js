@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createStateGetter } from '../../api/_lib/init.js';
+import { hasProfileContent } from '../../lib/core/onboarding-profile.js';
 import { completionsFile } from '../../lib/core/progress.js';
 import { findStudent } from '../../lib/core/students.js';
 import { PATHS, TELEGRAM } from './config.js';
@@ -82,5 +83,17 @@ export async function getSharedLessonState(chatId) {
   const workspace = scoped ? path.join(PATHS.workspace, 'students', String(chatId)) : PATHS.workspace;
   // A registered numeric id belongs to the web student, even with a free Telegram id.
   await migrateBotLessonFiles(state, workspace, scoped ? async () => !await findStudent(root, String(chatId)) : undefined);
+  if (!scoped) {
+    // Owner onboarding still saves USER.md. Recover an earlier import of the blank
+    // template without replacing a profile that the web has already filled in.
+    const stored = await state.readKV('user_profile');
+    if (!hasProfileContent(stored)) {
+      const profile = await readText(path.join(workspace, 'USER.md'));
+      if (hasProfileContent(profile)) {
+        if (stored == null) await state.insertKV('user_profile', profile);
+        else await state.writeUser(profile, { ifCurrent: stored });
+      }
+    }
+  }
   return state;
 }

@@ -2,6 +2,29 @@ import { it, expect } from 'vitest';
 import { createClient } from '@supabase/supabase-js';
 import { SupabaseStore } from '../lib/core/supabase-store.js';
 
+it('replaces a blank owner profile only while the imported value still matches', async () => {
+  const template = '# Student Profile\n- **Name:**\n';
+  let current = template;
+  const client = createClient('https://test.supabase.co', 'test-key', {
+    auth: { persistSession: false },
+    global: { fetch: async (url, options) => {
+      const { pathname, searchParams } = new URL(url);
+      expect(pathname).toBe('/rest/v1/kv');
+      expect(options.method).toBe('PATCH');
+      expect(searchParams.get('user_id')).toBe('eq.');
+      expect(searchParams.get('key')).toBe('eq.user_profile');
+      if (searchParams.get('value') === `eq.${JSON.stringify(current)}`) current = JSON.parse(options.body).value;
+      return new Response(null, { status: 204 });
+    } },
+  });
+  const root = new SupabaseStore(process.cwd(), { client });
+
+  await root.writeUser('Ada’s onboarding profile', { ifCurrent: template });
+  expect(current).toBe('Ada’s onboarding profile');
+  await root.writeUser('A late import', { ifCurrent: template });
+  expect(current).toBe('Ada’s onboarding profile');
+});
+
 it.each(['missing', 'legacy'])('claims a %s lesson once across Supabase stores and fences later writes', async (initial) => {
   const key = 'web_lesson:demo';
   const legacy = JSON.stringify({ plan: {}, step: 0 });

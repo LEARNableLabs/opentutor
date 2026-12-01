@@ -83,9 +83,11 @@ function explainerText(explainer) {
 }
 
 function splitReply(reply) {
-  const plain = stripTelegramHtml(markdownToTelegramHTML(reply));
-  if (plain.length <= 4096) return [{ text: reply, options: { markdown: true } }];
+  const html = markdownToTelegramHTML(reply);
+  if (stripTelegramHtml(html).length <= 4096) return [{ text: reply, options: { markdown: true } }];
   // #295: A long model turn must still deliver the question and its buttons.
+  // The Markdown renderer has already filtered and escaped these link targets.
+  const plain = stripTelegramHtml(html.replace(/<a href="([^"]+)">([\s\S]*?)<\/a>/g, '$2 ($1)'));
   const parts = [];
   let rest = plain;
   while (rest.length > 4000) {

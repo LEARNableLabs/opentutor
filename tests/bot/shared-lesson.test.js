@@ -5,6 +5,8 @@ import { afterAll, expect, it, vi } from 'vitest';
 import { TutorStore } from '../../lib/core/store.js';
 import { provisionStudent } from '../../lib/core/students.js';
 import { settleOptions } from '../../lib/core/answer-options.js';
+import { TelegramChannel } from '../../scripts/bot/channels/telegram.js';
+import { stripTelegramHtml } from '../../scripts/bot/message.js';
 
 const data = fs.mkdtempSync(path.join(os.tmpdir(), 'opentutor-shared-bot-'));
 const workspace = path.join(data, 'workspace');
@@ -238,4 +240,28 @@ it('routes a current legacy button with the shared flag on and rejects a stale t
   await route(tap(77, data), channel, skills);
   expect(lastReply()[1]).toContain('That question has passed');
   expect(model).toHaveBeenCalledTimes(count + 1);
+});
+
+it('preserves video and article URLs when splitting a resumed lesson reply', async () => {
+  const { getSharedLessonState } = await import('../../scripts/bot/shared-lesson-state.js');
+  const state = await getSharedLessonState(88);
+  const article = 'https://en.wikipedia.org/wiki/Alpha?oldid=123&action=view';
+  const videoId = 'M7lc1UVf-VE';
+  state.writeKV('web_lesson:alpha', {
+    id: 'long-reply', lesson: lesson(1), step: 0, steps: ['diagnostic'], plan,
+    reply: `[Read the article](${article})\n\n${'An example of alpha. '.repeat(220)}\n\nWhat did you notice?`,
+    resources: [article], visual: { kind: 'video', id: videoId },
+  });
+  const telegram = new TelegramChannel({ token: 'test' });
+  const send = vi.spyOn(telegram, '_call').mockResolvedValue({});
+  await route(message(88, '/next alpha'), telegram, skills);
+
+  const messages = send.mock.calls.filter(([method]) => method === 'sendMessage').map(([, body]) => body);
+  const visible = messages.map(({ text }) => stripTelegramHtml(text));
+  expect(messages).toHaveLength(2);
+  expect(visible.every((text) => text.length <= 4096)).toBe(true);
+  expect(visible.join('\n')).toContain(article);
+  expect(visible.join('\n')).toContain(`https://www.youtube.com/watch?v=${videoId}`);
+  expect(messages[0].reply_markup).toBeUndefined();
+  expect(messages.at(-1).reply_markup.inline_keyboard.flat()).toContainEqual(expect.objectContaining({ text: 'Skip' }));
 });
