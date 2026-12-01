@@ -12,6 +12,7 @@ import { generateAndRegisterTopic } from './curriculum.js';
 import { buildNumberChoiceButtons, chosenOptionText, sendStructuredMessage, existingCourseMessage } from './message.js';
 import { keepTyping } from './typing.js';
 import { log } from './logger.js';
+import { getSharedLessonState, isScopedLessonChat, usesSharedLessons } from './shared-lesson-state.js';
 
 const WELCOME_CONTEXT_QUESTIONS = [
   'Are you here for school, work, or the noble art of internet rabbit holes? 🐇',
@@ -99,9 +100,10 @@ export async function handleOnboarding(text, chatId, channel, skills) {
           // USER.md is shared by the installation. A group answer can belong to any member (#324).
           if (chatId > 0 && !hasProfileContent(readUser())) {
             writeUser(onboardingProfile(getRecentHistory(chatId, Infinity), level));
+            if (usesSharedLessons(chatId) && !isScopedLessonChat(chatId)) await getSharedLessonState(chatId);
           }
-        } catch (err) {
-          log.error({ err }, 'onboarding profile not saved');
+        } catch {
+          log.error('onboarding profile not saved');
         }
         updateProgress((p) => {
           p.onboarding = { active: false, completedAt: Date.now() };

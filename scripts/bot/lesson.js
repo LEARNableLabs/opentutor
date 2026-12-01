@@ -30,6 +30,9 @@ import { registerLessonConcepts, getDueReviews, recordReview } from './spaced-re
 import { parseConceptGraph, getPrerequisites } from '../../lib/core/concept-graph.js';
 import { openDatabaseFromEnv } from '../../lib/core/db.js';
 import { log } from './logger.js';
+import { escapeHtml, sendConceptPhoto, formatLessonGlossary, sendLessonGlossary } from './lesson-media.js';
+import { usesSharedLessons } from './shared-lesson-state.js';
+import { deliverSharedLesson, answerSharedLesson } from './shared-lesson.js';
 import { recordBotRecall } from './recall.js';
 
 // Lazy SQLite connection for lesson state persistence
@@ -83,6 +86,12 @@ export function clearActiveLesson(chatId) {
 // ── Main entry: generate plan and send diagnostic ──────────
 
 export async function deliverNextLesson(topicSlug, chatId, channel, skills) {
+  if (usesSharedLessons(chatId)) {
+    if (getActiveLesson(chatId)) {
+      return channel.sendMessage(chatId, 'A lesson is already in progress. Answer its latest question or type skip to finish it.');
+    }
+    return deliverSharedLesson(topicSlug, chatId, channel, skills);
+  }
   const curriculum = readCurriculum(topicSlug);
 
   // Read and enforce deliberate practice directives
@@ -330,8 +339,8 @@ export async function deliverNextLesson(topicSlug, chatId, channel, skills) {
 // ── Handle student's answer during a Socratic lesson ───────
 
 export async function handleLessonAnswer(text, chatId, channel, choice) {
-  const active = activeLessons[chatId];
-  if (!active) return false;
+  const active = getActiveLesson(chatId);
+  if (!active) return usesSharedLessons(chatId) ? answerSharedLesson(text, chatId, channel, choice) : false;
 
   // Student autonomy: allow explicit control
   const lower = choice == null ? text.toLowerCase().trim() : null;
@@ -691,44 +700,19 @@ export function newLessonId() {
 // A button shows what a tap sends (#259). Answers that fit on a button go on it whole; when any is
 // too long, the message lists them in full and the buttons carry only their numbers.
 const BUTTON_TEXT = 45;
-const escapeHtml = (text) => String(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-
-async function sendConceptPhoto(channel, chatId, visual) {
-  if (visual?.kind !== 'image') return;
-  const { artist, license, fileUrl } = visual.attribution;
-  const credit = [artist, license].filter(Boolean).map(escapeHtml).join(', ');
-  const source = escapeHtml(fileUrl).replaceAll('"', '&quot;');
-  const caption = [escapeHtml(visual.caption), `Image: ${credit}, <a href="${source}">via Wikimedia Commons</a>`].filter(Boolean).join('\n\n');
-  try {
-    await channel.sendPhoto(chatId, visual.url, caption);
-  } catch {
-    // #285: The concept and its question were already delivered.
-    log.warn('lesson photo could not be delivered');
-  }
-}
-
 async function sendLessonReply(channel, chatId, text, options, glossary) {
   if (!glossary?.length) {
     if (options) return channel.sendMessage(chatId, text, options);
     return channel.sendMessage(chatId, text);
   }
-  // Keep literal glossary text out of Telegram's Markdown-to-HTML pass (#328).
-  const escape = (value) => escapeHtml(value).replaceAll('"', '&quot;').replaceAll('*', '&#42;').replaceAll('_', '&#95;');
-  const lines = glossary.map(({ term, plain, url }) =>
-    `<b>${escape(term)}</b> — ${escape(plain)}${url ? ` <a href="${escape(url)}">Source</a>` : ''}`);
-  const quote = `<blockquote expandable>Key terms\n${lines.join('\n')}</blockquote>`;
+  const quote = formatLessonGlossary(glossary);
   const combined = `${text}\n\n${quote}`;
   // An explanation should never keep the question and its buttons from being delivered (#328).
   if (stripTelegramHtml(normalizeTelegramText(combined)).length <= 4096) {
     return channel.sendMessage(chatId, combined, options);
   }
   await channel.sendMessage(chatId, text, options);
-  try {
-    await channel.sendMessage(chatId, quote);
-  } catch {
-    // The question was already delivered, so its turn still needs to advance (#328).
-    log.warn('could not deliver the separate lesson glossary');
-  }
+  await sendLessonGlossary(channel, chatId, glossary);
 }
 
 function buildSuggestedOptions(options, lessonId, step, numbersOnly) {

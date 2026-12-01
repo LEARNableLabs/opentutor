@@ -3,7 +3,7 @@
  */
 
 import { readProgress, updateProgress, getTopicProgress, readDomainFile, readCurriculum } from './state.js';
-import { deliverNextLesson } from './lesson.js';
+import { deliverNextLesson, getActiveLesson } from './lesson.js';
 import { generateQuiz } from './quiz.js';
 import { startScheduler, stopScheduler } from './scheduler.js';
 import { generateAndRegisterTopic } from './curriculum.js';
@@ -13,6 +13,8 @@ import { streakDays } from '../../lib/core/progress-stats.js';
 import { log } from './logger.js';
 import { SCHEDULE } from './config.js';
 import { sendStructuredMessage, existingCourseMessage } from './message.js';
+import { topicProgress } from '../../lib/core/progress.js';
+import { getSharedLessonState, isScopedLessonChat, usesSharedLessons, validTopicSlug } from './shared-lesson-state.js';
 
 export function isCommand(text) {
   return text.startsWith('/');
@@ -36,6 +38,9 @@ export async function handleCommand(text, chatId, channel, skills) {
   const [cmd, ...args] = text.split(' ');
   const command = cmd.toLowerCase();
   log.info({ command, user_id: chatId }, 'command received');
+  if (isScopedLessonChat(chatId) && !['/next', '/progress', '/topics'].includes(command)) {
+    return channel.sendMessage(chatId, 'Use /next followed by a topic slug to start. Use /topics or /progress to check your lessons.');
+  }
   const handler = handlers[command];
   if (handler) {
     return handler(chatId, channel, skills, args.join(' '));
@@ -45,6 +50,16 @@ export async function handleCommand(text, chatId, channel, skills) {
 }
 
 async function cmdNext(chatId, channel, skills, args) {
+  if (usesSharedLessons(chatId)) {
+    const legacy = getActiveLesson(chatId);
+    if (legacy) return deliverNextLesson(legacy.topicSlug, chatId, channel, skills);
+    const state = await getSharedLessonState(chatId);
+    const { active_topics } = await lessonProgress(chatId, state);
+    const slug = args.trim().toLowerCase();
+    const topic = resolveTopic(slug, active_topics) || (validTopicSlug(slug) ? slug : null);
+    if (!topic) return channel.sendMessage(chatId, 'Type /next followed by a topic slug to start a lesson.');
+    return deliverNextLesson(topic, chatId, channel, skills);
+  }
   const progress = readProgress();
   if (!progress.active_topics?.length) {
     await channel.sendMessage(chatId, "You don't have any active topics yet. Type /add to start learning something!");
@@ -100,10 +115,11 @@ async function cmdReview(chatId, channel, skills, args) {
 }
 
 async function cmdProgress(chatId, channel) {
-  const progress = readProgress();
+  const state = usesSharedLessons(chatId) ? await getSharedLessonState(chatId) : null;
+  const progress = state ? await lessonProgress(chatId, state) : readProgress();
   const activeTopics = progress.active_topics || [];
   if (!activeTopics.length) {
-    await channel.sendMessage(chatId, "No topics yet. Type /add to start learning!");
+    await channel.sendMessage(chatId, noTopicsMessage(chatId));
     return;
   }
 
@@ -112,14 +128,14 @@ async function cmdProgress(chatId, channel) {
   let text = `📊 <b>Your Progress</b>\n\n🔥 <b>Streak: ${streak} day${streak !== 1 ? 's' : ''}</b>\n`;
 
   for (const slug of activeTopics) {
-    const p = getTopicProgress(slug);
+    const curriculum = state ? await state.readCurriculum(slug) : readCurriculum(slug);
+    const p = state ? curriculum && topicProgress(curriculum) : getTopicProgress(slug);
     if (!p) continue;
 
     const bar = progressBar(p.percent);
-    const learningMd = readDomainFile(slug, 'learning.md') || '';
-    const curriculum = readCurriculum(slug);
+    const learningMd = (state ? await state.readDomainFile(slug, 'learning.md') : readDomainFile(slug, 'learning.md')) || '';
     const model = buildStudentModel(learningMd, curriculum, '');
-    const sr = getRepetitionSummary(slug);
+    const sr = getRepetitionSummary(slug, isScopedLessonChat(chatId) ? progress : undefined);
     const accuracy = Math.round(model.recentAccuracy * 100);
 
     text += `\n<b>${p.topic}</b> — Day ${p.completed}/${p.total}\n`;
@@ -162,20 +178,39 @@ async function cmdResume(chatId, channel, skills) {
 async function cmdTopics(chatId, channel) {
   // The student's own topics, as /help says; every curriculum on disk is all 293 shipped ones,
   // far past Telegram's 4,096-character message limit.
-  const topics = readProgress().active_topics || [];
+  const state = usesSharedLessons(chatId) ? await getSharedLessonState(chatId) : null;
+  const topics = (state ? await lessonProgress(chatId, state) : readProgress()).active_topics || [];
   if (!topics.length) {
-    await channel.sendMessage(chatId, "No topics yet. Type /add to start learning!");
+    await channel.sendMessage(chatId, noTopicsMessage(chatId));
     return;
   }
 
   let text = '📚 <b>Your Topics</b>\n';
   for (const slug of topics) {
-    const p = getTopicProgress(slug);
+    const curriculum = state && await state.readCurriculum(slug);
+    const p = state ? curriculum && topicProgress(curriculum) : getTopicProgress(slug);
     if (!p) continue;
     text += `\n• <b>${p.topic}</b> — ${p.percent}% (${p.completed}/${p.total} lessons)`;
   }
   // Telegram refuses a message over 4,096 characters; a long list goes in several.
   await sendStructuredMessage(channel, chatId, text);
+}
+
+function noTopicsMessage(chatId) {
+  return isScopedLessonChat(chatId)
+    ? 'No topics yet. Type /next followed by a topic slug to start a lesson.'
+    : 'No topics yet. Type /add to start learning!';
+}
+
+async function lessonProgress(chatId, state) {
+  const stored = await state.readProgress();
+  if (isScopedLessonChat(chatId)) return { ...stored, active_topics: stored.active_topics || [] };
+  const local = readProgress();
+  return {
+    ...stored,
+    schedule: local.schedule,
+    active_topics: [...new Set([...(local.active_topics || []), ...(stored.active_topics || [])])],
+  };
 }
 
 async function cmdAdd(chatId, channel, skills, topic) {

@@ -103,7 +103,7 @@ async function handler(req, res) {
  * (scripts/web/server.js) so the two cannot drift apart again.
  * `getAdapter` is called only for a model call, the way onboardTurn does it.
  */
-export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, answer, choice, lessonId, step: at, hint, confidence, recover, revision }, { onToken } = {}) {
+export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, answer, choice, lessonId, step: at, hint, confidence, recover, revision }, { onToken, spacedReview } = {}) {
   // The grading block streams first, so it is filtered before the student sees anything.
   const sources = onToken ? sourceFilter(onToken) : null;
   const stream = sources ? { onToken: assessmentFilter(sources) } : {};
@@ -127,10 +127,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   // One record per topic: the lesson in flight, if any, and the reviews an open BLOCK has had
   // on the current lesson (#149). One record, so starting a review is a single write.
   const kvKey = `web_lesson:${topicSlug}`;
-  const readRecord = async () => {
-    const raw = await state.readKV(kvKey);
-    return typeof raw === 'string' ? JSON.parse(raw) : raw;
-  };
+  const readRecord = () => readLessonRecord(state, topicSlug);
   const record = await readRecord();
   const active = activeLesson(record);
   // A lesson saved before #148 has no step list of its own.
@@ -282,6 +279,9 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       // #299: Only report the outcome after closing the attempt. Later bookkeeping
       // can warn the student even after the completion was persisted.
       if (saved === FAILED && !completionPersisted) return { status: 200, body: result };
+      if (!active.isReview && spacedReview?.register) {
+        await safely(() => spacedReview.register(active.lesson.concepts || []), null, 'spaced review registration');
+      }
       const eventId = active.eventId;
       const base = lessonFields(active);
       rows.push(learningEvent(skipped ? 'lesson_skipped' : 'lesson_completed', `${eventId}:end`, {
@@ -444,6 +444,14 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       // #299: Older clients sent text alone, so keep their exact-match proxy.
       const answeredByButton = tapped || (choice === undefined && suggestedAnswers(active.plan, stepName)?.includes(answer.trim()));
       const misconception = misconceptionLabel(active.plan, assessment);
+      // #295: Telegram records its existing SM-2 schedule only after the shared turn commits.
+      const updateSpacedReview = async () => {
+        const concept = active.retestConcept || active.spacedReviewConcept;
+        if (stepName === 'retrieval' && concept && assessment && spacedReview?.record) {
+          await safely(() => spacedReview.record(concept, assessment.score,
+            elapsed(claimed.questionAt, now)), null, 'spaced review recall');
+        }
+      };
       const rows = [learningEvent('step_answered', `${eventId}:step:${active.step - 1}`, {
         ...base, step: stepName, grade: assessment?.score ?? null,
         ...(misconception && { misconception }),
@@ -454,13 +462,19 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
         const topic = active.priorRecall?.topic || topicSlug;
         const curriculum = await safely(() => state.readCurriculum(topic), null, 'read recall history');
         rows.push(recallEvent(`${eventId}:recall:${active.step - 1}`, {
-          topic, concept: active.retestConcept || active.priorRecall?.concept, grade: assessment?.score,
-          surface: 'web', source: 'retrieval', curriculum, question: active.plan.retrieval, now,
+          topic, concept: active.retestConcept || active.spacedReviewConcept || active.priorRecall?.concept,
+          grade: assessment?.score, surface: spacedReview ? 'telegram' : 'web',
+          source: 'retrieval', curriculum, question: active.plan.retrieval, now,
         }));
       }
-      if (done) return await finish(result, rows);
+      if (done) {
+        const finished = await finish(result, rows);
+        if (finished.status === 200) await updateSpacedReview();
+        return finished;
+      }
       // An expired worker can no longer publish over a retry that took ownership (#322).
       if (!await publish()) return { status: 409, body: STALE };
+      await updateSpacedReview();
       await recordLearningEvents(state, ...rows);
 
       return { status: 200, body: result };
@@ -605,9 +619,10 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   const planning = lessonPlanningOptions(scene ? {} : lesson, curriculum, mode, lessonResources);
   // The current course's retests take priority over cross-course retrieval (#213).
   const retest = directives.find((d) => d.type === 'REVISIT') || directives.find((d) => d.type === 'BLOCK');
-  const prior = retest ? null
+  const dueConcept = retest ? null : spacedReview?.dueConcept;
+  const prior = retest || dueConcept ? null
     : await safely(() => priorCourseConcept(state, topicSlug, lessonDay), null, 'cross-course retrieval');
-  const priorConcept = prior?.concept;
+  const priorConcept = dueConcept ?? prior?.concept;
   const planPrompt = buildLessonPlanPrompt(skills, lesson, {
     teacherConfig, teachingNotes, conceptMap, resources, user, studentModel: modelText, directives, web: true,
     videoResources, sceneVisual, priorConcept, mode: scene ? undefined : mode, ...planning,
@@ -712,6 +727,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     course,
     // The concept the retrieval step retests (#227): a right answer settles it, as a passed review does.
     ...(retest ? { retestConcept: retest.target } : {}),
+    ...(dueConcept && lessonSteps.includes('retrieval') && { spacedReviewConcept: dueConcept }),
     ...(prior && { priorRecall: prior }),
   };
 
@@ -727,6 +743,16 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     ...glossaryForReply(plan),
     ...lessonStepView(started, lessonSteps[0]),
   });
+}
+
+async function readLessonRecord(state, topicSlug) {
+  const raw = await state.readKV(`web_lesson:${topicSlug}`);
+  return typeof raw === 'string' ? JSON.parse(raw) : raw;
+}
+
+// #295: An incoming Telegram answer can look up its current question without starting a lesson.
+export async function readActiveLessonView(state, topicSlug) {
+  return resumeLesson(activeLesson(await readLessonRecord(state, topicSlug)))?.body ?? null;
 }
 
 const elapsed = (from, to) => from == null ? null : Math.max(0, Math.round((to - from) / 1000));

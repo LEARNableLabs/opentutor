@@ -20,10 +20,10 @@ const DEFAULT_EASE = 2.5;
  * @param {string} topicSlug
  * @param {string} concept
  */
-export function registerConcept(topicSlug, concept) {
+export function registerConcept(topicSlug, concept, update = updateProgress) {
   const key = conceptKey(topicSlug, concept);
 
-  updateProgress((p) => {
+  return update((p) => {
     p.spaced_repetition ??= {};
     if (p.spaced_repetition[key]) return; // already tracked
 
@@ -46,9 +46,12 @@ export function registerConcept(topicSlug, concept) {
  * @param {string[]} concepts
  */
 export function registerLessonConcepts(topicSlug, concepts) {
-  for (const concept of concepts) {
-    registerConcept(topicSlug, concept);
-  }
+  for (const concept of concepts) registerConcept(topicSlug, concept);
+}
+
+// #295: Scoped lessons keep their review state in the student's own store.
+export async function registerStoredLessonConcepts(state, topicSlug, concepts) {
+  for (const concept of concepts) await registerConcept(topicSlug, concept, state.updateProgress.bind(state));
 }
 
 /**
@@ -58,10 +61,10 @@ export function registerLessonConcepts(topicSlug, concepts) {
  * @param {'easy'|'hard'|'wrong'} quality
  * @param {string} [cardId] - the quiz poll or flashcard that asked (#294)
  */
-export function recordReview(topicSlug, concept, quality, cardId) {
+export function recordReview(topicSlug, concept, quality, cardId, update = updateProgress) {
   const key = conceptKey(topicSlug, concept);
 
-  updateProgress((p) => {
+  return update((p) => {
     // The card is spent in the same write, so an answer Telegram delivers twice is graded once.
     if (cardId) p.review_cards = (p.review_cards || []).filter((c) => c.id !== cardId);
     p.spaced_repetition ??= {};
@@ -102,8 +105,7 @@ export function recordReview(topicSlug, concept, quality, cardId) {
  * @param {number} [limit=3] - Max concepts to return
  * @returns {Array<{topic: string, concept: string, interval: number, streak: number}>}
  */
-export function getDueReviews(topicSlug, limit = 3) {
-  const progress = readProgress();
+export function getDueReviews(topicSlug, limit = 3, progress = readProgress()) {
   const sr = progress.spaced_repetition || {};
   const now = today();
 
@@ -129,8 +131,7 @@ export function getDueReviews(topicSlug, limit = 3) {
  * @param {string} topicSlug
  * @returns {{total: number, due: number, mastered: number, struggling: number}}
  */
-export function getRepetitionSummary(topicSlug) {
-  const progress = readProgress();
+export function getRepetitionSummary(topicSlug, progress = readProgress()) {
   const sr = progress.spaced_repetition || {};
   const now = today();
 

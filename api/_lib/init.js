@@ -8,14 +8,15 @@ import fs from 'fs';
 import path from 'path';
 import { createAdapterFromEnv, createPipelineAdapterFromEnv } from '../../lib/adapters/index.js';
 
-let _state, _adapter, _pipelineAdapter, _skills;
+let _adapter, _pipelineAdapter, _skills;
 
-export async function getState(userId = null) {
-  if (!_state) {
+export function createStateGetter({ root = process.cwd(), domains, sharedDomains } = {}) {
+  let state;
+  async function open() {
     if (process.env.SUPABASE_URL && (process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY)) {
       try {
         const { SupabaseStore } = await import('../../lib/core/supabase-store.js');
-        _state = new SupabaseStore(process.cwd());
+        return new SupabaseStore(root, { domains, sharedDomains });
       } catch (err) {
         // Don't silently fall back: SQLite cannot persist on a serverless
         // filesystem, so a fallback here looks healthy and loses every write.
@@ -26,11 +27,20 @@ export async function getState(userId = null) {
       throw new Error('Supabase configuration is required on Vercel');
     } else {
       const { TutorStore } = await import('../../lib/core/store.js');
-      _state = new TutorStore(process.cwd());
+      return new TutorStore(root, { domains, sharedDomains });
     }
   }
-  return userId == null ? _state : _state.forStudent(userId);
+  return async function getState(userId = null) {
+    // Share the pending open as well as the resulting connection (#295).
+    const store = await (state ??= open().catch((err) => {
+      state = undefined;
+      throw err;
+    }));
+    return userId == null ? store : store.forStudent(userId);
+  };
 }
+
+export const getState = createStateGetter();
 
 export function getAdapter() {
   if (!_adapter) _adapter = createAdapterFromEnv();
