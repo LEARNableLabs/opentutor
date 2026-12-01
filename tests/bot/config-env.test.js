@@ -15,3 +15,11 @@ it('fills unset variables from .env but keeps an exported empty value', () => {
   expect(process.env.OT_ENV_FIXTURE_A).toBe('');
   expect(process.env.OT_ENV_FIXTURE_B).toBe('from-file');
 });
+
+it('falls back to the default schedule for an empty or malformed SCHEDULE_TIMES (#444)', async () => {
+  const { scheduleTimes } = await import('../../scripts/bot/config.js');
+  expect(scheduleTimes('')).toEqual(['09:00', '13:00', '19:00']);
+  expect(scheduleTimes(undefined)).toEqual(['09:00', '13:00', '19:00']);
+  expect(scheduleTimes('nonsense, 25:00')).toEqual(['09:00', '13:00', '19:00']);
+  expect(scheduleTimes(' 08:30 ,bad, 21:15')).toEqual(['08:30', '21:15']);
+});
