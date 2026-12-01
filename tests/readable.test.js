@@ -77,6 +77,17 @@ it('asks for math delimiters in web replies and the lesson opener only when need
   }
 });
 
+it('teaches the fixed lesson blocks and a per-reply limit in the web format (#290)', () => {
+  const system = web();
+  expect(system).toContain('Use lesson blocks rarely');
+  expect(system).toContain('at most two per reply');
+  expect(system).toContain('a line containing only :::');
+  for (const syntax of [':::key', ':::mistake', ':::example', '||answer||']) {
+    expect(system).toContain(syntax);
+  }
+  expect(buildSocraticResponsePrompt(PLAN, 'x', 'diagnostic', '').system).not.toContain(':::key');
+});
+
 it('gives a web lesson reply its lesson\'s resources, as data', () => {
   expect(web({ resources: [RESOURCE] })).toContain(`<untrusted_data type="lesson-resources">\n${RESOURCE}`);
   expect(web()).not.toContain('<untrusted_data type="lesson-resources">');
