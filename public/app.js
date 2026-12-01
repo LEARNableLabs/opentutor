@@ -405,6 +405,7 @@ function showView(name) {
   if (name === 'topics' && $('#learner').open) learnerCall(); // lessons since it was opened
   if (name === 'learn') loadActiveTopics().catch(() => {}); // the picker keeps what it had
   openView = name;
+  if (name !== 'learn') lessonActivity?.pause(); // #363: narration belongs to the lesson on screen
   // The chat greets when it opens, unless a reply is on its way or the student left a draft there.
   if (openView === 'chat' && !companionFor.chat && !$('#chat-input').value.trim()) companionFor.chat = 'chat-idle';
   showCompanion();
