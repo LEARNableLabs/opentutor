@@ -6,6 +6,7 @@ import { TutorStore } from '../lib/core/store.js';
 import { lessonTurn } from '../api/lesson.js';
 import { completeLesson } from '../lib/core/lesson-completion.js';
 import { buildStudentModel } from '../lib/core/student-model.js';
+import { registerConcepts } from '../lib/core/spaced-repetition.js';
 
 // The web lesson protocol that public/app.js speaks: start with { topicSlug },
 // continue with { topicSlug, answer }, read { reply, step, totalSteps, done, lesson }.
@@ -931,6 +932,24 @@ describe('#291 adaptive lessons', () => {
       topicSlug, lessonId: opened.lessonId, step: opened.step, answer: ' Skip ', recover: true,
     });
     expect(recovered).toMatchObject({ recovery: 'finished', matched: true, done: true });
+  });
+
+  it('reschedules a graded retrieval without registering the skipped lesson concepts', async () => {
+    const overdue = '2020-01-01';
+    state.updateProgress((p) => {
+      p.spaced_repetition = registerConcepts({}, topicSlug, ['prior beta'], overdue);
+    });
+    const { body: opened } = await start();
+    expect(opened.reply).toContain('what is prior beta');
+    const { body: diagnostic } = await send(opened, 'My explanation of prior beta');
+    expect(diagnostic).toMatchObject({ step: 1, done: false });
+    expect(await send(diagnostic, 'skip')).toMatchObject({ status: 200, body: { done: true } });
+    expect(graded()).toEqual(['retrieval']);
+
+    const records = state.readProgress().spaced_repetition;
+    expect(records['demo::prior-beta']).toMatchObject({ reps: 1, streak: 1 });
+    expect(records['demo::prior-beta'].next_review > '2020-01-02').toBe(true);
+    expect(records['demo::alpha']).toBeUndefined();
   });
 
   it("does not award today's concepts or raise difficulty after a correct retrieval followed by Skip", async () => {

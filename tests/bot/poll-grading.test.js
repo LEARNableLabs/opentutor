@@ -114,6 +114,32 @@ describe('owner reviews with shared lessons', () => {
     }
   }
 
+  it.each([
+    ['/quiz', false],
+    ['/quiz game-theory', true],
+  ])('updates the shared schedule for %s', async (command, hasLegacyProgress) => {
+    vi.stubEnv('BOT_SHARED_LESSONS', '1');
+    const state = await getSharedLessonState(STUDENT);
+    try {
+      await completeSharedLesson(state);
+      await state.markLessonComplete(TOPIC, 1, 'correct');
+      if (hasLegacyProgress) {
+        due(TOPIC, CONCEPT);
+        markLessonComplete(TOPIC, 1);
+        markLessonComplete(TOPIC, 2);
+      }
+      quizReply([CONCEPT, 2]);
+      await send(command);
+      expect.soft(channel.sendPoll).toHaveBeenCalledTimes(1);
+      await answerPoll('poll-1', [2]);
+      expect(find((await state.readProgress()).spaced_repetition, TOPIC, CONCEPT)).toMatchObject({ reps: 1, streak: 1 });
+      expect(record(CONCEPT)?.reps).toBe(hasLegacyProgress ? 0 : undefined);
+    } finally {
+      await state.writeProgress({ active_topics: [], history: [] });
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('finds a newly due concept via /review and consumes its poll only once', async () => {
     vi.stubEnv('BOT_SHARED_LESSONS', '1');
     const state = await getSharedLessonState(STUDENT);

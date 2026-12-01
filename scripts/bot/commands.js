@@ -81,7 +81,8 @@ async function cmdNext(chatId, channel, skills, args) {
 }
 
 async function cmdQuiz(chatId, channel, skills, args) {
-  const progress = readProgress();
+  const state = await getSharedReviewState(chatId);
+  const progress = state ? await lessonProgress(chatId, state) : readProgress();
   if (!progress.active_topics?.length) {
     await channel.sendMessage(chatId, "Nothing to quiz on yet — start a topic first with /add");
     return;
@@ -91,7 +92,7 @@ async function cmdQuiz(chatId, channel, skills, args) {
     await channel.sendMessage(chatId, 'Topic not found — try /topics to see your list');
     return;
   }
-  await generateQuiz(topic, chatId, channel, skills);
+  await generateQuiz(topic, chatId, channel, skills, undefined, state);
 }
 
 async function cmdReview(chatId, channel, skills, args) {
