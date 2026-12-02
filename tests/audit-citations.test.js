@@ -3,7 +3,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import {
-  parseCitations, parseNames, titleMatches, judge, createClient, checkCitation, chainFor,
+  parseCitations, bibliography, parseNames, titleMatches, judge, createClient, checkCitation, chainFor,
   SOURCES, USER_AGENT, verifyBibliography,
 } from '../lib/core/citations.js';
 import { tally, renderReport, mergeReport, SAMPLE } from '../scripts/audit-citations.js';
@@ -213,6 +213,13 @@ describe('parseCitations (#301)', () => {
   });
 });
 
+// Every index answering "nothing found", in the shape each one uses (#478 added Crossref).
+const answerEmpty = (url) => url.includes('openlibrary') ? Response.json({ docs: [] })
+  : url.includes('crossref') ? Response.json({ message: { items: [] } })
+  : url.includes('semanticscholar') ? new Response('{"error":"Title match not found"}', { status: 404 })
+  : url.includes('arxiv') ? new Response('<feed></feed>')
+  : Response.json({ results: [] });
+
 describe('build verification budget (#301)', () => {
   const books = '## Books\n- **First Novel** by Ada Smith\n- **Second Novel** by Ada Smith';
 
@@ -252,12 +259,12 @@ describe('build verification budget (#301)', () => {
     const titles = [];
     vi.stubGlobal('fetch', async (url, { signal }) => {
       const params = new URL(url).searchParams;
-      const query = params.get('title') ?? params.get('q');
+      const query = params.get('title') ?? params.get('q') ?? params.get('query.bibliographic') ?? '';
       titles.push(query);
       if (query.startsWith('First Novel')) {
         return new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }));
       }
-      return Response.json({ docs: [] });
+      return answerEmpty(url);
     });
     const checked = new Map();
     const missing = await verifyBibliography('', books, checked);
@@ -271,7 +278,7 @@ describe('build verification budget (#301)', () => {
     const resources = '## Books\n- **Second Novel** by Ada Smith';
     vi.stubGlobal('fetch', async (url, { signal }) => {
       const params = new URL(url).searchParams;
-      if ((params.get('title') ?? params.get('q'))?.startsWith('Second Novel')) return Response.json({ docs: [] });
+      if ((params.get('title') ?? params.get('q') ?? params.get('query.bibliographic') ?? params.get('filter'))?.replace('title.search:', '').startsWith('Second Novel')) return answerEmpty(url);
       return new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }));
     });
     const missing = await verifyBibliography(research, resources);
@@ -315,6 +322,7 @@ describe('sources and client (#301)', () => {
   const reply = (status, body, headers = {}) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status, headers });
   const empty = (url) => {
     if (url.includes('openlibrary')) return reply(200, { docs: [] });
+    if (url.includes('crossref')) return reply(200, { message: { items: [] } });
     if (url.includes('semanticscholar')) return reply(404, { error: 'Title match not found' });
     if (url.includes('arxiv')) return reply(200, '<feed></feed>');
     return reply(200, { results: [] });
@@ -343,8 +351,8 @@ describe('sources and client (#301)', () => {
     expect(urls.join()).not.toMatch(/=The\+/);
   });
 
-  it('asks Open Library alone about resources.md, and by arXiv id first when there is one', () => {
-    expect(chainFor({ file: 'resources.md', kind: 'book' })).toEqual(['openlibrary']);
+  it('asks Open Library first about a book, then the article indexes (#478), and by arXiv id first when there is one', () => {
+    expect(chainFor({ file: 'resources.md', kind: 'book' })).toEqual(['openlibrary', 'crossref', 'openalex']);
     expect(chainFor({ ...paper, arxivId: '1612.09375' })[0]).toBe('arxiv');
     expect(SOURCES.arxiv.urls({ ...paper, arxivId: '1612.09375' })[0]).toContain('id_list=1612.09375');
   });
@@ -362,7 +370,7 @@ describe('sources and client (#301)', () => {
   it('is not found only when every index answered', async () => {
     const s = stub();
     expect(await checkCitation(paper, client(s))).toMatchObject({ verdict: 'not-found' });
-    expect(new Set(s.calls.map((c) => new URL(c.url).host)).size).toBe(4);
+    expect(new Set(s.calls.map((c) => new URL(c.url).host)).size).toBe(5);
   });
 
   it.each([
@@ -470,5 +478,51 @@ describe('author surnames (#402 review)', () => {
   it('matches the same surname, in either name order', () => {
     expect(judge(citation, record(['William James'])).verdict).toBe('verified');
     expect(judge(citation, record(['James, William'])).verdict).toBe('verified');
+  });
+});
+
+// #478: a journal article formatted as a quoted title + "Journal Vol, pages" was checked as a book.
+describe('journal articles in resources (#478)', () => {
+  const GOTT = '## Books\n\n- **Gott, J. R. (1993). "Implications of the Copernican principle for our future prospects." Nature 363, 315-319**\n';
+  const FAKE = '## Books\n\n- **Zorblatt, Q. (1993). "Quantum marmalade theorems for sentient teapots." Nature 363, 315-319**\n';
+  const crossref = (title, family, year) => Response.json({ message: { items: [{ title: [title], author: [{ given: 'J. R.', family }], issued: { 'date-parts': [[year]] } }] } });
+  const empty = (url) => url.includes('openlibrary') ? Response.json({ docs: [] })
+    : url.includes('crossref') ? Response.json({ message: { items: [] } })
+    : url.includes('openalex') ? Response.json({ results: [] })
+    : new Response('{"error":"Title match not found"}', { status: 404 });
+  const run = (md, answer) => {
+    const urls = [];
+    const fetch = async (url) => { urls.push(url); return answer(url); };
+    const [c] = parseCitations(md, 'resources.md');
+    return { c, urls, check: () => checkCitation(c, createClient({ fetch, sleep: async () => {}, retries: 0 })) };
+  };
+
+  it('cleans the title and treats the entry as an article', () => {
+    const [c] = parseCitations(GOTT, 'resources.md');
+    expect(c).toMatchObject({ kind: 'paper', article: true, title: 'Implications of the Copernican principle for our future prospects', year: 1993 });
+    expect(chainFor(c)[0]).toBe('crossref');
+    expect(bibliography('', GOTT)).toHaveLength(1);
+  });
+
+  it('reads a DOI as an article', () => {
+    const [c] = parseCitations('## Books\n\n- Gott, J. R. (1993). "Implications of the Copernican principle for our future prospects." *Nature* 363, 315-319. doi:10.1038/363315a0\n', 'resources.md');
+    expect(c).toMatchObject({ article: true, doi: '10.1038/363315a0' });
+  });
+
+  it('verifies the Gott paper against Crossref', async () => {
+    const { check, urls } = run(GOTT, (url) => url.includes('crossref') ? crossref('Implications of the Copernican principle for our future prospects', 'Gott', 1993) : empty(url));
+    expect((await check()).verdict).toBe('verified');
+    expect(urls[0]).toContain('api.crossref.org');
+  });
+
+  it('a book not in Open Library passes when an article index has it', async () => {
+    const { check } = run('## Books\n\n- **Gott, J. R. (1993). Some Odd Monograph Title Here**\n', (url) => url.includes('crossref') ? crossref('Some Odd Monograph Title Here', 'Gott', 1993) : empty(url));
+    expect((await check()).verdict).toBe('verified');
+  });
+
+  it('still fails a genuinely invented citation', async () => {
+    const { c, check } = run(FAKE, empty);
+    expect(c.article).toBe(true);
+    expect((await check()).verdict).toBe('not-found');
   });
 });

@@ -112,6 +112,7 @@ it('sends confident citation misses to the Critic and the next plan across a res
     if (hostname === 'export.arxiv.org') return new Response('<feed></feed>');
     if (hostname === 'api.openalex.org') return Response.json({ results: [] });
     if (hostname === 'openlibrary.org') return Response.json({ docs: [] });
+    if (hostname === 'api.crossref.org') return Response.json({ message: { items: [] } }); // #478
     throw new Error(`Unexpected lookup to ${hostname}`);
   });
   vi.stubGlobal('fetch', fetchIndex);
