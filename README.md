@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
-  <img src="https://img.shields.io/badge/node-%3E%3D22-brightgreen.svg" alt="Node >= 22">
+  <img src="https://img.shields.io/badge/node-%3E%3D22.9-brightgreen.svg" alt="Node >= 22.9">
 </p>
 
 ---
@@ -38,22 +38,23 @@ directly for what you use. You can delete your account and data at any time
 
 ## Run it on your computer
 
-You need Node 22 or later and a model to teach with: an API key for an AI provider,
+You need Node 22.9 or later and a model to teach with: an API key for an AI provider,
 a local model through Ollama, or Claude Code.
 
 ```bash
 git clone https://github.com/LEARNableLabs/opentutor
 cd opentutor && npm ci
 
-export OPENTUTOR_LLM=openrouter OPENROUTER_API_KEY=sk-or-...
+cp .env.example .env     # then set OPENTUTOR_LLM and your provider's key in .env
 npm run web
 ```
 
 Open http://localhost:3000/learn.html. Your progress is saved on your computer, in
 `workspace/`. Lesson text goes to the AI provider you chose.
 
-- **Set the variables in your shell.** `npm run web` does not read `.env`. To use a
-  file, run `node --env-file=.env scripts/web/server.js` instead.
+- **Settings come from `.env`.** `npm run web` loads it if it exists (#470). Variables
+  already exported in your shell win over the file. You can instead
+  `export OPENTUTOR_LLM=openrouter OPENROUTER_API_KEY=sk-or-...` and skip the file.
 - **Other providers:** use `claude-sdk` with `ANTHROPIC_API_KEY`, `openai` with
   `OPENAI_API_KEY`, `gemini` with `GEMINI_API_KEY`, `ollama` for local models, or
   `cli` for Claude Code with no key. Name `gemini` in `OPENTUTOR_LLM`; its key alone

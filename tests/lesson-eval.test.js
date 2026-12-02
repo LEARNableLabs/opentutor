@@ -70,20 +70,32 @@ describe('running the lessons (#297)', () => {
     expect(fs.readdirSync(dataDir)).toEqual([]); // a student's data directory is never touched
 
     expect(runs.head.filter((c) => c.error)).toEqual([]);
-    expect(runs.head).toHaveLength(120);
+    expect(runs.head).toHaveLength(150);
     expect(runs.head.every((c) => c.ended)).toBe(true);
-    expect(fs.readdirSync(path.join(out, 'head'))).toHaveLength(120);
+    expect(fs.readdirSync(path.join(out, 'head'))).toHaveLength(150);
     expect(usage.calls).toBeLessThanOrEqual(costBound(SET, ALL).totalCalls);
     for (const c of runs.head) {
       const e = SET.find((x) => lessonId(x) === c.lesson);
       const [opener] = c.transcript;
       const answers = c.transcript.filter((t) => t.role === 'student');
       // first: diagnostic on; mid: a retest of the earlier concept first; block: its review.
-      expect(answers, c.id).toHaveLength(e.state === 'mid' ? 4 : 3);
+      const retries = ['minimal', 'confused-novice'].includes(c.persona) ? 1 : 0;
+      expect(answers, c.id).toHaveLength((e.state === 'mid' ? 4 : 3) + retries);
       if (e.state !== 'first') expect(opener.text, c.id).toContain(e.priorConcept);
       expect(c.misconceptionSource).toBe(e.state === 'block' ? 'lesson set' : 'plan');
     }
-  }, 60_000);
+  }, 120_000);
+
+  it('shows the judge the confused novice’s retry and requested hint (#465)', async () => {
+    const adapter = recording();
+    const lessons = [entry('game-theory', 'first')];
+    const { runs, usage } = await evaluate({ lessons, personas: ['confused-novice'], adapter });
+    const [result] = runs.head;
+    expect(result).toMatchObject({ ended: true, scores: { hints: { score: 3 } } });
+    expect(result.transcript[2].text).toContain(result.transcript[0].text);
+    expect(result.transcript[3]).toMatchObject({ role: 'tutor', hint: true });
+    expect(usage.calls).toBeLessThanOrEqual(costBound(lessons, ['confused-novice']).totalCalls);
+  });
 
   it('gives the confused student the misconception the plan expects, and the judge the same one', async () => {
     const adapter = recording();
@@ -216,7 +228,7 @@ describe('npm run eval:lessons (#297)', () => {
     const out = path.join(tmpRoot('ot-eval-cli-'), 'run');
     const result = cli('--dry-run', '--out', out);
     expect(result.status, result.stderr).toBe(0);
-    expect(result.stdout).toContain('30 lessons × 4 personas × at most 6 turns × 1 tree(s) = 120 lesson runs');
+    expect(result.stdout).toContain('30 lessons × 5 personas × at most 6 turns × 1 tree(s) = 150 lesson runs');
     expect(fs.existsSync(out)).toBe(false);
   });
 
@@ -231,7 +243,7 @@ describe('npm run eval:lessons (#297)', () => {
     const result = cli('--stub', '--base', 'HEAD', '--lessons', 'game-theory', '--out', out);
     expect(result.status, result.stderr + result.stdout).toBe(0);
     expect(fs.readFileSync(path.join(out, 'report.md'), 'utf-8')).toContain('| dimension | base | head | diff | n |');
-    expect(fs.readdirSync(path.join(out, 'base'))).toHaveLength(8);
+    expect(fs.readdirSync(path.join(out, 'base'))).toHaveLength(10);
     const saved = JSON.parse(fs.readFileSync(path.join(out, 'scores.json'), 'utf-8'));
     expect(saved.runs.head[0].scores.diagnose.reason).toBeTruthy();
     expect(saved.runs.head[0].transcript.length).toBeGreaterThan(1);

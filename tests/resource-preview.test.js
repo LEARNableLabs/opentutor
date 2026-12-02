@@ -5,14 +5,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { classifyResource } from '../public/resource-preview.js';
+import { findChromium } from './helpers/chromium.js';
 
 // #461: lesson resources preview in place, and nothing third-party loads before a click.
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC = path.join(ROOT, 'public');
 const CSP = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8')).headers[0].headers
   .find((h) => h.key === 'Content-Security-Policy').value;
-const CHROME = [process.env.CHROME_PATH, '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser']
-  .find((p) => p && fs.existsSync(p));
+const CHROME = findChromium();
 
 describe('classifyResource', () => {
   it('turns YouTube forms into the no-cookie embed', () => {

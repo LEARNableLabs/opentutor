@@ -93,6 +93,7 @@ describe('agentic mode', () => {
       }
       if (hostname === 'export.arxiv.org') return new Response('<feed></feed>');
       if (hostname === 'api.openalex.org') return Response.json({ results: [] });
+      if (hostname === 'api.crossref.org') return Response.json({ message: { items: [] } }); // #478
       return Response.json({ docs: [] });
     });
     try {

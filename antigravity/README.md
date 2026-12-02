@@ -12,7 +12,7 @@ unchanged (#350).
 - Antigravity installed, with `agy` on your `PATH`
 - A model it can use: sign in with your Google account when `agy` first starts. Run
   `agy models` to see which models your account offers.
-- Node 22, to run the setup script
+- Node 22.9 or later, to run the setup script
 
 ## Step 1 — Install the skill into a project
 

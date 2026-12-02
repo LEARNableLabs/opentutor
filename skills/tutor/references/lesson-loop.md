@@ -103,12 +103,12 @@ question beside it.
   answer, and the lesson is now deep.
 - **A strong `diagnostic` answer** in a standard lesson (full and reasoned): skip
   `followUp`. A strong `retrieval` answer skips nothing: it was about an earlier concept.
-- **Confused:** add a `scaffolding` step before going on.
-- A hint is free and is not graded.
+- **Incorrect or "I don't know":** give a short, concrete clue tied to the visible question and let the student retry it. Wait for a correct answer before raising the difficulty.
+- Give hints at or below the level of the question. Offer suggested answers after an open attempt or a hint. Record answers after a hint or choices as assisted practice and keep that evidence out of recall scores.
 
 ### Grade each step
 
-After each answer, note privately a score from 0 to 1 for that step. One score per step.
+After each answer, privately score the attempt from 0 to 1. Keep a score once per attempt.
 Never show it. Record a confidence rating only when the student states one along with an
 answer; never estimate it.
 

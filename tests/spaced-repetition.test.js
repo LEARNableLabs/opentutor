@@ -88,6 +88,10 @@ describe('spaced repetition in the web lesson', () => {
     const start = await lessonTurn(ctx, { topicSlug: 'demo' });
     expect(start.body.reply).toContain('what is c1');
     score = 0.1;
+    const { body: retry } = await lessonTurn(ctx, { topicSlug: 'demo', answer: 'I cannot recall it.' });
+    expect(retry).toMatchObject({ step: 0, revision: expect.any(String) });
+    score = 0.9;
+    await lessonTurn(ctx, { topicSlug: 'demo', lessonId: retry.lessonId, step: retry.step, revision: retry.revision, answer: 'An improved answer.' });
     await finish();
     const rec = store.readProgress().spaced_repetition['demo::c1'];
     expect([rec.reps, rec.interval, rec.streak]).toEqual([1, 1, 0]);

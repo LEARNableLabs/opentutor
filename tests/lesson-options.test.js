@@ -56,35 +56,41 @@ beforeEach(() => {
   }));
   plan = structuredClone(PLAN);
   const adapter = {
-    generate: vi.fn(async (system) => (system.includes('## Current Step:')
+    generate: vi.fn(async (system) => system.startsWith('Give one short Socratic hint') ? { text: 'Think about compounding.' } : (system.includes('## Current Step:')
       ? { text: '<assessment>{"score":0.8}</assessment>\nGood.' }
       : { text: JSON.stringify(plan) })),
   };
   ctx = { state: store(root), getAdapter: async () => adapter, skills: new Map(), getAdapterCalls: () => adapter.generate.mock.calls.map(([system]) => system) };
 });
 
+const hint = (res, topicSlug = 'demo') => lessonTurn(ctx, {
+  topicSlug, hint: true, lessonId: res.body.lessonId, step: res.body.step,
+});
 const answer = (res, text, topicSlug = 'demo') => lessonTurn(ctx, { topicSlug, answer: text, lessonId: res.body.lessonId, step: res.body.step });
 
 describe('suggested answers', () => {
-  it('come with the question they belong to, and never with the application step', async () => {
+  it('appear after a hint on the question they belong to, and never on the application step', async () => {
     const same = (shown, planned) => {
       expect([...shown].sort()).toEqual([...planned].sort()); // shuffled once, when planned
       expect(shown.at(-1)).toBe(planned.at(-1)); // the escape option stays last
     };
     const start = await lessonTurn(ctx, { topicSlug: 'demo' });
-    same(start.body.options, PLAN.diagnosticOptions);
+    expect(start.body.options).toBeUndefined();
+    same((await hint(start)).body.options, PLAN.diagnosticOptions);
     const second = await answer(start, 'Because it compounds');
-    same(second.body.options, PLAN.followUpOptions);
+    expect(second.body.options).toBeUndefined();
+    same((await hint(second)).body.options, PLAN.followUpOptions);
     const third = await answer(second, 'A savings account');
     expect(third.body.done).toBe(false);
-    expect(third.body.options).toBeUndefined(); // application: the student produces the answer
+    expect((await hint(third)).body.options).toBeUndefined(); // application: the student produces the answer
   });
 
   it('come back with the question when a lesson in progress is resumed', async () => {
     const start = await lessonTurn(ctx, { topicSlug: 'demo' });
+    const revealed = await hint(start);
     const resumed = await lessonTurn(ctx, { topicSlug: 'demo' });
     expect(resumed.body.resumed).toBe(true);
-    expect(resumed.body.options).toEqual(start.body.options); // the same order as first shown
+    expect(resumed.body.options).toEqual(revealed.body.options); // the same order as first shown
     expect(resumed.body.lessonId).toBe(start.body.lessonId);
   });
 
@@ -97,13 +103,13 @@ describe('suggested answers', () => {
   ])('are left out when the planner wrote them badly (%s)', async (_case, bad) => {
     plan.diagnosticOptions = bad;
     const start = await lessonTurn(ctx, { topicSlug: 'demo' });
-    expect(start.body.options).toBeUndefined();
+    expect((await hint(start)).body.options).toBeUndefined();
   });
 
   it('drop blank and repeated entries but keep the rest', async () => {
     plan.diagnosticOptions = ['  Because it compounds ', '', 'Because it compounds', "I'm not sure"];
     const start = await lessonTurn(ctx, { topicSlug: 'demo' });
-    expect([...start.body.options].sort()).toEqual(['Because it compounds', "I'm not sure"].sort());
+    expect([...(await hint(start)).body.options].sort()).toEqual(['Because it compounds', "I'm not sure"].sort());
   });
 });
 
@@ -136,6 +142,7 @@ describe('Game Theory lesson 1 (#352)', () => {
     const adapter = await ctx.getAdapter();
     // Replay the failure when the tutor is instructed to probe before the next prompt.
     adapter.generate.mockImplementation(async (system) => {
+      if (system.startsWith('Give one short Socratic hint')) return { text: 'Consider the other driver.' };
       if (!system.includes('## Current Step:')) return { text: JSON.stringify(plan) };
       const grade = '<assessment>{"score":1}</assessment>\n';
       if (system.includes('## Current Step: diagnostic')) {
@@ -151,14 +158,16 @@ describe('Game Theory lesson 1 (#352)', () => {
     });
   });
 
-  it('asks just the highway question alongside its suggested answers', async () => {
+  it('asks the highway question openly and reveals its matching choices after a hint', async () => {
     const start = await lessonTurn(ctx, { topicSlug });
     expect(start.body.lesson).toMatchObject({ day: 1, title: "What makes a situation a 'game'?" });
     const second = await answer(start, 'It depends on what the other player does.', topicSlug);
     expect(second.body.reply).toBe('A game involves choices that affect each other.\n\n' + highway);
-    expect([...second.body.options].sort()).toEqual([...highwayOptions].sort());
+    expect(second.body.options).toBeUndefined();
+    const revealed = await hint(second, topicSlug);
+    expect([...revealed.body.options].sort()).toEqual([...highwayOptions].sort());
     expect((await lessonTurn(ctx, { topicSlug })).body).toMatchObject({
-      resumed: true, step: second.body.step, reply: second.body.reply, options: second.body.options,
+      resumed: true, step: second.body.step, reply: second.body.reply, options: revealed.body.options,
     });
   });
 
@@ -207,30 +216,31 @@ describe('grading a tapped answer (#255)', () => {
   afterEach(() => vi.restoreAllMocks());
 
   it.each([
-    ['Because it compounds', 1, undefined, 'Apply alpha somewhere new'],
-    ['Because it is fast', 0, label, 'Give an example of alpha'],
-    ["I'm not sure — explain it to me", 0, undefined, 'Give an example of alpha'],
+    ['Because it compounds', 1, undefined, 'Give an example of alpha'],
+    ['Because it is fast', 0, label, PLAN.diagnostic],
+    ["I'm not sure — explain it to me", 0, undefined, PLAN.diagnostic],
   ])('uses the saved key after shuffling and resuming (%s)', async (answer, score, misconception, next) => {
     const start = (await lessonTurn(ctx, { topicSlug: 'demo' })).body;
+    const revealed = await hint({ body: start });
     const resumed = (await lessonTurn(ctx, { topicSlug: 'demo' })).body;
-    expect(resumed.options).toEqual(start.options);
+    expect(resumed.options).toEqual(revealed.body.options);
     expect(resumed).not.toHaveProperty('answerKeys');
     expect(resumed).not.toHaveProperty('settledAnswerKeys');
     const result = await lessonTurn(ctx, {
       topicSlug: 'demo', lessonId: resumed.lessonId, step: resumed.step, answer, choice: resumed.options.indexOf(answer),
     });
-    expect(result.body.reply).toContain('Good.');
+    if (score) expect(result.body.reply).toContain('Good.');
     expect(result.body.reply).toContain(next);
     expect(result.body.reply).not.toContain('<assessment>');
     const active = await ctx.state.readKV('web_lesson:demo');
     expect(active.assessments[0].score).toBe(score);
     expect(active.assessments[0].misconception).toBe(misconception);
     expect(active.history.at(-1).content).toContain(`"score":${score}`);
-    expect(ctx.getAdapterCalls()).toHaveLength(2);
-    expect(ctx.getAdapterCalls()[1]).not.toContain('<assessment>');
-    if (misconception) expect(ctx.getAdapterCalls()[1]).toContain(misconception);
+    expect(ctx.getAdapterCalls()).toHaveLength(3);
+    expect(ctx.getAdapterCalls().at(-1).includes('<assessment>')).toBe(!score);
+    if (misconception) expect(ctx.getAdapterCalls().at(-1)).toContain(misconception);
     expect(ctx.state.recordLearningEvents.mock.calls.at(-1)[0][0].data).toMatchObject({
-      grade: score, answered_by: 'button', ...(misconception && { misconception }),
+      grade: score, answered_by: 'button', assisted: true, ...(misconception && { misconception }),
     });
   });
 
@@ -245,13 +255,14 @@ describe('grading a tapped answer (#255)', () => {
     setup();
     const start = (await lessonTurn(ctx, { topicSlug: 'demo' })).body;
     const answer = 'Because it compounds';
+    const revealed = tap ? await hint({ body: start }) : null;
     await lessonTurn(ctx, {
       topicSlug: 'demo', lessonId: start.lessonId, step: start.step, answer,
-      choice: tap ? start.options.indexOf(answer) : null,
+      choice: tap ? revealed.body.options.indexOf(answer) : null,
     });
     const active = await ctx.state.readKV('web_lesson:demo');
     expect(active.assessments[0].score).toBe(0.8);
-    expect(ctx.getAdapterCalls()[1]).toContain('<assessment>');
+    expect(ctx.getAdapterCalls().at(-1)).toContain('<assessment>');
     if (tap) {
       expect(active.plan).not.toHaveProperty('answerKeys');
       expect(active.plan).not.toHaveProperty('settledAnswerKeys');
@@ -273,9 +284,10 @@ describe('grading a tapped answer (#255)', () => {
     const start = await lessonTurn(ctx, { topicSlug: 'demo' });
     const diagnostic = await answer(start, 'Typed diagnostic');
     expect(diagnostic.body.reply).toContain(PLAN.followUp);
+    const revealed = await hint(diagnostic);
     const result = await lessonTurn(ctx, {
       topicSlug: 'demo', lessonId: start.body.lessonId, step: diagnostic.body.step,
-      answer: 'A savings account', choice: diagnostic.body.options.indexOf('A savings account'),
+      answer: 'A savings account', choice: revealed.body.options.indexOf('A savings account'),
     });
     expect(result.body.options).toBeUndefined();
     const active = await ctx.state.readKV('web_lesson:demo');
