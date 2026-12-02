@@ -1,0 +1,653 @@
+{
+  "topic": "The Fermi Paradox",
+  "slug": "fermi-paradox",
+  "created": "2026-12-02",
+  "student_level": "intermediate",
+  "exit_criteria": [
+    "state the Fermi paradox precisely and separate Fermi's 1950 question from Hart's 1975 argument",
+    "make a Fermi estimate with stated assumptions and cite the source for each input value",
+    "place a civilisation on the Kardashev scale and explain what each level would imply for detectability",
+    "explain why galactic settlement timescales are short compared with the age of the galaxy, and name the assumptions that make them short",
+    "write the Drake equation, say which factors are measured and which are guesses, and explain why point estimates mislead",
+    "explain how Sandberg, Drexler & Ord's uncertainty-aware approach changes the probability that we are alone",
+    "recognise observation-selection effects and explain why a sample of one limits inference about life's frequency",
+    "describe how small a fraction of possible signal space SETI has searched",
+    "explain the Great Filter, why its position matters, and what finding independent life on Mars would imply",
+    "summarise the hard-steps model and the grabby-aliens 'we are early' argument, and name a counter-argument to each",
+    "distinguish biosignatures from technosignatures and judge a claimed detection (K2-18b, UAP) by its level of evidence",
+    "evaluate the dark forest, zoo, aestivation, Berserker and self-destruction, and simulation explanations against observable evidence",
+    "defend a written position on the paradox that names the evidence that would change it"
+  ],
+  "lessons": [
+    {
+      "lesson": 1,
+      "module": "The Question",
+      "title": "Why did a lunch-table question in 1950 turn into a famous paradox?",
+      "concepts": [
+        "Fermi's question 'Where is everybody?'",
+        "the 1950 Los Alamos lunch",
+        "paradox versus open puzzle"
+      ],
+      "difficulty": 2,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=sNhhvQGsMEc",
+        "https://www.osti.gov/servlets/purl/5746675",
+        "https://universetoday.com/119727/beyond-fermis-paradox-i-a-lunchtime-conversation-enrico-fermi-and-extraterrestrial-intelligence",
+        "https://arxiv.org/pdf/1605.09187",
+        "https://www.osti.gov/biblio/5746675"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 2,
+      "module": "The Question",
+      "title": "How can you estimate something nobody has ever counted?",
+      "concepts": [
+        "Fermi estimation",
+        "orders of magnitude",
+        "local stellar density (about 0.1 star per cubic parsec)",
+        "stating your assumptions"
+      ],
+      "difficulty": 2,
+      "type": "question",
+      "resources": [
+        "https://www.youtube.com/watch?v=EMQd-AYb1fs",
+        "https://plus.maths.org/content/art-guessing",
+        "https://www.grc.nasa.gov/WWW/k-12/Numbers/Math/Mathematical_Thinking/fermis_piano_tuner.htm",
+        "https://press.princeton.edu/books/paperback/9780691129495/guesstimation",
+        "https://arxiv.org/abs/2104.14972"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 3,
+      "module": "The Question",
+      "title": "How would we tell a civilisation that uses a planet's energy from one that uses a galaxy's?",
+      "concepts": [
+        "Kardashev scale",
+        "Type I, II and III civilisations",
+        "energy use and detectability"
+      ],
+      "difficulty": 2,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=rhFK5_Nx9xY",
+        "https://www.pbs.org/video/how-can-humanity-become-a-kardashev-type-1-civilization-bh8hhz",
+        "https://arxiv.org/pdf/1408.1133",
+        "https://www.wikipedia.org/wiki/Kardashev_scale",
+        "https://ui.adsabs.harvard.edu/abs/1964SvA.....8..217K"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 4,
+      "module": "The Question",
+      "title": "Why did Michael Hart argue that the absence of aliens on Earth is itself the evidence?",
+      "concepts": [
+        "Hart's 'Fact A'",
+        "physical, sociological and temporal explanations",
+        "the claim that colonisation is 'inevitable' (Hart's word)"
+      ],
+      "difficulty": 3,
+      "type": "question",
+      "resources": [
+        "https://www.astro.ncu.edu.tw/~wchen/Courses/FindLife/ClassMaterial/MHart.pdf",
+        "https://universetoday.com/119735/beyond-fermis-paradox-ii-questioning-the-hart-tipler-conjecture",
+        "https://m.youtube.com/watch?v=sbUgb2OPpdM",
+        "https://ui.adsabs.harvard.edu/abs/1975QJRAS..16..128H",
+        "https://ui.adsabs.harvard.edu/abs/1981Icar...46..293N"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 5,
+      "module": "The Question",
+      "title": "How long would it take to fill the galaxy, even with slow ships?",
+      "concepts": [
+        "settlement timescales",
+        "diffusion versus wavefront expansion",
+        "galactic rotation and stellar motion",
+        "the age of the galaxy as a yardstick"
+      ],
+      "difficulty": 3,
+      "type": "question",
+      "resources": [
+        "https://nautil.us/galactic-settlement-and-the-fermi-paradox-237673",
+        "https://www.quantamagazine.org/galaxy-simulations-offer-a-new-solution-to-the-fermi-paradox-20190307/",
+        "https://arxiv.org/pdf/1902.04450",
+        "https://www.youtube.com/shorts/mlq-gzl_ZDA",
+        "https://ui.adsabs.harvard.edu/abs/1981Icar...46..293N"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 6,
+      "module": "The Question",
+      "title": "Can you rebuild the paradox from scratch in four steps?",
+      "concepts": [
+        "Fermi's question",
+        "Fermi estimation",
+        "Kardashev scale",
+        "Hart's argument and settlement timescales"
+      ],
+      "difficulty": 2,
+      "type": "review",
+      "resources": [
+        "https://waitbutwhy.com/2014/05/fermi-paradox.html",
+        "https://www.youtube.com/watch?v=1fQkVqno-uI",
+        "https://www.wikipedia.org/wiki/Fermi_paradox",
+        "https://ui.adsabs.harvard.edu/abs/1975QJRAS..16..128H",
+        "https://arxiv.org/abs/1902.04450"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 7,
+      "module": "Counting Civilisations",
+      "title": "Why is the Drake equation better at organising ignorance than at giving an answer?",
+      "concepts": [
+        "Drake equation",
+        "the 1961 Green Bank meeting",
+        "multiplying factors",
+        "point estimates"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=x8qLBE8qPv0",
+        "https://www.astronomy.com/science/the-order-of-the-dolphin-setis-secret-origin-story/",
+        "https://www.pbs.org/wgbh/nova/space/drake-equation.html",
+        "https://www.seti.org/drake-equation-index",
+        "https://en.wikipedia.org/wiki/Drake_equation"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 8,
+      "module": "Counting Civilisations",
+      "title": "How many Earth-sized planets sit in habitable zones, and how do we know?",
+      "concepts": [
+        "η-Earth",
+        "Kepler transit survey",
+        "detection completeness",
+        "habitable zone"
+      ],
+      "difficulty": 3,
+      "type": "resource-drop",
+      "resources": [
+        "https://www.youtube.com/watch?v=qCzVMDE8CfE",
+        "https://science.nasa.gov/universe/exoplanets/about-half-of-sun-like-stars-could-host-rocky-potentially-habitable-planets/",
+        "https://arxiv.org/abs/2010.14812",
+        "https://arxiv.org/abs/2310.11613v1",
+        "https://doi.org/10.1073/pnas.1319909110"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 9,
+      "module": "Counting Civilisations",
+      "title": "Why are the biological factors in the Drake equation the ones nobody can measure?",
+      "concepts": [
+        "f_l, f_i, f_c and L",
+        "a sample of one",
+        "astronomical versus biological factors"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=0xbSHn4Fbu4",
+        "https://arxiv.org/abs/1510.08837v1",
+        "https://arxiv.org/abs/1107.3835",
+        "https://www.seti.org/drake-equation-index",
+        "https://arxiv.org/abs/1806.02404"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 10,
+      "module": "Counting Civilisations",
+      "title": "What happens to the paradox when you take uncertainty seriously?",
+      "concepts": [
+        "probability distributions instead of point estimates",
+        "log-uniform uncertainty",
+        "the probability that N < 1",
+        "Sandberg, Drexler & Ord (2018)"
+      ],
+      "difficulty": 4,
+      "type": "question",
+      "resources": [
+        "https://www.youtube.com/watch?v=ynd2z-fayVo",
+        "https://slatestarcodex.com/2018/07/03/ssc-journal-club-dissolving-the-fermi-paradox/",
+        "https://arxiv.org/abs/1806.02404",
+        "https://forum.effectivealtruism.org/posts/kvZshdx5FzTPjyhxG",
+        "https://arxiv.org/abs/1809.07252"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 11,
+      "module": "Counting Civilisations",
+      "title": "Why can't our own existence tell us how common life is?",
+      "concepts": [
+        "observation selection effects",
+        "the anthropic principle",
+        "survivorship bias",
+        "a sample of one"
+      ],
+      "difficulty": 4,
+      "type": "question",
+      "resources": [
+        "https://www.youtube.com/watch?v=gvEjUYK1PsI",
+        "https://www.youtube.com/watch?v=AC-6okOWXLs",
+        "https://arxiv.org/abs/2005.09008",
+        "https://ui.adsabs.harvard.edu/abs/1983RSPTA.310..347C",
+        "https://en.wikipedia.org/wiki/Anthropic_principle"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 12,
+      "module": "Counting Civilisations",
+      "title": "How much of the cosmic haystack has SETI actually searched?",
+      "concepts": [
+        "the SETI search space",
+        "the cosmic haystack",
+        "radio and optical SETI",
+        "absence of evidence versus evidence of absence"
+      ],
+      "difficulty": 3,
+      "type": "resource-drop",
+      "resources": [
+        "https://www.ted.com/talks/jill_tarter_join_the_seti_search",
+        "https://www.youtube.com/watch?v=UVlUy77d-MU",
+        "https://aasnova.org/2018/11/30/searching-for-alien-needles-in-the-cosmic-haystack/",
+        "https://arxiv.org/abs/1809.07252v3",
+        "https://ui.adsabs.harvard.edu/abs/2001ARA%26A..39..511T"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 13,
+      "module": "Counting Civilisations",
+      "title": "If you had to bet on N, what would your bet look like now?",
+      "concepts": [
+        "Drake equation",
+        "η-Earth",
+        "uncertainty-aware estimation",
+        "observation selection",
+        "SETI coverage"
+      ],
+      "difficulty": 2,
+      "type": "review",
+      "resources": [
+        "https://www.youtube.com/watch?v=dM_Pelfc92s",
+        "https://arxiv.org/abs/1806.02404",
+        "https://science.nasa.gov/universe/exoplanets/about-half-of-sun-like-stars-could-host-rocky-potentially-habitable-planets/",
+        "https://www.centauri-dreams.org/2018/10/02/into-the-cosmic-haystack/",
+        "https://arxiv.org/abs/1809.07252"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 14,
+      "module": "The Great Filter",
+      "title": "Is Earth a rare cosmic accident, or just one of billions?",
+      "concepts": [
+        "Rare Earth hypothesis",
+        "plate tectonics, the Moon and Jupiter as proposed requirements",
+        "complex life versus microbial life"
+      ],
+      "difficulty": 4,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=j2pPBRiNNKg",
+        "https://www.youtube.com/watch?v=-CsLmoiKugE",
+        "https://www.astronomy.com/science/rare-earth-hypothesis-why-we-might-really-be-alone-in-the-universe/",
+        "https://www.centauri-dreams.org/2020/06/26/a-20th-anniversary-review-of-ward-and-brownlees-rare-earth/",
+        "https://openlibrary.org/isbn/0387987010"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 15,
+      "module": "The Great Filter",
+      "title": "If something stops almost every civilisation, is it behind us or ahead of us?",
+      "concepts": [
+        "the Great Filter",
+        "the position of the filter",
+        "what a Mars fossil would imply",
+        "Hanson's evolutionary steps"
+      ],
+      "difficulty": 5,
+      "type": "teach-back",
+      "resources": [
+        "https://www.youtube.com/watch?v=UjtOGPJ0URM",
+        "https://mason.gmu.edu/~rhanson/greatfilter.html",
+        "https://nickbostrom.com/extraterrestrial.pdf",
+        "http://mason.gmu.edu/~rhanson/greatfilter.html",
+        "https://arxiv.org/abs/1806.02404"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 16,
+      "module": "The Great Filter",
+      "title": "Why might the timing of life on Earth hint that intelligence is rare?",
+      "concepts": [
+        "the hard-steps model",
+        "Carter's anthropic argument",
+        "evolutionary transition timing",
+        "the Sun's habitable lifetime"
+      ],
+      "difficulty": 4,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=hEQJfyW5yt4",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC7997718",
+        "https://iee.psu.edu/news/does-planetary-evolution-favor-human-life-study-ups-odds-were-not-alone",
+        "https://arxiv.org/abs/2005.09008",
+        "https://doi.org/10.1089/ast.2019.2149"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 17,
+      "module": "The Great Filter",
+      "title": "Why would finding fossils on Mars be bad news for humanity?",
+      "concepts": [
+        "independent origins of life",
+        "shifting the filter forward",
+        "Bayesian updating on new evidence"
+      ],
+      "difficulty": 4,
+      "type": "question",
+      "resources": [
+        "https://www.youtube.com/watch?v=HZGCoVF3YvM",
+        "https://www.jpl.nasa.gov/news/nasa-says-mars-rover-discovered-potential-biosignature-last-year/",
+        "https://www.planetary.org/articles/a-biosignature-on-mars-unpacking-perseverances-cheyava-falls-find",
+        "https://nickbostrom.com/papers/where-are-they/where-are-they.pdf",
+        "https://nickbostrom.com/extraterrestrial.pdf"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 18,
+      "module": "The Great Filter",
+      "title": "Could the real answer be that we are simply early?",
+      "concepts": [
+        "the grabby aliens model",
+        "expanding civilisations",
+        "why we would not see them coming",
+        "the timing of our own arrival"
+      ],
+      "difficulty": 4,
+      "type": "question",
+      "resources": [
+        "https://www.youtube.com/watch?v=tBkpw_uKcOk",
+        "https://www.youtube.com/watch?v=BNvL_uZhTsY",
+        "https://grabbyaliens.com/",
+        "https://arxiv.org/abs/2102.01522v3",
+        "https://arxiv.org/abs/2102.01522"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 19,
+      "module": "The Great Filter",
+      "title": "Where would you put the filter, and what would change your mind?",
+      "concepts": [
+        "Rare Earth",
+        "the Great Filter",
+        "hard steps",
+        "grabby aliens"
+      ],
+      "difficulty": 2,
+      "type": "review",
+      "resources": [
+        "https://www.youtube.com/watch?v=UjtOGPJ0URM",
+        "https://www.pbs.org/video/what-if-humanity-is-among-the-first-spacefaring-civilization-p47n5d",
+        "https://iee.psu.edu/news/does-planetary-evolution-favor-human-life-study-ups-odds-were-not-alone",
+        "https://arxiv.org/abs/2408.10293v1",
+        "https://nickbostrom.com/extraterrestrial.pdf"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 20,
+      "module": "Looking",
+      "title": "What would a sign of life look like from 100 light-years away?",
+      "concepts": [
+        "biosignatures",
+        "technosignatures",
+        "false positives",
+        "chemical disequilibrium"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=Kv54kSmAHDc",
+        "https://arxiv.org/pdf/2203.10899",
+        "https://arxiv.org/pdf/2405.11149",
+        "https://arxiv.org/pdf/1705.08071",
+        "https://arxiv.org/abs/1705.05791"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 21,
+      "module": "Looking",
+      "title": "What did JWST really find at K2-18b, and how sure can anyone be?",
+      "concepts": [
+        "hycean worlds",
+        "dimethyl sulfide (DMS) as a claimed biosignature",
+        "statistical significance",
+        "independent reanalysis"
+      ],
+      "difficulty": 3,
+      "type": "real-world",
+      "resources": [
+        "https://m.youtube.com/watch?v=j2eqanZ2YQ8&pp=0gcJCf0Ao7VqN5tD",
+        "https://www.space.com/space-exploration/search-for-life/scientists-question-possible-signs-of-life-on-exoplanet-k2-18b-in-new-study-we-never-saw-more-than-insignificant-hints",
+        "https://arxiv.org/pdf/2505.13407",
+        "https://arxiv.org/pdf/2508.05961",
+        "https://arxiv.org/abs/2309.05566"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 22,
+      "module": "Looking",
+      "title": "What did NASA's UAP study conclude, and what did it not conclude?",
+      "concepts": [
+        "unidentified anomalous phenomena (UAP)",
+        "data quality",
+        "calibrated sensors",
+        "the NASA and AARO evidence standard"
+      ],
+      "difficulty": 3,
+      "type": "resource-drop",
+      "resources": [
+        "https://science.nasa.gov/wp-content/uploads/2023/09/uap-independent-study-team-final-report.pdf",
+        "https://www.youtube.com/watch?v=eTaltOQLVLU",
+        "https://www.scientificamerican.com/article/bad-data-not-aliens-may-be-behind-ufo-surge-nasa-team-says/",
+        "https://www.space.com/pentagon-ufo-office-aaro-historical-report-no-emprical-evidence-alien-technology",
+        "https://science.nasa.gov/uap/"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 23,
+      "module": "Looking",
+      "title": "Why doesn't a blurry video answer Fermi's question?",
+      "concepts": [
+        "levels of evidence",
+        "extraordinary claims",
+        "reproducibility",
+        "the absence of evidence in Hart's argument versus in UAP reports"
+      ],
+      "difficulty": 3,
+      "type": "question",
+      "resources": [
+        "https://www.youtube.com/watch?v=4X1PRDbtiF0",
+        "https://www.youtube.com/shorts/n058kvtUMXc",
+        "https://www.astro.ncu.edu.tw/~wchen/Courses/FindLife/ClassMaterial/MHart.pdf",
+        "https://arxiv.org/pdf/1605.09187",
+        "https://science.nasa.gov/uap/"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 24,
+      "module": "Looking",
+      "title": "Can you grade a claim of alien evidence in 60 seconds?",
+      "concepts": [
+        "biosignatures",
+        "technosignatures",
+        "the K2-18b case",
+        "UAP evidence standards"
+      ],
+      "difficulty": 2,
+      "type": "review",
+      "resources": [
+        "https://www.youtube.com/watch?v=XJzvlIf-oEI",
+        "https://www.nature.com/articles/s41586-021-03804-9.pdf",
+        "https://www.livescience.com/63235-alien-signals-hype-scale.html",
+        "https://www.scientificamerican.com/article/how-scientists-could-tell-the-world-if-they-find-alien-life/",
+        "https://arxiv.org/abs/1705.05791"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 25,
+      "module": "Explaining the Silence",
+      "title": "Would a sensible civilisation stay quiet out of fear?",
+      "concepts": [
+        "the dark forest hypothesis",
+        "the prisoner's dilemma",
+        "the security dilemma",
+        "pre-emption under uncertainty"
+      ],
+      "difficulty": 4,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=_4xaDOnx9dk",
+        "https://ncase.me/trust/",
+        "https://www.universetoday.com/articles/beyond-fermis-paradox-xvi-what-is-the-dark-forest-hypothesis",
+        "https://www.youtube.com/watch?v=E_UozccalkM",
+        "https://plato.stanford.edu/entries/prisoner-dilemma/"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 26,
+      "module": "Explaining the Silence",
+      "title": "Could we be living in a cosmic nature reserve?",
+      "concepts": [
+        "the zoo hypothesis",
+        "the uniformity problem",
+        "non-interference"
+      ],
+      "difficulty": 3,
+      "type": "question",
+      "resources": [
+        "https://ui.adsabs.harvard.edu/abs/1973Icar...19..347B/abstract",
+        "https://www.universetoday.com/articles/after-all-of-this-time-searching-for-aliens-are-we-stuck-with-the-zoo-hypothesis",
+        "https://www.youtube.com/watch?v=nOuh_nJWSlM",
+        "https://www.universetoday.com/articles/beyond-fermis-paradox-viii-what-is-the-zoo-hypothesis",
+        "https://ui.adsabs.harvard.edu/abs/1973Icar...19..347B"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 27,
+      "module": "Explaining the Silence",
+      "title": "Why might advanced civilisations be asleep, waiting for the universe to cool?",
+      "concepts": [
+        "the aestivation hypothesis",
+        "the thermodynamics of computation",
+        "the cost of waiting"
+      ],
+      "difficulty": 4,
+      "type": "question",
+      "resources": [
+        "https://www.youtube.com/watch?v=byd-NSwxFkU",
+        "https://arxiv.org/abs/1705.03394",
+        "https://arxiv.org/abs/1902.06730",
+        "https://www.universetoday.com/articles/maybe-aliens-arent-hiding-theyre-sleeping-waiting-universe-get-better"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 28,
+      "module": "Explaining the Silence",
+      "title": "Are they rare, hidden, or invisible to us?",
+      "concepts": [
+        "sorting the proposed solutions",
+        "the simulation hypothesis",
+        "Berserkers",
+        "what would rule out each explanation"
+      ],
+      "difficulty": 4,
+      "type": "question",
+      "resources": [
+        "https://www.youtube.com/watch?v=1fQkVqno-uI",
+        "https://www.universetoday.com/articles/beyond-fermis-paradox-vi-the-berserker-hypothesis",
+        "https://www.simulation-argument.com/simulation",
+        "https://www.youtube.com/watch?v=blQGQCD7MxI",
+        "https://link.springer.com/book/10.1007/978-3-319-13236-5"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 29,
+      "module": "Explaining the Silence",
+      "title": "What does the silence say about our own future?",
+      "concepts": [
+        "self-destruction",
+        "Berserker probes",
+        "existential risk",
+        "the filter ahead"
+      ],
+      "difficulty": 3,
+      "type": "real-world",
+      "resources": [
+        "https://www.youtube.com/watch?v=UjtOGPJ0URM",
+        "https://nickbostrom.com/extraterrestrial",
+        "https://mason.gmu.edu/~rhanson/greatfilter.html",
+        "https://www.youtube.com/watch?v=3jxhPRnqKaE",
+        "https://ui.adsabs.harvard.edu/abs/1983QJRAS..24..283B"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 30,
+      "module": "Explaining the Silence",
+      "title": "Where is everybody? Make your case.",
+      "concepts": [
+        "synthesis of estimation, filters and evidence",
+        "stating a position",
+        "naming the evidence that would change your mind"
+      ],
+      "difficulty": 5,
+      "type": "teach-back",
+      "resources": [
+        "https://www.youtube.com/watch?v=sbUgb2OPpdM",
+        "https://arxiv.org/abs/1806.02404",
+        "https://www.pbs.org/wgbh/nova/space/drake-equation.html",
+        "https://waitbutwhy.com/2014/05/fermi-paradox.html",
+        "https://link.springer.com/book/10.1007/978-3-319-13236-5"
+      ],
+      "status": "pending"
+    }
+  ],
+  "level": "intermediate",
+  "prerequisites": [
+    "high-school algebra",
+    "orders of magnitude and scientific notation",
+    "basic probability (independent events, multiplying probabilities)",
+    "basic astronomy vocabulary (star, planet, light-year, galaxy)"
+  ],
+  "requestedTopic": "The Fermi Paradox",
+  "preliminary": false
+}

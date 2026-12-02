@@ -27,7 +27,7 @@ This writes:
 
 | Path | What it is |
 |---|---|
-| `.agents/skills/tutor/` | The tutor skill and its 293 shipped curricula |
+| `.agents/skills/tutor/` | The tutor skill and its 300 shipped curricula |
 | `.agents/skills/tutor-onboarding/` | The first-run onboarding skill |
 | `.tutor/` | Your profile (`USER.md`), progress and session memory |
 | `AGENTS.md` | The boot instructions Antigravity reads at the start of every session |
