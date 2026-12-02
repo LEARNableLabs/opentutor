@@ -406,10 +406,11 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       const afterScaffold = active.deeper?.step === active.step;
       const retryBelow = active.retry || stepName === 'retry' ? 0.7 : 0.4;
       const answeredByButton = tapped || (choice === undefined && options?.includes(answer.trim()));
-      // #465: Once assistance is shown, typing the answer still isn't open recall.
+      // #465: A saved hint or retry stays assisted when the learner switches surfaces.
       // Older saved questions may already have shown their chips under the previous rules.
       const legacyChoices = record.openRecall == null && suggestedAnswers(active.plan, stepName);
-      const assisted = openRecall && !!(active.hintUsed || active.retry || stepName === 'retry' || answeredByButton || legacyChoices);
+      const assisted = !!(active.hintUsed || active.retry ||
+        (openRecall && (stepName === 'retry' || answeredByButton || legacyChoices)));
       active.history = [...active.history, { role: 'user', content: said }];
 
       const user = await safely(() => state.readUser(), '');
