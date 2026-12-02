@@ -54,7 +54,8 @@ it('records topic activation and lesson turns once, with no transcript text', as
   const start = (await turn()).body;
   expect((await turn()).body.resumed).toBe(true);
   clock.mockReturnValue(opened + 6000);
-  const choice = { lessonId: start.lessonId, step: 0, answer: 'Alpha first', grade: 0, userId: 'bob' };
+  const { body: hint } = await turn({ lessonId: start.lessonId, step: 0, hint: true });
+  const choice = { lessonId: start.lessonId, step: 0, answer: 'Alpha first', choice: hint.options.indexOf('Alpha first'), grade: 0, userId: 'bob' };
   const answers = await Promise.all([turn(choice), turn(choice)]);
   expect(answers.map(({ status }) => status).sort()).toEqual([200, 409]);
   await turn({ answer: 'Alpha first', step: 1, lessonId: start.lessonId });
@@ -71,7 +72,7 @@ it('records topic activation and lesson turns once, with no transcript text', as
   expect(rows[1].data).not.toHaveProperty('mode');
   expect(rows[2].data).toMatchObject({
     step: 'diagnostic', grade: 0.8, misconception: 'Confuses alpha with beta',
-    answered_by: 'button', seconds_since_question: 6,
+    answered_by: 'button', assisted: true, seconds_since_question: 6,
   });
   expect(rows[3].data.answered_by).toBe('typed');
   expect(rows[5].data).toMatchObject({ steps_done: 3, total_seconds: expect.any(Number) });
@@ -375,14 +376,17 @@ it('records cross-course recall once without lowering the new lesson grade (#214
   vi.setSystemTime(new Date('2026-12-02T12:00:00Z'));
   ctx.getAdapter = async () => ({
     generate: async (system) => ({ text: system.includes('## Current Step:')
-      ? `<assessment>{"score":${system.includes('## Current Step: retrieval') ? 0 : 0.8}}</assessment>Private feedback`
+      ? `<assessment>{"score":${system.includes('## Current Step: retrieval') && !system.includes('score is below 0.7') ? 0 : 0.8}}</assessment>Private feedback`
       : JSON.stringify(plan) }),
   });
   try {
     const { lessonId, totalSteps, reply } = (await turn()).body;
     expect(reply).toContain('what is beta');
     const recall = { lessonId, step: 0, answer: 'Private recall answer' };
-    expect((await Promise.all([turn(recall), turn(recall)])).map(({ status }) => status).sort()).toEqual([200, 409]);
+    const results = await Promise.all([turn(recall), turn(recall)]);
+    expect(results.map(({ status }) => status).sort()).toEqual([200, 409]);
+    const { revision } = results.find(({ status }) => status === 200).body;
+    expect(await turn({ ...recall, revision, answer: 'Improved retrieval answer' })).toMatchObject({ body: { step: 1 } });
     for (let step = 1; step < totalSteps; step++) await turn({ lessonId, step, answer: 'Private lesson answer' });
     const curriculum = state.readCurriculum(topicSlug);
     const scores = JSON.parse(state.readKV('learner_record')).observations[0];

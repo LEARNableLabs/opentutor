@@ -172,7 +172,7 @@ it.each([
   const feedback = 'Start by subtracting 7 from both sides.';
   generate.mockResolvedValueOnce({ text: JSON.stringify({ ...plan, challenge, retry }) });
   const { lessonId } = (await turn()).body;
-  generate.mockResolvedValueOnce({ text: `<assessment>{"score":0.2}</assessment>${feedback}` });
+  generate.mockResolvedValueOnce({ text: `<assessment>${JSON.stringify({ score: 0.2, clue: feedback })}</assessment>${feedback}` });
   const { body: next } = await turn({ lessonId, step: 0, answer: 'x = 4' });
   expect(next.reply).toBe(`${feedback}\n\n${retry}`);
   const saved = active();
@@ -210,7 +210,12 @@ it.each([
   const { lessonId } = (await turn()).body;
   for (const [step, score] of [1, 1, 0.1].entries()) {
     generate.mockResolvedValueOnce({ text: `<assessment>{"score":${score}}</assessment>Feedback.` });
-    expect((await turn({ lessonId, step, answer: 'My answer' })).body.done).toBe(step === 2);
+    const { body } = await turn({ lessonId, step, answer: 'My answer' });
+    expect(body.done).toBe(false);
+    if (step === 2) {
+      expect(body).toMatchObject({ step, revision: expect.any(String) });
+      expect((await turn({ lessonId, step, revision: body.revision, answer: 'My guided retry' })).body.done).toBe(true);
+    }
   }
 
   const curriculum = state.readCurriculum('demo');

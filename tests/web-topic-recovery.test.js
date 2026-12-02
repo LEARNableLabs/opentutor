@@ -172,7 +172,7 @@ it.each([['choice', ['Choice A', 'Choice B']], ['free text', undefined]])('keeps
     if (body.hint) return pending.promise;
     return {
       done: false, lessonId: 'test-lesson', step: body.answer ? 1 : 0, totalSteps: 3,
-      reply: body.answer ? 'Next question?' : 'What would you choose?', lesson: { title: 'Starter 1' }, options,
+      reply: body.answer ? 'Next question?' : 'What would you choose?', lesson: { title: 'Starter 1' },
     };
   } });
   await settle();
@@ -181,16 +181,17 @@ it.each([['choice', ['Choice A', 'Choice B']], ['free text', undefined]])('keeps
   await context.startLesson();
   const prompt = $('#lesson-prompt').children[0];
   expect(prompt.innerHTML).toContain('What would you choose?');
-  const choices = $('#answer-options').children;
+  expect($('#answer-options').children).toHaveLength(0);
   $('#lesson-input').value = 'My draft';
   const hint = $('#btn-lesson-hint').click();
   expect(calls.at(-1)).toEqual({ topicSlug: 'game-theory', lessonId: 'test-lesson', step: 0, hint: true });
   expect($('#btn-lesson-answer').disabled).toBe(true);
   expect($('#lesson-input').value).toBe('My draft');
-  pending.resolve({ hint: 'Think about the other player.', lessonId: 'test-lesson', step: 0 });
+  pending.resolve({ hint: 'Think about the other player.', lessonId: 'test-lesson', step: 0, options });
   await hint;
   expect($('#lesson-prompt').children[0]).toBe(prompt);
-  expect($('#answer-options').children).toEqual(choices);
+  const choices = $('#answer-options').children;
+  expect([...choices].map((choice) => choice.textContent)).toEqual(options || []);
   expect($('#lesson-status').textContent).toContain('Think about the other player.');
   expect($('#lesson-input').value).toBe('My draft');
 

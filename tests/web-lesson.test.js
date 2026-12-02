@@ -85,18 +85,18 @@ describe('web lesson turn', () => {
 
     expect(await lessonTurn(ctx, { ...question, hint: true }, { onToken })).toEqual({
       status: 200,
-      body: { hint: 'Think about how another player’s choice affects you.', lessonId: opened.lessonId, step: 0 },
+      body: { hint: 'Think about how another player’s choice affects you.', lessonId: opened.lessonId, step: 0, ...(options && { options }) },
     });
     expect(onToken).not.toHaveBeenCalled();
     expect(ctx.getAdapter).toHaveBeenLastCalledWith('lesson-hint');
     expect(adapter.generate.mock.lastCall[0]).toContain('without revealing the answer');
     expect(adapter.generate.mock.lastCall[1][0].content).toContain(opened.reply);
     expect(JSON.parse(state.readKV('web_lesson:demo'))).toEqual({
-      ...before, turnVersion: expect.any(String), turnExpires: null,
+      ...before, hintUsed: true, turnVersion: expect.any(String), turnExpires: null,
     });
     expect(state.readKV(`lesson_done:${opened.lessonId}`)).toBeNull();
-    expect((await lessonTurn(ctx, { topicSlug: 'demo' })).body).toEqual({ ...opened, resumed: true });
-    expect(opened.options).toEqual(options);
+    expect((await lessonTurn(ctx, { topicSlug: 'demo' })).body).toEqual({ ...opened, resumed: true, ...(options && { options }) });
+    expect(opened.options).toBeUndefined();
     expect((await lessonTurn(ctx, { ...question, answer: options?.[0] || 'Players affect each other.' })).body.step).toBe(1);
     expect(graded()).toEqual(['diagnostic']);
   });
@@ -984,8 +984,8 @@ describe('#291 adaptive lessons', () => {
     const { body: opened } = await start();
     expect(opened.reply).toContain('what is prior beta');
     adapter.generate.mockResolvedValueOnce({ text: '<assessment>{"score":0.1}</assessment>Try again later.' });
-    const { body: diagnostic } = await send(opened, 'I don’t remember');
-    expect(diagnostic).toMatchObject({ step: 1, done: false });
+    const { body: retry } = await send(opened, 'I don’t remember');
+    expect(retry).toMatchObject({ step: 0, revision: expect.any(String), done: false });
     expect(graded()).toEqual(['retrieval']);
 
     vi.setSystemTime(answeredAt + 1000);
@@ -994,7 +994,7 @@ describe('#291 adaptive lessons', () => {
     expect(reviewed).toMatchObject({ interval: 25, streak: 4 });
 
     vi.setSystemTime(answeredAt + 2000);
-    expect(await send(diagnostic, 'skip')).toMatchObject({ status: 200, body: { done: true } });
+    expect(await send(retry, 'skip')).toMatchObject({ status: 200, body: { done: true } });
     expect(state.readProgress().spaced_repetition[key]).toEqual(reviewed);
   });
 
@@ -1056,7 +1056,11 @@ describe('#291 adaptive lessons', () => {
     const { body: opened } = await start();
     const { body: diagnostic } = await send(opened, 'recall');
     adapter.generate.mockResolvedValueOnce({ text: `<assessment>{"score":${score}}</assessment>Feedback.` });
-    const { body: next } = await send(diagnostic, 'A');
+    let { body: next } = await send(diagnostic, 'A');
+    if (score === 0.2) {
+      expect(next).toMatchObject({ step: diagnostic.step, revision: expect.any(String) });
+      ({ body: next } = await send(next, 'An improved explanation'));
+    }
     expect(next).toMatchObject({ step: 2, totalSteps });
     expect(next.reply).toContain(score === 0.9 ? PLAN.application : PLAN.followUp);
     expect(next.askConfidence).toBe(score === 0.9 ? true : undefined);

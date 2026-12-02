@@ -916,7 +916,10 @@ async function requestLessonHint() {
   status.textContent = 'Getting a hint…';
   try {
     const data = await streamLesson({ topicSlug: activeTopicSlug, ...lessonAt, hint: true });
-    if (started === lessonStart) status.textContent = `Hint: ${data.hint}`;
+    if (started === lessonStart) {
+      status.textContent = `Hint: ${data.hint}`;
+      showOptions(data.options);
+    }
   } catch (err) {
     if (started === lessonStart) status.textContent = `Error: ${err.message}`;
   } finally {
