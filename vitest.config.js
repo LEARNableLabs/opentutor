@@ -6,6 +6,16 @@ export default defineConfig({
     // Keep this in sync with runtime settings read from process.env in api/, lib/ and scripts/.
     env: {
       ANTHROPIC_API_KEY: '',
+      BOT_DEV_MODE: '',
+      BOT_DEV_ENGINE: '',
+      BOT_DEV_REPO: '',
+      BOT_DEV_WORKTREES: '',
+      BOT_DEV_TIMEOUT_MINUTES: '',
+      BOT_DEV_ANTHROPIC_API_KEY: '',
+      BOT_DEV_OPENAI_API_KEY: '',
+      BOT_DEV_GITHUB_TOKEN: '',
+      BOT_DEV_GITHUB_FORK: '',
+      BOT_DEV_GITHUB_PUSH_TOKEN: '',
       BOT_SHARED_LESSONS: '',
       TELEGRAM_SCOPED_CHAT_IDS: '',
       CLAUDE_BACKEND: '',

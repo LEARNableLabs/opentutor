@@ -87,13 +87,13 @@ export class TelegramChannel extends BaseChannel {
 
   // ── Send methods ──────────────────────────────────────────
 
-  async sendMessage(chatId, text, { markdown = false, replyTo, ...options } = {}) {
+  async sendMessage(chatId, text, { markdown = false, plainText = false, replyTo, ...options } = {}) {
     // #290: The caller opts in per message; current bot replies already contain Telegram HTML.
-    const normalizedText = markdown ? markdownToTelegramHTML(text) : normalizeTelegramText(text);
+    const normalizedText = plainText ? String(text) : markdown ? markdownToTelegramHTML(text) : normalizeTelegramText(text);
     const body = {
       chat_id: chatId,
       text: normalizedText,
-      parse_mode: 'HTML',
+      ...(plainText ? {} : { parse_mode: 'HTML' }),
       ...options,
     };
     // #457: Quote the student's message. allow_sending_without_reply keeps a deleted original from failing the send.
@@ -110,7 +110,7 @@ export class TelegramChannel extends BaseChannel {
     try {
       return await this._send(body);
     } catch (err) {
-      if (!String(err.message).includes("can't parse entities")) throw err;
+      if (plainText || !String(err.message).includes("can't parse entities")) throw err;
       log.warn({ err }, 'telegram: invalid HTML, retrying as plain text');
       const fallback = { ...body, text: stripTelegramHtml(normalizedText) };
       delete fallback.parse_mode;
@@ -220,6 +220,8 @@ export class TelegramChannel extends BaseChannel {
   // ── Internal ──────────────────────────────────────────────
 
   async _call(method, body = {}, { timeoutMs, attempts = 3 } = {}) {
+    // #479: A Telegram error can quote a plain-text dev summary back into retry logs.
+    const privateError = method === 'sendMessage' && !body.parse_mode;
     return retry(async () => {
       const res = await fetch(`${this.api}/${method}`, {
         method: 'POST',
@@ -236,6 +238,6 @@ export class TelegramChannel extends BaseChannel {
         throw new Error(`Telegram rate limited (retry_after: ${retryAfter}s)`);
       }
       throw new Error(`Telegram ${method}: ${data.description}`);
-    }, { maxAttempts: attempts, baseDelay: 1000, label: `telegram:${method}` });
+    }, { maxAttempts: attempts, baseDelay: 1000, label: `telegram:${method}`, privateError });
   }
 }
