@@ -83,7 +83,9 @@ beforeEach(() => {
     jobs.set(expr, job);
     return job;
   });
+  telegram._username = undefined;
   telegram._call = vi.fn(async (method, body) => {
+    if (method === 'getMe') return { username: 'OpenTutor' };
     calls.push([method, body]);
     return { message_id: calls.length };
   });
@@ -289,4 +291,14 @@ it('keeps the legacy group command path with the flag off', async () => {
   expect(sent(group).at(-1)?.text).toContain('Your Topics');
   expect(sent(group).at(-1)?.text).toContain('beta');
   expect(model).not.toHaveBeenCalled();
+});
+
+it('ignores group commands addressed to another bot', async () => {
+  await run(message(alice, '/pause@SomeOtherBot', group));
+  await run(message(alice, '/next@SomeOtherBot', group));
+  expect(readGroupConfig(group).schedule.paused).toBe(false);
+  expect(model).not.toHaveBeenCalled();
+  expect(sent(group)).toEqual([]);
+  await run(message(alice, '/pause@OpenTutor', group));
+  expect(readGroupConfig(group).schedule.paused).toBe(true);
 });

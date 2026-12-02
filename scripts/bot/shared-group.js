@@ -75,7 +75,9 @@ async function groupProgress(chatId, config, channel) {
 
 export async function handleSharedGroupCommand(text, chatId, config, channel, skills) {
   const [addressedCommand, ...args] = text.toLowerCase().split(/\s+/);
-  const command = addressedCommand.split('@')[0];
+  const [command, recipient] = addressedCommand.split('@');
+  // A command addressed to another bot, or to a bot we can't identify, has no effect.
+  if (recipient !== undefined && recipient !== await channel.botUsername?.()) return;
   const topic = args.join(' ');
   const hasTopic = validTopicSlug(config.topic);
 

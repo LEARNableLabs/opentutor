@@ -35,6 +35,18 @@ export class TelegramChannel extends BaseChannel {
     this.running = false;
   }
 
+  // The bot's own @username, from getMe once; null when it can't be learned.
+  async botUsername() {
+    if (this._username === undefined) {
+      try {
+        this._username = (await this._call('getMe', {}))?.username?.toLowerCase() || null;
+      } catch {
+        return null;
+      }
+    }
+    return this._username;
+  }
+
   // ── Polling ───────────────────────────────────────────────
 
   async _poll() {
