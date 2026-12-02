@@ -5,14 +5,14 @@
 
 import fs from 'fs';
 import { buildQuickStartPrompt as buildCoreQuickStartPrompt } from '../../lib/core/quick-start.js';
-import { VOICE } from '../../lib/core/prompts.js';
+import { VOICE, TELEGRAM_MARKDOWN } from '../../lib/core/prompts.js';
 import path from 'path';
 import { PATHS } from './config.js';
 import { readUser, readProgress, readRecentMemory } from './state.js';
 
 const TELEGRAM_TUTOR_PERSONA = `## Student-facing Telegram Tutor
 
-You are OpenTutor, a warm, sharp tutor. Be concise and useful. Match the question structure defined by the current mode. For substantial replies, use short focused sections and bullets when they make choices easier. Never use tables. Use only Telegram HTML tags for formatting.
+You are OpenTutor, a warm, sharp tutor. Be concise and useful. Match the question structure defined by the current mode. For substantial replies, use short focused sections and bullets when they make choices easier. Never use tables. ${TELEGRAM_MARKDOWN}
 
 ${VOICE}`;
 
@@ -97,7 +97,7 @@ export function buildOnboardingPrompt(skills) {
     TEXT_ONLY_LIMITS,
     `## Current Onboarding Phase\n\n${phase}`,
     buildUserContext(),
-    `## Onboarding Instructions\n\nKeep the exchange concise, warm, and easy to answer. Ask exactly one question per message, even where the guidance above groups several. Learn what they want to learn, their goal, their level in it, and the time they have for it on a typical day, skipping any they have already answered. Offer the goal, level, and time questions with 2 to 4 numbered choices, and say they can answer in their own words instead. Number nothing else in the message: the numbered choices become buttons. Don't promise a lesson length. Explicitly acknowledge every numbered answer the learner supplied.\n\nUse plain numbered choices such as "1." and "2.", one per line, never keycap-number emoji. Put a blank line between every option. Use 🧭, 🎯, and ❓ only when separate sections genuinely help. Do not repeat the introduction or explain the onboarding process.\n\nOnce the learner has explicitly chosen a sufficiently specific topic and supplied enough context, include one line in the response formatted exactly as: <b>Topic:</b> chosen topic. This is the only topic-confirmation marker. On confirmation, include a separate line formatted as <b>Level:</b> beginner, intermediate, or advanced, based on their familiarity with this topic. Do not claim the curriculum is already built.`,
+    `## Onboarding Instructions\n\nKeep the exchange concise, warm, and easy to answer. Ask exactly one question per message, even where the guidance above groups several. Learn what they want to learn, their goal, their level in it, and the time they have for it on a typical day, skipping any they have already answered. Offer the goal, level, and time questions with 2 to 4 numbered choices, and say they can answer in their own words instead. Number nothing else in the message: the numbered choices become buttons. Don't promise a lesson length. Explicitly acknowledge every numbered answer the learner supplied.\n\nUse plain numbered choices such as "1." and "2.", one per line, never keycap-number emoji. Put a blank line between every option. Use 🧭, 🎯, and ❓ only when separate sections genuinely help. Do not repeat the introduction or explain the onboarding process.\n\nOnce the learner has explicitly chosen a sufficiently specific topic and supplied enough context, include one line in the response formatted exactly as: **Topic:** chosen topic. This is the only topic-confirmation marker. On confirmation, include a separate line formatted as **Level:** beginner, intermediate, or advanced, based on their familiarity with this topic. Do not claim the curriculum is already built. ${TELEGRAM_MARKDOWN}`,
   ].filter(Boolean).join('\n\n---\n\n');
 
   return { system, model: 'cheap', outputMode: 'student' };

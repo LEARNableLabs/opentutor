@@ -12,7 +12,7 @@
 import { randomBytes } from 'node:crypto';
 import { assessSuggestedAnswer, suggestedAnswers, settleOptions } from '../../lib/core/answer-options.js';
 import { generate } from './claude.js';
-import { buildLessonPlanPrompt, buildSocraticResponsePrompt, untrustedData, withoutSuggestedAnswers } from '../../lib/core/prompts.js';
+import { buildLessonPlanPrompt, buildSocraticResponsePrompt, TELEGRAM_MARKDOWN, untrustedData, withoutSuggestedAnswers } from '../../lib/core/prompts.js';
 import { parseFirstJson } from '../../lib/core/json.js';
 import { keepVerifiedGlossary, lessonLinks } from '../../lib/core/links.js';
 import { parseAssessment } from '../../lib/core/assessment.js';
@@ -25,7 +25,7 @@ import { evaluatePractice, formatPracticeFeedback, parseDirectives, applyDirecti
 import { getNextLesson, markLessonComplete, readCurriculum, readDomainFile, writeDomainFile, readUser, appendMemory, coreState } from './state.js';
 import { PATHS } from './config.js';
 import { appendMessage } from './session.js';
-import { normalizeTelegramText, stripTelegramHtml } from './message.js';
+import { normalizeTelegramText, stripTelegramHtml, modelHtml, splitHtmlMessage } from './message.js';
 import { registerLessonConcepts, getDueReviews, recordReview } from './spaced-repetition.js';
 import { parseConceptGraph, getPrerequisites } from '../../lib/core/concept-graph.js';
 import { openDatabaseFromEnv } from '../../lib/core/db.js';
@@ -317,7 +317,7 @@ export async function deliverNextLesson(topicSlug, chatId, channel, skills) {
   };
   const first = steps[0];
   const question = first === 'diagnostic' ? formatDiagnosticMessage(active) : lessonPlan[first];
-  const goal = first !== 'retrieval' && lessonPlan.goal ? `<b>Goal:</b> ${lessonPlan.goal}\n\n` : '';
+  const goal = first !== 'retrieval' && lessonPlan.goal ? `**Goal:** ${lessonPlan.goal}\n\n` : '';
   const typed = delivery.type !== 'mini-lesson';
   if (typed) active.history.push({ role: 'assistant', content: question });
   activeLessons[chatId] = active;
@@ -363,7 +363,7 @@ export async function handleLessonAnswer(text, chatId, channel, choice) {
     const step = typed || stepName === 'scaffolding' ? active.step : active.step + 1;
     if (steps[step] !== 'scaffolding') steps.splice(step, 0, 'scaffolding');
     const prompt = [
-      'The student asked for a deeper explanation of the current question. Give a concise concrete example and ask one simple scaffolding question. Use Telegram HTML.',
+      `The student asked for a deeper explanation of the current question. Give a concise concrete example and ask one simple scaffolding question. ${TELEGRAM_MARKDOWN}`,
       `Current step: ${stepName}`,
       untrustedData('lesson-plan', JSON.stringify(withoutSuggestedAnswers(active.plan)), 8_000),
     ].join('\n\n');
@@ -371,7 +371,7 @@ export async function handleLessonAnswer(text, chatId, channel, choice) {
     const response = await generate(prompt, messages, { model: 'cheap', outputMode: 'student' });
     const { visible } = parseAssessment(response.text);
     if (activeLessons[chatId] !== active) return true;
-    await sendLessonReply(channel, chatId, visible, undefined, active.plan.glossary);
+    await sendLessonReply(channel, chatId, modelHtml(visible), undefined, active.plan.glossary);
     if (activeLessons[chatId] !== active) return true;
     activeLessons[chatId] = {
       ...active, mode: 'deep', steps, step, stepStartedAt: Date.now(),
@@ -421,7 +421,7 @@ export async function handleLessonAnswer(text, chatId, channel, choice) {
   const assessment = keyedAssessment ?? modelAssessment;
   const diagnostic = nextStep === 'diagnostic';
   const question = diagnostic ? formatDiagnosticMessage(active) : deferQuestion ? active.plan[nextStep] : '';
-  const goal = (diagnostic || (typed && stepName === 'retrieval')) && active.plan.goal ? `<b>Today's goal:</b> ${active.plan.goal}` : '';
+  const goal = (diagnostic || (typed && stepName === 'retrieval')) && active.plan.goal ? `**Today's goal:** ${active.plan.goal}` : '';
   const reply = [visibleText, goal, question].filter(Boolean).join('\n\n');
   const delivered = { ...active, history, steps, step };
   const { text: msgText, msgOptions } = appendOptionsHintAndButtons(reply, delivered, nextStep);
@@ -684,7 +684,7 @@ function formatDiagnosticMessage(active) {
   // MC format: show as numbered options
   if (active.exerciseFormat === 'mc' && plan.mcOptions && Array.isArray(plan.mcOptions)) {
     const options = plan.mcOptions.map((opt, i) => `${i + 1}. ${opt.text || opt}`).join('\n');
-    return `${plan.diagnostic}\n\n${options}\n\n<i>Reply with a number, or answer in your own words.</i>`;
+    return `${plan.diagnostic}\n\n${options}\n\n*Reply with a number, or answer in your own words.*`;
   }
 
   return plan.diagnostic;
@@ -703,17 +703,22 @@ export function newLessonId() {
 // too long, the message lists them in full and the buttons carry only their numbers.
 const BUTTON_TEXT = 45;
 async function sendLessonReply(channel, chatId, text, options, glossary) {
-  if (!glossary?.length) {
-    if (options) return channel.sendMessage(chatId, text, options);
-    return channel.sendMessage(chatId, text);
-  }
+  // #290: `text` is Telegram HTML by now. A reply past the limit goes in whole-tag parts, the buttons on the last.
+  const send = async (html) => {
+    const parts = splitHtmlMessage(html);
+    for (const [i, part] of parts.entries()) {
+      const last = i === parts.length - 1;
+      await (last && options ? channel.sendMessage(chatId, part, options) : channel.sendMessage(chatId, part));
+    }
+  };
+  if (!glossary?.length) return send(text);
   const quote = formatLessonGlossary(glossary);
   const combined = `${text}\n\n${quote}`;
   // An explanation should never keep the question and its buttons from being delivered (#328).
   if (stripTelegramHtml(normalizeTelegramText(combined)).length <= 4096) {
     return channel.sendMessage(chatId, combined, options);
   }
-  await channel.sendMessage(chatId, text, options);
+  await send(text);
   await sendLessonGlossary(channel, chatId, glossary);
 }
 
@@ -731,7 +736,10 @@ function getOptionsForStep(active, stepName) {
   return suggestedAnswers(active.plan, stepName);
 }
 
+// #290: `text` is the model's markdown (the lesson plan's and the tutor's words); it becomes
+// Telegram HTML here, once. The options list and the hint are the bot's own HTML.
 function appendOptionsHintAndButtons(text, active, stepName) {
+  text = modelHtml(text);
   const options = getOptionsForStep(active, stepName);
   active.id ||= newLessonId(); // a lesson saved before ids existed gets one now
   const numbersOnly = !!options?.some((o) => o.length > BUTTON_TEXT);

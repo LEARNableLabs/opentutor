@@ -83,6 +83,12 @@ describe('extractConfirmedTopic', () => {
     expect(extractConfirmedTopic('<b>Topic:</b> Why Nations Fail')).toBe('Why Nations Fail');
   });
 
+  // #290: the prompt asks for markdown; the older HTML marker still counts.
+  it('accepts the markdown topic marker and stops at its line', () => {
+    expect(extractConfirmedTopic('Great!\n**Topic:** Why Nations Fail\n**Level:** beginner')).toBe('Why Nations Fail');
+    expect(extractConfirmedTopic('**Topic:**Statistics')).toBe('Statistics');
+  });
+
   it('does not infer a topic from ordinary tutor prose', () => {
     expect(extractConfirmedTopic('A couple quick things so I can pitch this right:')).toBeNull();
     expect(extractConfirmedTopic('I am building a curriculum for you.')).toBeNull();
@@ -121,5 +127,33 @@ describe('confirmed onboarding profile (#324)', () => {
 
     expect(readUser).toHaveBeenCalledOnce();
     expect(writeUser).not.toHaveBeenCalled();
+  });
+});
+
+describe('onboarding replies are model markdown (#290)', () => {
+  const channel = { sendMessage: vi.fn(), sendTyping: vi.fn() };
+  beforeEach(() => {
+    vi.clearAllMocks();
+    buildOnboardingPrompt.mockReturnValue({});
+    getRecentHistory.mockReturnValue([{ role: 'user', content: 'hi' }]);
+    readUser.mockReturnValue('# Student Profile\n- **Name:** Jane');
+  });
+
+  it('converts a question once, and its numbered choices still become buttons', async () => {
+    generate.mockResolvedValue({ text: 'Nice, **Jane** & friends!\n\nWhat is your goal?\n\n1. Work <career>\n\n2. *Fun*' });
+    await handleOnboarding('hi', 123, channel, new Map());
+    const [, text, options] = channel.sendMessage.mock.lastCall;
+    expect(text).toBe('Nice, <b>Jane</b> &amp; friends!\n\nWhat is your goal?\n\n1. Work &lt;career&gt;\n\n2. <i>Fun</i>');
+    expect(options.buttons.flat().map((b) => b.text)).toEqual(['1', '2']);
+  });
+
+  it('confirms a **Topic:** line, reads its level, and shows neither as raw markdown', async () => {
+    generate.mockResolvedValue({ text: 'Perfect.\n**Topic:** Statistics\n**Level:** beginner' });
+    generateAndRegisterTopic.mockResolvedValue({ slug: 'statistics', intro: 'Welcome to **stats**' });
+    await handleOnboarding('hi', 123, channel, new Map());
+    expect(generateAndRegisterTopic).toHaveBeenCalledWith('Statistics', expect.any(Map), 123, channel, 'beginner');
+    const texts = channel.sendMessage.mock.calls.map(([, text]) => text);
+    expect(texts[0]).toBe('Perfect.\n<b>Topic:</b> Statistics');
+    expect(channel.sendMessage).toHaveBeenCalledWith(123, 'Welcome to **stats**', { markdown: true });
   });
 });
