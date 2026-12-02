@@ -89,7 +89,7 @@ Recognition belongs to the browser, and many browsers send the audio to a vendor
 
 ## Telegram on a separate host
 
-Use an always-on machine with Node 22 or newer:
+Use an always-on machine with Node 22.9 or newer:
 
 ```bash
 npm ci
@@ -150,7 +150,7 @@ npm run web          # http://localhost:3000
 npm run web:test     # isolated runtime state
 ```
 
-Neither command reads `.env` (#345): export the variables in your shell, or load the file with `node --env-file=.env scripts/web/server.js`. Variables already set in the shell win over the file. `npm run bot` and `npm run host` read `.env` themselves.
+`npm run web` loads `.env` when it exists (#345, #470); a bare `node scripts/web/server.js` does not, so export the variables or add `--env-file-if-exists=.env`. Variables already set in the shell win over the file. `npm run bot` and `npm run host` read `.env` themselves.
 
 `OPENTUTOR_PORT` and `OPENTUTOR_HOST` select the local listener. `OPENTUTOR_DATA_DIR` redirects local runtime state. Without `OPENTUTOR_PASSWORD`, the standalone server answers only direct connections from its own computer: a loopback address and `Host`, with no proxy forwarding headers. Anything else gets a 403 (#221). To serve a group, run `npm run host`: the first run writes a learner password and a different admin password to a private `.env`, later runs reuse them, and it starts the server with them. Put it behind a web server that adds HTTPS, such as Caddy or nginx, and set `OPENTUTOR_PUBLIC_URL` in `.env` to the public address, such as `https://tutor.example.com`. nginx replaces the `Host` header by default, so also add `proxy_set_header Host $host;` (`$http_host` if the public address has a port). Without `OPENTUTOR_PUBLIC_URL`, browser sign-in works only if the proxy keeps `Host` and sends `X-Forwarded-Proto: https`, which Caddy does by default and nginx needs `proxy_set_header X-Forwarded-Proto $scheme;` for (#314).
 
