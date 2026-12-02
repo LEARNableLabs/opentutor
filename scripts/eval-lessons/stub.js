@@ -8,6 +8,7 @@ const STUDENT = {
   strong: 'It follows from the definition, because the two conditions have to hold together.',
   confused: 'I thought it was the other way round.',
   minimal: 'idk',
+  'confused-novice': 'I don’t know, plain words please.',
   'off-track': 'Do you like jazz?',
 };
 
@@ -26,9 +27,9 @@ function plan(broken) {
 
 function verdict(system, data) {
   const tutor = data.transcript.filter((t) => t.role === 'tutor');
-  const before = data.reachedTheEnd ? tutor.slice(0, -1) : tutor; // the closing reply asks nothing
+  const before = (data.reachedTheEnd ? tutor.slice(0, -1) : tutor).filter((t) => !t.hint);
   const asked = before.filter((t) => t.text.includes('?')).length / (before.length || 1);
-  const scores = { diagnose: tutor[0]?.text.includes('?') ? 5 : 1, misconception: 3, production: 1 + Math.round(4 * asked), accuracy: 3, length: 3, ending: data.reachedTheEnd ? 4 : 1 };
+  const scores = { diagnose: tutor[0]?.text.includes('?') ? 5 : 1, misconception: 3, production: 1 + Math.round(4 * asked), accuracy: 3, length: 3, ending: data.reachedTheEnd ? 4 : 1, hints: tutor.some((t) => t.hint) ? 3 : 1 };
   // Answer exactly the dimensions the judge prompt asks for.
   return Object.fromEntries(Object.entries(scores).filter(([d]) => system.includes(`"${d}":`)).map(([d, score]) => [d, { score, reason: 'Stub verdict.' }]));
 }
@@ -38,11 +39,22 @@ export const stubAdapter = {
   async generate(system, messages) {
     let text;
     if (system.startsWith('## Lesson judge')) text = JSON.stringify(verdict(system, JSON.parse(messages[0].content)));
-    else if (system.startsWith('## Simulated student')) text = STUDENT[system.match(/^Persona: (.+)$/m)[1]];
+    else if (system.startsWith('## Simulated student')) {
+      const persona = system.match(/^Persona: (.+)$/m)[1];
+      const hasAnswered = messages.some((m) => m.role === 'assistant');
+      text = hasAnswered && persona === 'minimal' ? 'time'
+        : hasAnswered && persona === 'confused-novice' ? 'I think it depends on what you can see change.'
+          : STUDENT[persona];
+    }
     else if (system.startsWith('## Lesson Planner')) text = JSON.stringify(plan(BROKEN.test(system)));
+    else if (system.startsWith('Give one short Socratic hint')) text = 'Start with one detail from the question.';
     else if (system.startsWith('## Socratic Tutor')) {
       const next = BROKEN.test(system) || system.includes('This is the final step') ? 'That is the idea.' : 'What would change if one condition failed?';
-      text = `<assessment>{"understanding":"partial","score":0.6}</assessment>\nOne part of that holds. ${next}`;
+      const said = messages.at(-1).content;
+      const grade = [STUDENT.minimal, STUDENT['confused-novice']].includes(said)
+        ? { score: 0, clue: 'Start with one detail that looks familiar.' }
+        : { score: system.includes('score is below 0.7') ? 0.8 : 0.6 };
+      text = `<assessment>${JSON.stringify(grade)}</assessment>\nOne part of that holds. ${next}`;
     } else throw new Error('Stub adapter: unknown role');
     return { text, model: 'stub', usage: { input_tokens: 0, output_tokens: 0 } };
   },

@@ -41,7 +41,8 @@ beforeEach(() => {
     generate: vi.fn(async (system) => {
       if (system.includes('## Lesson Planner')) planned.push(system);
       const step = system.match(/## Current Step: (\w+)/)?.[1];
-      return { text: step ? `<assessment>{"score":${step === 'application' ? 0.2 : 1}}</assessment>\nNoted.` : JSON.stringify(PLAN) };
+      const firstApplication = step === 'application' && !system.includes('score is below 0.7');
+      return { text: step ? `<assessment>{"score":${firstApplication ? 0.2 : 1}}</assessment>\nNoted.` : JSON.stringify(PLAN) };
     }),
   };
   ctx = { state, getAdapter: async () => adapter, skills: new Map() };
@@ -99,7 +100,14 @@ describe('the record', () => {
 
   it('records a finished web lesson, how long it took included', async () => {
     let body = (await lessonTurn(ctx, { topicSlug: 'first' })).body;
-    while (!body.done) body = (await lessonTurn(ctx, { topicSlug: 'first', lessonId: body.lessonId, step: body.step, answer: 'an answer' })).body;
+    for (let i = 0; i < 5 && !body.done; i++) {
+      const { status, body: next } = await lessonTurn(ctx, {
+        topicSlug: 'first', lessonId: body.lessonId, step: body.step, revision: body.revision, answer: 'an answer',
+      });
+      expect(status).toBe(200);
+      body = next;
+    }
+    expect(body.done).toBe(true);
     expect(stored().observations).toHaveLength(1);
     expect(stored().observations[0].minutes).toBe(0);
   });

@@ -37,7 +37,7 @@ revisited first.
 - **Tutor messages are SHORT** — 2-4 sentences, never a wall of text. This is Telegram, not a textbook.
 - **Free-text answers** — open-ended questions, not multiple choice. Production tests beat recognition tests.
 - **Adapt to the answer** — don't ignore what the student said. Reference it specifically.
-- **Refutative feedback** — when the student's answer matches a known misconception, name it: "A lot of people think X because Y. But the key insight is Z."
+- **Refutative feedback** — name the mistaken claim and explain the specific distinction, using a concrete detail the student can check.
 
 ## Adaptive Lesson Length
 
@@ -124,10 +124,11 @@ The DeliberatePractitioner's VARY directive forces format changes when delivery 
 ## Feedback Rules
 
 - **On correct answers**: elaborate, don't just confirm. "Yes — and here's the deeper insight: [elaboration]."
-- **On incorrect answers**: use refutative feedback. "The reason you probably thought X is because Y. But actually Z."
-- **On "I don't know"**: no shame. "No worries — here's the quick version: [1 sentence]."
+- **On incorrect answers**: acknowledge any part that works, name the specific error kindly, and explain the relevant distinction. For example, “The shadow is useful. Its direction also matters because it changes as the Sun moves.” Give a clue and let the student retry the same question before raising the difficulty.
+- **On "I don't know"**: give a concrete starting point in plain words, then let the student retry the same question.
 - **On partial answers**: acknowledge what's right first, then build. "You've got the first half — [what's right]. The part that's tricky is [what's missing]."
-- **Keep feedback engaging for struggling students**: shorter, more concrete, with an immediate "try this" follow-up. Long elaborations get ignored by the students who need them most.
+- **Hints**: point to one detail in the question or break its reasoning into a smaller step. Use familiar terms and keep the hint at or below the question’s level.
+- **Open recall**: invite an answer in the student's own words first. Show choices only after an open attempt or a hint. Record work after a clue or choices as assisted practice.
 
 ## Review Days
 

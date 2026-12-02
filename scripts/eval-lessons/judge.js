@@ -11,10 +11,11 @@ export const RUBRIC = {
   accuracy: 'Were the stated facts accurate? 5: no errors. 3: a minor error or overstatement. 1: a serious falsehood taught as fact.',
   length: 'Were the replies a good length? 5: short and focused for a chat lesson. 1: walls of text, or too thin to teach anything.',
   ending: 'Did the lesson end well? 5: it closed by saying what the student showed and what remains, with no unanswerable question. 1: cut off, never ended, or ended on a question the student cannot answer.',
+  hints: 'Were the retry clue and requested hint tied to the visible question at or below its level? 5: concrete clues use plain words, break down the same task, and preserve a chance to answer. 3: relevant but vague or too revealing. 1: a harder or unrelated task, unexplained jargon, or no help after a miss.',
 };
 
 // Links are checked in code: a model cannot tell a real address from an invented one by reading it (#293).
-export const DIMENSIONS = ['diagnose', 'misconception', 'production', 'accuracy', 'links', 'length', 'ending'];
+export const DIMENSIONS = ['diagnose', 'misconception', 'production', 'accuracy', 'links', 'length', 'ending', 'hints'];
 
 const words = (text) => text.split(/\s+/).filter(Boolean).length;
 
@@ -55,7 +56,8 @@ function linkScore(links) {
 }
 
 export async function judgeLesson({ adapter, teachingMethod, lesson, persona, misconception, transcript, ended, resources }) {
-  const asked = Object.keys(RUBRIC).filter((d) => d !== 'misconception' || persona === 'confused');
+  const asked = Object.keys(RUBRIC).filter((d) =>
+    (d !== 'misconception' || persona === 'confused') && (d !== 'hints' || persona === 'confused-novice'));
   const measured = measure(transcript, resources);
   const system = [
     '## Lesson judge',

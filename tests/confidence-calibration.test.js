@@ -34,7 +34,8 @@ beforeEach(() => {
     generate: vi.fn(async (system) => {
       const step = system.match(/## Current Step: (\w+)/)?.[1];
       // A model that volunteers a rating of its own: on the web only the student's choice counts.
-      return { text: step ? `<assessment>{"score":${scores[step]},"confidence":2}</assessment>\nNoted.` : JSON.stringify(PLAN) };
+      const score = system.includes('score is below 0.7') ? 0.8 : scores[step];
+      return { text: step ? `<assessment>{"score":${score},"confidence":2}</assessment>\nNoted.` : JSON.stringify(PLAN) };
     }),
   };
   ctx = { state, getAdapter: vi.fn(async () => adapter), skills: new Map() };
@@ -47,8 +48,13 @@ afterEach(() => {
 });
 
 const turn = async (previous, extra) => (await lessonTurn(ctx, {
-  topicSlug: 'demo', lessonId: previous.lessonId, step: previous.step, answer: 'my answer', ...extra,
+  topicSlug: 'demo', lessonId: previous.lessonId, step: previous.step, revision: previous.revision, answer: 'my answer', ...extra,
 })).body;
+
+async function finishApplication(question, extra) {
+  const result = await turn(question, extra);
+  return result.done ? result : turn(result, { answer: 'My improved answer' });
+}
 
 /** Run the open lesson to its application step. */
 async function toApplication() {
@@ -66,12 +72,12 @@ describe('the web lesson', () => {
     const third = await turn(second);
     expect(third.askConfidence).toBe(true);
     expect((await lessonTurn(ctx, { topicSlug: 'demo' })).body).toMatchObject({ resumed: true, askConfidence: true });
-    expect((await turn(third, { confidence: 5 })).askConfidence).toBeUndefined();
+    expect((await finishApplication(third, { confidence: 5 })).askConfidence).toBeUndefined();
   });
 
   it('records the rating beside the step score and revisits the confidently wrong concept first', async () => {
     const last = await toApplication();
-    expect((await turn(last, { confidence: 5 })).done).toBe(true);
+    expect((await finishApplication(last, { confidence: 5 })).done).toBe(true);
     const learning = state.readDomainFile('demo', 'learning.md');
     expect(learning).toContain('**Step scores:** diagnostic=0.8, followUp=1, application=0.2 (confidence 5/5)');
     expect(learning).toContain('- 5/5 scored 0.2 on ["alpha"]');
@@ -82,11 +88,11 @@ describe('the web lesson', () => {
   });
 
   it('keeps earlier ratings, and a passed retest ends the revisit', async () => {
-    await turn(await toApplication(), { confidence: 5 });
+    await finishApplication(await toApplication(), { confidence: 5 });
     scores.application = 1;
     const next = await toApplication();
     expect(next.totalSteps).toBe(4); // opens on the retest of alpha
-    await turn(next, { confidence: 4 });
+    await finishApplication(next, { confidence: 4 });
     const learning = state.readDomainFile('demo', 'learning.md');
     expect(learning).toContain('- 5/5 scored 0.2 on []');
     expect(learning).toContain('- 4/5 scored 1 on ["beta"]');
@@ -95,8 +101,8 @@ describe('the web lesson', () => {
   });
 
   it('keeps the ratings through a lesson answered without one', async () => {
-    await turn(await toApplication(), { confidence: 2 });
-    await turn(await toApplication());
+    await finishApplication(await toApplication(), { confidence: 2 });
+    await finishApplication(await toApplication());
     const learning = state.readDomainFile('demo', 'learning.md');
     expect(learning).toContain('- 2/5 scored 0.2 on ["alpha"]');
     expect(learning).not.toContain('(confidence'); // the model's own "confidence": 2 is not the student's
@@ -115,7 +121,7 @@ describe('the web lesson', () => {
     let body = (await lessonTurn(ctx, { topicSlug: 'demo' })).body;
     body = await turn(body, { confidence: 5 });
     body = await turn(body);
-    await turn(body);
+    await finishApplication(body);
     expect(state.readDomainFile('demo', 'learning.md')).not.toContain('Confidence ratings');
   });
 

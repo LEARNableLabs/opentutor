@@ -154,9 +154,9 @@ describe('the pull request comment (#297)', () => {
     expect(text).toContain('**`--stub` mode: no model was called');
     expect(text).toContain('LESSON_EVAL_ANTHROPIC_API_KEY');
     expect(text).toContain('abcdef0');
-    expect(text).toMatch(/Cost bound: 2 lessons × 4 personas × at most 6 turns × 2 tree\(s\)[\s\S]*at most \d+ output tokens/);
+    expect(text).toMatch(/Cost bound: 2 lessons × 5 personas × at most 6 turns × 2 tree\(s\)[\s\S]*at most \d+ output tokens/);
     expect(text).toContain('| dimension | base | head | diff | n |');
-    for (const dimension of ['diagnose', 'misconception', 'production', 'accuracy', 'links', 'length', 'ending', 'overall']) {
+    for (const dimension of ['diagnose', 'misconception', 'production', 'accuracy', 'links', 'length', 'ending', 'hints', 'overall']) {
       expect(text).toContain(`| ${dimension} |`);
     }
     expect(text).toContain('(https://github.com/o/r/actions/runs/1)');
