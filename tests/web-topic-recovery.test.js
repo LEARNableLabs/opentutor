@@ -17,7 +17,7 @@ function frontend({ builds = [], buildStatus = null, lesson = null } = {}) {
       classList: { add: (v) => names.add(v), remove: (v) => names.delete(v), contains: (v) => names.has(v), toggle: (v, force) => force ? names.add(v) : names.delete(v) },
       addEventListener: (name, fn) => listeners.set(name, fn),
       click() { return listeners.get('click')?.(); },
-      fire(name) { return listeners.get(name)?.(); },
+      fire(name, ...args) { return listeners.get(name)?.(...args); },
       focus() { this.focused = true; },
       attributes: {}, setAttribute(name, value) { this.attributes[name] = value; },
       appendChild(child) { this.children.push(child); },
@@ -101,6 +101,31 @@ it('shows the learner record as text, and sends a correction, a removal and a de
     ['/api/user?learner=1', 'POST', '{"note":"That was a bad week."}'],
     ['/api/user?learner=1', 'DELETE', undefined],
   ]);
+});
+
+// #467: an older read must not overwrite a newer consent choice.
+it('keeps the life-context choice when the first read arrives after the opt-in (#467)', async () => {
+  const { $, context } = frontend();
+  await settle();
+  const sent = [];
+  let releaseRead;
+  let saved = false;
+  context.fetch = async (url, init) => {
+    sent.push(init.method);
+    if (init.method === 'GET') { const atRequest = saved; await new Promise((r) => { releaseRead = r; }); return new Response(JSON.stringify({ lessons: 0, courses: 0, findings: [], note: '', contextOptIn: atRequest })); }
+    saved = true;
+    return new Response(JSON.stringify({ lessons: 0, courses: 0, findings: [], note: '', contextOptIn: true }));
+  };
+  $('#learner').open = true;
+  const read = $('#learner').fire('toggle');
+  await settle();
+  const post = $('#learner-context-optin').fire('change', { target: { checked: true } });
+  await settle();
+  releaseRead();
+  await Promise.all([read, post]);
+  await settle();
+  expect(sent).toEqual(['GET', 'POST']);
+  expect($('#learner-context-optin').checked).toBe(true);
 });
 
 // #210: the rating is a control beside the answer box, not a second question from the tutor.

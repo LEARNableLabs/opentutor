@@ -1368,7 +1368,15 @@ $('#btn-learner-delete').addEventListener('click', () => {
   return learnerCall('DELETE', undefined, 'Deleted. New lessons start a new record.');
 });
 
-async function learnerCall(method = 'GET', body, said = '') {
+// One request at a time, in the order asked, so an older response can never overwrite a newer choice (#467).
+let learnerQueue = Promise.resolve();
+function learnerCall(...args) {
+  const run = learnerQueue.then(() => learnerRequest(...args));
+  learnerQueue = run.catch(() => {});
+  return run;
+}
+
+async function learnerRequest(method = 'GET', body, said = '') {
   const status = $('#learner-status');
   status.textContent = '';
   try {
