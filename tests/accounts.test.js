@@ -265,6 +265,15 @@ it('refuses to re-enable a tombstone written before the wipe marker existed (#13
   await expect(reenableAccount(store, id)).rejects.toMatchObject({ status: 409 });
   expect(store.readKV(accountKey(id))).toBe(legacyTombstone);
 });
+it('keeps a no-marker tombstone permanent when an admin decommissions it, then refuses re-enable (#131)', async () => {
+  await ensureAccount(store, user);
+  const id = accountId(user);
+  store.writeKV(accountKey(id), JSON.stringify({ id, status: 'disabled' }));
+  await decommissionStudent(store, id);
+  expect(JSON.parse(store.readKV(accountKey(id)))).toMatchObject({ status: 'disabled', wipe: 'complete', selfDeleted: true });
+  await expect(reenableAccount(store, id)).rejects.toMatchObject({ status: 409 });
+  expect(JSON.parse(store.readKV(accountKey(id))).status).toBe('disabled');
+});
 it.each([false, true])('fences pending onboarding when its model returns after restore=%s', async (restoreFirst) => {
   const student = await ensureAccount(store, user);
   const authReq = req({}, { cookie: 'ot_access=valid' });
