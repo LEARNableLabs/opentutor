@@ -224,7 +224,8 @@ function tutorSays(text) {
   demoThread.append(row);
   return line;
 }
-document.querySelector('#demo-sample').hidden = true;
+const demoSample = document.querySelector('#demo-sample');
+demoSample.hidden = true;
 let savedDemo = false;
 try { savedDemo = !!sessionStorage.getItem(DEMO_DRAFT); } catch { /* the demo can still run */ }
 if (savedDemo) demoSignup.textContent = 'Save my progress and continue';
@@ -240,19 +241,21 @@ demoForm.addEventListener('submit', async (event) => {
   mine.textContent = answer;
   demoThread.append(mine);
   const reply = tutorSays('…');
-  let text = 'The tutor could not reply just now.';
+  let text = 'The tutor could not reply just now.',
+    live = false;
   try {
     const res = await fetch('/api/demo', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ answer }),
     });
-    if (res.status === 429)
-      text = 'The demo is busy right now. Create a free account to try a full lesson.';
-    else {
+    if (res.status === 429) {
+      text = 'The live demo is at its limit right now (3 replies per visitor, 300 a day).';
+    } else {
       const data = await res.json();
       if (res.ok && typeof data.reply === 'string') {
         text = data.reply;
+        live = true;
         // #355: keep both messages in this tab so signup never has to send them back.
         try {
           sessionStorage.setItem(DEMO_DRAFT, JSON.stringify({ answer, reply: text }));
@@ -269,5 +272,11 @@ demoForm.addEventListener('submit', async (event) => {
     /* unreachable or not JSON: keep the generic message */
   }
   reply.textContent = text;
+  // #463: no live reply, so show the recorded example: the visitor sees how the tutor
+  // teaches before being asked to sign up, which stays the secondary step below it.
+  if (!live) {
+    demoThread.after(demoSample); // after the explanation, before the signup step
+    demoSample.hidden = false;
+  }
   demoNext.hidden = false;
 });
