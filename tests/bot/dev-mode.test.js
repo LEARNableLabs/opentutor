@@ -1,6 +1,7 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createDevMode } from '../../scripts/bot/dev-mode.js';
-import { route } from '../../scripts/bot/router.js';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { handleChat } from '../../scripts/bot/chat.js';
 import { log } from '../../scripts/bot/logger.js';
 import { readVoice } from '../../scripts/bot/voice.js';
@@ -16,6 +17,16 @@ vi.mock('../../scripts/bot/onboarding.js', async (importOriginal) => ({
 vi.mock('../../scripts/bot/logger.js', () => ({
   runWithReqId: (fn) => fn(), log: { info: vi.fn(), debug: vi.fn(), error: vi.fn() },
 }));
+
+// The ordinary group route records membership even when chat is mocked (#296).
+const data = mkdtempSync(join(tmpdir(), 'ot-dev-mode-'));
+vi.stubEnv('OPENTUTOR_DATA_DIR', data);
+afterAll(() => {
+  vi.unstubAllEnvs();
+  rmSync(data, { recursive: true, force: true });
+});
+const { createDevMode } = await import('../../scripts/bot/dev-mode.js');
+const { route } = await import('../../scripts/bot/router.js');
 
 const owner = 479;
 const message = (text, fields = {}) => ({
@@ -85,6 +96,9 @@ describe('Telegram owner dev routing (#479)', () => {
     expect(handleChat).toHaveBeenCalledWith('[dev] do something', expect.any(Number), expect.any(Object), expect.any(Map));
     expect(channel.sendMessage).not.toHaveBeenCalled();
     expect(run).not.toHaveBeenCalled();
+    if (fields.chat?.id === -479) {
+      expect(existsSync(join(data, 'workspace/groups/-479/config.json'))).toBe(true);
+    }
   });
 
   it('refuses scoped student messages independently of a matching owner ID', async () => {
