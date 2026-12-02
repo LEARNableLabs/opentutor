@@ -1,0 +1,129 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import fs from 'node:fs/promises';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import { openDevBroker } from '../../scripts/bot/dev-broker.js';
+import { devGit } from '../../scripts/bot/dev-agent.js';
+
+const branch = 'dev/tg-20261202123456789-479abcde';
+const githubToken = 'fake-publisher-token';
+const githubPushToken = 'fake-fork-token';
+const githubFork = 'dev-host/repo';
+let broker;
+let scratch;
+let socketPath;
+let repo;
+let trustedGit;
+let baseline;
+let git;
+let upstream;
+
+async function call(url, body = {}, method = 'POST') {
+  const payload = Buffer.isBuffer(body) ? body : JSON.stringify(body);
+  return new Promise((resolve, reject) => {
+    const req = http.request({ socketPath, path: url, method }, (res) => {
+      let data = '';
+      res.on('data', (chunk) => { data += chunk; });
+      res.on('end', () => resolve({ status: res.statusCode, data }));
+    });
+    req.on('error', reject);
+    if (method === 'POST') req.end(payload);
+    else req.end();
+  });
+}
+
+beforeEach(async () => {
+  scratch = await fs.mkdtemp(path.join(os.tmpdir(), 'ot-479-gate-'));
+  socketPath = path.join(scratch, 'sock');
+  repo = path.join(scratch, 'source');
+  trustedGit = path.join(scratch, 'trusted');
+  await devGit(['init', '-b', 'main', repo]);
+  const options = { cwd: repo };
+  const commit = ['-c', 'user.name=Dev Test', '-c', 'user.email=dev@example.com', 'commit', '--allow-empty', '-m'];
+  await devGit([...commit, 'base'], options);
+  baseline = (await devGit(['rev-parse', 'HEAD'], options)).stdout.trim();
+  await devGit(['remote', 'add', 'origin', 'https://github.com/owner/repo.git'], options);
+  await devGit(['clone', '--bare', '--no-local', '--depth', '1', '--', repo, trustedGit]);
+  await devGit(['switch', '-c', branch], options);
+  await devGit([...commit, 'a development change'], options);
+
+  git = vi.fn((args, flags) => args.includes('push') ? { stdout: '' } : devGit(args, flags));
+  upstream = vi.fn(async (url) => {
+    if (url === 'https://api.github.com/repos/' + githubFork) {
+      return Response.json({ fork: true, private: false, full_name: githubFork, parent: { full_name: 'owner/repo', private: false } });
+    }
+    return Response.json({ html_url: url.endsWith('/pulls')
+      ? 'https://github.com/owner/repo/pull/479' : 'https://github.com/owner/repo/issues/479' });
+  });
+  broker = await openDevBroker({
+    engine: 'codex', modelKey: 'fake-provider-key', githubToken, githubFork, githubPushToken, repo, branch, baseline, scratch, socketPath, trustedGit,
+    git, request: upstream, signal: new AbortController().signal,
+  });
+});
+
+afterEach(async () => {
+  await broker?.close();
+  await fs.rm(scratch, { recursive: true, force: true });
+});
+
+it('rejects GitHub merge, generic requests, model egress and unauthorized methods (#479)', async () => {
+  const attempts = await Promise.all([
+    call('/opentutor/merge'),
+    call('/repos/owner/repo/pulls/479/merge'),
+    call('/opentutor/pr', {}, 'PUT'),
+    call('https://production.example/database'),
+    call('/v1/responses', { tools: [{ type: 'mcp', server_url: 'https://production.example' }] }),
+    call('/v1/responses', { input: [{ image_url: 'https://production.example' }] }),
+    call('/v1/responses', { input: [{ file_id: 'file-private' }] }),
+  ]);
+  expect(attempts.map(({ status }) => status)).toEqual(Array(7).fill(403));
+  expect(upstream).not.toHaveBeenCalled();
+  expect(git.mock.calls.map(([args]) => args)).toEqual([['remote', 'get-url', 'origin']]);
+});
+
+it('uses server-owned routing, credentials and PR refs (#479)', async () => {
+  const body = { title: 'Owner report', body: 'Changes and tests', base: 'production', head: 'main', merge: true };
+  expect(await call('/opentutor/issue', body)).toMatchObject({ status: 201 });
+  expect(await call('/opentutor/pr', body)).toMatchObject({ status: 201 });
+  expect(broker.prUrl).toBe('https://github.com/owner/repo/pull/479');
+  expect(upstream.mock.calls.map(([url]) => url)).toEqual([
+    'https://api.github.com/repos/owner/repo/issues', 'https://api.github.com/repos/' + githubFork,
+    'https://api.github.com/repos/owner/repo/pulls',
+  ]);
+  const options = upstream.mock.calls[2][1];
+  expect(options).toMatchObject({ method: 'POST', redirect: 'error', headers: { Authorization: 'Bearer ' + githubToken } });
+  expect(JSON.parse(options.body)).toEqual({ title: body.title, body: body.body, base: 'main', head: 'dev-host:' + branch, maintainer_can_modify: false });
+
+  const result = await call('/v1/responses', { input: 'hello', tools: [{ type: 'function', name: 'shell_command' }] });
+  expect(result.status).toBe(200);
+  expect(upstream.mock.calls[3]).toEqual([
+    'https://api.openai.com/v1/responses',
+    expect.objectContaining({ headers: { 'Content-Type': 'application/json', Authorization: 'Bearer fake-provider-key' } }),
+  ]);
+});
+
+it('pushes one descendant of the trusted base to exactly the assigned branch (#479)', async () => {
+  const cwd = repo;
+  const bundle = path.join(scratch, 'dev.bundle');
+  await devGit(['branch', 'evil-main'], { cwd });
+  await devGit(['bundle', 'create', bundle, `${baseline}..refs/heads/evil-main`], { cwd });
+  expect(await call('/opentutor/push', await fs.readFile(bundle))).toMatchObject({ status: 502 });
+  expect(git.mock.calls.filter(([args]) => args.includes('push'))).toHaveLength(0);
+
+  await devGit(['bundle', 'create', bundle, `${baseline}..refs/heads/${branch}`], { cwd });
+  expect(await call('/opentutor/push', await fs.readFile(bundle))).toMatchObject({ status: 204 });
+  const head = (await devGit(['rev-parse', 'HEAD'], { cwd })).stdout.trim();
+  expect(git.mock.calls.filter(([args]) => args.includes('push'))).toEqual([[
+    ['-c', 'push.followTags=false', 'push', '--no-verify', 'https://github.com/dev-host/repo.git', `${head}:refs/heads/${branch}`],
+    expect.objectContaining({ cwd: trustedGit, token: githubPushToken }),
+  ]]);
+});
+
+it('rejects publication if the target is not a public fork of the upstream repository (#479)', async () => {
+  upstream.mockResolvedValueOnce(Response.json({
+    fork: true, private: false, full_name: githubFork, parent: { full_name: 'other/repo', private: false },
+  }));
+  expect(await call('/opentutor/pr', { title: 'test', body: 'summary' })).toMatchObject({ status: 403 });
+  expect(upstream).toHaveBeenCalledOnce();
+});

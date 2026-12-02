@@ -8,13 +8,15 @@ import path from 'node:path';
 import { TELEGRAM, PATHS } from './config.js';
 import { TelegramChannel } from './channels/telegram.js';
 import { route } from './router.js';
-import { readProgress, readCurriculum } from './state.js';
+import { readProgress, readCurriculum, updateProgress } from './state.js';
 import { startGroupSchedulers, startScheduler, stopScheduler } from './scheduler.js';
 import { loadSkillFiles } from './context.js';
 import { pruneOldSessions } from './session.js';
 import { TutorStore } from '../../lib/core/store.js';
 import { enrichExistingTopic } from './curriculum.js';
 import { logger } from './logger.js';
+import { createDevMode } from './dev-mode.js';
+import { runDevAgent } from './dev-agent.js';
 import { scopedChatAllowed, sharedGroupChatAllowed } from './shared-lesson-state.js';
 
 logger.info('OpenTutor Gateway starting');
@@ -77,14 +79,42 @@ if (store) {
 
 // ── Set up Telegram channel ─────────────────────────────────
 
+let devMode;
 const telegram = new TelegramChannel({
   token: TELEGRAM.token,
   chatId: TELEGRAM.chatId,
   mode: TELEGRAM.mode,
   acceptPrivateChat: scopedChatAllowed,
   acceptGroupChat: sharedGroupChatAllowed,
-  onUpdate: (update) => route(update, telegram, skills),
+  onUpdate: (update) => route(update, telegram, skills, devMode),
 });
+
+if (process.env.BOT_DEV_MODE === '1' && TELEGRAM?.chatId > 0) {
+  const repo = path.resolve(process.env.BOT_DEV_REPO || PATHS.root);
+  const worktrees = path.resolve(process.env.BOT_DEV_WORKTREES || path.join(repo, '../opentutor-dev-runs'));
+  const engine = process.env.BOT_DEV_ENGINE || 'claude';
+  const timeoutMinutes = Number(process.env.BOT_DEV_TIMEOUT_MINUTES);
+  const timeoutMs = Number.isFinite(timeoutMinutes) && timeoutMinutes > 0 && timeoutMinutes <= 24 * 60
+    ? Math.ceil(timeoutMinutes * 60_000) : undefined;
+  devMode = createDevMode({
+    owner: TELEGRAM.chatId,
+    channel: telegram,
+    read: () => readProgress().dev_mode,
+    write: (mode) => updateProgress((state) => {
+      if (mode) state.dev_mode = mode;
+      else delete state.dev_mode;
+    }),
+    run: (options) => runDevAgent({
+      ...options, repo, worktrees, engine, timeoutMs,
+      modelKey: engine === 'codex' ? process.env.BOT_DEV_OPENAI_API_KEY : process.env.BOT_DEV_ANTHROPIC_API_KEY,
+      githubToken: process.env.BOT_DEV_GITHUB_TOKEN,
+      githubFork: process.env.BOT_DEV_GITHUB_FORK,
+      githubPushToken: process.env.BOT_DEV_GITHUB_PUSH_TOKEN,
+      secrets: [TELEGRAM.token, ...Object.entries(process.env)
+        .filter(([name]) => /TOKEN|SECRET|PASSWORD|KEY|DATABASE_URL/.test(name)).map(([, value]) => value)],
+    }),
+  });
+}
 
 // Register slash commands
 await telegram.registerCommands([
@@ -117,6 +147,7 @@ logger.info('status: running');
 
 function shutdown(signal) {
   logger.info({ signal }, 'shutting down');
+  devMode?.close();
   telegram.stop();
   stopScheduler();
   if (store) store.close();
