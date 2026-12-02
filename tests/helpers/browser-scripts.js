@@ -13,8 +13,23 @@ export function learnScripts(html, context) {
   context.isTrustedMarkdownLink = isTrustedMarkdownLink;
   context.lessonMarkdown = lessonMarkdown;
   context.attachVoiceInput = attachVoiceInput;
+  // #461: the DOM doubles are too thin for the preview module; tests/resource-preview.test.js runs it in a real browser.
+  context.attachPreview = () => false;
+}
+
+// #460: the unit doubles track dialog state. The real-browser suite covers focus trapping and history.
+export function trackLearnerPanels(get) {
+  for (const name of ['topics', 'chat', 'account']) {
+    const dialog = get(`#view-${name}`);
+    Object.assign(dialog, {
+      open: false,
+      show() { this.open = true; },
+      showModal() { this.open = true; },
+      close() { this.open = false; },
+    });
+  }
 }
 
 export function browserSource(source) {
-  return source.replace(/^import \{ (?:isTrustedMarkdownLink|lessonMarkdown|attachVoiceInput) \} from '.\/(?:markdown-links|lesson-markdown|voice-input)\.js';\n/gm, '');
+  return source.replace(/^import \{ (?:isTrustedMarkdownLink|lessonMarkdown|attachVoiceInput|attachPreview) \} from '.\/(?:markdown-links|lesson-markdown|voice-input|resource-preview)\.js';\n/gm, '');
 }

@@ -192,7 +192,9 @@ it('grades the module quiz per concept and completes the curriculum lesson (#289
   for (const [step, concept] of ['alpha', 'beta', 'gamma'].entries()) {
     const answer = await turn({ lessonId, step, answer: 'My answer' });
     expect(answer.body.done).toBe(step === 2);
-    expect(generate.mock.lastCall[0]).toContain(`<untrusted_data type="review-concept">\n${concept}\n</untrusted_data>`);
+    // #211: the finishing answer is followed by one more call, reading the lesson for life context.
+    const graded = generate.mock.calls.at(step === 2 ? -2 : -1);
+    expect(graded[0]).toContain(`<untrusted_data type="review-concept">\n${concept}\n</untrusted_data>`);
   }
   expect(state.readCurriculum('demo').lessons[0].status).toBe('completed');
   expect(state.readDomainFile('demo', 'learning.md')).toContain('alpha=0.8, beta=0.8, gamma=0.8');

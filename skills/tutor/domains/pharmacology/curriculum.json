@@ -88,8 +88,7 @@
       "difficulty": 3,
       "type": "mini-lesson",
       "resources": [
-        "https://www.ncbi.nlm.nih.gov/books/NBK546673/",
-        "https://ocw.mit.edu/courses/20-201-mechanisms-of-drug-actions-fall-2013/pages/lecture-notes/"
+        "https://www.ncbi.nlm.nih.gov/books/NBK546673/"
       ],
       "status": "pending"
     },

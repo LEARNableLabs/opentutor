@@ -20,6 +20,7 @@ const course = (slug, inFlight) => ({ slug, topic: slug, completed: 0, total: 3,
 let held; // the reply being held back: call it to finish the stream
 let onboarded = true;
 let scheduledReviews = 0;
+let chatRequest;
 
 function api(req, res, url, body) {
   const json = (data, status = 200) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(data)); };
@@ -35,8 +36,13 @@ function api(req, res, url, body) {
   }
   if (url.pathname === '/api/openrouter') return json({ connected: false, trialLessons: 3, trialLessonsLeft: 3 });
   if (url.pathname === '/api/topic-build') return url.searchParams.has('slug') ? json({}, 404) : json([]);
-  if (url.pathname === '/api/topics') return json([]);
-  if (url.pathname === '/api/chat') { held = () => json({ reply: LONG }); return; }
+  if (url.pathname === '/api/topics') return json([course('alpha', null)]);
+  if (url.pathname === '/api/add-topic') return json({ status: 'existing', slug: 'alpha' });
+  if (url.pathname === '/api/chat') {
+    chatRequest = JSON.parse(body);
+    held = () => json({ reply: LONG });
+    return;
+  }
   if (url.pathname === '/api/lesson') {
     const request = JSON.parse(body);
     const review = { ...LESSON, title: 'Review: payoffs', review: true };
@@ -180,17 +186,87 @@ describe.skipIf(!CHROME)('the learner journey on a phone (#193, emulated)', () =
     }
   });
 
-  it('goes back a tab on Back, and keeps the tab on a reload', async () => {
+  // #460: an Ask detour must leave the question, answer, and reading position in place.
+  it.each([[390, 844], [1440, 900]])('keeps the lesson in place when asking at %i×%i (#460)', async (width, height) => {
+    await open(width, height);
+    await startLesson();
+    await run(`document.querySelector('#lesson-input').value = 'My unfinished answer'`);
+    const place = await top('#lesson-prompt');
+    await click(':is(#btn-ask, [data-view="chat"])');
+    expect(await run(`!!document.querySelector('#lesson-prompt').getClientRects().length`)).toBe(true);
+    expect(await run('location.hash')).toBe('#chat');
+    expect(await run(`document.querySelector('#view-chat').matches(':modal')`)).toBe(width < 500);
+    expect(await run(`!!document.querySelector('#key-form').getClientRects().length`)).toBe(false);
+    held = chatRequest = null;
+    await run(`document.querySelector('#chat-input').value = 'Could you give an example?'`);
+    await click('#btn-send');
+    await until(`document.querySelector('#btn-send').disabled`);
+    for (let i = 0; i < 100 && !held; i++) await wait(20);
+    expect(chatRequest?.message).toBe('Could you give an example?');
+    expect(chatRequest?.history.at(-1).content).toMatch(/beta.*What is a game\?.*Step 1 of 3.*What makes a situation a game\?/is);
+    held();
+    await run('history.back()');
+    await until(`!document.querySelector('#view-chat').open`);
+    expect(await run(`document.activeElement.id`)).toBe('btn-ask');
+    expect(await run(`document.querySelector('#lesson-input').value`)).toBe('My unfinished answer');
+    expect(await top('#lesson-prompt')).toBe(place);
+  });
+
+  // #460: Back and reload restore a panel URL while the lesson stays mounted.
+  it('keeps the Courses overlay on reload and goes back to the learner screen', async () => {
     await open();
-    await click('.nav-btn[data-view="topics"]');
-    await click('.nav-btn[data-view="chat"]');
-    await run('history.back()');
-    await until(`document.querySelector('.view.active')?.id === 'view-topics'`);
+    await click('#btn-topics');
+    await until(`location.hash === '#topics' && document.querySelector('#view-topics').open`);
     await send('Page.reload');
-    await wait(300);
-    await until(`document.querySelector('.view.active')?.id === 'view-topics'`);
+    await until(`document.querySelector('#view-topics')?.open && document.activeElement.id === 'courses-title'`);
     await run('history.back()');
-    await until(`location.pathname === '/learn.html' && document.querySelector('.view.active')?.id === 'view-learn'`);
+    await until(`location.pathname === '/learn.html' && !location.hash && !document.querySelector('#view-topics').open`);
+    await run('history.forward()');
+    await until(`location.hash === '#topics' && document.querySelector('#view-topics').open`);
+  });
+
+  it('returns focus to the next lesson after choosing a course from Account', async () => {
+    await open();
+    await click('#btn-account');
+    await click('#btn-manage-key');
+    await click('#btn-connect-browse');
+    await until(`!!document.querySelector('.topic-card[data-slug="alpha"]')`);
+    await click('.topic-card[data-slug="alpha"]');
+    await until(`document.querySelector('#active-topic').value === 'alpha' && location.hash !== '#topics' && !document.querySelector('#view-topics').open`);
+    expect(await run(`({
+      hash: location.hash,
+      accountOpen: document.querySelector('#view-account').open,
+      focus: document.activeElement.id,
+    })`)).toEqual({ hash: '', accountOpen: false, focus: 'btn-next' });
+  });
+
+  it('stops lesson dictation when resizing turns Ask into a modal', async () => {
+    const { result: { identifier } } = await send('Page.addScriptToEvaluateOnNewDocument', { source: `
+      window.SpeechRecognition = class {
+        start() { window.testRecognition = this; this.aborted = false; }
+        abort() { this.aborted = true; }
+      };
+    ` });
+    try {
+      await open(1440, 900);
+      await startLesson();
+      await click('#btn-ask');
+      expect(await run(`document.querySelector('#view-chat').matches(':modal')`)).toBe(false);
+      await click('#btn-lesson-voice');
+      expect(await run(`document.querySelector('#btn-lesson-voice').getAttribute('aria-pressed')`)).toBe('true');
+      await run(`testRecognition.onresult({ results: [[{ transcript: 'Draft answer' }]] })`);
+      await size(390, 844);
+      await until(`document.querySelector('#view-chat').matches(':modal')`);
+      await run(`testRecognition.onresult({ results: [[{ transcript: 'Late words' }]] })`);
+      expect(await run(`({
+        aborted: testRecognition.aborted,
+        pressed: document.querySelector('#btn-lesson-voice').getAttribute('aria-pressed'),
+        draft: document.querySelector('#lesson-input').value,
+      })`)).toEqual({ aborted: true, pressed: 'false', draft: 'Draft answer' });
+    } finally {
+      await send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+      await run('localStorage.clear()');
+    }
   });
 
   it('keeps the line being read in place when a streamed reply completes', async () => {
@@ -218,7 +294,7 @@ describe.skipIf(!CHROME)('the learner journey on a phone (#193, emulated)', () =
 
   it('opens a long chat reply at its first line, and leaves a student who scrolled back alone', async () => {
     await open(390, 839);
-    await click('.nav-btn[data-view="chat"]');
+    await click('#btn-ask');
     const ask = async () => {
       held = null;
       await run(`document.querySelector('#chat-input').value = 'Why?'`);
@@ -238,10 +314,10 @@ describe.skipIf(!CHROME)('the learner journey on a phone (#193, emulated)', () =
     expect(await run(`document.querySelector('#chat-messages').scrollTop`)).toBe(40);
   });
 
-  it.each([[390, 664], [375, 548], [390, 360], [839, 352], [206, 420]])('never draws the account links over the chat field at %i×%i', async (width, height) => {
+  it.each([[390, 664], [375, 548], [390, 360], [839, 352], [206, 420]])('keeps the Ask composer reachable at %i×%i', async (width, height) => {
     await open(width, height);
-    await click('.nav-btn[data-view="chat"]');
-    await until(`!document.querySelector('#connect-banner').classList.contains('hidden')`);
+    await click('#btn-ask');
+    await until(`document.querySelector('#view-chat').open && !document.querySelector('#view-account').open`);
     for (const field of ['#chat-input', '#btn-send']) {
       expect(await run(`(() => { const e = document.querySelector('${field}'); e.scrollIntoView({ block: 'center', behavior: 'instant' });
         const r = e.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.id; })()`)).toBe(field.slice(1));
@@ -264,17 +340,21 @@ describe.skipIf(!CHROME)('the learner journey on a phone (#193, emulated)', () =
     expect(await run('document.documentElement.scrollWidth - innerWidth')).toBe(0);
   });
 
-  // #365: the current course is the one filled action when the welcome cards are visible.
-  it('keeps the course resume action visually ahead of the topic picker action', async () => {
+  // #460: the home has one lead action until the learner explicitly chooses a course.
+  it('leads with Continue and shows the next action for a course chosen in the switcher', async () => {
     await open();
-    const [lead, picker, secondary] = await run(`(async () => {
-      const action = document.querySelector('#btn-next');
-      await Promise.all(action.getAnimations().map(animation => animation.finished));
-      return ['#welcome-courses .primary', '#btn-next', '#welcome-courses .secondary'].map(
-        (selector) => getComputedStyle(document.querySelector(selector)).backgroundColor);
+    expect(await run(`document.querySelector('#welcome-courses .primary').textContent`)).toBe('▶ Continue');
+    expect(await run(`!!document.querySelector('#btn-next').getClientRects().length`)).toBe(false);
+    await click('#btn-topics');
+    await run(`(() => {
+      const picker = document.querySelector('#active-topic');
+      picker.value = 'alpha';
+      picker.dispatchEvent(new Event('change'));
     })()`);
-    expect(lead).not.toBe(picker);
-    expect(picker).toBe(secondary);
+    await until(`!document.querySelector('#view-topics').open`);
+    expect(await run(`document.querySelector('#selected-course').textContent`)).toBe('Alpha');
+    expect(await run(`!!document.querySelector('#btn-next').getClientRects().length`)).toBe(true);
+    expect(await run(`document.activeElement.id`)).toBe('btn-next');
   });
 
   // #365: the same visible outline should follow keyboard focus from the action into the field.

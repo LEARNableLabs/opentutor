@@ -330,9 +330,7 @@
       "concepts": ["membranes review", "adsorption review", "advanced oxidation review", "reuse review"],
       "difficulty": 1,
       "type": "review",
-      "resources": [
-        "https://ocw.mit.edu/courses/1-77-water-quality-control-spring-2006/pages/study-materials/"
-      ],
+      "resources": [],
       "status": "pending"
     }
   ]

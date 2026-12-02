@@ -33,7 +33,6 @@
       "difficulty": 1,
       "type": "mini-lesson",
       "resources": [
-        "https://ocw.mit.edu/courses/14-126-game-theory-spring-2024/pages/lecture-notes/",
         "https://www.gametheory.net/applets/"
       ],
       "status": "pending"
@@ -100,7 +99,6 @@
       "difficulty": 3,
       "type": "mini-lesson",
       "resources": [
-        "https://ocw.mit.edu/courses/14-126-game-theory-spring-2024/pages/lecture-notes/",
         "https://online.stanford.edu/courses/soe-ycs0002-game-theory"
       ],
       "status": "pending"
@@ -150,8 +148,7 @@
       "difficulty": 3,
       "type": "mini-lesson",
       "resources": [
-        "https://www.youtube.com/playlist?list=PLSQl0a2vh4HANxDr1_wKjoghC-NYJgu9y",
-        "https://ocw.mit.edu/courses/14-126-game-theory-spring-2024/pages/lecture-notes/"
+        "https://www.youtube.com/playlist?list=PLSQl0a2vh4HANxDr1_wKjoghC-NYJgu9y"
       ],
       "status": "pending"
     },
@@ -234,7 +231,6 @@
       "difficulty": 3,
       "type": "mini-lesson",
       "resources": [
-        "https://ocw.mit.edu/courses/14-126-game-theory-spring-2024/pages/lecture-notes/",
         "https://sites.math.rutgers.edu/~zeilberg/EM20/OsborneRubinsteinMasterpiece.pdf"
       ],
       "status": "pending"
@@ -317,8 +313,7 @@
       "difficulty": 3,
       "type": "mini-lesson",
       "resources": [
-        "https://ncase.me/trust/",
-        "https://ocw.mit.edu/courses/14-126-game-theory-spring-2024/pages/lecture-notes/"
+        "https://ncase.me/trust/"
       ],
       "status": "pending"
     },
@@ -384,8 +379,7 @@
       "difficulty": 2,
       "type": "review",
       "resources": [
-        "https://ncase.me/trust/",
-        "https://ocw.mit.edu/courses/14-126-game-theory-spring-2024/pages/lecture-notes/"
+        "https://ncase.me/trust/"
       ],
       "status": "pending"
     },
@@ -401,7 +395,6 @@
       "difficulty": 4,
       "type": "mini-lesson",
       "resources": [
-        "https://ocw.mit.edu/courses/14-126-game-theory-spring-2024/pages/lecture-notes/",
         "https://online.stanford.edu/courses/soe-ycs0002-game-theory"
       ],
       "status": "pending"

@@ -52,8 +52,7 @@
       "difficulty": 2,
       "type": "mini-lesson",
       "resources": [
-        "https://polymerdatabase.com/polymer%20chemistry/Molecular%20Weight.html",
-        "https://chem.libretexts.org/Bookshelves/Organic_Chemistry/Polymer_Chemistry_(Schaller)/01%3A_Introduction_to_Polymers/1.03%3A_Polymer_Molecular_Weight"
+        "https://polymerdatabase.com/polymer%20chemistry/Molecular%20Weight.html"
       ],
       "status": "pending"
     },
@@ -64,9 +63,7 @@
       "concepts": ["radical polymerization", "initiation", "propagation", "termination"],
       "difficulty": 3,
       "type": "mini-lesson",
-      "resources": [
-        "https://chem.libretexts.org/Bookshelves/Organic_Chemistry/Polymer_Chemistry_(Schaller)/02%3A_Synthetic_Methods_in_Polymer_Chemistry/2.02%3A_Radical_Polymerization"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -88,9 +85,7 @@
       "concepts": ["step-growth polymerization", "condensation", "Carothers equation", "stoichiometry"],
       "difficulty": 3,
       "type": "mini-lesson",
-      "resources": [
-        "https://chem.libretexts.org/Bookshelves/Organic_Chemistry/Polymer_Chemistry_(Schaller)/02%3A_Synthetic_Methods_in_Polymer_Chemistry/2.03%3A_Step_Growth_Polymerization"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -100,9 +95,7 @@
       "concepts": ["synthesis review", "mechanism comparison", "problem-solving"],
       "difficulty": 1,
       "type": "review",
-      "resources": [
-        "https://ocw.mit.edu/courses/10-467-polymer-science-laboratory-fall-2005/pages/assignments/"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {

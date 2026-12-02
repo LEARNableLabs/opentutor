@@ -21,7 +21,7 @@
 - **NOAA SciJinks** — Engaging weather explainers with animations, videos, and games. Good for visual learners and reinforcing concepts.
 - **NWS WFO Birmingham Cloud Spotter Training** (YouTube: search "NWS Birmingham cloud spotter") — Practical video training on cloud identification and severe weather features.
 - **Pecos Hank** (YouTube channel) — Storm chaser who explains cloud structures and severe weather indicators with stunning footage. Great for engagement, but supplement with technical resources.
-- **WMO Cloud Atlas Videos** (https://cloudatlas.wmo.int/en/videos.html) — Time-lapse cloud videos showing formation and evolution.
+- **WMO Cloud Atlas Videos** — Time-lapse cloud videos showing formation and evolution.
 
 ### Interactive Tools & Live Data
 - **Windy.com** (https://www.windy.com/) — Beautiful real-time pressure maps, wind patterns, model forecasts, and webcams. Essential tool for practicing pressure system identification and forecasting.

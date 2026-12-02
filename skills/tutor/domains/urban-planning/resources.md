@@ -16,7 +16,7 @@
   - Visual, practical, evidence-based
   - Good for: public space design, pedestrian experience
   - Level: Very accessible, lots of diagrams
-  - [Island Press](https://islandpress.org/books/cities-people)
+  - Island Press
 
 - **"The Triumph of the City"** by Edward Glaeser (2011)
   - Economic perspective on urbanization
@@ -389,7 +389,7 @@
 
 - **Frederick Steiner — "The Living Landscape"**
   - Ecological approach to planning
-  - [Island Press](https://islandpress.org/books/living-landscape-second-edition)
+  - Island Press
 
 ## Case Study Collections
 

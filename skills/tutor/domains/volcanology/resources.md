@@ -137,7 +137,7 @@
   - Recent Strombolian eruption with massive lava flows
   - Excellent media coverage and real-time monitoring documentation
 
-- **2022 Hunga Tonga-Hunga Ha'apai Eruption** — https://www.gns.cri.nz/news/hunga-tonga-hunga-haapai-eruption/
+- **2022 Hunga Tonga-Hunga Ha'apai Eruption**
   - Exceptional submarine eruption
   - Tsunami generation, atmospheric shock waves, satellite observations
 

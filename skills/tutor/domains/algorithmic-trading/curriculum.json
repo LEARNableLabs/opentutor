@@ -80,8 +80,7 @@
       "difficulty": 3,
       "type": "real-world",
       "resources": [
-        "https://arxiv.org/abs/1206.0682",
-        "https://quantpedia.com/market-impact-models/"
+        "https://arxiv.org/abs/1206.0682"
       ],
       "status": "pending"
     },
@@ -96,9 +95,7 @@
       ],
       "difficulty": 3,
       "type": "question",
-      "resources": [
-        "https://www.quantstart.com/articles/market-making-strategy-introduction/"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -130,7 +127,6 @@
       "difficulty": 2,
       "type": "mini-lesson",
       "resources": [
-        "https://www.quantstart.com/articles/high-frequency-trading-II-limit-order-book/",
         "https://lobsterdata.com/info/WhatIsLOBSTER.php"
       ],
       "status": "pending"
@@ -213,9 +209,7 @@
       ],
       "difficulty": 1,
       "type": "review",
-      "resources": [
-        "https://www.quantstart.com/articles/high-frequency-trading-II-limit-order-book/"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -330,8 +324,7 @@
       "difficulty": 2,
       "type": "question",
       "resources": [
-        "https://www.quantopian.com/lectures",
-        "https://www.quantstart.com/articles/Trading-Strategy-What-Is-A-Trading-Signal/"
+        "https://www.quantopian.com/lectures"
       ],
       "status": "pending"
     },
@@ -347,7 +340,6 @@
       "difficulty": 3,
       "type": "mini-lesson",
       "resources": [
-        "https://www.quantstart.com/articles/Cointegration-and-Pairs-Trading-with-Python/",
         "https://github.com/hudson-and-thames/arbitragelab"
       ],
       "status": "pending"
@@ -380,8 +372,7 @@
       "difficulty": 2,
       "type": "mini-lesson",
       "resources": [
-        "https://www.investopedia.com/terms/v/vwap.asp",
-        "https://quantpedia.com/execution-algorithms-vwap-twap/"
+        "https://www.investopedia.com/terms/v/vwap.asp"
       ],
       "status": "pending"
     },
@@ -430,9 +421,7 @@
       ],
       "difficulty": 1,
       "type": "review",
-      "resources": [
-        "https://www.quantstart.com/articles/Algorithmic-Trading-Strategy-Development/"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -447,7 +436,6 @@
       "difficulty": 3,
       "type": "mini-lesson",
       "resources": [
-        "https://www.quantstart.com/articles/Value-at-Risk-VaR-for-Algorithmic-Trading-Risk-Management/",
         "https://www.investopedia.com/terms/v/var.asp"
       ],
       "status": "pending"
@@ -465,7 +453,6 @@
       "difficulty": 3,
       "type": "question",
       "resources": [
-        "https://www.quantstart.com/articles/Ten-Common-Mistakes-in-Backtesting/",
         "https://arxiv.org/abs/1308.6078"
       ],
       "status": "pending"
@@ -482,8 +469,7 @@
       "difficulty": 3,
       "type": "mini-lesson",
       "resources": [
-        "https://www.investopedia.com/articles/trading/04/091504.asp",
-        "https://quantpedia.com/kelly-criterion-position-sizing/"
+        "https://www.investopedia.com/articles/trading/04/091504.asp"
       ],
       "status": "pending"
     },
@@ -567,9 +553,7 @@
       ],
       "difficulty": 1,
       "type": "review",
-      "resources": [
-        "https://www.quantstart.com/articles/Algorithmic-Trading-The-Complete-Guide/"
-      ],
+      "resources": [],
       "status": "pending"
     }
   ]

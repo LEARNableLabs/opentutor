@@ -2,6 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <script src="/theme.js"></script>
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="description" content="What the hosted OpenTutor stores about you, why, and who can see it." />
     <title>Privacy · OpenTutor</title>
@@ -14,7 +15,7 @@
     <header class="site-header">
       <a class="brand" href="/"><svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C13 7 17 11 24 12C17 13 13 17 12 24C11 17 7 13 0 12C7 11 11 7 12 0Z" /></svg>Open<span>Tutor</span></a>
       <nav aria-label="Main navigation">
-        <a href="/#topics">Explore topics</a><a href="/login.html">Log in</a>
+        <a href="/#topics">Explore topics</a><a href="/login.html">Log in</a><button id="theme-toggle" type="button">Theme: System</button>
       </nav>
     </header>
     <main class="legal">
@@ -43,6 +44,18 @@
           While a lesson is unfinished, we also save your answers and the tutor’s replies so you
           can resume it. That conversation is removed when you finish the lesson or delete your
           account; an unfinished lesson has no automatic expiry.
+        </li>
+        <li>
+          <strong>Your learner record.</strong> Numbers from your finished lessons across all topics
+          (scores by kind of question, how long lessons ran, how your confidence matched your score),
+          and up to 12 short statements about your goals, work and interests. After each finished
+          lesson, one extra request to an AI model reads only what you wrote (your answers in that
+          lesson and what you told the tutor at the start), never the tutor’s replies, and the
+          model is told to leave out health, religion, politics, sexuality, ethnicity, finances and
+          where you live. The code also removes statements that touch those subjects, but no filter
+          is perfect, so please check the record. The tutor uses it to choose examples and goals.
+          Under <strong>Topics</strong> you can see it, remove the statements, correct it in your
+          own words, or delete it; deleting your account deletes it too. There is no switch to stop new statements being added yet; you can remove them at any time.
         </li>
         <li>
           <strong>Your API key,</strong> if you connect OpenRouter or save an OpenRouter, Anthropic,
@@ -111,6 +124,16 @@
         remain until a later cleanup succeeds.
       </p>
 
+      <h2>Readings and videos in a lesson</h2>
+      <p>
+        A lesson’s reading list can show a preview in the page. Nothing is requested from another
+        site until you press Preview. Then your browser contacts, directly and without cookies,
+        the site the link points to: YouTube (youtube-nocookie.com) or Vimeo to play a video,
+        Wikipedia for an article summary and picture, or arXiv for a paper’s abstract. That site
+        sees your IP address and browser, as it would if you opened the link. OpenTutor’s servers
+        are not involved and keep no record of it. “Open” always opens the full page in a new tab.
+      </p>
+
       <h2>Cookies and your browser</h2>
       <p>
         We use cookies only to keep you signed in and to complete sign-in and OpenRouter connections
@@ -153,7 +176,7 @@
         <a href="https://github.com/LEARNableLabs/opentutor/issues">GitHub</a>. Please don’t put
         personal information in a public issue.
       </p>
-      <p class="quiet">Last updated 30 November 2026.</p>
+      <p class="quiet">Last updated 1 December 2026.</p>
     </main>
     <footer>
       <a class="brand" href="/">Open<span>Tutor</span></a><span>Made by <a href="https://learnablelabs.github.io/learnable-labs/">LEARNable Labs</a></span

@@ -5,7 +5,7 @@
 ### Textbooks
 
 - **Power System Analysis and Design** by Glover, Sarma, and Overbye — The industry standard textbook. Clear explanations, abundant examples, covers fundamentals through modern grid topics. Ideal for intermediate learners. Includes software (PowerWorld).
-  - https://www.cengage.com/c/power-system-analysis-and-design-6e-glover
+
 
 - **Power System Analysis** by Grainger and Stevenson — Classic reference, more rigorous mathematical treatment. Good for students wanting deeper theory.
   - https://www.mheducation.com/

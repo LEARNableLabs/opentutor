@@ -35,7 +35,7 @@
 
 ## Videos and Lectures
 
-- **MIT OpenCourseWare 14.73 lectures** — Full course videos from Esther Duflo. https://ocw.mit.edu/courses/14-73-the-challenge-of-world-poverty-fall-2020/video_galleries/lecture-videos/
+- **MIT OpenCourseWare 14.73 lectures** — Full course videos from Esther Duflo.
 - **J-PAL Lecture Series** — Short research summaries (10-15 min) on key findings. https://www.povertyactionlab.org/resource/introduction-randomized-evaluations
 - **Esther Duflo's Nobel Prize Lecture (2019)** — Overview of experimental approach in development. https://www.nobelprize.org/prizes/economic-sciences/2019/duflo/lecture/
 - **TED Talks**:

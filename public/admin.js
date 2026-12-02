@@ -243,24 +243,4 @@ function showToken(token) {
   $('#student-token-value').select();
 }
 
-// ── Theme ──────────────────────────────────────────────────
-
-const theme = {
-  apply(t) {
-    document.documentElement.dataset.theme = t;
-    $('#theme-toggle').textContent = t === 'dark' ? 'Light theme' : 'Dark theme';
-    try { localStorage.setItem('theme', t); } catch { /* private mode */ }
-  },
-};
-
-$('#theme-toggle').addEventListener('click', () => {
-  theme.apply(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
-});
-
-try {
-  // Share the learning app's preference and keep the old admin choice if there's no shared one (#323).
-  const saved = localStorage.getItem('theme') ?? localStorage.getItem('opentutor-theme');
-  if (saved === 'dark' || saved === 'light') theme.apply(saved);
-} catch { /* private mode */ }
-
 refresh();

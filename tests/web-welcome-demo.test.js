@@ -1,7 +1,7 @@
 import { it, expect, vi } from 'vitest';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { browserSource, learnScripts } from './helpers/browser-scripts.js';
+import { browserSource, learnScripts, trackLearnerPanels } from './helpers/browser-scripts.js';
 
 // Runs the landing page's real script against a DOM double built from index.html's
 // ids (#153). `stored` seeds localStorage; null makes the browser refuse storage.
@@ -35,16 +35,11 @@ function browserPage(file, script, { respond, stored = {}, draft = new Map(), se
     };
   };
   const nodes = new Map([...html.matchAll(/<(\w+)([^>]*\bid="([^"]+)"[^>]*)>/g)].map(([, tag, attrs, id]) => [`#${id}`, element(tag, attrs)]));
-  const nav = [...html.matchAll(/<button[^>]*data-view="([^"]+)"[^>]*>/g)].map(([, view]) => {
-    const node = element('button');
-    node.dataset.view = view;
-    return node;
-  });
   const storage = stored && new Map(Object.entries(stored));
   const context = vm.createContext({
     document: {
-      querySelector: (s) => nodes.get(s) ?? nav.find((n) => s === `.nav-btn[data-view="${n.dataset.view}"]`) ?? null,
-      querySelectorAll: (s) => s === '.nav-btn' ? nav : [...nodes.entries()].filter(([id]) => id.startsWith('#view-')).map(([, node]) => node),
+      querySelector: (s) => nodes.get(s) ?? null,
+      querySelectorAll: () => [],
       createElement: (tag) => { const node = element(tag); created.push(node); return node; },
     },
     fetch: async (url, init = {}) => {
@@ -61,7 +56,10 @@ function browserPage(file, script, { respond, stored = {}, draft = new Map(), se
     else Object.defineProperty(context, area, { get() { throw new Error('SecurityError: storage is disabled'); } });
   }
   context.window = context;
-  if (file === 'learn.html') learnScripts(html, context);
+  if (file === 'learn.html') {
+    trackLearnerPanels((id) => nodes.get(id));
+    learnScripts(html, context);
+  }
   vm.runInContext(browserSource(source), context);
   return { $: (s) => nodes.get(s), calls, created, htmlWrites, storage, context, html };
 }

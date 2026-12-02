@@ -165,8 +165,7 @@
       "difficulty": 3,
       "type": "mini-lesson",
       "resources": [
-        "https://ocw.mit.edu/courses/9-59j-lab-in-psycholinguistics-spring-2017/",
-        "https://en.wikipedia.org/wiki/Syntactic_parsing_(psycholinguistics)"
+        "https://ocw.mit.edu/courses/9-59j-lab-in-psycholinguistics-spring-2017/"
       ],
       "status": "pending"
     },

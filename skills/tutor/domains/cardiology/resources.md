@@ -20,7 +20,7 @@
 - **Berne & Levy, *Physiology* (7th ed., 2017)**
   - Chapters 12-18 cover cardiovascular system
   - More detailed than Guyton, includes cellular mechanisms
-  - [Elsevier](https://www.elsevier.com/books/berne-and-levy-physiology/koeppen/978-0-323-39394-2)
+  - Elsevier
 
 - **Nichols & O'Rourke, *McDonald's Blood Flow in Arteries* (6th ed., 2011)**
   - Definitive hemodynamics reference

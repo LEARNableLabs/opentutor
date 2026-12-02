@@ -88,7 +88,7 @@
 - **Antenna Modeling by G3TXQ** — http://www.karinya.net/g3txq/
   - Free web-based tools for specific antenna calculations: dipole design, impedance matching, feedline loss, SWR. Less comprehensive than NEC modeling but faster for simple calculations.
 
-- **TLW (Transmission Line for Windows)** — https://www.qsl.net/ac6la/tlw.html
+- **TLW (Transmission Line for Windows)**
   - Free software for transmission line calculations: impedance transformation, loss, SWR, stub matching. Complements antenna modeling by handling feedline design.
 
 ### Operating and Logging

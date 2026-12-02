@@ -47,9 +47,7 @@
       "concepts": ["posture", "arm movement", "ergonomics", "breath control"],
       "difficulty": 1,
       "type": "teach-back",
-      "resources": [
-        "https://www.calligraphy.org/resources/ergonomics"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -93,9 +91,7 @@
       "concepts": ["script recognition", "tool selection", "warm-up drills"],
       "difficulty": 1,
       "type": "review",
-      "resources": [
-        "https://www.calligraphy.org/resources/script-chart"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -167,7 +163,6 @@
       "difficulty": 3,
       "type": "mini-lesson",
       "resources": [
-        "https://www.loc.gov/exhibits/world/islamic.html",
         "https://qalam.org/scripts/naskh"
       ],
       "status": "pending"
@@ -327,9 +322,7 @@
       "concepts": ["composition synthesis", "layout hierarchy", "cultural respect", "personal style"],
       "difficulty": 4,
       "type": "teach-back",
-      "resources": [
-        "https://www.calligraphy.org/gallery"
-      ],
+      "resources": [],
       "status": "pending"
     }
   ]

@@ -2,6 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <script src="/theme.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Your learning · OpenTutor</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
@@ -13,41 +14,29 @@
   </head>
   <body>
     <div id="app">
-      <header>
+      <header class="learner-header">
         <h1>
           <a class="brand" href="/"
             ><svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C13 7 17 11 24 12C17 13 13 17 12 24C11 17 7 13 0 12C7 11 11 7 12 0Z" /></svg><span>Open<span class="brand-accent">Tutor</span></span></a
           >
         </h1>
-        <nav id="nav" aria-label="Sections">
-          <button class="nav-btn active" data-view="learn">Learn</button>
-          <button class="nav-btn" data-view="topics">Topics</button>
-          <button class="nav-btn" data-view="chat">Chat</button>
+        <!-- #292: the streak stays on the main screen, a reason to come back tomorrow (review panel, 2026-12-02). -->
+        <p id="stats-line" class="hidden" aria-live="polite"></p>
+        <nav aria-label="Learner tools">
+          <button id="btn-topics" class="nav-btn" type="button" aria-haspopup="dialog" aria-controls="view-topics" aria-expanded="false">Courses</button>
+          <button id="btn-ask" class="nav-btn" type="button" aria-haspopup="dialog" aria-controls="view-chat" aria-expanded="false">Ask</button>
+          <button id="btn-account" class="nav-btn" type="button" aria-haspopup="dialog" aria-controls="view-account" aria-expanded="false">Account</button>
         </nav>
-        <!-- #292: the streak and this week's lessons, once there is something to count. -->
-        <p id="stats-line" class="hidden"></p>
       </header>
 
-      <div id="connect-banner" class="hidden" role="status">
-        <p id="connect-message"></p>
-        <button id="btn-connect" type="button" class="primary">Connect OpenRouter</button>
-        <button id="btn-connect-browse" type="button" class="secondary">Browse ready-made topics</button>
-        <form id="key-form">
-          <label for="key-provider">Or use an API key from</label>
-          <select id="key-provider">
-            <option value="openrouter">OpenRouter</option>
-            <option value="anthropic">Anthropic</option>
-            <option value="openai">OpenAI</option>
-          </select>
-          <input id="key-input" type="password" autocomplete="off" spellcheck="false" aria-label="API key" aria-describedby="key-note" required />
-          <button id="btn-save-key" type="submit" class="secondary">Save key</button>
-          <small id="key-note">Your key is stored encrypted. You can replace or remove it at any time.</small>
-        </form>
+      <div id="key-notice" class="hidden">
+        <span id="key-notice-text" role="status"></span>
+        <button id="btn-notice-key" class="nav-btn" type="button">Manage key</button>
+        <button id="btn-dismiss-key" class="nav-btn hidden" type="button" aria-label="Dismiss key notice">Dismiss</button>
       </div>
 
       <main>
-        <!-- Learn view -->
-        <section id="view-learn" class="view active">
+        <section id="view-learn">
           <section id="demo-recap" aria-labelledby="demo-recap-title" hidden>
             <h2 id="demo-recap-title" tabindex="-1">Your Game Theory demo</h2>
             <p id="demo-recap-answer" class="lesson-msg student"></p>
@@ -59,10 +48,8 @@
             <p id="demo-continue-status" role="status"></p>
           </section>
           <div id="topic-select">
-            <select id="active-topic" aria-label="Topic">
-              <option value="">Select a topic...</option>
-            </select>
-            <button id="btn-next" class="primary">Next lesson</button>
+            <button id="btn-next" class="primary hidden" type="button" aria-describedby="selected-course">Next lesson</button>
+            <span id="selected-course" class="dim hidden"></span>
             <button id="btn-review" class="secondary hidden" type="button"></button>
           </div>
 
@@ -140,8 +127,7 @@
           <div id="empty-state">
             <p id="empty-title">What are you curious about today?</p>
             <p id="empty-hint" class="dim">
-              Pick a topic above to start a lesson, or open <strong>Topics</strong> to browse
-              ready-made courses.
+              Open <strong>Courses</strong> to choose what to learn.
             </p>
             <!-- #278: a returning student sees where each course stands, and picks what to do next. -->
             <div id="welcome" class="hidden">
@@ -154,14 +140,39 @@
             </div>
           </div>
         </section>
+      </main>
 
-        <!-- Topics view -->
-        <section id="view-topics" class="view">
+      <!-- #460: the lesson stays mounted behind the learner's tools. -->
+      <dialog id="view-topics" class="learner-panel" aria-labelledby="courses-title">
+        <div class="panel-heading">
+          <h2 id="courses-title" tabindex="-1">Courses</h2>
+          <button id="close-topics" class="nav-btn" type="button" aria-label="Close courses">Close</button>
+        </div>
+        <div class="panel-body">
+          <div id="course-switch">
+            <label for="active-topic">Your courses</label>
+            <select id="active-topic">
+              <option value="">Select a course…</option>
+            </select>
+          </div>
+          <details id="add-topic">
+            <summary>Add a topic</summary>
+            <p>Name your own topic. You start with five lessons while the full course is prepared.</p>
+            <div id="add-topic-form">
+              <input type="text" id="new-topic" placeholder="What do you want to learn?" aria-label="New topic" />
+              <select id="new-level" aria-label="Level">
+                <option value="beginner">Beginner</option>
+                <option value="intermediate" selected>Intermediate</option>
+                <option value="advanced">Advanced</option>
+              </select>
+              <button id="btn-add" class="primary">Add</button>
+            </div>
+          </details>
+          <p id="topic-error" role="alert"></p>
           <div id="topic-search">
             <input type="text" id="search-topics" placeholder="Search topics" aria-label="Search topics" />
           </div>
           <div id="topic-list"></div>
-          <p id="topic-error" role="alert"></p>
           <!-- #211: what the tutor has counted about the student, theirs to read, correct and delete. -->
           <details id="learner">
             <summary>What the tutor has noticed about you</summary>
@@ -176,48 +187,65 @@
             </div>
             <p id="learner-status" role="status"></p>
           </details>
-          <div id="add-topic">
-            <h3>Add a topic</h3>
-            <p>
-              Choose a topic above, or name your own. You start with five lessons while the
-              full course is prepared.
-            </p>
-            <div id="add-topic-form">
-              <input type="text" id="new-topic" placeholder="What do you want to learn?" aria-label="New topic" />
-              <select id="new-level" aria-label="Level">
-                <option value="beginner">Beginner</option>
-                <option value="intermediate" selected>Intermediate</option>
-                <option value="advanced">Advanced</option>
-              </select>
-              <button id="btn-add" class="primary">Add</button>
-            </div>
-          </div>
-        </section>
-
-        <!-- Chat view -->
-        <section id="view-chat" class="view">
-          <div id="chat-messages"></div>
-          <div id="chat-input-area">
-            <input type="text" id="chat-input" placeholder="Ask me anything" aria-label="Your message" />
-            <button type="button" id="btn-chat-voice" class="secondary voice-button hidden" aria-label="Dictate your message" title="Dictate your message" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
-            <button id="btn-send" class="primary">Send</button>
-          </div>
-          <p id="chat-voice-status" class="voice-status" role="status"></p>
-        </section>
-      </main>
-
-      <!-- Account controls sit apart from the tabs, where a mis-tap on a phone costs nothing. -->
-      <footer class="account-bar">
-        <span id="key-status" class="hidden"></span>
-        <div class="account-actions">
-          <a id="parent-sharing-link" class="hidden" href="/parent.html?view=sharing">Share progress</a>
-          <button id="btn-manage-key" type="button" class="hidden">Manage key</button>
-          <button id="btn-disconnect" type="button" class="hidden">Remove key</button>
-          <button id="btn-signout" type="button">Log out</button>
-          <button id="btn-delete-account" type="button" class="hidden">Delete account</button>
-          <button id="theme-toggle" type="button">Dark theme</button>
         </div>
-      </footer>
+      </dialog>
+
+      <dialog id="view-chat" class="learner-panel" aria-labelledby="chat-title" aria-describedby="chat-context">
+        <div class="panel-heading">
+          <h2 id="chat-title" tabindex="-1">Ask the tutor</h2>
+          <button id="close-chat" class="nav-btn" type="button" aria-label="Close Ask">Close</button>
+        </div>
+        <p id="chat-context" class="dim"></p>
+        <div id="chat-messages" role="log" aria-label="Conversation" tabindex="0"></div>
+        <button id="btn-chat-key" class="secondary hidden" type="button">Manage key to chat</button>
+        <div id="chat-companion" class="companion hidden" data-state="idle" role="status" aria-live="polite">
+          <div class="companion-bubble">
+            <p id="chat-companion-says" class="companion-says"></p>
+            <button type="button" id="chat-companion-hide" class="companion-dismiss" aria-label="Hide the companion for this session">Hide</button>
+          </div>
+          <button type="button" id="chat-companion-tip" class="companion-figure" aria-label="Show a tip"></button>
+        </div>
+        <div id="chat-input-area">
+          <input type="text" id="chat-input" placeholder="Ask me anything" aria-label="Your message" />
+          <button type="button" id="btn-chat-voice" class="secondary voice-button hidden" aria-label="Dictate your message" title="Dictate your message" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+          <button id="btn-send" class="primary">Send</button>
+        </div>
+        <p id="chat-voice-status" class="voice-status" role="status"></p>
+      </dialog>
+
+      <dialog id="view-account" class="learner-panel" aria-labelledby="account-title">
+        <div class="panel-heading">
+          <h2 id="account-title" tabindex="-1">Account</h2>
+          <button id="close-account" class="nav-btn" type="button" aria-label="Close account">Close</button>
+        </div>
+        <div class="panel-body">
+          <p id="key-status" class="dim hidden"></p>
+          <div class="account-actions">
+            <button id="theme-toggle" type="button">Theme: System</button>
+            <button id="btn-manage-key" type="button" class="hidden" aria-controls="connect-banner" aria-expanded="false">Manage key</button>
+            <button id="btn-disconnect" type="button" class="hidden">Remove key</button>
+            <a id="parent-sharing-link" class="button secondary hidden" href="/parent.html?view=sharing">Share progress</a>
+            <button id="btn-signout" type="button">Log out</button>
+            <button id="btn-delete-account" type="button" class="hidden">Delete account</button>
+          </div>
+          <div id="connect-banner" class="hidden">
+            <p id="connect-message" role="status"></p>
+            <button id="btn-connect" type="button" class="primary">Connect OpenRouter</button>
+            <button id="btn-connect-browse" type="button" class="secondary">Browse ready-made topics</button>
+            <form id="key-form">
+              <label for="key-provider">Or use an API key from</label>
+              <select id="key-provider">
+                <option value="openrouter">OpenRouter</option>
+                <option value="anthropic">Anthropic</option>
+                <option value="openai">OpenAI</option>
+              </select>
+              <input id="key-input" type="password" autocomplete="off" spellcheck="false" aria-label="API key" aria-describedby="key-note" required />
+              <button id="btn-save-key" type="submit" class="secondary">Save key</button>
+              <small id="key-note">Your key is stored encrypted. You can replace or remove it at any time.</small>
+            </form>
+          </div>
+        </div>
+      </dialog>
     </div>
 
     <!-- Onboarding overlay -->
@@ -235,9 +263,9 @@
         <div id="onboarding-tour" class="hidden">
           <p>You're all set. Here is where things are:</p>
           <ul class="tour-list">
-            <li><span aria-hidden="true">📚</span> <strong>Learn</strong>: today's lesson, one step at a time.</li>
-            <li><span aria-hidden="true">🗂️</span> <strong>Topics</strong>: browse ready-made courses or add your own.</li>
-            <li><span aria-hidden="true">💬</span> <strong>Chat</strong>: ask anything, or ask for a new course.</li>
+            <li><span aria-hidden="true">📚</span> <strong>Home</strong>: today's lesson, one step at a time.</li>
+            <li><span aria-hidden="true">🗂️</span> <strong>Courses</strong>: browse ready-made courses or add your own.</li>
+            <li><span aria-hidden="true">💬</span> <strong>Ask</strong>: ask anything, or ask for a new course.</li>
           </ul>
           <button id="btn-tour-start" type="button" class="primary">Start learning</button>
         </div>

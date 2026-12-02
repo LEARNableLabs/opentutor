@@ -300,9 +300,7 @@
       "concepts": ["mix design", "material properties", "environmental constraints", "engineering specs"],
       "difficulty": 5,
       "type": "teach-back",
-      "resources": [
-        "https://ocw.mit.edu/courses/civil-engineering/materials-science"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {

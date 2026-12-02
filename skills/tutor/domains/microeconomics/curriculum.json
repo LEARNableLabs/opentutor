@@ -40,8 +40,7 @@
       "difficulty": 2,
       "type": "question",
       "resources": [
-        "https://www.khanacademy.org/economics-finance-domain/microeconomics/supply-demand-equilibrium/demand-curve-tutorial",
-        "https://ocw.mit.edu/courses/14-01-principles-of-microeconomics-fall-2018/pages/lecture-notes/"
+        "https://www.khanacademy.org/economics-finance-domain/microeconomics/supply-demand-equilibrium/demand-curve-tutorial"
       ],
       "status": "pending"
     },
@@ -115,7 +114,6 @@
       "difficulty": 2,
       "type": "mini-lesson",
       "resources": [
-        "https://ocw.mit.edu/courses/14-01-principles-of-microeconomics-fall-2018/pages/lecture-notes/",
         "https://www.core-econ.org/the-economy/book/text/03.html"
       ],
       "status": "pending"
@@ -140,7 +138,6 @@
       "difficulty": 4,
       "type": "mini-lesson",
       "resources": [
-        "https://ocw.mit.edu/courses/14-01-principles-of-microeconomics-fall-2018/pages/lecture-notes/",
         "https://www.khanacademy.org/economics-finance-domain/microeconomics/consumer-producer-surplus"
       ],
       "status": "pending"
@@ -152,9 +149,7 @@
       "concepts": ["substitution effect", "income effect", "Slutsky decomposition"],
       "difficulty": 4,
       "type": "mini-lesson",
-      "resources": [
-        "https://ocw.mit.edu/courses/14-01-principles-of-microeconomics-fall-2018/pages/lecture-notes/"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -165,7 +160,6 @@
       "difficulty": 3,
       "type": "question",
       "resources": [
-        "https://ocw.mit.edu/courses/14-01-principles-of-microeconomics-fall-2018/pages/lecture-notes/",
         "https://www.core-econ.org/the-economy/book/text/03.html"
       ],
       "status": "pending"
@@ -190,8 +184,7 @@
       "difficulty": 2,
       "type": "review",
       "resources": [
-        "https://www.khanacademy.org/economics-finance-domain/microeconomics",
-        "https://ocw.mit.edu/courses/14-01-principles-of-microeconomics-fall-2018/pages/lecture-notes/"
+        "https://www.khanacademy.org/economics-finance-domain/microeconomics"
       ],
       "status": "pending"
     },
@@ -203,8 +196,7 @@
       "difficulty": 2,
       "type": "mini-lesson",
       "resources": [
-        "https://www.khanacademy.org/economics-finance-domain/microeconomics/firm-economic-profit",
-        "https://ocw.mit.edu/courses/14-01-principles-of-microeconomics-fall-2018/pages/lecture-notes/"
+        "https://www.khanacademy.org/economics-finance-domain/microeconomics/firm-economic-profit"
       ],
       "status": "pending"
     },
@@ -228,7 +220,6 @@
       "difficulty": 4,
       "type": "teach-back",
       "resources": [
-        "https://ocw.mit.edu/courses/14-01-principles-of-microeconomics-fall-2018/pages/lecture-notes/",
         "https://www.khanacademy.org/economics-finance-domain/microeconomics/perfect-competition-topic"
       ],
       "status": "pending"
@@ -290,8 +281,7 @@
       "difficulty": 3,
       "type": "mini-lesson",
       "resources": [
-        "https://www.khanacademy.org/economics-finance-domain/microeconomics/perfect-competition-topic",
-        "https://ocw.mit.edu/courses/14-01-principles-of-microeconomics-fall-2018/pages/lecture-notes/"
+        "https://www.khanacademy.org/economics-finance-domain/microeconomics/perfect-competition-topic"
       ],
       "status": "pending"
     },
@@ -339,8 +329,7 @@
       "difficulty": 3,
       "type": "mini-lesson",
       "resources": [
-        "https://www.khanacademy.org/economics-finance-domain/microeconomics/imperfect-competition",
-        "https://ocw.mit.edu/courses/14-01-principles-of-microeconomics-fall-2018/pages/lecture-notes/"
+        "https://www.khanacademy.org/economics-finance-domain/microeconomics/imperfect-competition"
       ],
       "status": "pending"
     },
@@ -351,9 +340,7 @@
       "concepts": ["Cournot competition", "Bertrand competition", "strategic quantity vs price setting", "reaction functions"],
       "difficulty": 4,
       "type": "mini-lesson",
-      "resources": [
-        "https://ocw.mit.edu/courses/14-01-principles-of-microeconomics-fall-2018/pages/lecture-notes/"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -464,8 +451,7 @@
       "difficulty": 4,
       "type": "mini-lesson",
       "resources": [
-        "https://www.khanacademy.org/economics-finance-domain/microeconomics/nash-equilibrium-tutorial",
-        "https://ocw.mit.edu/courses/14-01-principles-of-microeconomics-fall-2018/pages/lecture-notes/"
+        "https://www.khanacademy.org/economics-finance-domain/microeconomics/nash-equilibrium-tutorial"
       ],
       "status": "pending"
     },
@@ -501,8 +487,7 @@
       "difficulty": 4,
       "type": "mini-lesson",
       "resources": [
-        "https://www.khanacademy.org/economics-finance-domain/microeconomics/nash-equilibrium-tutorial",
-        "https://ocw.mit.edu/courses/14-01-principles-of-microeconomics-fall-2018/pages/lecture-notes/"
+        "https://www.khanacademy.org/economics-finance-domain/microeconomics/nash-equilibrium-tutorial"
       ],
       "status": "pending"
     },

@@ -8,7 +8,7 @@
   - Standard intermediate textbook, accessible, strong real-world examples
   - Covers all core topics with policy focus
   - Good for this level
-  - https://www.cengage.com/c/population-an-introduction-to-concepts-and-issues-13e-weeks/
+
 
 - **Rowland, Donald T.** — *Demographic Methods and Concepts* (2003)
   - Practical focus on calculation and interpretation

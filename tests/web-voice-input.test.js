@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { browserSource, learnScripts } from './helpers/browser-scripts.js';
+import { browserSource, learnScripts, trackLearnerPanels } from './helpers/browser-scripts.js';
 
 // #25: the real frontend against a DOM double, with a speech recognizer the test speaks through.
 function frontend({ speech = 'webkitSpeechRecognition', secure = true, startThrows = false } = {}) {
@@ -35,8 +35,7 @@ function frontend({ speech = 'webkitSpeechRecognition', secure = true, startThro
   }));
   const picker = nodes.get('#active-topic');
   Object.defineProperty(picker, 'options', { get: () => picker.children });
-  const nav = [...html.matchAll(/<button[^>]*data-view="([^"]+)"[^>]*>/g)].map(([, view]) => Object.assign(element('nav-btn'), { dataset: { view } }));
-  const $ = (s) => nodes.get(s) || nav.find((n) => s === `.nav-btn[data-view="${n.dataset.view}"]`);
+  const $ = (s) => nodes.get(s);
 
   const recognizers = [];
   class Recognition {
@@ -50,7 +49,7 @@ function frontend({ speech = 'webkitSpeechRecognition', secure = true, startThro
   const context = vm.createContext({
     document: {
       documentElement: element(), visibilityState: 'visible', querySelector: $, createElement: () => element(),
-      querySelectorAll: (s) => (s === '.nav-btn' ? nav : ['learn', 'topics', 'chat'].map((v) => $(`#view-${v}`))),
+      querySelectorAll: () => [],
       addEventListener: (name, fn) => documentListeners.set(name, fn),
     },
     localStorage: { getItem: (k) => stored.get(k) ?? null, setItem: (k, v) => stored.set(k, v), removeItem: (k) => stored.delete(k) }, sessionStorage: { getItem: () => null, removeItem() {} },
@@ -74,6 +73,7 @@ function frontend({ speech = 'webkitSpeechRecognition', secure = true, startThro
     },
   });
   context.window = context;
+  trackLearnerPanels($);
   learnScripts(html, context);
   vm.runInContext(browserSource(source), context);
   const hide = () => { context.document.visibilityState = 'hidden'; documentListeners.get('visibilitychange')(); };
@@ -194,11 +194,11 @@ describe('voice input on the web (#25)', () => {
     expect($(status).textContent).toBe('Stopped listening.');
   });
 
-  it.each(FIELDS)('closes the microphone for %s when the student changes tab or leaves the page', async (_, field, button) => {
+  it.each(FIELDS)('closes the microphone for %s when the student opens Courses or leaves the page', async (_, field, button) => {
     const page = await inLesson();
     const { $ } = page;
     await $(button).click();
-    await $('.nav-btn[data-view="topics"]').click();
+    await $('#btn-topics').click();
     expect(page.recognizers[0].abort).toHaveBeenCalledOnce();
     await $(button).click();
     page.hide();
