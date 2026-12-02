@@ -84,7 +84,9 @@ it('refuses a connection with no flow, another account\'s flow, or a code OpenRo
 });
 
 it('reports the trial and the connection, and forgets the key on disconnect', async () => {
-  expect((await call(request('GET'))).body).toEqual({ connected: false, trialLessons: 3, trialLessonsLeft: 3, limitRemaining: null });
+  expect((await call(request('GET'))).body).toEqual({
+    connected: false, trialLessons: 3, trialLessonsLeft: 3, limitRemaining: null, chat: { remaining: 10 },
+  });
   await saveKey(aliceStore(), 'sk-or-student');
   expect((await call(request('GET'))).body).toMatchObject({ connected: true, limitRemaining: 5 });
   expect((await call(request('POST', { action: 'disconnect' }))).body).toEqual({ connected: false });
@@ -122,7 +124,17 @@ it('still reports the connection when OpenRouter cannot be reached', async () =>
 it('says connected for a stored key that no longer opens, matching the reconnect prompt', async () => {
   await saveKey(aliceStore(), 'sk-or-student');
   vi.stubEnv('SUPABASE_SECRET_KEY', 'rotated-secret');
-  expect((await call(request('GET'))).body).toMatchObject({ connected: true, limitRemaining: null });
+  expect((await call(request('GET'))).body).toMatchObject({ connected: true, limitRemaining: null, chat: { remaining: null, reason: 'reconnect' } });
+});
+
+it('reports when the shared trial budget or the chat allowance blocks Ask (#462)', async () => {
+  vi.stubEnv('OPENTUTOR_TRIAL_CHAT_TURNS', '2');
+  vi.stubEnv('OPENTUTOR_TRIAL_CALLS_PER_DAY', '0');
+  expect((await call(request('GET'))).body.chat).toEqual({ remaining: 2, reason: 'daily_limit' });
+  vi.stubEnv('OPENTUTOR_TRIAL_CHAT_TURNS', '0');
+  expect((await call(request('GET'))).body.chat).toEqual({ remaining: 0, reason: 'chat_limit' });
+  await saveKey(aliceStore(), 'sk-or-student');
+  expect((await call(request('GET'))).body.chat).toEqual({ remaining: null });
 });
 
 // The Hobby plan's 12-function limit means /api/openrouter is served by the

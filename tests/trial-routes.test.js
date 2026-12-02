@@ -207,10 +207,16 @@ it('refuses a custom topic without recording or enqueueing a build, and activate
   expect((await call(addTopicRoute, { topic: 'Demo' })).body).toEqual({ slug: 'demo', status: 'existing', lessonCount: 1 });
 });
 
-it('refuses free chat without a key and stops onboarding after 12 messages', async () => {
+it('gives Vercel chat its own trial allowance (#462)', async () => {
+  vi.stubEnv('OPENTUTOR_TRIAL_CHAT_TURNS', '1');
+  expect((await call(chat, { message: 'hi' })).statusCode).toBe(200);
   const buddy = await call(chat, { message: 'hi' });
   expect(buddy.statusCode).toBe(402);
-  expect(buddy.body).toMatchObject({ connect: true, reason: 'chat' });
+  expect(buddy.body).toMatchObject({ connect: true, reason: 'chat_limit' });
+  expect(host.generate).toHaveBeenCalledOnce();
+});
+
+it('stops onboarding after 12 messages', async () => {
   for (let i = 0; i < 12; i++) expect((await call(onboard, { message: `m${i}` })).statusCode).toBe(200);
   const thirteenth = await call(onboard, { message: 'one more' });
   expect(thirteenth.statusCode).toBe(402);

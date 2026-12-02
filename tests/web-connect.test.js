@@ -44,7 +44,7 @@ function frontend(route, search = '', options = {}) {
     '/api/progress': [200, { active_topics: [] }],
     '/api/topic-build': [200, []],
     '/api/user': [200, { hasProfile: true }],
-    '/api/openrouter': [200, { connected: false, trialLessons: 3, trialLessonsLeft: 3, limitRemaining: null }],
+    '/api/openrouter': [200, { connected: false, trialLessons: 3, trialLessonsLeft: 3, limitRemaining: null, chat: { remaining: 10 } }],
   };
   const context = vm.createContext({
     document: { documentElement: root, querySelector: $, createElement: () => element(), querySelectorAll: () => [] },
@@ -69,6 +69,51 @@ function frontend(route, search = '', options = {}) {
   return { $, calls, context, focused: () => focused, runTimers: () => timers.splice(0).forEach((fn) => fn()) };
 }
 const settle = async () => { for (let i = 0; i < 6; i++) await new Promise(setImmediate); };
+
+const trialChatStatus = (remaining, reason) => [200, {
+  connected: false, trialLessons: 3, trialLessonsLeft: 3, limitRemaining: null, chat: { remaining, reason },
+}];
+
+it.each([
+  [0, 'chat_limit', 'free chat turns'],
+  [2, 'daily_limit', 'today'],
+  [null, 'reconnect', 'key'],
+])('restores Learn and disables an unavailable Ask composer before typing (%s, %s) (#462)', async (remaining, reason, text) => {
+  const { $, calls, context } = frontend((url) => url === '/api/openrouter' ? trialChatStatus(remaining, reason) : null, '', { hash: '#chat' });
+  await settle();
+  expect($('#view-chat').open).toBe(false);
+  expect(context.history.replaceState).toHaveBeenCalledWith(null, '', '/learn.html');
+  await $('#btn-ask').click();
+  await settle();
+  expect($('#chat-status').textContent).toContain(text);
+  expect($('#chat-input').disabled).toBe(true);
+  expect($('#btn-chat-voice').disabled).toBe(true);
+  expect($('#btn-chat-key').classList.contains('hidden')).toBe(false);
+  $('#chat-input').value = 'Why?';
+  await $('#btn-send').click();
+  expect(calls.some(({ url }) => url === '/api/chat')).toBe(false);
+  expect($('#chat-messages').children).toHaveLength(0);
+});
+
+it('shows the last free chat turn and disables Ask as soon as it is spent (#462)', async () => {
+  let remaining = 1;
+  const { $ } = frontend((url) => {
+    if (url === '/api/openrouter') return trialChatStatus(remaining, remaining ? undefined : 'chat_limit');
+    if (url === '/api/chat') { remaining--; return [200, { reply: 'Here is why.' }]; }
+    return null;
+  });
+  await settle();
+  await $('#btn-ask').click();
+  await settle();
+  expect($('#chat-status').textContent).toBe('1 free chat turn left.');
+  expect($('#chat-input').disabled).toBe(false);
+  $('#chat-input').value = 'Why?';
+  await $('#btn-send').click();
+  await settle();
+  expect($('#chat-status').textContent).toContain('free chat turns');
+  expect($('#chat-input').disabled).toBe(true);
+  expect($('#chat-messages').children.some((n) => n.innerHTML.includes('Here is why.'))).toBe(true);
+});
 
 it.each([true, false])('loads the workspace and allows sign-out when storage throws (including reads: %s) (#323)', async (blockReads) => {
   const blocked = () => { throw new DOMException('Storage is blocked', 'SecurityError'); };
@@ -816,18 +861,22 @@ it('keeps key setup in Account when Ask opens during a full trial (#460)', async
   expect($('#key-notice').classList.contains('hidden')).toBe(true);
 });
 
-it('offers key setup inside Ask only after the server refuses a chat request (#460)', async () => {
-  const { $ } = frontend((url) => url === '/api/chat' ? [402, { error: 'A key is required to chat.', connect: true }] : null);
+it('keeps the draft and offers key setup if the last free turn is taken concurrently (#462)', async () => {
+  const { $ } = frontend((url) => url === '/api/chat'
+    ? [402, { error: 'You have used your free chat turns.', connect: true, reason: 'chat_limit' }] : null);
   await settle();
   await $('#btn-ask').click();
   expect($('#btn-chat-key').classList.contains('hidden')).toBe(true);
   $('#chat-input').value = 'Why?';
   await $('#btn-send').click();
+  expect($('#chat-input').value).toBe('Why?');
+  expect($('#chat-input').disabled).toBe(true);
+  expect($('#chat-messages').children.some((n) => n.innerHTML.includes('Why?'))).toBe(false);
   expect($('#btn-chat-key').classList.contains('hidden')).toBe(false);
   expect($('#key-notice').classList.contains('hidden')).toBe(true);
   await $('#btn-chat-key').click();
   expect($('#view-account').open).toBe(true);
-  expect($('#connect-message').textContent).toBe('A key is required to chat.');
+  expect($('#connect-message').textContent).toBe('You have used your free chat turns.');
 });
 
 it('dismisses the last-lesson notice and shows the exhausted trial when the status changes (#460)', async () => {

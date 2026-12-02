@@ -34,7 +34,7 @@ function api(req, res, url, body) {
     if (!onboarded) return json({ hasProfile: false, onboarded: false });
     return json({ hasProfile: true, welcome: { name: 'Sam', courses: [course('beta', { step: 0, steps: 3, day: 1, title: 'What is a game?' }), course('alpha', null)] } });
   }
-  if (url.pathname === '/api/openrouter') return json({ connected: false, trialLessons: 3, trialLessonsLeft: 3 });
+  if (url.pathname === '/api/openrouter') return json({ connected: false, trialLessons: 3, trialLessonsLeft: 3, chat: { remaining: 10 } });
   if (url.pathname === '/api/topic-build') return url.searchParams.has('slug') ? json({}, 404) : json([]);
   if (url.pathname === '/api/topics') return json([course('alpha', null)]);
   if (url.pathname === '/api/add-topic') return json({ status: 'existing', slug: 'alpha' });
@@ -197,6 +197,7 @@ describe.skipIf(!CHROME)('the learner journey on a phone (#193, emulated)', () =
     expect(await run('location.hash')).toBe('#chat');
     expect(await run(`document.querySelector('#view-chat').matches(':modal')`)).toBe(width < 500);
     expect(await run(`!!document.querySelector('#key-form').getClientRects().length`)).toBe(false);
+    await until(`!document.querySelector('#btn-send').disabled`);
     held = chatRequest = null;
     await run(`document.querySelector('#chat-input').value = 'Could you give an example?'`);
     await click('#btn-send');
@@ -295,6 +296,7 @@ describe.skipIf(!CHROME)('the learner journey on a phone (#193, emulated)', () =
   it('opens a long chat reply at its first line, and leaves a student who scrolled back alone', async () => {
     await open(390, 839);
     await click('#btn-ask');
+    await until(`!document.querySelector('#btn-send').disabled`);
     const ask = async () => {
       held = null;
       await run(`document.querySelector('#chat-input').value = 'Why?'`);

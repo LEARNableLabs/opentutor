@@ -591,13 +591,15 @@ html:has(.learner-panel:modal) {
   margin-inline: -16px;
 }
 
-#chat-context {
+#chat-context,
+#chat-status {
   padding-block: 4px;
   font: 0.875rem / 1.4 var(--sans);
   overflow-wrap: anywhere;
 }
 
-#chat-context:empty {
+#chat-context:empty,
+#chat-status:empty {
   display: none;
 }
 

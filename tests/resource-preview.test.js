@@ -53,7 +53,7 @@ function api(res, url) {
     if (url.searchParams.has('greeting')) return json({});
     return json({ hasProfile: true, welcome: { name: 'Sam', courses: [{ slug: 'alpha', topic: 'alpha', completed: 0, total: 3, next: { day: 1, title: 'Start' }, inFlight: { step: 0, steps: 3, day: 1, title: 'Entropy' } }] } });
   }
-  if (url.pathname === '/api/openrouter') return json({ connected: false, trialLessons: 3, trialLessonsLeft: 3 });
+  if (url.pathname === '/api/openrouter') return json({ connected: false, trialLessons: 3, trialLessonsLeft: 3, chat: { remaining: 10 } });
   if (url.pathname === '/api/topic-build') return url.searchParams.has('slug') ? json({}, 404) : json([]);
   if (url.pathname === '/api/topics') return json([]);
   if (url.pathname === '/api/lesson') return json({ lessonId: 'l1', totalSteps: 3, step: 0, lesson: LESSON, done: false, reply: 'What is entropy?', linkResources: RESOURCES });

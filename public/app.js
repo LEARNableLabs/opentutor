@@ -414,6 +414,7 @@ function openTool(name, trigger) {
   if (openPanel !== name) {
     window.history?.pushState?.({ learnerPanel: name, previousPanel: openPanel }, '', `#${name}`);
     showPanel(name, trigger);
+    if (name === 'chat') return refreshChatAccess();
   }
 }
 
@@ -435,8 +436,14 @@ for (const [name, selector] of Object.entries(panelButtons)) {
     closeTool();
   });
 }
-window.addEventListener?.('popstate', () => showPanel(panelFromLocation()));
-window.addEventListener?.('hashchange', () => showPanel(panelFromLocation()));
+function restorePanel() {
+  const name = panelFromLocation();
+  if (name === openPanel) return;
+  showPanel(name);
+  if (name === 'chat') refreshChatAccess();
+}
+window.addEventListener?.('popstate', restorePanel);
+window.addEventListener?.('hashchange', restorePanel);
 window.addEventListener?.('keydown', (event) => {
   if (event.key === 'Escape' && openPanel === 'chat' && wideChat?.matches && !event.defaultPrevented) closeTool();
 });
@@ -534,7 +541,7 @@ function companion(moment, view = 'learn') {
 function showCompanion(view, tip) {
   const el = $(companionIds[view]);
   const known = tip ? ['idle', tip] : COMPANION_MOMENTS[companionFor[view]];
-  if (companionAway || !known) return void el.classList.add('hidden');
+  if (companionAway || !known || (view === 'chat' && !canChat())) return void el.classList.add('hidden');
   el.dataset.state = '';
   void el.offsetWidth; // replay a one-shot reaction
   el.dataset.state = known[0];
@@ -1662,13 +1669,54 @@ function showChatContext() {
   $('#chat-context').textContent = chatContextLabel();
 }
 
+// #462: keep Ask closed on reload until its status is known, and guard both typing and sending.
+let chatAccess;
+let chatSending = false;
+const canChat = () => chatAccess && !chatAccess.reason;
+const chatUnavailable = {
+  chat_limit: 'Your free chat turns have run out.',
+  daily_limit: 'Free chat is used up for today.',
+  reconnect: 'Your provider key needs to be updated.',
+  no_credits: 'Your provider key is out of credits or quota.',
+  status_unavailable: 'Could not check whether chat is available.',
+};
+
+function renderChatAccess() {
+  const { remaining, reason } = chatAccess || {};
+  const allowed = Boolean(canChat());
+  const retry = reason === 'status_unavailable';
+  const status = !chatAccess ? 'Checking chat availability…'
+    : reason ? chatUnavailable[reason]
+    : Number.isInteger(remaining) ? `${remaining} free chat turn${remaining === 1 ? '' : 's'} left.` : '';
+  $('#chat-status').textContent = status;
+  const action = $('#btn-chat-key');
+  action.textContent = retry ? 'Retry' : reason === 'reconnect' || reason === 'no_credits' ? 'Manage key' : 'Add a provider key';
+  action.classList.toggle('hidden', !reason);
+  $('#chat-input').disabled = !allowed;
+  $('#btn-chat-voice').disabled = !allowed;
+  $('#btn-send').disabled = !allowed || chatSending;
+  if (!allowed) chatVoice.stop();
+  showCompanion('chat');
+}
+
+function setChatAccess(access) {
+  chatAccess = access;
+  renderChatAccess();
+}
+
+function refreshChatAccess() {
+  if (!draftOwner?.startsWith('acct-') || (chatAccess?.remaining === null && !chatAccess.reason)) return;
+  setChatAccess(undefined);
+  return loadKeyStatus();
+}
+
 // #252: keep just the recent successful exchanges in this page's chat.
 let chatHistory = [];
 async function sendChat() {
   const input = $('#chat-input');
   const message = input.value.trim();
   // One message at a time: Enter waits for the reply, as the disabled Send button does (#269).
-  if (!message || $('#btn-send').disabled) return;
+  if (!message || !canChat() || chatSending) return;
 
   const context = chatContextLabel();
   const question = lessonActive && Number.isInteger(lessonAt.step) ? lessonQuestion : '';
@@ -1677,13 +1725,15 @@ async function sendChat() {
     content: `Current learning context: ${context}${question ? `\nCurrent question: ${question}` : ''}`.slice(0, 4000),
   }] : chatHistory;
   companion('chat-thinking', 'chat'); // first: it takes room from the messages, which then scroll past it
-  appendChat('user', message);
   chatVoice.stop(); // #25: a late result must not refill the box
   input.value = '';
+  const wasTrial = Number.isInteger(chatAccess.remaining);
+  chatSending = true;
   $('#btn-send').disabled = true;
 
-  const typing = appendChat('assistant typing', 'Thinking...');
+  const typing = appendChat('assistant typing', 'Thinking...', true);
 
+  let refused = false;
   try {
     const res = await fetch('/api/chat', {
       method: 'POST',
@@ -1691,24 +1741,35 @@ async function sendChat() {
       body: JSON.stringify({ message, history }),
     });
     const data = await res.json();
+    typing.remove();
     if (!res.ok) {
-      if (res.status === 402 && data.connect) $('#btn-chat-key').classList.remove('hidden');
+      if (res.status === 402 && data.connect) {
+        // Another tab or trial account can spend the last slot while a question is being written.
+        // Keep the draft and show the action in Ask, without adding a failed turn to the thread.
+        refused = true;
+        if (!input.value) input.value = message;
+        const reason = Object.hasOwn(chatUnavailable, data.reason) ? data.reason : 'reconnect';
+        keyStatusSeq++;
+        setChatAccess({ reason });
+        return;
+      }
       throw new Error(data.error || `Request failed (${res.status})`);
     }
-    typing.remove();
-    companion(null, 'chat');
-    $('#btn-chat-key').classList.add('hidden');
+    appendChat('user', message, false);
     appendChat('assistant', data.reply);
     chatHistory = [...chatHistory, { role: 'user', content: message }, { role: 'assistant', content: data.reply.slice(0, 4000) }].slice(-12);
     if (data.course) offerCourse(data.course);
     if (data.lesson) offerLesson(data.lesson);
   } catch (err) {
     typing.remove();
-    companion(null, 'chat');
+    appendChat('user', message, false);
     appendChat('assistant', `Error: ${err.message}`);
   } finally {
-    $('#btn-send').disabled = false;
-    if (openPanel === 'chat' && (document.activeElement === document.body || document.activeElement === $('#btn-send'))) {
+    companion(null, 'chat');
+    if (wasTrial && !refused) await refreshChatAccess();
+    chatSending = false;
+    renderChatAccess();
+    if (canChat() && openPanel === 'chat' && (document.activeElement === document.body || document.activeElement === $('#btn-send'))) {
       input.focus({ preventScroll: true });
     }
   }
@@ -1784,7 +1845,7 @@ function offerLesson({ slug, topic }) {
   });
 }
 
-function appendChat(classes, text) {
+function appendChat(classes, text, follow = classes === 'user') {
   const div = document.createElement('div');
   div.className = `chat-msg ${classes}`;
   if (classes.includes('assistant') && !classes.includes('typing')) {
@@ -1797,7 +1858,7 @@ function appendChat(classes, text) {
     div.classList.add('is-new');
     div.addEventListener('animationend', () => div.classList.remove('is-new'), { once: true });
   }
-  addToChat(div, classes === 'user');
+  addToChat(div, follow);
   return div;
 }
 
@@ -1970,10 +2031,7 @@ async function sendOnboard() {
       body: JSON.stringify({ message, history: onboardingHistory.slice(0, -1) }),
     });
     const data = await res.json();
-    if (!res.ok) {
-      if (res.status === 402 && data.connect) $('#btn-chat-key').classList.remove('hidden');
-      throw new Error(data.error || `Request failed (${res.status})`);
-    }
+    if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
     typing.remove();
     appendOnboardMsg('assistant', data.reply);
     // The choices go back as the model wrote them: shown its own questions without them, it stops offering any.
@@ -2077,7 +2135,8 @@ function manageKey(trigger) {
 }
 
 $('#btn-notice-key').addEventListener('click', () => manageKey($('#btn-notice-key')));
-$('#btn-chat-key').addEventListener('click', () => manageKey($('#btn-chat-key')));
+$('#btn-chat-key').addEventListener('click', () => chatAccess?.reason === 'status_unavailable'
+  ? refreshChatAccess() : manageKey($('#btn-chat-key')));
 $('#btn-dismiss-key').addEventListener('click', () => {
   if (keyNoticeError) keyNoticeError = '';
   else trialNoticeDismissed = true;
@@ -2160,10 +2219,10 @@ $('#btn-disconnect').addEventListener('click', async () => {
 let keyStatusSeq = 0; // only the newest status request may update the page
 function knowKey(connected) {
   keyStatusSeq++;
+  setChatAccess(connected ? { remaining: null } : undefined);
   if (connected) {
     trialLessonsLeft = undefined;
     keyNoticeError = '';
-    $('#btn-chat-key').classList.add('hidden');
     showKeyNotice();
   }
 }
@@ -2171,11 +2230,10 @@ function knowKey(connected) {
 // Only self-signup accounts get an answer; anyone else sees nothing.
 async function loadKeyStatus() {
   const seq = ++keyStatusSeq;
-  const res = await fetch('/api/openrouter');
+  const s = await fetch('/api/openrouter').then((res) => res.ok ? res.json() : null).catch(() => null);
   if (seq !== keyStatusSeq) return;
-  if (!res.ok) return;
-  const s = await res.json();
-  if (seq !== keyStatusSeq) return;
+  if (draftOwner?.startsWith('acct-')) setChatAccess(s?.chat || { reason: 'status_unavailable' });
+  if (!s) return;
   trialLessonsLeft = s.connected ? undefined : s.trialLessonsLeft;
   showKeyNotice();
   const provider = { openrouter: 'OpenRouter', anthropic: 'Anthropic', openai: 'OpenAI' }[s.provider];
@@ -2259,7 +2317,9 @@ async function initializeLearning() {
     user = (await refreshed.json().catch(() => ({}))).user; // a returning student arrives here
   }
   setDraftOwner(workspaceId({ user }));
-  if (user?.id?.startsWith('acct-')) $('#btn-delete-account').classList.remove('hidden');
+  const account = user?.id?.startsWith('acct-');
+  if (account) $('#btn-delete-account').classList.remove('hidden');
+  else setChatAccess({ remaining: null });
   if (user?.id) $('#parent-sharing-link').classList.remove('hidden');
   await finishConnect();
   const params = new URLSearchParams(window.location.search);
@@ -2289,9 +2349,14 @@ async function initializeLearning() {
     window.history.replaceState(null, '', window.location.pathname + (rest ? `?${rest}` : '') + window.location.hash);
   }
   storage.remove('opentutor-pending-topic');
-  if (openPanel === '') showPanel(panelFromLocation());
+  const keyStatus = loadKeyStatus();
+  if (!openPanel && panelFromLocation() === 'chat') await keyStatus;
+  if (!openPanel) {
+    const panel = panelFromLocation();
+    if (panel === 'chat' && !canChat()) window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    else showPanel(panel);
+  }
   if (!demoRecap) checkOnboarding();
-  loadKeyStatus().catch(() => {});
 }
 initializeLearning().catch(()=>{ $('#empty-state').textContent='Could not load your workspace. Please refresh to try again.'; });
 
