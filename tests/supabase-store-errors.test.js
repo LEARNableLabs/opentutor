@@ -12,7 +12,14 @@ import { completeLesson } from '../lib/core/lesson-completion.js';
 // gets a 406 when there is no row, `.maybeSingle()` does not.
 
 // Each table's primary key: an upsert replaces the row with the same key.
-const KEYS = { kv: ['user_id', 'key'], lessons_completed: ['user_id', 'slug', 'day'], domain_files: ['user_id', 'slug', 'filename'], curricula: ['user_id', 'slug'] };
+const KEYS = {
+  kv: ['user_id', 'key'],
+  lessons_completed: ['user_id', 'slug', 'day'],
+  domain_files: ['user_id', 'slug', 'filename'],
+  curricula: ['user_id', 'slug'],
+  // #491: completion reads chat signals here. An empty table is a successful GET.
+  learning_events: ['user_id', 'id'],
+};
 
 /**
  * The store's tables. A request whose method, or "method table", is in `failing`
@@ -42,11 +49,19 @@ function postgrest({ failing = [], overlapProgress = false } = {}) {
     if (init.method === 'POST') {
       const row = JSON.parse(init.body);
       const i = rows.findIndex((r) => KEYS[table].every((k) => String(r[k]) === String(row[k])));
-      if (i < 0) rows.push(row); else rows[i] = row;
+      if (i < 0) rows.push(row);
+      else if (!new Headers(init.headers).get('Prefer')?.includes('resolution=ignore-duplicates')) rows[i] = row;
       return new Response(null, { status: 201 });
     }
     // Every filter the store sends here is an equality, `column=eq.value`.
-    const found = rows.filter((r) => [...searchParams].every(([k, v]) => !v.startsWith('eq.') || String(r[k]) === v.slice(3)));
+    const found = rows.filter((r) => [...searchParams].every(([k, v]) => {
+      const value = k === 'value->>turnVersion' ? r.value?.turnVersion : r[k];
+      return !v.startsWith('eq.') || String(value) === v.slice(3);
+    }));
+    if (init.method === 'PATCH') {
+      for (const row of found) Object.assign(row, JSON.parse(init.body));
+      return Response.json(found);
+    }
     if (overlapProgress && table === 'kv' && searchParams.get('key') === 'eq.progress' && reads < 2) {
       if (++reads === 2) progressReads.resolve();
       await progressReads.promise;
@@ -107,6 +122,7 @@ it.each([false, true])('keeps concurrent topic reviews in the same progress row 
     'algebra::basics': { reps: 1 },
   });
   expect(progress.active_topics).toEqual(seeded ? ['knots'] : []);
+  expect((await store.readKV('learner_record')).observations.map(({ topic }) => topic).sort()).toEqual(['algebra', 'knots']);
 });
 
 // ── #170: lesson state ─────────────────────────────────────
