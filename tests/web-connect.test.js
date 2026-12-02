@@ -1,7 +1,7 @@
 import { it, expect, vi } from 'vitest';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { browserSource, learnScripts } from './helpers/browser-scripts.js';
+import { browserSource, learnScripts, trackLearnerPanels } from './helpers/browser-scripts.js';
 
 // Runs the real frontend against a DOM double. `window` is the global, as in a
 // browser, so app.js's fetch wrapper is the fetch every call goes through.
@@ -33,8 +33,7 @@ function frontend(route, search = '', options = {}) {
   const nodes = new Map([...html.matchAll(/<[^>]*\bid="([^"]+)"[^>]*>/g)].map(([tag, id]) => [`#${id}`, element(tag.match(/class="([^"]+)"/)?.[1])]));
   const picker = nodes.get('#active-topic');
   Object.defineProperty(picker, 'options', { get: () => picker.children });
-  const nav = [...html.matchAll(/<button[^>]*data-view="([^"]+)"[^>]*>/g)].map(([, view]) => Object.assign(element('nav-btn'), { dataset: { view } }));
-  const $ = (s) => nodes.get(s) || nav.find((n) => s === `.nav-btn[data-view="${n.dataset.view}"]`);
+  const $ = (s) => nodes.get(s);
   const root = element();
   root.getAttribute = (name) => root.dataset[name.slice(5)] ?? null;
   root.setAttribute = (name, value) => { root.dataset[name.slice(5)] = value; };
@@ -48,7 +47,7 @@ function frontend(route, search = '', options = {}) {
     '/api/openrouter': [200, { connected: false, trialLessons: 3, trialLessonsLeft: 3, limitRemaining: null }],
   };
   const context = vm.createContext({
-    document: { documentElement: root, querySelector: $, createElement: () => element(), querySelectorAll: (s) => (s === '.nav-btn' ? nav : ['learn', 'topics', 'chat'].map((v) => $(`#view-${v}`))) },
+    document: { documentElement: root, querySelector: $, createElement: () => element(), querySelectorAll: () => [] },
     localStorage: options.storage ?? { getItem: () => null, removeItem() {} }, sessionStorage: { removeItem() {} },
     location: { search, hash: options.hash ?? '', pathname: '/learn.html', assign: vi.fn(), replace: vi.fn() },
     history: { replaceState: vi.fn() },
@@ -63,6 +62,7 @@ function frontend(route, search = '', options = {}) {
     },
   });
   context.window = context;
+  trackLearnerPanels($);
   learnScripts(html, context);
   vm.runInContext(browserSource(source), context);
   // Timers wait until a test runs them, as a browser runs them after the current task.
@@ -286,7 +286,7 @@ it('makes the page behind the onboarding dialog inert until the dialog closes', 
   expect($('#app').inert).toBe(false);
 });
 
-it('returns focus to the topic picker when onboarding closes on a chosen topic', async () => {
+it('returns focus to the Courses control when onboarding closes on a chosen topic (#460)', async () => {
   const start = { reply: 'Why?', lesson: { module: 'M', day: 1, title: 'T' }, step: 0, totalSteps: 3 };
   const { $, focused } = frontend((url) => ({
     '/api/user': [200, { hasProfile: false, onboarded: false }],
@@ -299,13 +299,13 @@ it('returns focus to the topic picker when onboarding closes on a chosen topic',
   $('#onboarding-input').value = 'Game theory, please';
   await $('#btn-onboard-send').click();
   await settle();
-  // #272: a short tour of the tabs waits for the student, focused on its one button.
+  // #272: a short tour of the learner tools waits for the student, focused on its one button.
   expect(focused()).toBe($('#btn-tour-start'));
   await $('#btn-tour-start').click();
   await settle();
   expect($('#onboarding-overlay').classList.contains('hidden')).toBe(true);
   expect($('#app').inert).toBe(false);
-  expect(focused()).toBe($('#active-topic'));
+  expect(focused()).toBe($('#btn-topics'));
 });
 
 it('keeps an over-long answer or message in its box and says why, instead of sending it', async () => {
@@ -451,7 +451,7 @@ it('keeps the newest progress on screen when an older answer arrives late', asyn
   expect(f.$('#stats-line').textContent).toBe('🔥 4 days · 4 lessons this week');
 });
 
-it('updates the Topics tab\'s accuracy when the numbers arrive after the list', async () => {
+it('updates the Courses overlay\'s accuracy when the numbers arrive after the list', async () => {
   let release;
   const topics = [{ slug: 'knots', topic: 'Knots', total: 5, completed: 2, percent: 40 }];
   const { $ } = await lastStep({ done: true }, (url) => {
@@ -463,7 +463,7 @@ it('updates the Topics tab\'s accuracy when the numbers arrive after the list', 
   release = null; // from now on /api/progress waits: the lesson's end asks, then Topics opens first
   $('#lesson-input').value = 'because the payoffs change';
   await $('#btn-lesson-answer').click();
-  await $('.nav-btn[data-view="topics"]').click();
+  await $('#btn-topics').click();
   await settle();
   expect($('#topic-list').innerHTML).not.toContain('% accuracy');
   release();
@@ -477,7 +477,7 @@ it('moves an open Topics card\'s lesson count forward when newer numbers arrive,
   let stat = { slug: 'knots', completed: 2, total: 5, percent: 40, accuracy: 50 };
   const f = frontend((url) => (url === '/api/topics' ? [200, topics] : url === '/api/progress' ? [200, { active_topics: ['knots'], topics: [stat] }] : null));
   await settle();
-  await f.$('.nav-btn[data-view="topics"]').click();
+  await f.$('#btn-topics').click();
   await settle();
   expect(f.$('#topic-list').innerHTML).toContain('2 of 5 lessons<span class="topic-accuracy">50% accuracy</span>');
 
@@ -500,7 +500,7 @@ it('keeps a newer lesson count when an older topic list arrives after it', async
     return null;
   });
   await settle();
-  await f.$('.nav-btn[data-view="topics"]').click();
+  await f.$('#btn-topics').click();
   await settle();
   lists.forEach((release) => release());
   await settle();
@@ -518,7 +518,7 @@ it('never moves a card back when an older topic list arrives after a newer one',
     return null;
   });
   await settle();
-  await f.$('.nav-btn[data-view="topics"]').click();
+  await f.$('#btn-topics').click();
   f.context.loadTopics(); // a second list asked for while the first is still out
   await settle();
   expect(requests.length).toBe(2);
@@ -535,7 +535,7 @@ it('keeps keyboard focus on the same topic card when new numbers redraw the list
   const topics = [{ slug: 'knots', topic: 'Knots', total: 5, completed: 2, percent: 40 }, { slug: 'bread', topic: 'Bread', total: 3, completed: 1, percent: 33 }];
   const f = frontend((url) => (url === '/api/topics' ? [200, topics] : null));
   await settle();
-  await f.$('.nav-btn[data-view="topics"]').click();
+  await f.$('#btn-topics').click();
   await settle();
   // The double's list holds no elements of its own: hand it the cards a redraw makes, and focus one.
   const card = (slug) => ({ dataset: { slug }, addEventListener() {}, focus: vi.fn(), closest() { return this; } });
@@ -694,15 +694,15 @@ it('picks once per page view: a deliberate "Select a topic" stays, a chosen topi
   const progress = { active_topics: ['astrophysics', 'game-theory'], history: [] };
   const { $ } = frontend((url) => (url === '/api/progress' ? [200, progress] : null));
   await settle();
-  const backToLearn = async () => { await $('.nav-btn[data-view="learn"]').click(); await settle(); };
+  const refreshChoices = async () => { await $('#btn-topics').click(); await settle(); await $('#close-topics').click(); };
   $('#active-topic').value = '';
-  await backToLearn();
+  await refreshChoices();
   expect($('#active-topic').value).toBe('');
   $('#active-topic').value = 'astrophysics';
-  await backToLearn();
+  await refreshChoices();
   expect($('#active-topic').value).toBe('astrophysics');
   progress.active_topics = ['game-theory'];
-  await backToLearn();
+  await refreshChoices();
   expect($('#active-topic').value).toBe('game-theory');
 });
 
@@ -718,15 +718,17 @@ it('moves focus to Next lesson after a topic is chosen from the list', async () 
   expect(focused()).toBe($('#btn-next'));
 });
 
-// #215: `.hidden` is !important, so a view that starts hidden never shows, whatever the tab handler does.
-it('shows the view of whichever tab is clicked', async () => {
+// #460: the header opens dialogs, and their buttons expose the expanded state.
+it('opens and closes the learner tools without switching the lesson to another view (#460)', async () => {
   const { $ } = frontend((url) => (url === '/api/topics' ? [200, []] : null));
   await settle();
-  for (const view of ['topics', 'chat', 'learn']) {
-    await $(`.nav-btn[data-view="${view}"]`).click();
-    await settle();
-    const section = $(`#view-${view}`);
-    expect([view, section.classList.contains('active'), section.classList.contains('hidden')]).toEqual([view, true, false]);
+  for (const [panel, button] of [['topics', '#btn-topics'], ['chat', '#btn-ask'], ['account', '#btn-account']]) {
+    await $(button).click();
+    expect($(`#view-${panel}`).open).toBe(true);
+    expect($(button).getAttribute('aria-expanded')).toBe('true');
+    await $(`#close-${panel}`).click();
+    expect($(`#view-${panel}`).open).toBe(false);
+    expect($(button).getAttribute('aria-expanded')).toBe('false');
   }
 });
 
@@ -779,15 +781,15 @@ it('does not send an empty key', async () => {
   expect(calls.some((c) => c.url === '/api/openrouter' && c.init.method === 'POST')).toBe(false);
 });
 
-// #251: the Topics tab says how hard a topic is and what to know first, escaped.
-it('shows each topic\'s level and prerequisites on the Topics tab', async () => {
+// #251: the Courses overlay says how hard a topic is and what to know first, escaped.
+it('shows each topic\'s level and prerequisites on the Courses overlay', async () => {
   const topics = [
     { slug: 'knots', topic: 'Knots', total: 5, completed: 0, percent: 0, level: 'advanced', prerequisites: ['<img src=x>', 'string theory'] },
     { slug: 'mine', topic: 'Mine', total: 3, completed: 0, percent: 0, level: null, prerequisites: [] },
   ];
   const { $ } = frontend((url) => (url === '/api/topics' ? [200, topics] : null));
   await settle();
-  await $('.nav-btn[data-view="topics"]').click();
+  await $('#btn-topics').click();
   await settle();
   const html = $('#topic-list').innerHTML;
   expect(html).toContain('Advanced');
@@ -812,7 +814,7 @@ it.each([
   expect($('#stats-line').classList.contains('hidden')).toBe(!line);
 });
 
-it('shows a started topic\'s recent accuracy on the Topics tab, and escapes its name', async () => {
+it('shows a started topic\'s recent accuracy on the Courses overlay, and escapes its name', async () => {
   const topics = [
     { slug: 'knots', topic: '<img src=x onerror=alert(1)>', total: 5, completed: 2, percent: 40 },
     { slug: 'bread', topic: 'Bread', total: 3, completed: 1, percent: 33 },
@@ -825,7 +827,7 @@ it('shows a started topic\'s recent accuracy on the Topics tab, and escapes its 
   ] };
   const { $ } = frontend((url) => (url === '/api/topics' ? [200, topics] : url === '/api/progress' ? [200, progress] : null));
   await settle();
-  await $('.nav-btn[data-view="topics"]').click();
+  await $('#btn-topics').click();
   await settle();
   const html = $('#topic-list').innerHTML;
   expect(html).toContain('2 of 5 lessons<span class="topic-accuracy">67% accuracy</span>');
@@ -834,106 +836,93 @@ it('shows a started topic\'s recent accuracy on the Topics tab, and escapes its 
   expect(html).not.toContain('<img');
 });
 
-// #250: the chat always runs on the student's own key, so offer it before they type.
-const CHAT_OFFER = 'Chatting with OpenTutor uses your own provider key. Connect OpenRouter or paste a key to start.';
-it('offers provider key setup as soon as a student without a key opens the chat', async () => {
-  const { $ } = frontend(() => null); // base: connected false
+const deferred = () => { let resolve; const promise = new Promise((r) => (resolve = r)); return { promise, resolve }; };
+const NO_KEY = [200, { connected: false, trialLessons: 3, trialLessonsLeft: 0, limitRemaining: null }];
+
+// #460: opening Ask is a detour from a lesson; setup is available in Account or after a refusal.
+it('keeps key setup in Account when Ask opens during a full trial (#460)', async () => {
+  const { $ } = frontend(() => null);
   await settle();
+  await $('#btn-ask').click();
   expect($('#connect-banner').classList.contains('hidden')).toBe(true);
-  await $('.nav-btn[data-view="chat"]').click();
-  await settle();
+  expect($('#key-notice').classList.contains('hidden')).toBe(true);
+  await $('#close-chat').click();
+  await $('#btn-account').click();
+  await $('#btn-manage-key').click();
+  expect($('#view-account').open).toBe(true);
   expect($('#connect-banner').classList.contains('hidden')).toBe(false);
-  expect($('#connect-message').textContent).toBe(CHAT_OFFER);
+  expect($('#key-notice').classList.contains('hidden')).toBe(true);
+});
+
+it('offers key setup inside Ask only after the server refuses a chat request (#460)', async () => {
+  const { $ } = frontend((url) => url === '/api/chat' ? [402, { error: 'A key is required to chat.', connect: true }] : null);
+  await settle();
+  await $('#btn-ask').click();
+  expect($('#btn-chat-key').classList.contains('hidden')).toBe(true);
+  $('#chat-input').value = 'Why?';
+  await $('#btn-send').click();
+  expect($('#btn-chat-key').classList.contains('hidden')).toBe(false);
+  expect($('#key-notice').classList.contains('hidden')).toBe(true);
+  await $('#btn-chat-key').click();
+  expect($('#view-account').open).toBe(true);
+  expect($('#connect-message').textContent).toBe('A key is required to chat.');
+});
+
+it('dismisses the last-lesson notice and shows the exhausted trial when the status changes (#460)', async () => {
+  let left = 1;
+  const { $ } = frontend((url, init) => url === '/api/openrouter' && !init.method
+    ? [200, { connected: false, trialLessons: 3, trialLessonsLeft: left }] : null);
+  await settle();
+  expect($('#key-notice-text').textContent).toBe('1 free lesson left.');
+  await $('#btn-dismiss-key').click();
+  expect($('#key-notice').classList.contains('hidden')).toBe(true);
+  await $('#btn-account').click();
+  await settle();
+  expect($('#key-notice').classList.contains('hidden')).toBe(true);
+  await $('#close-account').click();
+  left = 0;
+  await $('#btn-account').click();
+  await settle();
+  expect($('#key-notice').classList.contains('hidden')).toBe(false);
+  expect($('#key-notice-text').textContent).toMatch(/free lessons have run out/);
+  expect($('#btn-dismiss-key').classList.contains('hidden')).toBe(true);
 });
 
 it.each([
   ['a connected student', [200, { connected: true, trialLessons: 3, trialLessonsLeft: 0, limitRemaining: 5 }]],
   ['the owner, who has no account', [403, { error: 'Only self-signup accounts connect their own OpenRouter key.' }]],
-])('does not offer setup to %s', async (_who, status) => {
+])('does not show a trial notice to %s (#460)', async (_who, status) => {
   const { $ } = frontend((url, init) => (url === '/api/openrouter' && !init.method ? status : null));
   await settle();
-  await $('.nav-btn[data-view="chat"]').click();
-  await settle();
-  expect($('#connect-banner').classList.contains('hidden')).toBe(true);
+  await $('#btn-ask').click();
+  expect($('#key-notice').classList.contains('hidden')).toBe(true);
 });
 
-it('takes the chat offer away when the student leaves the chat', async () => {
-  const { $ } = frontend(() => null);
-  await settle();
-  await $('.nav-btn[data-view="chat"]').click();
-  await settle();
-  await $('.nav-btn[data-view="learn"]').click();
-  await settle();
-  expect($('#connect-banner').classList.contains('hidden')).toBe(true);
-});
-
-// #254 review: the chat offer's state under slow, failed and out-of-order status loads.
-const deferred = () => { let resolve; const promise = new Promise((r) => (resolve = r)); return { promise, resolve }; };
-const NO_KEY = [200, { connected: false, trialLessons: 3, trialLessonsLeft: 0, limitRemaining: null }];
-
-it('does not put the chat offer on another tab when the student leaves Chat before the status loads', async () => {
-  let first = true;
-  const slow = deferred();
-  const { $ } = frontend((url, init) => {
-    if (url !== '/api/openrouter' || init.method) return null;
-    if (first) { first = false; return [503, {}]; } // the page's own load fails, so Chat has to ask again
-    return slow.promise;
-  });
-  await settle();
-  await $('.nav-btn[data-view="chat"]').click();
-  await $('.nav-btn[data-view="learn"]').click();
-  slow.resolve(NO_KEY);
-  await settle();
-  expect($('#connect-banner').classList.contains('hidden')).toBe(true);
-});
-
-it('asks again after a failed status load, instead of treating the student as the owner', async () => {
-  let calls = 0;
-  const { $ } = frontend((url, init) => (url === '/api/openrouter' && !init.method ? (++calls === 1 ? [503, { error: 'unavailable' }] : NO_KEY) : null));
-  await settle();
-  await $('.nav-btn[data-view="chat"]').click();
-  await settle();
-  expect($('#connect-banner').classList.contains('hidden')).toBe(false);
-  expect($('#connect-message').textContent).toBe(CHAT_OFFER);
-});
-
-it('lets the newest status win when an older one arrives late', async () => {
+it('lets the newest key status win when an older one arrives late', async () => {
   const stale = deferred();
   let gets = 0;
   const { $ } = frontend((url, init) => {
     if (url !== '/api/openrouter') return null;
     if (init.method === 'POST') return [200, { connected: false }];
-    return ++gets === 1 ? stale.promise : NO_KEY; // the page's first load is slow; the one after disconnect is not
+    return ++gets === 1 ? stale.promise : NO_KEY;
   });
   await $('#btn-disconnect').click();
   await settle();
   stale.resolve([200, { connected: true, trialLessons: 3, trialLessonsLeft: 0, limitRemaining: 5 }]);
   await settle();
-  $('#connect-banner').classList.add('hidden'); // the student dismisses the disconnect notice
-  await $('.nav-btn[data-view="chat"]').click();
-  await settle();
-  expect($('#connect-message').textContent).toBe(CHAT_OFFER);
+  expect($('#key-notice-text').textContent).toMatch(/free lessons have run out/);
+  expect($('#btn-disconnect').classList.contains('hidden')).toBe(true);
 });
 
-it('leaves another connect message alone, and it survives a visit to Chat', async () => {
+it('leaves an existing key error in Account when Ask opens', async () => {
   const { $ } = frontend(() => null);
   await settle();
   $('#connect-message').textContent = DAILY.error;
   $('#connect-banner').classList.remove('hidden');
-  await $('.nav-btn[data-view="chat"]').click();
-  await settle();
-  expect($('#connect-message').textContent).toBe(DAILY.error);
-  await $('.nav-btn[data-view="learn"]').click();
-  await settle();
+  await $('#btn-ask').click();
+  await $('#close-chat').click();
   expect($('#connect-banner').classList.contains('hidden')).toBe(false);
   expect($('#connect-message').textContent).toBe(DAILY.error);
-});
-
-it('lets the chat layout shrink to the visible window on phones', () => {
-  const css = fs.readFileSync(new URL('../public/style.css', import.meta.url), 'utf8');
-  const rule = css.match(/#app:has\(#view-chat\.active\) \{([^}]*)\}/)[1];
-  expect(rule).toMatch(/height: 100dvh/);
-  expect(rule).toMatch(/min-height: 0/);
 });
 
 // A suggested answer can be a sentence. Buttons don't wrap, so one widened the whole page on a phone.
@@ -954,7 +943,7 @@ it('knows a saved key at once, without waiting for the status to reload', async 
   $('#key-input').value = 'sk-or-mine';
   await $('#key-form').dispatch('submit');
   await settle();
-  await $('.nav-btn[data-view="chat"]').click();
+  await $('#btn-ask').click();
   await settle();
   expect($('#connect-banner').classList.contains('hidden')).toBe(true);
 });
@@ -1296,63 +1285,65 @@ it('greets the chat, thinks while a reply is written, then steps aside', async (
   const pending = new Promise((r) => (reply = r));
   const f = frontend((url) => (url === '/api/chat' ? pending : null));
   await settle();
-  await f.$('.nav-btn[data-view="chat"]').click();
+  await f.$('#btn-ask').click();
   await settle();
-  expect(f.$('#companion').classList.contains('hidden')).toBe(false);
-  expect(f.$('#companion').dataset.state).toBe('idle');
-  expect(f.$('#companion-says').textContent).toBe("What's on your mind?");
+  expect(f.$('#chat-companion').classList.contains('hidden')).toBe(false);
+  expect(f.$('#chat-companion').dataset.state).toBe('idle');
+  expect(f.$('#chat-companion-says').textContent).toBe("What's on your mind?");
   f.$('#chat-input').value = 'Why is the sky blue?';
   const sent = f.$('#btn-send').click();
   await settle();
-  expect(f.$('#companion').dataset.state).toBe('thinking');
-  expect(f.$('#companion-says').textContent).toBe('Thinking it over.');
+  expect(f.$('#chat-companion').dataset.state).toBe('thinking');
+  expect(f.$('#chat-companion-says').textContent).toBe('Thinking it over.');
   reply([200, { reply: 'Scattering.', model: 'm' }]);
   await sent; await settle();
-  expect(f.$('#companion').classList.contains('hidden')).toBe(true);
+  expect(f.$('#chat-companion').classList.contains('hidden')).toBe(true);
 });
 
 it('steps back while the student types a chat message', async () => {
   const f = frontend(() => null);
   await settle();
-  await f.$('.nav-btn[data-view="chat"]').click();
+  await f.$('#btn-ask').click();
   await settle();
   f.$('#chat-input').value = 'Why';
   f.$('#chat-input').dispatch('input');
-  expect(f.$('#companion').classList.contains('hidden')).toBe(true);
+  expect(f.$('#chat-companion').classList.contains('hidden')).toBe(true);
 });
 
 it('stays hidden in the chat once tapped away, and leaves with the chat', async () => {
   const f = frontend(() => null);
   await settle();
-  await f.$('.nav-btn[data-view="chat"]').click();
+  await f.$('#btn-ask').click();
   await settle();
-  await f.$('.nav-btn[data-view="learn"]').click(); // no lesson running: nothing to say there
+  await f.$('#close-chat').click();
   await settle();
+  expect(f.$('#view-chat').open).toBe(false); // #460: the companion is inside the closed dialog
   expect(f.$('#companion').classList.contains('hidden')).toBe(true);
-  await f.$('.nav-btn[data-view="chat"]').click();
+  await f.$('#btn-ask').click();
   await settle();
-  await f.$('#companion-hide').click();
-  await f.$('.nav-btn[data-view="learn"]').click();
-  await f.$('.nav-btn[data-view="chat"]').click();
+  await f.$('#chat-companion-hide').click();
+  await f.$('#close-chat').click();
+  await f.$('#btn-ask').click();
   await settle();
-  expect(f.$('#companion').classList.contains('hidden')).toBe(true);
+  expect(f.$('#chat-companion').classList.contains('hidden')).toBe(true);
 });
 
-// #269 review: each tab keeps its own companion; a reply in one never changes the other.
+// #460: the lesson and the Ask panel are visible together on desktop and keep their own companion.
 function twoTabs() {
   const pend = {};
   const f = frontend((url, init) => {
     if (url === '/api/chat') return new Promise((r) => (pend.chat = r));
-    if (url === '/api/topics') return [200, []]; // the Topics tab lists topics, an array
+    if (url === '/api/topics') return [200, []]; // the Courses overlay lists topics, an array
     if (url !== '/api/lesson') return null;
     return JSON.parse(init.body).answer ? new Promise((r) => (pend.lesson = r)) : [200, LESSON_START];
   });
   return { f, pend };
 }
-const tab = (f, view) => f.$(`.nav-btn[data-view="${view}"]`).click();
-const seen = (f) => (f.$('#companion').classList.contains('hidden') ? null : [f.$('#companion').dataset.state, f.$('#companion-says').textContent]);
+const tool = (f, view) => f.$({ learn: '#close-chat', chat: '#btn-ask', topics: '#btn-topics' }[view]).click();
+const seen = (f, id = f.$('#view-chat').open ? '#chat-companion' : '#companion') =>
+  f.$(id).classList.contains('hidden') ? null : [f.$(id).dataset.state, f.$(`${id}-says`).textContent];
 
-it('shows each tab its own companion, and a background reply only updates its own tab', async () => {
+it('only updates the companion for the lesson or chat that received a reply', async () => {
   const { f, pend } = twoTabs();
   await settle();
   f.$('#active-topic').value = 'demo';
@@ -1361,7 +1352,7 @@ it('shows each tab its own companion, and a background reply only updates its ow
   f.$('#lesson-input').value = 'a lesson answer';
   const lessonSent = f.$('#btn-lesson-answer').click(); // the lesson is reading an answer
   await settle();
-  await tab(f, 'chat');
+  await tool(f, 'chat');
   await settle();
   expect(seen(f)).toEqual(['idle', "What's on your mind?"]);
   f.$('#chat-input').value = 'a chat question';
@@ -1369,24 +1360,25 @@ it('shows each tab its own companion, and a background reply only updates its ow
   await settle();
   pend.lesson([200, { ...LESSON_START, reply: 'Yes.', step: 1, mood: 'right' }]); // the lesson answer lands while Chat is open
   await lessonSent; await settle();
-  expect(seen(f)).toEqual(['thinking', 'Thinking it over.']); // the chat keeps its own moment
-  await tab(f, 'learn');
+  expect(seen(f)).toEqual(['thinking', 'Thinking it over.']);
+  expect(seen(f, '#companion')).toEqual(['right', "That's it. Now it's yours."]);
+  await tool(f, 'learn');
   await settle();
-  expect(seen(f)).toEqual(['right', "That's it. Now it's yours."]); // the lesson's reaction was kept for its tab
+  expect(seen(f)).toEqual(['right', "That's it. Now it's yours."]); // the lesson kept its reaction
   pend.chat([200, { reply: 'Answer.', model: 'm' }]); // the chat reply lands while Learn is open
   await chatSent; await settle();
   expect(seen(f)).toEqual(['right', "That's it. Now it's yours."]);
 });
 
-it('keeps the chat thinking across a round trip to another tab', async () => {
+it('keeps the chat thinking across a round trip through Courses', async () => {
   const { f, pend } = twoTabs();
   await settle();
-  await tab(f, 'chat');
+  await tool(f, 'chat');
   f.$('#chat-input').value = 'a question';
   const sent = f.$('#btn-send').click();
   await settle();
-  await tab(f, 'topics');
-  await tab(f, 'chat');
+  await tool(f, 'topics');
+  await tool(f, 'chat');
   await settle();
   expect(seen(f)).toEqual(['thinking', 'Thinking it over.']);
   pend.chat([200, { reply: 'Answer.', model: 'm' }]);
@@ -1397,11 +1389,11 @@ it('keeps the chat thinking across a round trip to another tab', async () => {
 it('keeps the companion out of the way of a draft, after a round trip', async () => {
   const { f } = twoTabs();
   await settle();
-  await tab(f, 'chat');
+  await tool(f, 'chat');
   f.$('#chat-input').value = 'half a thought';
   f.$('#chat-input').dispatch('input');
-  await tab(f, 'topics');
-  await tab(f, 'chat');
+  await tool(f, 'topics');
+  await tool(f, 'chat');
   await settle();
   expect(seen(f)).toBe(null);
 });
@@ -1409,7 +1401,7 @@ it('keeps the companion out of the way of a draft, after a round trip', async ()
 it('sends one chat message at a time, so the companion thinks until the reply arrives', async () => {
   const { f, pend } = twoTabs();
   await settle();
-  await tab(f, 'chat');
+  await tool(f, 'chat');
   const enter = { key: 'Enter', shiftKey: false, preventDefault() {} };
   f.$('#chat-input').value = 'first';
   const first = f.$('#chat-input').dispatch('keydown', enter);
@@ -1433,7 +1425,7 @@ it('turns a course offered in the chat into a button that starts it', async () =
     return null;
   });
   await settle();
-  await f.$('.nav-btn[data-view="chat"]').click();
+  await f.$('#btn-ask').click();
   f.$('#chat-input').value = 'teach me game theory';
   await f.$('#btn-send').click();
   await settle();
@@ -1460,7 +1452,7 @@ it('switches to the offered course even while another lesson is open', async () 
   f.$('#active-topic').value = 'demo';
   await f.$('#btn-next').click(); // a lesson in "demo" is open
   await settle();
-  await f.$('.nav-btn[data-view="chat"]').click();
+  await f.$('#btn-ask').click();
   f.$('#chat-input').value = 'teach me game theory';
   await f.$('#btn-send').click();
   await settle();
@@ -1486,19 +1478,19 @@ it('keeps the open lesson answerable when the offered course cannot be opened', 
   f.$('#active-topic').value = 'demo';
   await f.$('#btn-next').click();
   await settle();
-  await f.$('.nav-btn[data-view="chat"]').click();
+  await f.$('#btn-ask').click();
   f.$('#chat-input').value = 'teach me game theory';
   await f.$('#btn-send').click();
   await settle();
   await f.$('#chat-messages').children.find((n) => n.className?.includes('course-offer')).children[0].click();
   await settle();
-  await f.$('.nav-btn[data-view="learn"]').click();
+  await f.$('#close-chat').click();
   f.$('#lesson-input').value = 'my answer';
   await f.$('#btn-lesson-answer').click();
   await settle();
   expect(f.calls.some((c) => c.url === '/api/lesson' && JSON.parse(c.init.body).answer === 'my answer')).toBe(true);
   // and the chat never said the course was open
-  expect(f.$('#chat-messages').children.some((n) => /is in Learn|is open in Learn/.test(n.innerHTML))).toBe(false);
+  expect(f.$('#chat-messages').children.some((n) => /first lesson is open/.test(n.innerHTML))).toBe(false);
 });
 
 // #278: a returning student is told where each course stands, and picks what to do next.
@@ -1536,10 +1528,10 @@ it('greets without a name it does not have, and offers a new topic or the chat',
   await settle();
   expect(f.$('#empty-title').textContent).toBe('Welcome back.');
   await f.$('#welcome-find').click();
-  expect(f.$('.nav-btn[data-view="topics"]').classList.contains('active')).toBe(true);
+  expect(f.$('#view-topics').open).toBe(true);
   await f.$('#welcome-ask').click();
-  expect(f.$('.nav-btn[data-view="chat"]').classList.contains('active')).toBe(true);
-  expect(f.focused()).toBe(f.$('#chat-input'));
+  expect(f.$('#view-chat').open).toBe(true);
+  expect(f.focused()).toBe(f.$('#chat-title'));
 });
 
 it('leaves a lesson that opened first alone', async () => {
@@ -1559,7 +1551,7 @@ it('leaves a lesson that opened first alone', async () => {
   expect(f.$('#empty-title').textContent).not.toMatch(/Welcome back/);
 });
 
-// #272: onboarding is a guided chat: choices as buttons, then a short tour of the tabs.
+// #272: onboarding is a guided chat: choices as buttons, then a short tour of the learner tools.
 function newStudent(onboard) {
   const f = frontend((url, init) => {
     if (url === '/api/user') return [200, { hasProfile: false, onboarded: false }];
@@ -1634,7 +1626,7 @@ it('sends one onboarding answer at a time, however fast the taps', async () => {
   expect(f.$('#btn-onboard-browse').disabled).toBe(false);
 });
 
-it('shows a short tour of the tabs once a course is chosen, and Start learning closes it', async () => {
+it('shows a short tour of the learner tools once a course is chosen, and Start learning closes it', async () => {
   const f = newStudent(({ message }) => (message === 'Game theory'
     ? [200, { reply: 'Great pick. Your first lesson is ready.', confirmedTopic: 'game-theory' }]
     : [200, { reply: 'Hi.' }]));
@@ -1710,7 +1702,7 @@ it('renders a streamed equation when its closing delimiter arrives (#288)', () =
 it('makes links clickable in the tutor\'s chat replies, not in the student\'s messages', async () => {
   const f = frontend((url) => (url === '/api/chat' ? [200, { reply: 'See [Vaccines](https://en.wikipedia.org/wiki/Vaccine).', model: 'm' }] : null));
   await settle();
-  await f.$('.nav-btn[data-view="chat"]').click();
+  await f.$('#btn-ask').click();
   f.$('#chat-input').value = 'Read [this](https://en.wikipedia.org/wiki/Vaccine)';
   await f.$('#btn-send').click();
   await settle();
@@ -1730,28 +1722,30 @@ it('shows a tip for the lesson that matches what is on screen', async () => {
   f.$('#answer-options').classList.remove('hidden');
   await f.$('#companion-tip').click();
   expect(f.$('#companion-says').textContent).toBe('Tap a suggested answer, or answer in your own words.');
-  await f.$('.nav-btn[data-view="chat"]').click();
-  await f.$('.nav-btn[data-view="learn"]').click();
+  await f.$('#btn-ask').click();
+  await f.$('#close-chat').click();
   await settle();
-  expect(f.$('#companion-says').textContent).toBe('Ready when you are.'); // the tip was never the lesson's moment
+  expect(f.$('#companion-says').textContent).toBe('Tap a suggested answer, or answer in your own words.');
+  f.context.companion('idle'); // #460: Ask keeps the lesson's tip until the lesson changes its own state
+  expect(f.$('#companion-says').textContent).toBe('Ready when you are.');
 });
 
-it('a tip never replaces what the tab is waiting for', async () => {
+it('a tip never replaces what Ask is waiting for', async () => {
   let reply;
   const pending = new Promise((r) => (reply = r));
   const f = frontend((url) => (url === '/api/chat' ? pending : url === '/api/topics' ? [200, []] : null));
   await settle();
-  await f.$('.nav-btn[data-view="chat"]').click();
+  await f.$('#btn-ask').click();
   f.$('#chat-input').value = 'a question';
   const sent = f.$('#btn-send').click();
   await settle();
-  await f.$('#companion-tip').click(); // a tip while the reply is on its way
-  expect(f.$('#companion-says').textContent).toBe('Ask me anything: a question, an example, or a quick explanation.');
-  await f.$('.nav-btn[data-view="topics"]').click();
-  await f.$('.nav-btn[data-view="chat"]').click();
+  await f.$('#chat-companion-tip').click(); // a tip while the reply is on its way
+  expect(f.$('#chat-companion-says').textContent).toBe('Ask me anything: a question, an example, or a quick explanation.');
+  await f.$('#btn-topics').click();
+  await f.$('#btn-ask').click();
   await settle();
-  expect(f.$('#companion').dataset.state).toBe('thinking'); // back to what the chat is doing
-  expect(f.$('#companion-says').textContent).toBe('Thinking it over.');
+  expect(f.$('#chat-companion').dataset.state).toBe('thinking'); // back to what the chat is doing
+  expect(f.$('#chat-companion-says').textContent).toBe('Thinking it over.');
   reply([200, { reply: 'Answer.', model: 'm' }]);
   await sent; await settle();
 });
@@ -1759,11 +1753,11 @@ it('a tip never replaces what the tab is waiting for', async () => {
 it('shows a tip for the chat when the student taps the companion there', async () => {
   const f = frontend(() => null);
   await settle();
-  await f.$('.nav-btn[data-view="chat"]').click();
+  await f.$('#btn-ask').click();
   await settle();
-  await f.$('#companion-tip').click();
-  expect(f.$('#companion').classList.contains('hidden')).toBe(false);
-  expect(f.$('#companion-says').textContent).toBe('Ask me anything: a question, an example, or a quick explanation.');
+  await f.$('#chat-companion-tip').click();
+  expect(f.$('#chat-companion').classList.contains('hidden')).toBe(false);
+  expect(f.$('#chat-companion-says').textContent).toBe('Ask me anything: a question, an example, or a quick explanation.');
 });
 
 it('goes away only through Hide, and stays away for the session', async () => {
@@ -1771,7 +1765,7 @@ it('goes away only through Hide, and stays away for the session', async () => {
   await f.$('#companion-tip').click();
   await f.$('#companion-hide').click();
   expect(f.$('#companion').classList.contains('hidden')).toBe(true);
-  await f.$('.nav-btn[data-view="chat"]').click();
+  await f.$('#btn-ask').click();
   await settle();
   expect(f.$('#companion').classList.contains('hidden')).toBe(true);
 });
@@ -1836,7 +1830,7 @@ it('opens a course built from the chat once its first lessons are ready, even ov
   f.$('#active-topic').value = 'alpha';
   await f.$('#btn-next').click();
   await settle();
-  await f.$('.nav-btn[data-view="chat"]').click();
+  await f.$('#btn-ask').click();
   f.$('#chat-input').value = 'teach me to bake bread';
   await f.$('#btn-send').click();
   await settle();
@@ -1848,7 +1842,7 @@ it('opens a course built from the chat once its first lessons are ready, even ov
 
 // Review of #273, round 4: the latest choice opens, whatever answers first.
 const offerTwice = async (f, courses) => {
-  await f.$('.nav-btn[data-view="chat"]').click();
+  await f.$('#btn-ask').click();
   for (const _ of courses) { f.$('#chat-input').value = 'teach me'; await f.$('#btn-send').click(); await settle(); }
   return f.$('#chat-messages').children.filter((n) => n.className?.includes('course-offer')).map((n) => n.children[0]);
 };
@@ -1903,7 +1897,7 @@ it('refreshes after adding a topic instead of reusing a pre-add snapshot', async
   const adding = f.$('#btn-add').click();
   await settle();
   hold = true;
-  await f.$('.nav-btn[data-view="learn"]').click();
+  await f.$('#btn-topics').click();
   await settle();
   releaseAdd();
   await adding;
@@ -2113,7 +2107,7 @@ it('does not say a course is open when its first lesson fails to start', async (
   const [beta] = await offerTwice(f, [1]);
   await beta.click();
   await settle();
-  expect(f.$('#chat-messages').children.some((n) => /open in Learn/.test(n.innerHTML))).toBe(false);
+  expect(f.$('#chat-messages').children.some((n) => /first lesson is open/.test(n.innerHTML))).toBe(false);
   expect(beta.disabled).toBe(false);
 });
 
@@ -2166,7 +2160,7 @@ it('says a finished course is finished, not open', async () => {
   await beta.click();
   await settle();
   const said = f.$('#chat-messages').children.map((n) => n.innerHTML).join('\n');
-  expect(said).not.toMatch(/open in Learn/);
+  expect(said).not.toMatch(/first lesson is open/);
   expect(said).toMatch(/already finished every lesson in <strong>Beta<\/strong>/);
 });
 
@@ -2196,8 +2190,8 @@ it('adds the day\'s personal line under the welcome, and the chat greets the stu
   await settle();
   expect(f.$('#welcome-touch').textContent).toBe('Ada means noble, which seems about right.');
   expect(f.$('#welcome-touch').classList.contains('hidden')).toBe(false);
-  await f.$('.nav-btn[data-view="chat"]').click();
-  expect(f.$('#companion-says').textContent).toBe("What's on your mind, Ada?");
+  await f.$('#btn-ask').click();
+  expect(f.$('#chat-companion-says').textContent).toBe("What's on your mind, Ada?");
 });
 
 it('keeps the welcome as it is when there is no line today', async () => {
@@ -2244,7 +2238,7 @@ it('sends the previous chat exchange and opens an offered lesson only on click',
     return null;
   });
   await settle();
-  await f.$('.nav-btn[data-view="chat"]').click();
+  await f.$('#btn-ask').click();
   for (const message of ['Explain signs', 'Can we review that?']) {
     f.$('#chat-input').value = message;
     await f.$('#btn-send').click();
@@ -2252,12 +2246,13 @@ it('sends the previous chat exchange and opens an offered lesson only on click',
   const calls = f.calls.filter((c) => c.url === '/api/chat');
   expect(JSON.parse(calls[1].init.body)).toEqual({ message: 'Can we review that?', history: [
     { role: 'user', content: 'Explain signs' }, { role: 'assistant', content: 'Mind the negatives.' },
+    { role: 'user', content: 'Current learning context: Geometry' },
   ] });
   expect(f.calls.some((c) => c.url === '/api/lesson' || c.url === '/api/add-topic')).toBe(false);
   const offer = f.$('#chat-messages').children.find((n) => n.className?.includes('course-offer'));
-  expect(offer.children[0].textContent).toBe('Open Learn: Custom algebra');
+  expect(offer.children[0].textContent).toBe('Open lesson: Custom algebra');
   await offer.children[0].click();
-  expect(f.$('#view-learn').classList.contains('active')).toBe(true);
+  expect(f.$('#view-chat').open).toBe(false);
   expect(f.calls.filter((c) => c.url === '/api/lesson').map((c) => JSON.parse(c.init.body))).toEqual([{ topicSlug: 'custom-algebra' }]);
   expect(f.calls.some((c) => c.url === '/api/add-topic')).toBe(false);
 });

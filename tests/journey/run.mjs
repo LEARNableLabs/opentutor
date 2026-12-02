@@ -100,10 +100,19 @@ async function onboard(page, name) {
 }
 
 async function pickCourse(page, slug) {
-  await page.getByRole('button', { name: 'Topics', exact: true }).click();
+  await page.getByRole('button', { name: 'Courses', exact: true }).click();
   await page.locator(`button.topic-card[data-slug="${slug}"]`).click();
-  await visible(page, '#active-topic');
+  await page.locator('#view-topics').waitFor({ state: 'hidden' });
   assert.equal(await page.locator('#active-topic').inputValue(), slug);
+}
+
+// #460: the enrolled-course picker lives in the Courses dialog.
+async function switchCourse(page, slug) {
+  await page.locator('#btn-topics').click();
+  const picker = page.locator('#active-topic');
+  if (await picker.inputValue() === slug) await page.locator('#close-topics').click();
+  else await picker.selectOption(slug);
+  await page.locator('#view-topics').waitFor({ state: 'hidden' });
 }
 
 async function resume(page, reply) {
@@ -131,12 +140,12 @@ async function switchQuickly(page) {
   };
   await page.route(lessonRoute, handle);
   try {
-    await page.locator('#active-topic').selectOption(radio);
+    await switchCourse(page, radio);
     await page.locator('#btn-next').click();
     assert.equal(await Promise.race([
       olderReady.promise, page.waitForTimeout(actionTimeout).then(() => 'older response timed out'),
     ]), 200);
-    await page.locator('#active-topic').selectOption(economics);
+    await switchCourse(page, economics);
     await page.locator('#btn-next').click();
     await lesson(page, /Bounded rationality/);
     const late = page.waitForResponse((response) => response.url().endsWith('/api/lesson')
@@ -180,10 +189,10 @@ async function journey() {
   assert.equal(modelCalls('plan'), 3);
   console.log('The newer course stayed on screen when the older real lesson response arrived late.');
 
-  await alice.locator('#active-topic').selectOption(auction);
+  await switchCourse(alice, auction);
   await alice.locator('#btn-next').click();
-  await visible(alice, '#connect-banner');
-  assert.match(await alice.locator('#connect-banner').innerText(), /used your 3 free lessons/);
+  await visible(alice, '#key-notice');
+  await alice.locator('#key-notice-text').filter({ hasText: /used your 3 free lessons/ }).waitFor();
   assert.equal(modelCalls('plan'), 3);
   await alice.reload({ waitUntil: 'domcontentloaded' });
   await resume(alice, reply);
