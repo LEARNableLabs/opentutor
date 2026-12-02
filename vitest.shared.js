@@ -3,6 +3,7 @@
 // machine, not only on the code, and run under `npm run test:heavy`.
 export const heavyTests = [
   'tests/web-theme-browser.test.js',
+  'tests/web-first-run-browser.test.js',
   'tests/web-mobile.test.js',
   'tests/resource-preview.test.js',
   'tests/package-contents.test.js',

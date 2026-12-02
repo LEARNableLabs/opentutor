@@ -21,8 +21,8 @@ export function learnScripts(html, context) {
 
 // #460: the unit doubles track dialog state. The real-browser suite covers focus trapping and history.
 export function trackLearnerPanels(get) {
-  for (const name of ['topics', 'chat', 'account']) {
-    const dialog = get(`#view-${name}`);
+  for (const id of ['#view-topics', '#view-chat', '#view-account', '#delete-account-confirmation']) {
+    const dialog = get(id);
     Object.assign(dialog, {
       open: false,
       show() { this.open = true; },

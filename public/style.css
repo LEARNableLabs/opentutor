@@ -421,6 +421,15 @@ html:has(.learner-panel:modal) {
   color: var(--text-dim);
 }
 
+#lesson-loading .spinner {
+  flex: none;
+}
+
+#delete-account-form label {
+  display: block;
+  margin-top: 12px;
+}
+
 #lesson-stage {
   padding: clamp(14px, 4vw, 28px);
   border: 1px solid var(--border);

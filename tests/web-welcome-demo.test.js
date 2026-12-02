@@ -49,7 +49,7 @@ function browserPage(file, script, { respond, stored = {}, draft = new Map(), se
     },
     location: { search, pathname: file === 'index.html' ? '/' : `/${file}`, hash: '', assign: vi.fn(), replace: vi.fn() },
     history: { replaceState: vi.fn() },
-    Response, URLSearchParams, console,
+    Response, URLSearchParams, console, setTimeout, clearTimeout,
     ResizeObserver: class { observe() {} },
   });
   for (const [area, values] of [['localStorage', storage], ['sessionStorage', draft]]) {
@@ -156,8 +156,11 @@ it.each([
   const first = learn('acct-first'); // Ordinary signup reaches learn without the demo flag.
   await settle();
   expect(first.$('#demo-recap').hidden).toBe(true);
-  first.context.prompt = () => 'DELETE';
   await first.$(button).click();
+  if (action === 'delete') {
+    first.$('#delete-account-text').value = 'DELETE';
+    await first.$('#delete-account-form').dispatch('submit', { preventDefault() {} });
+  }
   const request = first.calls.find(({ url, init }) => url === '/api/account' && init.method === 'POST');
   expect(JSON.parse(request.init.body).action).toBe(action);
   expect(first.context.location.assign).toHaveBeenCalledWith(destination);

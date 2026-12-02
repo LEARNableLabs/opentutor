@@ -53,7 +53,7 @@ export async function onboardTurn({ state, skills, getAdapter }, { message, hist
   if (picked) {
     await keepOwnWords(state, [...(Array.isArray(history) ? history : []), { role: 'user', content: text }]);
     const name = titles.get(picked) || picked.replace(/-/g, ' ');
-    return { status: 200, body: { reply: `Good choice: ${name}. Your first lesson is ready.`, confirmedTopic: picked, confirmedBySlug: true } };
+    return { status: 200, body: { reply: `Good choice: ${name}.`, confirmedTopic: picked, confirmedBySlug: true } };
   }
   const adapter = await getAdapter();
 
@@ -77,7 +77,7 @@ export async function onboardTurn({ state, skills, getAdapter }, { message, hist
   // course that isn't coming, so they are replaced, not added to.
   if (!confirmedTopic && /<\s*\/?\s*TOPIC\s*>/i.test(response.text)) {
     reply = named ? "That one isn't a ready-made course yet. Pick a ready-made topic. To build your own, connect OpenRouter or add a provider key." : ask;
-  } else if (!reply) reply = confirmedTopic ? `Good choice: ${confirmedTopic.replace(/-/g, ' ')}. Your first lesson is ready.` : ask;
+  } else if (!reply) reply = confirmedTopic ? `Good choice: ${confirmedTopic.replace(/-/g, ' ')}.` : ask;
   // The model gets the trimmed history; the profile gets what the student said from the
   // start, so a name given in the first answer survives a long conversation.
   if (confirmedTopic) await keepOwnWords(state, [...(Array.isArray(history) ? history : []), { role: 'user', content: text }]);
