@@ -69,7 +69,10 @@ beforeEach(() => {
       signUp: vi.fn(async () => ({ data: { user, session: null } })),
       refreshSession: vi.fn(async () => ({ data: { session, user } })),
       exchangeCodeForSession: vi.fn(async () => ({ data: { session, user } })),
-      admin: { deleteUser: vi.fn(async () => ({ data: { user: null }, error: null })) },
+      admin: {
+        deleteUser: vi.fn(async () => ({ data: { user: null }, error: null })),
+        updateUserById: vi.fn(async () => ({ data: { user }, error: null })),
+      },
     },
   };
 });
@@ -707,5 +710,47 @@ describe('new students need the age statement (#493)', () => {
     await ensureAccount(store, user);
     const later = { ...user, user_metadata: { name: 'Alice' } };
     await expect(ensureAccount(store, later)).resolves.toMatchObject({ status: 'active' });
+  });
+});
+
+describe('accepting the age statement at login (#493)', () => {
+  const old = () => { user = { ...user, user_metadata: { name: 'Old' } }; };
+  const login = (extra = {}) => call(req({ action: 'login', email: user.email, password: 'long-password', ...extra }));
+
+  it('answers a clear confirm-your-age state and creates nothing, until it is accepted', async () => {
+    old();
+    const res = await login();
+    expect(res.statusCode).toBe(403);
+    expect(res.body.code).toBe('age_statement_required');
+    expect(await listStudents(store)).toEqual([]);
+    expect(client.auth.admin.updateUserById).not.toHaveBeenCalled();
+    expect(JSON.stringify(res.headers)).not.toContain('ot_access=valid');
+  });
+
+  it('records acceptance on the verified Auth user and provisions', async () => {
+    old();
+    const res = await login({ ageStatement: true });
+    expect(res.statusCode).toBe(200);
+    const [id, patch] = client.auth.admin.updateUserById.mock.calls[0];
+    expect(id).toBe(user.id);
+    expect(Date.parse(patch.user_metadata.age_statement_accepted_at)).not.toBeNaN();
+    expect(patch.user_metadata.name).toBe('Old');
+    expect((await listStudents(store)).map((s) => s.id)).toEqual([accountId(user)]);
+  });
+
+  it('never lets a parent identity become a student', async () => {
+    user = { ...user, user_metadata: { signup_role: 'parent' } };
+    const res = await login({ ageStatement: true });
+    expect(res.statusCode).toBe(403);
+    expect(client.auth.admin.updateUserById).not.toHaveBeenCalled();
+    expect(await listStudents(store)).toEqual([]);
+  });
+
+  it('does not provision when recording acceptance fails', async () => {
+    old();
+    client.auth.admin.updateUserById.mockResolvedValue({ data: null, error: { message: 'x' } });
+    const res = await login({ ageStatement: true });
+    expect(res.statusCode).toBe(503);
+    expect(await listStudents(store)).toEqual([]);
   });
 });

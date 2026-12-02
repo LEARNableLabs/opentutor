@@ -145,7 +145,27 @@ export function accountHandler({ getStore = getState, clientFactory = createAcco
         }
         if (error || data.user?.id !== user.id)
           return res.status(401).json({ error: 'Could not verify the account.' });
-        const student = await ensureAccount(await getStore(), data.user);
+        let identity = data.user;
+        let student;
+        try {
+          student = await ensureAccount(await getStore(), identity);
+        } catch (err) {
+          if (err.code !== 'AGE_STATEMENT_REQUIRED') throw err;
+          // #493: an identity made before the statement existed (or whose provisioning failed) can
+          // accept it here, once its credentials have been verified. Never for a parent identity,
+          // and only on the caller's explicit statement; the time is the server's.
+          if (body.ageStatement !== true || identity.user_metadata?.signup_role === 'parent')
+            return res.status(403).json({
+              code: 'age_statement_required',
+              error: 'Please confirm the age statement to finish creating your student account.',
+            });
+          const acceptedAt = new Date().toISOString();
+          const metadata = { ...identity.user_metadata, age_statement_accepted_at: acceptedAt };
+          const updated = await client.auth.admin.updateUserById(identity.id, { user_metadata: metadata });
+          if (updated?.error) throw new Error('Could not record the age statement.');
+          identity = { ...identity, user_metadata: metadata };
+          student = await ensureAccount(await getStore(), identity);
+        }
         setCookie(req, res, 'ot_legacy', '', 0);
         setSession(req, res, session);
         if (recovery) grantRecovery(req, res, data.user, session);
