@@ -137,7 +137,10 @@
       "concepts": ["piece imbalances", "good vs bad bishops", "minor piece endgames"],
       "difficulty": 3,
       "type": "question",
-      "resources": [],
+      "resources": [
+        "https://www.chess.com/announcements/view/how-to-play-with-the-good-bishop-against-the-bad-knight-positional-chess-im-alex-astaneh",
+        "https://www.chess.com/blog/Illingworth/how-to-get-a-good-knight-vs-bad-bishop-position"
+      ],
       "status": "pending"
     },
     {
@@ -147,7 +150,10 @@
       "concepts": ["rook activity", "open files", "prophylaxis"],
       "difficulty": 2,
       "type": "mini-lesson",
-      "resources": [],
+      "resources": [
+        "https://www.chess.com/blog/Tricks-of-Chess/open-files-highways-for-your-rooks-strategic-domination",
+        "https://www.chess.com/blog/Gertsog/webinar-27-the-technique-of-open-semi-open-file-play"
+      ],
       "status": "pending"
     },
     {
@@ -167,7 +173,11 @@
       "concepts": ["exchanges", "simplification", "material vs. activity"],
       "difficulty": 3,
       "type": "question",
-      "resources": [],
+      "resources": [
+        "https://www.chess.com/video/player/when-to-trade-pieces",
+        "https://exploringchess.substack.com/p/simplification",
+        "https://www.chess.com/blog/Tricks-of-Chess/the-art-of-the-trade-when-to-swap-and-when-to-hold"
+      ],
       "status": "pending"
     },
     {
@@ -187,7 +197,10 @@
       "concepts": ["initiative", "threats", "tempo"],
       "difficulty": 3,
       "type": "mini-lesson",
-      "resources": [],
+      "resources": [
+        "https://en.wikipedia.org/wiki/Initiative_(chess)",
+        "https://www.chess.com/article/view/what-is-the-initiative"
+      ],
       "status": "pending"
     },
     {
@@ -237,7 +250,10 @@
       "concepts": ["opposition", "key squares", "pawn endgames"],
       "difficulty": 3,
       "type": "mini-lesson",
-      "resources": [],
+      "resources": [
+        "https://en.wikipedia.org/wiki/Opposition_(chess)",
+        "https://chessmood.com/blog/theoretical-king-and-pawn-endgames"
+      ],
       "status": "pending"
     },
     {
@@ -257,7 +273,11 @@
       "concepts": ["practical endgame play", "conversion technique", "pattern recognition"],
       "difficulty": 2,
       "type": "question",
-      "resources": [],
+      "resources": [
+        "https://www.chess.com/blog/AjedrezdeSilicio/decisive-vision-the-power-of-mastering-theoretical-endgames",
+        "https://chessmood.com/blog/the-importance-of-learning-chess-endgames-and-how-to-do-it-effectively?amp=1",
+        "https://www.chess.com/blog/NMChesstoImpress/rook-endgames-you-really-should-know-even-if-you-think-you-dont-need-to"
+      ],
       "status": "pending"
     },
     {

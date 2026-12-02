@@ -115,7 +115,9 @@
       "concepts": ["mainspring", "fusee", "portable clocks", "miniaturization"],
       "difficulty": 3,
       "type": "mini-lesson",
-      "resources": [],
+      "resources": [
+        "https://www.youtube.com/watch?v=CHKZcGKcE24"
+      ],
       "status": "pending"
     },
     {
@@ -211,7 +213,12 @@
       "concepts": ["mechanical escapement", "pendulum", "chronometer", "electric clock", "accuracy evolution"],
       "difficulty": 1,
       "type": "review",
-      "resources": [],
+      "resources": [
+        "https://www.youtube.com/watch?v=T-g27KS0yiY",
+        "https://www.youtube.com/watch?v=2qK2fHp-jxA",
+        "https://www.youtube.com/watch?v=JHUNJg4boiU",
+        "https://www.scientificamerican.com/article/timekeeping-has-a-long-colorful-history/"
+      ],
       "status": "pending"
     },
     {

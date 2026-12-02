@@ -47,7 +47,11 @@
       "concepts": ["posture", "arm movement", "ergonomics", "breath control"],
       "difficulty": 1,
       "type": "teach-back",
-      "resources": [],
+      "resources": [
+        "https://www.youtube.com/watch?v=L3o-XqiDohs",
+        "https://art-virtue.com/basics/2-posture.htm",
+        "https://pressbooks.library.virginia.edu/xizhiwangbrushstrokemethods/chapter/calligraphy-and-language/vivien-li-on-effects-of-grip-and-wrist-position-on-calligraphic-writing"
+      ],
       "status": "pending"
     },
     {
@@ -91,7 +95,10 @@
       "concepts": ["script recognition", "tool selection", "warm-up drills"],
       "difficulty": 1,
       "type": "review",
-      "resources": [],
+      "resources": [
+        "https://www.youtube.com/watch?v=iZmgWeGKooc",
+        "https://loveleighloops.com/blog/types-of-calligraphy-pens"
+      ],
       "status": "pending"
     },
     {
@@ -322,7 +329,12 @@
       "concepts": ["composition synthesis", "layout hierarchy", "cultural respect", "personal style"],
       "difficulty": 4,
       "type": "teach-back",
-      "resources": [],
+      "resources": [
+        "https://www.youtube.com/watch?v=nZdccsOXEfA",
+        "https://islamic-art.smb.museum/en/story/chinese_arabic_calligraphy",
+        "https://loveleighloops.com/blog/calligraphy-composition-and-layout",
+        "https://www.youtube.com/shorts/szgS2YzJKjY"
+      ],
       "status": "pending"
     }
   ]

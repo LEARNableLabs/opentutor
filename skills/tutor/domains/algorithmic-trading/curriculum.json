@@ -95,7 +95,12 @@
       ],
       "difficulty": 3,
       "type": "question",
-      "resources": [],
+      "resources": [
+        "https://www.youtube.com/watch?v=l-CTe4IHWdw",
+        "https://www.youtube.com/watch?v=S6D0BcLCbjI",
+        "https://hummingbot.org/blog/what-is-inventory-risk/",
+        "https://math.nyu.edu/%7Eavellane/HighFrequencyTrading.pdf"
+      ],
       "status": "pending"
     },
     {
@@ -209,7 +214,12 @@
       ],
       "difficulty": 1,
       "type": "review",
-      "resources": [],
+      "resources": [
+        "https://www.youtube.com/watch?v=BJt6PGKeO9I",
+        "https://www.youtube.com/watch?v=AI5q1sCGfNc",
+        "https://www.youtube.com/shorts/N-kGX7V4bhU",
+        "https://arxiv.org/pdf/1907.06230"
+      ],
       "status": "pending"
     },
     {
@@ -421,7 +431,11 @@
       ],
       "difficulty": 1,
       "type": "review",
-      "resources": [],
+      "resources": [
+        "https://www.youtube.com/watch?v=C6j45b26b34",
+        "https://www.youtube.com/watch?v=9h65UYjZvII",
+        "https://blog.quantinsti.com/algorithmic-trading-strategies"
+      ],
       "status": "pending"
     },
     {
@@ -553,7 +567,12 @@
       ],
       "difficulty": 1,
       "type": "review",
-      "resources": [],
+      "resources": [
+        "https://www.youtube.com/watch?v=Y8VxwsVmGYA",
+        "https://scholarworks.wmich.edu/math_pubs/40/",
+        "https://arxiv.org/pdf/2603.20319",
+        "https://arxiv.org/pdf/1904.01566"
+      ],
       "status": "pending"
     }
   ]

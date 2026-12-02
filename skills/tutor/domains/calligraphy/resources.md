@@ -250,3 +250,22 @@
 **For community:** Join a local calligraphy guild (Society for Calligraphy, CLAS, regional groups). Attend workshops. Share work online (#calligraphy, #moderncalligraphy).
 
 **For troubleshooting:** Post work to r/Calligraphy (Reddit), IAMPETH forums, or calligraphy Discord servers. Ask specific questions: "Why is my pen angle inconsistent?" not "How do I get better?"
+
+## Lesson by lesson
+
+Every link was checked.
+
+### Lesson 3: How does your body position change the letters you make?
+- ▶ [Starting Calligraphy - Posture](https://www.youtube.com/watch?v=L3o-XqiDohs) — It shows how your feet, back and shoulders set up the arm before the pen touches paper, so you see posture change your lines\.
+- 📄 [Correct Posture of Practicing Chinese Calligraphy](https://art-virtue.com/basics/2-posture.htm) — It treats the body as a stable base that the arm and brush move from, and it ties posture to breath\.
+- 📄 [Vivien Li on Effects of Grip and Wrist Position on Calligraphic Writing](https://pressbooks.library.virginia.edu/xizhiwangbrushstrokemethods/chapter/calligraphy-and-language/vivien-li-on-effects-of-grip-and-wrist-position-on-calligraphic-writing) — This open-access piece shows how a small change in grip and wrist changes the stroke, which is a good thing to test yourself\.
+
+### Lesson 7: Review: Can you identify scripts and choose the right tool?
+- ▶ [5-Minute Calligraphy Warm-Up Routine \(Follow Along\)](https://www.youtube.com/watch?v=iZmgWeGKooc) — It's a short routine you can follow along with and reuse as a daily warm-up\.
+- 📄 [The 5 Types Of Calligraphy Pens Compared](https://loveleighloops.com/blog/types-of-calligraphy-pens) — It lays out which tool fits which style \(broad-edge, pointed, brush\), so it works as a quick tool-choice cheat sheet\.
+
+### Lesson 26: Can you design a multi-script composition?
+- ▶ [Sini Script \(Chinese Style Arabic Calligraphy\)](https://www.youtube.com/watch?v=nZdccsOXEfA) — Arabic words written with Chinese brush rhythm show what blending two traditions looks like when it's done well\.
+- 📄 [With Brush and Qalam \(Museum of Islamic Art, Berlin\)](https://islamic-art.smb.museum/en/story/chinese_arabic_calligraphy) — It's a museum story on Chinese and Arabic calligraphy meeting in one work, including how the layout is hierarchically arranged\.
+- 📄 [The Secrets To Calligraphy Composition & Layout](https://loveleighloops.com/blog/calligraphy-composition-and-layout) — It gives practical layout rules \(line direction, spacing, embellishment\) you can apply when arranging several scripts\.
+- ▶ [Ma Delong and China's Sini-Arabic Calligraphic Tradition](https://www.youtube.com/shorts/szgS2YzJKjY) — It introduces a living master of Sini-Arabic work, a reminder to respect the culture behind a script you borrow\.

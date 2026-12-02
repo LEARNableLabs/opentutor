@@ -309,7 +309,11 @@
       "concepts": ["detraining", "reversibility", "maintenance training"],
       "difficulty": 3,
       "type": "question",
-      "resources": [],
+      "resources": [
+        "https://pubmed.ncbi.nlm.nih.gov/33791844/",
+        "https://www.dansa.org/blog/2022/10/15/adaptations-we-experience-in-freediving-part-1",
+        "https://frontiersin.org/articles/10.3389/fphys.2012.00173/full"
+      ],
       "status": "pending"
     },
     {
@@ -331,7 +335,11 @@
       "concepts": ["contraindications", "risk assessment", "medical screening", "safety protocols"],
       "difficulty": 3,
       "type": "teach-back",
-      "resources": [],
+      "resources": [
+        "https://www.padi.com/sites/default/files/documents/padi-courses/10613_freedivermedicalhistory_v100.pdf",
+        "https://www.msdmanuals.com/professional/multimedia/table/specific-medical-contraindications-to-diving",
+        "https://www.uhms.org/images/Recreational-Diving-Medical-Screening-System/forms/Diving_Medical_Guidance_EN_English_V2023.pdf"
+      ],
       "status": "pending"
     }
   ]

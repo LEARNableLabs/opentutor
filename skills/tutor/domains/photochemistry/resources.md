@@ -240,3 +240,41 @@
 - **r/Photochemistry** (Reddit) — Small but active community
 - **ResearchGate** — Follow photochemistry researchers, ask questions
 - **Chemistry Stack Exchange** — https://chemistry.stackexchange.com/ (tag: photochemistry)
+
+## Lesson by lesson
+
+Every link was checked.
+
+### Lesson 5: What happens to a molecule immediately after absorbing a photon?
+- ▶ [UV-vis \(electronic\) spectroscopy\. The Franck-Condon principle](https://www.youtube.com/watch?v=-76hr_97m10) — It shows why an electronic transition is drawn as a vertical arrow and how that makes a UV-vis band show vibrational structure\.
+- ▶ [The Franck-Condon principle](https://www.youtube.com/watch?v=mf_zFHxiY28) — It covers the overlap of vibrational wavefunctions that decides where a molecule lands in the excited state\.
+- 📄 [Light absorption and fate of excitation energy \(Govindjee, Univ\. of Illinois\)](https://www.life.illinois.edu/govindjee/biochem494/Abs.html) — It follows the molecule after absorption, through vibrational relaxation and Kasha's rule, down to the lowest excited level\.
+- 📄 [13\.07: The Franck-Condon Principle \(LibreTexts\)](https://chem.libretexts.org/Courses/Pacific_Union_College/Quantum_Chemistry/13%3A_Molecular_Spectroscopy/13.07%3A_The_Franck-Condon_Principle) — This is an open-access text that gives the quantum picture of vertical excitation\.
+
+### Lesson 6: Why do singlet and triplet states have different energies?
+- ▶ [Singlet and Triplet Excited States - Photochemistry](https://www.youtube.com/watch?v=XG5HvU47Ky4) — It explains how electron spin and the 2S\+1 formula give singlet and triplet excited states\.
+- ▶ [Singlet State Vs\. Triplet State in Photoluminescence](https://www.youtube.com/shorts/hncYwmXttKk) — It is a quick visual of the spin-pairing difference between the two states\.
+- 📄 [MIT 5\.61 Lecture 26: excited states of helium](https://ocw.mit.edu/courses/5-61-physical-chemistry-fall-2007/d93711b502f4deabc67454a94cd922e1_lecture26.pdf) — It derives the singlet-triplet splitting from the Coulomb and exchange integrals in the simplest two-electron case\.
+- 📄 [Hund's Rule \(LibreTexts\)](https://chem.libretexts.org/Bookshelves/Physical_and_Theoretical_Chemistry_Textbook_Maps/Quantum_Tutorials_%28Rioux%29/02%3A_Atomic_Structure/2.36%3A_Hund's_Rule) — It disputes the textbook claim that triplet electrons simply stay farther apart, so it will make students think about why the triplet is lower\.
+
+### Lesson 8: How do we map all possible fates of an excited molecule?
+- ▶ [Jablonski Diagrams Explained: Fluorescence, Phosphorescence, Intersystem Crossing and Internal Conversion](https://www.youtube.com/watch?v=MQibi1PpAO0) — It covers both the radiative and non-radiative routes on one diagram\.
+- 🕹 [Jablonski Diagram Interactive Tutorial \(Florida State University Microscopy Primer\)](https://micro.magnet.fsu.edu/primer/java/jablonski/jabintro/) — You can choose fluorescence, phosphorescence or delayed fluorescence and watch the pathways animate\.
+- 📄 [Jablonski Diagram Explained: Energy Levels and Transitions](https://gauravtiwari.org/consequences-of-light-absorption-the-jablonski-diagram/) — It explains why fluorescence is fast and phosphorescence is slow, in terms of spin\.
+
+### Lesson 16: How can one excited molecule transfer its energy to another?
+- ▶ [FRET: Fluorescence Resonance Energy Transfer Explained \(BOC Sciences\)](https://www.youtube.com/watch?v=kNa99XKSjzU) — It is a short explainer on how two fluorophores signal that they are close to each other\.
+- 📄 [Fluorescence Resonance Energy Transfer \(LibreTexts\)](https://chem.libretexts.org/Bookshelves/Physical_and_Theoretical_Chemistry_Textbook_Maps/Supplemental_Modules_%28Physical_and_Theoretical_Chemistry%29/Fundamentals/Fluorescence_Resonance_Energy_Transfer) — It is an open text on how the spectral overlap integral and the Förster radius set the transfer efficiency\.
+- 📑 [An Introduction to Fluorescence Resonance Energy Transfer \(FRET\) \(arXiv\)](https://arxiv.org/pdf/0908.1815) — It is a tutorial-style paper that explains FRET as a molecular ruler with 1/r^6 distance dependence\.
+
+### Lesson 20: What happens when an excited molecule breaks a bond?
+- ▶ [Photochemistry 9: The Norrish Type I process](https://www.youtube.com/watch?v=cI118HxUiHM) — It is part of a photochemistry lecture series and shows how an excited carbonyl splits into an acyl-alkyl radical pair\.
+- ▶ [Norrish type-1 reaction: Basic concept, Mechanism and Examples](https://www.youtube.com/watch?v=39prjJJu1gE) — It walks through the α-cleavage mechanism step by step with examples\.
+- 📄 [Norrish reaction \(Wikipedia\)](https://en.wikipedia.org/wiki/Norrish_reaction) — It covers the 1937 history, the singlet and triplet pathways, and uses in photopolymerization\.
+- 📄 [Ketone Photolysis \(LibreTexts\)](https://chem.libretexts.org/Bookshelves/Organic_Chemistry/Radical_Reactions_of_Carbohydrates_%28Binkley%29/Radical_Reactions_of_Carbohydrates_II%3A_Radical_Reactions_of_Carbohydrates/10%3A_Aldehydes_and_Ketones/06._Ketone_Photolysis) — It shows what the radical fragments do next, such as recombining or losing CO\.
+
+### Lesson 24: How do photocycloadditions build complex ring systems?
+- ▶ [Photochemistry of alkenes \| cis-trans isomerism \| 2\+2 cycloaddition \| Photoisomerization](https://www.youtube.com/watch?v=phxQEoQgC44) — It shows how light makes the \[2\+2\] cycloaddition possible when it is forbidden thermally\.
+- ▶ [Photochemistry of Enones](https://www.youtube.com/watch?v=4nR-mOp7hhY) — It covers the classic enone-alkene \[2\+2\] photocycloaddition used to build cyclobutane rings\.
+- ▶ [Synthesis Workshop: Visible-light-mediated \[2\+2\] Photocycloadditions with Marc Becker \(Episode 35\)](https://www.youtube.com/watch?v=-IOsBAN3Oaw) — It is a researcher interview on how modern visible-light methods make strained rings\.
+- 📄 [Imperial College \(Spivey\): The Woodward-Hoffmann Rules and Approach](https://imperial.ac.uk/media/imperial-college/research-centres-and-groups/spivey-group/teaching/pericyclic-reactions/Lecture-3---The-W-H-Rules-and-Approach---All-Parts.pdf) — It gives the orbital-symmetry reason for photochemical allowedness, with suprafacial and antarafacial terms explained\.

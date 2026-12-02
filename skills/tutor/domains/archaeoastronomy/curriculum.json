@@ -116,7 +116,12 @@
       "concepts": ["theodolite surveying", "GPS coordinates", "magnetic vs true north", "field protocols"],
       "difficulty": 3,
       "type": "real-world",
-      "resources": [],
+      "resources": [
+        "https://www.youtube.com/watch?v=nF6hu9Y-7UE",
+        "https://www.youtube.com/watch?v=QezYSoWjkNM",
+        "https://journalpub.escholarship.org/jac/article/47209/galley/36674/download",
+        "https://arxiv.org/pdf/2106.13800"
+      ],
       "status": "pending"
     },
     {

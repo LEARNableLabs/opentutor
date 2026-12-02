@@ -39,7 +39,12 @@
       "concepts": ["curved arrow notation", "electron pair movement", "mechanism formalism"],
       "difficulty": 2,
       "type": "question",
-      "resources": [],
+      "resources": [
+        "https://www.youtube.com/watch?v=SeXRR2F5aHU",
+        "https://www.youtube.com/watch?v=VH8Ae9CPh9Y",
+        "https://masterorganicchemistry.com/2012/02/15/curved-arrows-for-reactions/",
+        "https://en.wikipedia.org/wiki/Arrow_pushing"
+      ],
       "status": "pending"
     },
     {
@@ -49,7 +54,11 @@
       "concepts": ["nucleophilicity", "electrophilicity", "HOMO-LUMO interactions", "Lewis acid-base"],
       "difficulty": 2,
       "type": "mini-lesson",
-      "resources": [],
+      "resources": [
+        "https://www.youtube.com/watch?v=0kHHZQuiwec",
+        "https://www.youtube.com/watch?v=KMViVV-7700",
+        "https://edu.rsc.org/education-research/how-to-help-students-identify-electrophiles-and-nucleophiles/4017277.article"
+      ],
       "status": "pending"
     },
     {
@@ -131,7 +140,12 @@
       "concepts": ["mechanism comparison", "rate laws", "stereochemistry outcomes", "competing pathways"],
       "difficulty": 3,
       "type": "teach-back",
-      "resources": [],
+      "resources": [
+        "https://www.youtube.com/watch?v=NRPW7Ngoo9c",
+        "https://www.youtube.com/watch?v=ILf8mo3FGoQ",
+        "https://ecampusontario.pressbooks.pub/mcmasterchem1aa3/chapter/3-1-4-sn1-vs-sn2/",
+        "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12284626/"
+      ],
       "status": "pending"
     },
     {
@@ -141,7 +155,12 @@
       "concepts": ["SN1", "SN2", "mechanism practice", "prediction problems"],
       "difficulty": 1,
       "type": "review",
-      "resources": [],
+      "resources": [
+        "https://www.youtube.com/watch?v=Ad5kuei4IKc",
+        "https://www.youtube.com/watch?v=-LbPMjhnw94",
+        "https://openstax.org/books/organic-chemistry/pages/11-additional-problems",
+        "https://chem.indiana.edu/assets/files/courses/c341/DiscussionWorksheet6answers_001.pdf"
+      ],
       "status": "pending"
     },
     {
@@ -196,7 +215,12 @@
       "concepts": ["radical polymerization", "cationic polymerization", "chain growth", "industrial chemistry"],
       "difficulty": 2,
       "type": "real-world",
-      "resources": [],
+      "resources": [
+        "https://www.youtube.com/watch?v=NVFr8FT5GKk",
+        "https://chem.libretexts.org/Bookshelves/Organic_Chemistry/Supplemental_Modules_(Organic_Chemistry)/Polymers/Synthesis_of_Addition_Polymers",
+        "https://openstax.org/books/organic-chemistry/pages/31-1-chain-growth-polymers",
+        "https://www.sciencehistory.org/education/scientific-biographies/karl-ziegler/"
+      ],
       "status": "pending"
     },
     {

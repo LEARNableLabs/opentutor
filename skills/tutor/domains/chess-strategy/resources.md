@@ -370,3 +370,33 @@
 - Chess.com game review feature
 - Daniel Naroditsky game analysis videos
 - Student's own game database for pattern finding
+
+## Lesson by lesson
+
+Every link was checked.
+
+### Lesson 12: When is a bishop better than a knight, and vice versa?
+- ▶ [How to play with the Good Bishop against the Bad Knight – IM Alex Astaneh](https://www.chess.com/announcements/view/how-to-play-with-the-good-bishop-against-the-bad-knight-positional-chess-im-alex-astaneh) — Astaneh uses a Fischer game to show how a long-range bishop slowly outclasses a knight with no good squares\.
+- 📄 [How to Get a Good Knight vs\. Bad Bishop Position](https://www.chess.com/blog/Illingworth/how-to-get-a-good-knight-vs-bad-bishop-position) — It gives practical steps for steering a game into the knight-friendly structure\.
+
+### Lesson 13: Why do rooks belong on open files even if there's nothing to attack yet?
+- 📄 [Open Files: Highways for Your Rooks – Strategic Domination](https://www.chess.com/blog/Tricks-of-Chess/open-files-highways-for-your-rooks-strategic-domination) — It treats open files as highways, which makes the case for rook activity easy to remember\.
+- 📄 [Webinar 27: The Technique of Open & Semi-open File Play](https://www.chess.com/blog/Gertsog/webinar-27-the-technique-of-open-semi-open-file-play) — A master-level look at what to do after you take the file: penetrate, double rooks and reach the 7th rank\.
+
+### Lesson 15: When should you trade pieces and when should you avoid trades?
+- ▶ [When to Trade Pieces \(Chess\.com video\)](https://www.chess.com/video/player/when-to-trade-pieces) — It gives a simple checklist: trade when ahead, trade off your bad pieces, and remove a well-placed enemy piece\.
+- 📄 [Simplify the Position](https://exploringchess.substack.com/p/simplification) — It describes three levels of simplification, from cashing in an advantage to removing the pieces that create complications\.
+- 📄 [The Art of the Trade: When to Swap and When to Hold](https://www.chess.com/blog/Tricks-of-Chess/the-art-of-the-trade-when-to-swap-and-when-to-hold) — It covers both sides of the question, including why a player who is attacking or behind in material should usually avoid trades\.
+
+### Lesson 17: What does it mean to have 'the initiative' and how do you keep it?
+- 📄 [Initiative \(chess\) – Wikipedia](https://en.wikipedia.org/wiki/Initiative_%28chess%29) — A concise, open definition of initiative as making threats the opponent must answer, with the tempo ideas behind it\.
+- 📄 [What Is The Initiative?](https://www.chess.com/article/view/what-is-the-initiative) — It shows how stacking threats and coordinating pieces keeps the opponent reacting\.
+
+### Lesson 22: What is opposition and why does it decide king and pawn endgames?
+- 📄 [Opposition \(chess\) – Wikipedia](https://en.wikipedia.org/wiki/Opposition_%28chess%29) — It has clean diagrams of direct, diagonal and distant opposition that students can use as a reference\.
+- 📄 [Theoretical King and Pawn Endgames \(ChessMood\)](https://chessmood.com/blog/theoretical-king-and-pawn-endgames) — It puts the square rule, key squares and opposition together in one place\.
+
+### Lesson 24: Why do you need to know theoretical endgames if computers exist?
+- 📄 [Decisive Vision: The Power of Mastering Theoretical Endgames](https://www.chess.com/blog/AjedrezdeSilicio/decisive-vision-the-power-of-mastering-theoretical-endgames) — It makes the case that knowing theoretical endgames lets you judge at the board whether to trade into them\.
+- 📄 [The Importance of Learning Endgames and How to Do it Effectively](https://chessmood.com/blog/the-importance-of-learning-chess-endgames-and-how-to-do-it-effectively?amp=1) — It covers how to study endgames, which turns the motivation into a plan\.
+- 📄 [Rook Endgames You Really Should Know—Even if You Think You Don't Need to](https://www.chess.com/blog/NMChesstoImpress/rook-endgames-you-really-should-know-even-if-you-think-you-dont-need-to) — It names the specific rook endgames that decide real games\.

@@ -80,7 +80,10 @@
       "concepts": ["tensor properties", "symmetry constraints", "piezoelectricity"],
       "difficulty": 3,
       "type": "teach-back",
-      "resources": [],
+      "resources": [
+        "https://www.youtube.com/watch?v=xuUEg6jPMRE",
+        "https://doitpoms.ac.uk/tlplib/tensors/symmetry.php"
+      ],
       "status": "pending"
     },
     {

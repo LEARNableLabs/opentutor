@@ -59,7 +59,12 @@
       "concepts": ["timbre", "spectral content", "perceived size"],
       "difficulty": 2,
       "type": "teach-back",
-      "resources": [],
+      "resources": [
+        "https://designingsound.org/2016/03/06/sunday-sound-thought-10-spectral-loudness/",
+        "https://www.musicradar.com/how-to/9-psychoacoustic-tricks-for-high-impact-drops",
+        "https://www.musictech.com/tutorials/subs-for-small-speakers/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC6969925"
+      ],
       "status": "pending"
     },
     {
@@ -128,7 +133,12 @@
       "concepts": ["layering", "phase coherence", "less is more"],
       "difficulty": 3,
       "type": "question",
-      "resources": [],
+      "resources": [
+        "https://www.youtube.com/watch?v=MQRHtdjVYRo",
+        "https://www.youtube.com/watch?v=N6Trx9a3Tks",
+        "https://sound-ideas.com/blogs/sound-ideas/enhancing-sound-effects-by-slightly-offsetting-diverse-sound-elements",
+        "https://designingsound.org/2010/04/chuck-russom-special-gun-sound-design/"
+      ],
       "status": "pending"
     },
     {

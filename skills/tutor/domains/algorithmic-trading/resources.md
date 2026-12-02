@@ -269,3 +269,30 @@
   - Book: "When Genius Failed" by Roger Lowenstein
 
 These resources provide a comprehensive foundation for intermediate-level study. Students should start with QuantConnect tutorials and the Quantopian lectures archive, then progress to academic papers and textbooks as concepts solidify. Real data exploration via Alpaca or Polygon.io should happen early to build intuition.
+
+## Lesson by lesson
+
+Every link was checked.
+
+### Lesson 5: Why would anyone become a market maker?
+- ▶ [Quant Trading: Explained by a Jane Street Intern](https://www.youtube.com/watch?v=l-CTe4IHWdw) — A former intern at one of the world's biggest market makers explains in plain terms how the firm makes money by quoting both sides and managing risk\.
+- ▶ [Market making alpha: how HRT and Jane Street made $22\.5B](https://www.youtube.com/watch?v=S6D0BcLCbjI) — It ties the huge profits of top market makers to the Avellaneda-Stoikov and Cartea-Wang models, so students see how quote management and inventory risk produce real money\.
+- 📄 [What is inventory risk? \(Hummingbot\)](https://hummingbot.org/blog/what-is-inventory-risk/) — A practical explanation of the main danger of market making, with inventory skew shown as the fix, in language a beginner can follow\.
+- 📑 [High-frequency trading in a limit order book \(Avellaneda & Stoikov, 2008\)](https://math.nyu.edu/%7Eavellane/HighFrequencyTrading.pdf) — This is the classic paper behind modern quoting rules\. Beginners can read its setup and intuition about shifting quotes as inventory builds, even if they skip the math\.
+
+### Lesson 12: What patterns emerge from order book dynamics?
+- ▶ [Limit order book / Fundamentals of trading / Episode 4](https://www.youtube.com/watch?v=BJt6PGKeO9I) — A short, structured walkthrough of bids, asks, spread and depth that gives students the vocabulary for reading the book\.
+- ▶ [Order Book Imbalance: Mathematical Formulations of Liquidity Depth](https://www.youtube.com/watch?v=AI5q1sCGfNc) — It shows how quants turn a lopsided book into a number that hints at the next price move\.
+- ▶ [What an order-book imbalance really means](https://www.youtube.com/shorts/N-kGX7V4bhU) — In a few seconds it makes the point that visible imbalance can vanish when orders are cancelled, which is a good caution for the lesson\.
+- 📑 [Multi-Level Order-Flow Imbalance in a Limit Order Book](https://arxiv.org/pdf/1907.06230) — An open-access paper that tests whether order flow across several book levels predicts price changes, building on the Cont et al\. order-flow-imbalance result\.
+
+### Lesson 25: What distinguishes successful trading strategies?
+- ▶ [Basic Statistical Arbitrage: Understanding the Math Behind Pairs Trading](https://www.youtube.com/watch?v=C6j45b26b34) — It gives a step-by-step intuition for how a spread between two related assets can be traded\.
+- ▶ [Quant Strategy: Statistical Arbitrage - Pairs Trading](https://www.youtube.com/watch?v=9h65UYjZvII) — A second, quick pass at pairs trading as a way to profit from short-term pricing gaps between related assets\.
+- 📄 [Algorithmic Trading Strategies: Types, Steps, Modelling Ideas and Implementation \(QuantInsti\)](https://blog.quantinsti.com/algorithmic-trading-strategies) — It puts momentum, pairs trading, market making and execution side by side, so students can compare what each strategy is trying to earn\.
+
+### Lesson 33: What separates successful traders from failed ones?
+- ▶ [How One Forgotten Server Destroyed a Wall Street Giant in 45 Minutes](https://www.youtube.com/watch?v=Y8VxwsVmGYA) — A story of a trading firm losing about $440M in 45 minutes shows why risk controls and deployment discipline matter\. Check the details against SEC sources, since the video is secondary\.
+- 📑 [Pseudo-Mathematics and Financial Charlatanism: The Effects of Backtest Overfitting on Out-of-Sample Performance](https://scholarworks.wmich.edu/math_pubs/40/) — It argues that trying enough strategy variants will always produce a great-looking backtest, which explains why many quant strategies fail live\.
+- 📑 [Implementation Risk in Portfolio Backtesting: A Previously Unquantified Source of Error](https://arxiv.org/pdf/2603.20319) — It shows that different backtesting engines agree at zero cost but diverge once costs are added, which links backtesting to transaction cost analysis\.
+- 📑 [Bayesian Trading Cost Analysis and Ranking of Broker Algorithms](https://arxiv.org/pdf/1904.01566) — It shows how TCA is used in practice to judge whether execution algorithms really perform well\.

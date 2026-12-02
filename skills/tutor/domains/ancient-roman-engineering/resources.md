@@ -198,3 +198,11 @@ For students who want to go deeper:
 - **Cross-section diagrams**: essential for understanding road layers and aqueduct design
 - **Force diagrams**: for arch mechanics and compression structures
 - **Maps**: Roman Empire at different periods showing road and aqueduct networks
+
+## Lesson by lesson
+
+Every link was checked.
+
+### Lesson 26: Can you design a concrete mix for a harbor breakwater?
+- 📄 [Mystery of Ultrastrong Roman Concrete Solved \(PBS NOVA\)](https://www.pbs.org/wgbh/nova/article/mystery-of-ultrastrong-roman-concrete-solved) — Seawater seeping through the mix grew interlocking crystals that made the concrete stronger, so the very environment a breakwater fights became part of its recipe\.
+- 📄 [The Roman Maritime Concrete Study \(ROMACONS\)](https://web.uvic.ca/~jpoleson/Harbour%20Concrete/HarbourConcrete.html) — It's the primary-source project page from the team that drilled and rebuilt Roman harbor concrete, so students see how real engineers worked out the mix and the placement\.
