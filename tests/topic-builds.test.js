@@ -149,7 +149,8 @@ it('sends confident citation misses to the Critic and the next plan across a res
   } finally {
     vi.unstubAllGlobals();
   }
-});
+  // Real Open Library pacing (~1.1 s a query, ~9 queries over both passes) outlasts vitest's 5 s default (#478).
+}, 30_000);
 
 it('keeps student-entered topic text out of missing domain content diagnostics', async () => {
   const { doc } = await prepareTopicBuild(state, { topic: 'Knots; password=ReviewOnly!Sentinel' });

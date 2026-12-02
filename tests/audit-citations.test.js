@@ -490,10 +490,10 @@ describe('journal articles in resources (#478)', () => {
     : url.includes('crossref') ? Response.json({ message: { items: [] } })
     : url.includes('openalex') ? Response.json({ results: [] })
     : new Response('{"error":"Title match not found"}', { status: 404 });
-  const run = (md, answer) => {
+  const run = (md, answer, file = 'resources.md') => {
     const urls = [];
     const fetch = async (url) => { urls.push(url); return answer(url); };
-    const [c] = parseCitations(md, 'resources.md');
+    const [c] = parseCitations(md, file);
     return { c, urls, check: () => checkCitation(c, createClient({ fetch, sleep: async () => {}, retries: 0 })) };
   };
 
@@ -524,5 +524,18 @@ describe('journal articles in resources (#478)', () => {
     const { c, check } = run(FAKE, empty);
     expect(c.article).toBe(true);
     expect((await check()).verdict).toBe('not-found');
+  });
+  it('keeps the arXiv lookup for an article that also carries a DOI', async () => {
+    const md = '## Papers\n\n- **Kingma, D. P. & Ba, J. (2014). "Adam: A Method for Stochastic Optimization."** arxiv:1412.6980 doi:10.48550/arXiv.1412.6980\n';
+    const { c, check } = run(md, (url) => url.includes('arxiv.org') ? new Response('<feed><entry><title>Adam: A Method for Stochastic Optimization</title><published>2014-12-22T00:00:00Z</published><author><name>Diederik P. Kingma</name></author><author><name>Jimmy Ba</name></author></entry></feed>') : empty(url), 'research.md');
+    expect(chainFor(c)[0]).toBe('arxiv');
+    expect((await check()).verdict).toBe('verified');
+  });
+
+  it('extracts a DOI without Markdown delimiters and with balanced parentheses', () => {
+    const doi = (line) => parseCitations(`## Books\n\n${line}\n`, 'resources.md')[0]?.doi;
+    expect(doi('- **Corballis, M.C. (2014)** — "Left Brain, Right Brain" — *PLOS Biology*. [https://journals.plos.org/plosbiology/article?id=10.1371/journal.pbio.1001767](https://journals.plos.org/plosbiology/article?id=10.1371/journal.pbio.1001767)')).toBe('10.1371/journal.pbio.1001767');
+    expect(doi('- **Smith, A. (1981). "Some Title Here." Brain 3, 1-9** doi:10.1016/0031-9201(81)90046-7.')).toBe('10.1016/0031-9201(81)90046-7');
+    expect(doi('- **Smith, A. (1981). "Some Title Here." Brain 3, 1-9** (doi:10.1038/363315a0)')).toBe('10.1038/363315a0');
   });
 });
