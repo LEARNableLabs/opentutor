@@ -9,7 +9,7 @@ Teach the paradox as an argument. The student first builds it (L1–6), then tur
 1. **'Fermi proved aliens don't exist.'** Fermi asked a question at lunch. Hart (1975) made the formal argument. Use Jones (1985) and Gray (2015) in L1 to separate the history from the legend.
 2. **'The Drake equation gives an answer.'** It is a framework. Multiplying point estimates hides uncertainty that spans dozens of orders of magnitude. L10 (Sandberg et al.) is the fix: show how the same factors give N anywhere from far below 1 to millions.
 3. **'SETI has searched and found nothing, so they aren't there.'** Wright et al. (2018) compare the volume searched so far to a small fraction of the ocean. Silence so far is weak evidence.
-4. **'Many Earth-like planets means many civilisations.'** η-Earth is the best-measured factor. The biological factors are unconstrained. Make the student say which factor carries the uncertainty.
+4. **'Many Earth-like planets means many civilisations.'** η-Earth estimates qualifying planets per star. The biological factors are much less constrained. Make the student say which factor carries the uncertainty.
 5. **'Our existence shows life is easy.'** This is observation selection (L11). We could only find ourselves on a planet where life arose, however rare that is.
 6. **'Finding life on Mars would be great news.'** It may be, scientifically, but in the Great Filter framework it shifts the expected filter forward (L17). Let the student feel the discomfort, then examine the assumptions (independent origin, the prior on filter position).
 7. **'UAP sightings answer the paradox.'** NASA's study and AARO apply a data-quality standard. Anecdotal or uncalibrated reports cannot carry the weight of Hart's 'Fact A' argument (L22–23).
@@ -38,16 +38,16 @@ Contested lessons carry a cited counter-view in their resources:
 - L4: Newman & Sagan 1981 (slower diffusion).
 - L10: Wright et al. 2018 (search incompleteness).
 - L14: Petigura et al. 2013 (habitable-zone planets are common).
-- L15 and L17: Sandberg et al. 2018 (a low prior without any filter).
+- L15 and L17: In Sandberg et al. (2018, §5), galactic silence shifts the model's estimate more strongly toward rare abiogenesis (a low Drake-equation f_l), an early filter, and provides only weak evidence for a future filter.
 - L18: Sandberg et al. 2018.
 - L23: Hart 1975.
 - L25: the SEP prisoner's dilemma entry (cooperation in repeated games).
 - L26: Brin 1983.
-- L27: Bennett, Brin & Lineweaver 2019.
+- L27: Bennett, Hanson & Riedel 2019.
 
 **L16 counter-view (Mills, Macalady, Frank & Wright 2025, *Science Advances*): not yet in the JSON.** Its DOI and URL could not be verified at build time, so no link was added; inventing one would break the no-phantom-references rule. This is open blocking check V7. Until the paper or a Penn State press release is verified and added, present the counter-view in prose and say plainly to the student that it is not yet linked.
 
-**L21 counter-view is prose-only.** No peer-reviewed or arXiv reanalysis of the 2025 DMS/DMDS claim could be verified at build time (V13). Tell the student directly that independent reanalyses have questioned the significance of the detection, and that the lesson does not yet link one.
+**L21 counter-view.** Have the student read the linked Luque et al. abstract. The joint analysis of JWST NIRISS, NIRSpec and MIRI observations finds insufficient evidence for DMS/DMDS. Use the linked Stevenson et al. reanalysis to ask how wavelength binning affects the strength of the evidence.
 
 ## Build Verification Status (for the Critic and the URL-verification step)
 
@@ -63,7 +63,7 @@ Contested lessons carry a cited counter-view in their resources:
   - grabbyaliens.com (L18).
   - Wikipedia Anthropic principle (L11, as a second source only).
   - Wikipedia Drake equation (L7, second source).
-  - Bennett, Brin & Lineweaver 2019, arXiv:1902.06730 (the L27 counter-view).
+  - Bennett, Hanson & Riedel 2019, arXiv:1902.06730 (the L27 counter-view).
   - Open Library ISBN record for Ward & Brownlee, *Rare Earth* (the V23 fallback form).
   - Carroll-Nellenback et al. is cited as arXiv:1902.04450.
   - Reylé et al. is cited as arXiv:2104.14972.

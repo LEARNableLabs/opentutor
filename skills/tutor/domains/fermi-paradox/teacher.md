@@ -51,7 +51,7 @@
 6. **Anthropic reasoning errors.** Students say "we exist, so life must be common." Ask what we would observe either way.
 7. **Picking a favourite solution and defending it with one example.** Use the balance rule: every contested lesson has a cited counter-view; have the student state it fairly.
 8. **Merging UAP claims with the Fermi argument.** L23 separates them: the paradox concerns what we would expect to see by now; UAP is a question about the quality of specific evidence.
-9. **Over-reading K2-18b.** Report what was claimed, what was challenged and the evidence level. If no verified reanalysis was found (V13), say plainly that the counter-view is prose-only.
+9. **Over-reading K2-18b.** Use the linked Luque et al. and Stevenson et al. reanalyses (L21) to assess the DMS/DMDS claim. Ask the student which analysis choices affect the evidence and what would make the claim stronger.
 
 ## Vocabulary
 

@@ -8,7 +8,7 @@
 4. **Hart's argument (L4)**: 'Fact A', the absence of extraterrestrials on Earth now, is the evidence that needs explaining. Hart sorts explanations into physical, sociological and temporal ones. Depends on: 1
 5. **Settlement timescales (L5)**: crossing the galaxy takes millions of years, compared with a galaxy billions of years old. The result depends on the expansion model (Newman & Sagan, Carroll-Nellenback et al.). Depends on: 2, 4
 6. **Drake equation (L7)**: breaks the number of communicating civilisations N into factors. Depends on: 2
-7. **η-Earth (L8)**: the measured share of stars with Earth-sized habitable-zone planets. It is the best-measured factor. Depends on: 6
+7. **η-Earth (L8)**: the mean number of planets in the habitable zone per star. Bryson et al. count planets of 0.5–1.5 Earth radii around 4,800–6,300 K main-sequence dwarfs, using each star's habitable-zone flux limits. The host fraction counts stars with at least one qualifying planet, so a system with two qualifying planets contributes twice to the occurrence count and once to the host count. Depends on: 6
 8. **Biological factors (L9)**: f_l, f_i, f_c and L cannot be measured from a sample of one. Depends on: 6, 7
 9. **Uncertainty-aware estimation (L10)**: putting distributions on the factors instead of point estimates gives a large chance that N < 1. Depends on: 6, 8
 10. **Observation selection (L11)**: we exist, so our sample is biased, and our existence alone cannot tell us how often life arises. Depends on: 8

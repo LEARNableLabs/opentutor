@@ -27,7 +27,7 @@ Every URL below is taken from the lesson `resources` arrays in curriculum.json (
 - **Bostrom 2008, "Where Are They?", https://nickbostrom.com/extraterrestrial.pdf** — why finding fossils on Mars would be bad news; L15, L17, L29 (BLOCK V1; fallback the MIT Technology Review original, May/June 2008).
 - **Hanson, Martin, McCarter & Paulson 2021, ApJ 922, 182** — grabby aliens; L18 (verify V11; fallback arXiv:2102.01522).
 - **Schwieterman et al. 2018, Astrobiology 18(6)** — review of biosignatures; L20 (verify V14; fallback arXiv:1705.05791).
-- **Madhusudhan et al. 2023, ApJL** — the K2-18b observations; L21. Add one verified reanalysis of the 2025 DMS/DMDS claim (V13). If none verifies, the lesson and teacher.md say the counter-view is prose-only.
+- **Madhusudhan et al. 2023, ApJL** — the earlier K2-18b observations; L21 pairs these with the linked Luque et al. and Stevenson et al. reanalyses of the DMS/DMDS evidence.
 - **NASA UAP page, https://science.nasa.gov/uap/** — the NASA UAP Independent Study Team report; L22, L23 (BLOCK V2; fallbacks the final report PDF on nasa.gov, or https://www.aaro.mil/).
 - **Stanford Encyclopedia of Philosophy, "Prisoner's Dilemma", https://plato.stanford.edu/entries/prisoner-dilemma/** — game theory for the dark forest; L25 (V15).
 - **Jervis 1978, "Cooperation under the Security Dilemma", World Politics 30(2), https://doi.org/10.2307/2009958** — why defensive uncertainty drives pre-emption; L25 (verify V16; if the DOI is mislabeled, drop it and cite SEP alone).
@@ -93,8 +93,8 @@ Every link was checked.
 
 ### Lesson 8: How many Earth-sized planets sit in habitable zones, and how do we know?
 - ▶ [NASA Finds Earth-size Planet Candidates in the Habitable Zone](https://www.youtube.com/watch?v=qCzVMDE8CfE) — Kepler's own team explains how a dip in starlight of about one part in ten thousand turns into a planet in the habitable zone\.
-- 📄 [About Half of Sun-Like Stars Could Host Rocky, Potentially Habitable Planets \(NASA\)](https://science.nasa.gov/universe/exoplanets/about-half-of-sun-like-stars-could-host-rocky-potentially-habitable-planets/) — One dataset gives anywhere from 7% to about 75%, depending on how you define the zone and how much you trust the extrapolation, and that spread is the lesson\.
-- 📑 [Bryson et al\. \(2020\): The Occurrence of Rocky Habitable-zone Planets around Solar-like Stars from Kepler Data](https://arxiv.org/abs/2010.14812) — The primary source behind the headline, where you can see detection completeness and Gaia-corrected stellar sizes doing the real work on η-Earth\.
+- 📄 [About Half of Sun-Like Stars Could Host Rocky, Potentially Habitable Planets \(NASA\)](https://science.nasa.gov/universe/exoplanets/about-half-of-sun-like-stars-could-host-rocky-potentially-habitable-planets/) — Compare the headline's host fraction with the occurrence rate in the paper below. Systems can contribute more than one planet to that rate.
+- 📑 [Bryson et al\. \(2020\): The Occurrence of Rocky Habitable-zone Planets around Solar-like Stars from Kepler Data](https://arxiv.org/abs/2010.14812) — The study estimates 0.37–0.60 planets per star in the conservative habitable zone, depending on how detection completeness is extrapolated. Each estimate has substantial uncertainty.
 - 📑 [No Evidence for More Earth-sized Planets in the Habitable Zone of Kepler's M versus FGK Stars](https://arxiv.org/abs/2310.11613v1) — Better measurements of the stars themselves erased an earlier, exciting η-Earth result for red dwarfs, a good case of a number changing with the method\.
 
 ### Lesson 9: Why are the biological factors in the Drake equation the ones nobody can measure?
@@ -122,7 +122,7 @@ Every link was checked.
 ### Lesson 13: If you had to bet on N, what would your bet look like now?
 - ▶ [The Drake Equation After Sixty Years \(Cool Worlds\)](https://www.youtube.com/watch?v=dM_Pelfc92s) — Columbia astronomer David Kipping goes through each Drake term again with 60 years of new data and shows which guesses became measurements and which are still guesses\.
 - 📑 [Dissolving the Fermi Paradox \(Sandberg, Drexler & Ord, 2018\)](https://arxiv.org/abs/1806.02404) — It takes the same Drake equation everyone uses, replaces each single-number guess with an honest range of uncertainty, and finds a large chance that we are alone, so the 'paradox' largely goes away\.
-- 📄 [About Half of Sun-Like Stars Could Host Rocky, Potentially Habitable Planets \(NASA\)](https://science.nasa.gov/universe/exoplanets/about-half-of-sun-like-stars-could-host-rocky-potentially-habitable-planets/) — This is where η-Earth stopped being a pure guess: Kepler data turned one Drake term into a measured number, somewhere between 37% and 60%\.
+- 📄 [About Half of Sun-Like Stars Could Host Rocky, Potentially Habitable Planets \(NASA\)](https://science.nasa.gov/universe/exoplanets/about-half-of-sun-like-stars-could-host-rocky-potentially-habitable-planets/) — The underlying study estimates 0.37–0.60 planets per star in the conservative habitable zone, with substantial uncertainty. With the same stellar sample and planet criteria, this occurrence corresponds to the Drake product f_p × n_e, which already includes stars with no planets.
 - 📄 [Into the Cosmic Haystack \(Centauri Dreams\)](https://www.centauri-dreams.org/2018/10/02/into-the-cosmic-haystack/) — Measured against everything SETI could search, all of it so far amounts to a hot tub of water out of Earth's oceans, so the 'Great Silence' may mean we have hardly listened yet\.
 
 ### Lesson 14: Is Earth a rare cosmic accident, or just one of billions?
@@ -135,6 +135,7 @@ Every link was checked.
 - ▶ [Why Alien Life Would be our Doom - The Great Filter \(Kurzgesagt\)](https://www.youtube.com/watch?v=UjtOGPJ0URM) — Kurzgesagt's most-watched Fermi video turns 'finding aliens' from a hoped-for headline into a possible warning, in under ten minutes\.
 - 📄 [The Great Filter - Are We Almost Past It? \(Robin Hanson, 1998\)](https://mason.gmu.edu/~rhanson/greatfilter.html) — The essay that coined the term: Hanson lays out the evolutionary steps from dead matter to an expanding civilisation and asks plainly which of them is the one almost nobody gets past\.
 - 📄 [Where Are They? Why I Hope the Search for Extraterrestrial Life Finds Nothing \(Nick Bostrom\)](https://nickbostrom.com/extraterrestrial.pdf) — A philosopher explains why 'dead rocks and lifeless sands would lift my spirit', the clearest short case for wanting the filter to be behind us\.
+- 📑 [Dissolving the Fermi Paradox \(Sandberg, Drexler & Ord, 2018\)](https://arxiv.org/abs/1806.02404) — Section 5 shows how galactic silence shifts the model toward a low probability for the origin of life, a filter that Earth has already passed.
 
 ### Lesson 16: Why might the timing of life on Earth hint that intelligence is rare?
 - ▶ [Is Intelligent Life Easy? Human-Like Life Probably Evolves "Right on Time"](https://www.youtube.com/watch?v=hEQJfyW5yt4) — It covers the 2025 challenge to Carter's hard-steps model, in which Earth's environment, not luck, sets the clock, so you see the idea and the pushback together\.
@@ -147,6 +148,7 @@ Every link was checked.
 - 📄 [NASA Says Mars Rover Discovered Potential Biosignature Last Year \(JPL\)](https://www.jpl.nasa.gov/news/nasa-says-mars-rover-discovered-potential-biosignature-last-year/) — This lesson's thought experiment became real news in 2025 with the Cheyava Falls 'leopard spots', so you can ask how much you should update and why NASA says 'not yet'\.
 - 📄 [A biosignature on Mars? Unpacking Perseverance's Cheyava Falls find \(Planetary Society\)](https://www.planetary.org/articles/a-biosignature-on-mars-unpacking-perseverances-cheyava-falls-find) — It goes through the non-biological explanations that still remain, the practice you need before treating any single finding as strong evidence\.
 - 📄 [Where Are They? \(Nick Bostrom, MIT Technology Review essay\)](https://nickbostrom.com/papers/where-are-they/where-are-they.pdf) — It argues that a fossil of something more complex than a microbe would be worse news than a simple microbe, a clear example of how the strength of evidence changes how far you update\.
+- 📑 [Dissolving the Fermi Paradox \(Sandberg, Drexler & Ord, 2018\)](https://arxiv.org/abs/1806.02404) — Use Section 5 to ask how evidence for an independent origin of life on Mars would change the case for rare abiogenesis as an early filter.
 
 ### Lesson 18: Could the real answer be that we are simply early?
 - ▶ [Are We Too Early? The "Grabby Aliens" Theory Explained](https://www.youtube.com/watch?v=tBkpw_uKcOk) — It asks why we exist so early in the universe's long life, and answers that grabby civilisations may be claiming space so fast that no one can see them coming\.
@@ -169,8 +171,8 @@ Every link was checked.
 ### Lesson 21: What did JWST really find at K2-18b, and how sure can anyone be?
 - ▶ [K2-18b: did JWST find LIFE as we know it? Or chemistry we don't understand? \(Dr Becky\)](https://m.youtube.com/watch?v=j2eqanZ2YQ8&pp=0gcJCf0Ao7VqN5tD) — An astrophysicist sets the DMS claim beside a reanalysis of the same JWST data that found no DMS, and you watch how two teams get different answers from one spectrum\.
 - 📄 [Scientists question possible signs of life on exoplanet K2-18b: 'We never saw more than insignificant hints' \(Space\.com\)](https://www.space.com/space-exploration/search-for-life/scientists-question-possible-signs-of-life-on-exoplanet-k2-18b-in-new-study-we-never-saw-more-than-insignificant-hints) — The reanalysis team says plainly why a '3-sigma' headline is not a discovery, which makes statistical significance easy to follow\.
-- 📑 [Insufficient evidence for DMS and DMDS in the atmosphere of K2-18 b \(joint NIRISS, NIRSpec and MIRI analysis\)](https://arxiv.org/pdf/2505.13407) — The title gives its verdict, and the paper is a primary-source example of independent reanalysis: all of JWST's data combined, and the signal fades\.
-- 📑 [K2-18b Does Not Meet The Standards of Evidence For Life](https://arxiv.org/pdf/2508.05961) — It grades K2-18b against explicit biosignature criteria and finds it fails all of them, which is good practice for grading claims yourself\.
+- 📑 [Insufficient evidence for DMS and DMDS in the atmosphere of K2-18 b \(joint NIRISS, NIRSpec and MIRI analysis\)](https://arxiv.org/pdf/2505.13407) — Luque et al. find insufficient evidence for DMS/DMDS in the joint spectrum. Alternative molecules fit the data equally well.
+- 📑 [K2-18b Does Not Meet The Standards of Evidence For Life](https://arxiv.org/pdf/2508.05961) — Stevenson et al. reanalyse the JWST data and show how wavelength binning changes the evidence for DMS/DMDS. Use their first question to grade the claim: is the signal itself reliable?
 
 ### Lesson 22: What did NASA's UAP study conclude, and what did it not conclude?
 - 📑 [NASA UAP Independent Study Team – Final Report \(2023\)](https://science.nasa.gov/wp-content/uploads/2023/09/uap-independent-study-team-final-report.pdf) — The primary source is about 33 to 36 pages and quite readable, and its real finding is less 'no aliens' than 'our data is too poor to tell'\.
