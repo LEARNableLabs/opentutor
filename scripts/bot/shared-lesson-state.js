@@ -172,7 +172,7 @@ async function migrateOwnerReviewCards(state, chatId) {
   });
 }
 
-function sharedRoot() {
+export function sharedRoot() {
   // #295: Older shared content can carry the installation owner's completion fields.
   getState ??= createStateGetter({ root: PATHS.root, domains: PATHS.domains, sharedDomains: true });
   return getState();

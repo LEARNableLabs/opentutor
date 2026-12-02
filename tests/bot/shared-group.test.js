@@ -181,6 +181,34 @@ it('uses scoped, group-attributed events for aggregate progress and suppresses s
   expect.soft(sent(group).at(-1)?.text).not.toContain('67%');
 });
 
+it('publishes progress updates in batches of three distinct contributors', async () => {
+  const grade = (user, id, score, groupId = group, topic = 'alpha') => state(user).recordLearningEvents([
+    learningEvent('step_answered', id, { topic, telegram_group_id: groupId, grade: score }),
+  ]);
+  const progress = async () => {
+    await run(message(owner, '/progress', group));
+    return sent(group).at(-1)?.text;
+  };
+
+  for (const user of [owner, alice, bob]) grade(user, 'initial', 1);
+  const first = 'Group progress for alpha: 3 graded answers · 100% correct on average.';
+  expect(await progress()).toBe(first);
+  grade(bob, 'next', 0);
+  expect.soft(await progress()).toBe(first);
+
+  grade(bob, 'another', 0);
+  grade(owner, 'next', 1);
+  grade(alice, 'other group', 0, otherGroup);
+  grade(alice, 'other topic', 0, group, 'beta');
+  expect.soft(await progress()).toBe(first);
+
+  grade(alice, 'next', 0);
+  const updated = 'Group progress for alpha: 7 graded answers · 57% correct on average.';
+  expect(await Promise.all([progress(), progress()])).toEqual([updated, updated]);
+  grade(bob, 'later', 1);
+  expect.soft(await progress()).toBe(updated);
+});
+
 it('keeps startup, pause and resume on each group’s own schedule', async () => {
   scheduler.startGroupSchedulers(telegram, skills);
   const scheduled = jobs.get('15 06 * * *');

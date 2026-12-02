@@ -220,9 +220,15 @@ export function readGroupConfig(chatId) {
 }
 
 export function listGroupIds() {
-  return fs.readdirSync(GROUPS_DIR, { withFileTypes: true, throwIfNoEntry: false })
-    ?.filter((entry) => entry.isDirectory() && /^-[1-9]\d*$/.test(entry.name))
-    .map((entry) => Number(entry.name)) ?? [];
+  let entries;
+  try {
+    entries = fs.readdirSync(GROUPS_DIR, { withFileTypes: true });
+  } catch (err) {
+    if (err.code === 'ENOENT') return [];
+    throw err;
+  }
+  return entries.filter((entry) => entry.isDirectory() && /^-[1-9]\d*$/.test(entry.name))
+    .map((entry) => Number(entry.name));
 }
 
 export function writeGroupConfig(chatId, config) {

@@ -4,7 +4,7 @@ import { PATHS, SCHEDULE } from './config.js';
 import { getActiveLesson } from './lesson.js';
 import { log } from './logger.js';
 import { deliverSharedLesson } from './shared-lesson.js';
-import { getTelegramStudentState, sharedLessonsEnabled, sharedPrivateChatAllowed, usesSharedGroup, validTopicSlug } from './shared-lesson-state.js';
+import { getTelegramStudentState, sharedLessonsEnabled, sharedPrivateChatAllowed, sharedRoot, usesSharedGroup, validTopicSlug } from './shared-lesson-state.js';
 import { listGroupIds, readGroupConfig, writeGroupConfig } from './state.js';
 
 const groupJobs = new Map();
@@ -34,24 +34,42 @@ async function deliverGroup(chatId, config, channel, skills) {
 }
 
 async function groupProgress(chatId, config, channel) {
+  const root = await sharedRoot();
+  const key = `bot_group_progress:${chatId}:${config.topic}`;
+  const previous = await root.readKV(key);
+  let published = JSON.parse(previous);
+  const seen = { ...published?.seen };
+  let newContributors = 0;
   let contributors = 0;
-  let total = 0;
-  let score = 0;
+  let total = published?.total ?? 0;
+  let score = published?.score ?? 0;
   for (const member of memberIds(config)) {
     const state = await getTelegramStudentState(member);
-    const events = state ? await state.readLearningEvents() : [];
+    const events = state ? await state.readLearningEvents(undefined, { includeId: true }) : [];
     const grades = events.filter(({ event, data }) => event === 'step_answered'
       && data?.telegram_group_id === chatId && data.topic === config.topic
       && Number.isFinite(data.grade) && data.grade >= 0 && data.grade <= 1);
     if (grades.length) contributors++;
-    total += grades.length;
-    score += grades.reduce((sum, { data }) => sum + data.grade, 0);
+    const publishedIds = new Set(seen[member]);
+    const newGrades = grades.filter(({ id }) => !publishedIds.has(id));
+    if (!newGrades.length) continue;
+    newContributors++;
+    total += newGrades.length;
+    score += newGrades.reduce((sum, { data }) => sum + data.grade, 0);
+    seen[member] = [...publishedIds, ...newGrades.map(({ id }) => id)];
   }
 
-  // #295: A group with just one or two contributors cannot publish identifiable grades.
-  const summary = contributors < 3
+  // #295: Only add grades in batches from at least three distinct members.
+  // Keep published totals stable when events or members disappear so subtraction cannot expose their grades.
+  if (newContributors >= 3) {
+    const next = { seen, total, score };
+    published = await root.compareAndSetKV(key, previous, JSON.stringify(next))
+      ? next
+      : JSON.parse(await root.readKV(key));
+  }
+  const summary = contributors < 3 || !published
     ? 'Group progress is available after at least 3 members have graded answers.'
-    : `Group progress for ${config.topic}: ${total} graded answers · ${Math.round(score / total * 100)}% correct on average.`;
+    : `Group progress for ${config.topic}: ${published.total} graded answers · ${Math.round(published.score / published.total * 100)}% correct on average.`;
   await channel.sendMessage(chatId, summary);
 }
 

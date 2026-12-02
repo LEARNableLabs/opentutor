@@ -4,21 +4,23 @@ import os from 'node:os';
 import path from 'node:path';
 import { TutorStore } from '../../lib/core/store.js';
 
-const { PATHS, researchTopic } = vi.hoisted(() => ({
+const { PATHS, researchTopic, startTelegram } = vi.hoisted(() => ({
   PATHS: {},
   researchTopic: vi.fn(),
+  startTelegram: vi.fn(),
 }));
 
 vi.mock('../../scripts/bot/config.js', () => ({ PATHS, TELEGRAM: {} }));
 vi.mock('../../scripts/bot/channels/telegram.js', () => ({
   TelegramChannel: class {
     registerCommands() {}
-    start() {}
+    start() { startTelegram(); }
   },
 }));
 vi.mock('../../scripts/bot/router.js', () => ({ route: vi.fn() }));
-vi.mock('../../scripts/bot/scheduler.js', () => ({
-  startGroupSchedulers: vi.fn(), startScheduler: vi.fn(), stopScheduler: vi.fn(),
+vi.mock('../../scripts/bot/scheduler.js', async () => ({
+  startGroupSchedulers: (await import('../../scripts/bot/shared-group.js')).startGroupSchedulers,
+  startScheduler: vi.fn(), stopScheduler: vi.fn(),
 }));
 vi.mock('../../scripts/bot/context.js', () => ({ loadSkillFiles: () => new Map() }));
 vi.mock('../../lib/core/research.js', () => ({
@@ -29,11 +31,13 @@ const shipped = new URL('../../skills/tutor/domains/behavioral-economics/curricu
 let fixtureStore;
 let botStore;
 
-async function boot({ active = [], queued = [], requestedTopic } = {}) {
+async function boot({ active = [], queued = [], requestedTopic, sharedLessons = '' } = {}) {
   vi.resetModules();
+  startTelegram.mockClear();
   researchTopic.mockReset().mockImplementation(() => new Promise(() => {}));
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'opentutor-324-startup-'));
   vi.stubEnv('OPENTUTOR_DATA_DIR', root);
+  vi.stubEnv('BOT_SHARED_LESSONS', sharedLessons);
   const skills = path.join(root, 'skills', 'tutor');
   const workspace = path.join(root, 'workspace');
   Object.assign(PATHS, {
@@ -100,4 +104,10 @@ describe('Telegram pipeline startup (#324)', () => {
     await boot({ queued: ['custom'], requestedTopic: 'Original custom topic' });
     expect(researchTopic).toHaveBeenCalledExactlyOnceWith('Original custom topic', { level: 'beginner' });
   });
+});
+
+it('starts Telegram with shared lessons enabled and no groups directory', async () => {
+  await boot({ sharedLessons: '1' });
+  expect(fs.existsSync(path.join(PATHS.workspace, 'groups'))).toBe(false);
+  expect(startTelegram).toHaveBeenCalledOnce();
 });
