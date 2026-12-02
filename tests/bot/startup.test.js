@@ -17,7 +17,9 @@ vi.mock('../../scripts/bot/channels/telegram.js', () => ({
   },
 }));
 vi.mock('../../scripts/bot/router.js', () => ({ route: vi.fn() }));
-vi.mock('../../scripts/bot/scheduler.js', () => ({ startScheduler: vi.fn(), stopScheduler: vi.fn() }));
+vi.mock('../../scripts/bot/scheduler.js', () => ({
+  startGroupSchedulers: vi.fn(), startScheduler: vi.fn(), stopScheduler: vi.fn(),
+}));
 vi.mock('../../scripts/bot/context.js', () => ({ loadSkillFiles: () => new Map() }));
 vi.mock('../../lib/core/research.js', () => ({
   researchTopic, formatResearchContext: () => '', verifyUrls: vi.fn(),

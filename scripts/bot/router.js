@@ -12,7 +12,8 @@ import { isGroupChat, addGroupMember, appendMemory, findReviewCard, findSharedRe
 import { recordCardAnswer } from './recall.js';
 import { runWithReqId, log } from './logger.js';
 import { readVoice } from './voice.js';
-import { getSharedReviewState, isScopedLessonChat, LegacyLessonStateError, usesSharedLessons } from './shared-lesson-state.js';
+import { getSharedReviewState, isScopedLessonChat, LegacyLessonStateError, sharedGroupChatAllowed, usesSharedGroup, usesSharedLessons } from './shared-lesson-state.js';
+import { handleSharedGroupCommand } from './shared-group.js';
 
 export async function route(update, channel, skills) {
   return runWithReqId(async () => {
@@ -24,13 +25,14 @@ export async function route(update, channel, skills) {
       const chatId = update.message?.chat?.id || update.callback_query?.message?.chat?.id;
       if (err instanceof LegacyLessonStateError) {
         log.error({ chat_id: chatId, file: err.file, error_class: err.errorClass }, 'legacy lesson state migration failed');
-      } else if (usesSharedLessons(chatId)) log.error({ chat_id: chatId }, 'shared lesson routing failed');
+      } else if (usesSharedLessons(chatId) || usesSharedGroup(chatId)) log.error({ chat_id: chatId }, 'shared lesson routing failed');
       else log.error({ err, chat_id: chatId }, 'handler failed');
       if (chatId) {
         try {
           await channel.sendMessage(chatId, "Something went wrong on my end — nothing you did. Send that again, or type /next to pick up where we left off.");
         } catch (sendErr) {
-          log.error({ err: sendErr, chat_id: chatId }, 'could not deliver the failure notice');
+          const details = usesSharedLessons(chatId) || usesSharedGroup(chatId) ? {} : { err: sendErr };
+          log.error({ ...details, chat_id: chatId }, 'could not deliver the failure notice');
         }
       }
     }
@@ -38,9 +40,24 @@ export async function route(update, channel, skills) {
 }
 
 async function dispatch(update, channel, skills) {
+  const message = update.message;
+  const chat = (message || update.callback_query?.message)?.chat;
+  if (usesSharedGroup(chat?.id)) {
+    const sender = update.callback_query?.from || message?.from;
+    if (!['group', 'supergroup'].includes(chat.type) || message?.sender_chat || !sharedGroupChatAllowed(chat.id, sender)) return;
+    if (update.callback_query) return channel.answerCallback(update.callback_query.id);
+    const name = [sender.first_name, sender.last_name].filter(Boolean).join(' ');
+    const config = addGroupMember(chat.id, sender.id, name);
+    const text = message?.text?.trim();
+    // #295: Group input never enters a student's lesson or the installation's chat handler.
+    if (text && isCommand(text)) return handleSharedGroupCommand(text, chat.id, config, channel, skills);
+    return;
+  }
+
   // A voice message is logged as such: its transcript never is (#25).
-  const input = update.message?.text || update.callback_query?.data
-    || (update.message?.voice ? 'voice' : 'unknown');
+  // #295: A private answer can come from a group lesson, so keep shared DM text out of logs.
+  const input = usesSharedLessons(chat?.id) ? (message?.voice ? 'voice' : 'private update')
+    : message?.text || update.callback_query?.data || (message?.voice ? 'voice' : 'unknown');
   const user_id = update.message?.from?.id || update.callback_query?.from?.id;
   log.info({ user_id, input: String(input).slice(0, 60) }, 'route');
 
@@ -66,7 +83,6 @@ async function dispatch(update, channel, skills) {
   }
 
   // Text or voice message
-  const message = update.message;
   if (!message?.text && !message?.voice) return;
 
   const chatId = message.chat.id;

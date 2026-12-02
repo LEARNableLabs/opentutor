@@ -4,12 +4,13 @@ import { lessonTurn, readActiveLessonView } from '../../api/lesson.js';
 import { turnText } from '../../lib/core/llm-access.js';
 import { recordLessonRetest } from '../../lib/core/spaced-repetition.js';
 import { moonPhases, moonPosition, sequenceAngles } from '../../public/lessons/moon-phases-script.js';
-import { getSharedLessonState, validTopicSlug } from './shared-lesson-state.js';
+import { getSharedLessonState, getTelegramStudentState, isScopedLessonChat, validTopicSlug } from './shared-lesson-state.js';
 import { sendConceptPhoto, sendLessonGlossary } from './lesson-media.js';
 import { markdownToTelegramHTML } from './markdown.js';
 import { stripTelegramHtml } from './message.js';
 
 const ACTIVE_TOPIC = 'bot_active_lesson_topic';
+const pending = new Map();
 const PASSED = 'That question has passed. Type /next to see your current question.';
 const moonPhasesText = [
   `Earth is at the center, with 0° to its right and angles increasing counterclockwise. ${moonPhases.sunlight}`,
@@ -112,12 +113,26 @@ function splitReply(reply) {
   }));
 }
 
-export async function deliverSharedLesson(topicSlug, chatId, channel, skills) {
-  const state = await getSharedLessonState(chatId);
+// #295: A cron push can arrive during a DM. Keep the displayed question and the DM's active topic in order.
+async function inLessonChat(chatId, run) {
+  const previous = pending.get(chatId) ?? Promise.resolve();
+  const turn = previous.catch(() => {}).then(run);
+  pending.set(chatId, turn);
+  try { return await turn; }
+  finally { if (pending.get(chatId) === turn) pending.delete(chatId); }
+}
+
+export function deliverSharedLesson(topicSlug, chatId, channel, skills, telegramGroupId) {
+  return inLessonChat(chatId, () => deliver(topicSlug, chatId, channel, skills, telegramGroupId));
+}
+
+async function deliver(topicSlug, chatId, channel, skills, telegramGroupId) {
+  const state = await getSharedLessonState(chatId, { group: telegramGroupId != null });
   const progress = await state.readProgress();
   await channel.sendTyping(chatId);
   const result = await lessonTurn({ state, getAdapter, skills }, { topicSlug },
-    { spacedReview: spacedReview(state, topicSlug) });
+    { spacedReview: spacedReview(state, topicSlug), telegramGroupId });
+  await showTurn(chatId, channel, result);
   if (result.status === 200 && !result.body.done) {
     if (!progress.active_topics?.includes(topicSlug)) {
       await state.updateProgress((p) => {
@@ -126,14 +141,27 @@ export async function deliverSharedLesson(topicSlug, chatId, channel, skills) {
       });
     }
     await state.writeKV(ACTIVE_TOPIC, topicSlug);
+    if (telegramGroupId == null && !isScopedLessonChat(chatId)) {
+      // #295: The owner's private lessons still use the unnamed store.
+      const groupState = await getTelegramStudentState(chatId);
+      await groupState?.deleteKV(ACTIVE_TOPIC);
+    }
   }
-  return showTurn(chatId, channel, result);
 }
 
-export async function answerSharedLesson(text, chatId, channel, { callbackData, messageId } = {}) {
-  const state = await getSharedLessonState(chatId);
-  const topicSlug = await state.readKV(ACTIVE_TOPIC);
+export function answerSharedLesson(text, chatId, channel, options) {
+  return inLessonChat(chatId, () => answer(text, chatId, channel, options));
+}
+
+async function activeQuestion(state) {
+  const topicSlug = await state?.readKV(ACTIVE_TOPIC);
   const active = validTopicSlug(topicSlug) && await readActiveLessonView(state, topicSlug);
+  return { state, topicSlug, active };
+}
+
+async function answer(text, chatId, channel, { callbackData, messageId } = {}) {
+  const group = !isScopedLessonChat(chatId) && await activeQuestion(await getTelegramStudentState(chatId));
+  const { state, topicSlug, active } = group?.active ? group : await activeQuestion(await getSharedLessonState(chatId));
   if (!active && !callbackData) return false;
 
   let choice;

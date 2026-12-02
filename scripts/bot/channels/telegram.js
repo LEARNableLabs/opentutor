@@ -10,13 +10,14 @@ import { normalizeTelegramText, stripTelegramHtml } from '../message.js';
 import { markdownToTelegramHTML } from '../markdown.js';
 
 export class TelegramChannel extends BaseChannel {
-  constructor({ token, chatId, mode = 'polling', onUpdate, acceptPrivateChat }) {
+  constructor({ token, chatId, mode = 'polling', onUpdate, acceptPrivateChat, acceptGroupChat }) {
     super('telegram');
     this.token = token;
     this.chatId = chatId;
     this.mode = mode;
     this.onUpdate = onUpdate;
     this.acceptPrivateChat = acceptPrivateChat;
+    this.acceptGroupChat = acceptGroupChat;
     this.api = `https://api.telegram.org/bot${token}`;
     this.offset = 0;
     this.running = false;
@@ -49,8 +50,10 @@ export class TelegramChannel extends BaseChannel {
           this.offset = update.update_id + 1;
 
           const chat = (update.message || update.callback_query?.message)?.chat;
-          if (this.chatId && chat?.id && chat.id !== this.chatId) {
-            const sender = update.callback_query?.from || update.message?.from;
+          const sender = update.callback_query?.from || update.message?.from;
+          if (chat?.id < 0 && this.acceptGroupChat?.(chat.id, sender)) {
+            if (!['group', 'supergroup'].includes(chat.type) || update.message?.sender_chat) continue;
+          } else if (this.chatId && chat?.id && chat.id !== this.chatId) {
             if (chat.type !== 'private' || sender?.id !== chat.id || !this.acceptPrivateChat?.(chat.id)) continue;
           }
 
