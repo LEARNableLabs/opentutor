@@ -5,7 +5,7 @@
 ## Primary Sources (for lesson content)
 
 - **Nassim Nicholas Taleb, *Antifragile: Things That Gain from Disorder* (2012)** — The book that popularized the Lindy effect. Read the chapters on neomania and the Lindy effect, and the distinction between perishable and non-perishable things. Publisher page: https://www.penguinrandomhouse.com/books/176227/antifragile-by-nassim-nicholas-taleb/
-- **Albert Goldman, "Lindy's Law," *The New Republic* (1964)** — The origin of the name. Goldman describes comedians who gather at Lindy's deli and the observation that a comedian's future career length is proportional to the career they have already had. Archive copies are hard to find, so use secondary accounts such as the Wikipedia article below to confirm details.
+- **Albert Goldman, "Lindy's Law," *The New Republic* (1964)** — Lindy's regulars thought frequent TV appearances could exhaust a comedian's material and shorten a career, while occasional appearances could help it last. Goldman questions the belief. Mandelbrot later linked time already survived to expected remaining time. [Original column](https://gwern.net/doc/statistics/probability/1964-goldman.pdf)
 - **J. Richard Gott III, "Implications of the Copernican principle for our future prospects," *Nature* 363, 315–319 (1993)** — Source of the "delta-t" argument (the Berlin Wall prediction). DOI: https://doi.org/10.1038/363315a0
 - **Iddo Eliazar, "Lindy's Law," *Physica A* 486 (2017)** — A mathematical treatment, for the curious. Skip at beginner level except as a pointer. DOI: https://doi.org/10.1016/j.physa.2017.05.077
 - **Benoit Mandelbrot, *The Fractal Geometry of Nature* (1982)** — Background only. Mandelbrot is credited with a formal treatment of the idea. Do not assign.
@@ -53,9 +53,9 @@ Every link was checked.
 - 📄 [How to Predict Everything \(Farnam Street\)](https://fs.blog/2012/06/how-to-predict-everything/) — An astrophysicist stood at the Berlin Wall in 1969, guessed how long it would last from nothing but its age, and turned out to be right\.
 - 📄 [Lindy effect \(Wikipedia\)](https://en.wikipedia.org/wiki/Lindy_effect) — A one-page reference that covers the whole idea, from a comedians' hangout to a forecasting rule, and you'll come back to it all course\.
 
-### Lesson 2: What did comedians at a New York deli figure out about careers?
+### Lesson 2: What did Lindy's regulars believe about TV comedians' careers?
 - ▶ [The Lindy Effect Explained in One Minute: From Albert Goldman to Nassim Taleb \(One Minute Economics\)](https://www.youtube.com/watch?v=mhYXP550HVo) — It tracks the idea from Goldman to Taleb in sixty seconds and then asks whether gold and Bitcoin pass the test\.
-- 📑 [Albert Goldman, "Lindy's Law" \(The New Republic, 1964\), scan](https://Www.Gwern.net/doc/statistics/probability/1964-goldman.pdf) — This is the original magazine column where the idea first appears, and in it comics worry that too much TV will use up their material and end their careers\.
+- 📑 [Albert Goldman, "Lindy's Law" \(The New Republic, 1964\), scan](https://gwern.net/doc/statistics/probability/1964-goldman.pdf) — Goldman reports the regulars' belief that TV overexposure shortens careers, then questions how much appearance frequency matters.
 - 📄 [Lindy effect: History section \(Wikipedia\)](https://en.wikipedia.org/wiki/Lindy_effect) — It shows how one joke about comedians passed through Mandelbrot's fractal maths and became Taleb's rule for books and ideas, changing its meaning each time\.
 
 ### Lesson 3: If a book has been in print for 100 years, how much longer should you expect it to last?
@@ -72,12 +72,12 @@ Every link was checked.
 ### Lesson 5: Why does the Lindy Effect say nothing about your grandmother?
 - ▶ [What is the Lindy Effect? How Things Age in Reverse \(Samuel Pedro\)](https://www.youtube.com/watch?v=ppHMrM0dYdI) — The title says it: some things grow younger as they age and some don't, and the video explains which ones\.
 - 📄 [The Lindy Effect \(John D\. Cook\)](https://www.johndcook.com/blog/2012/12/17/the-lindy-effect/) — A mathematician compares people, radioactive atoms and technologies, and shows with real UK life-expectancy figures why your years left go down as you age but a technology's go up\.
-- 📄 [An Expert Called Lindy \(Nassim Nicholas Taleb\)](https://medium.com/incerto/an-expert-called-lindy-fdb30f146eaf) — Taleb says in his own words why time is the only judge of what's non-perishable, and why that rules out people\.
+- 📄 [An Expert Called Lindy \(Nassim Nicholas Taleb\)](https://medium.com/incerto/an-expert-called-lindy-fdb30f146eaf) — Taleb explains how he uses survival over time to judge robustness. Compare his approach with Ord's statistical account in lesson 6.
 
 ### Lesson 6: Is a smartphone more like milk or like a melody?
 - 📄 [Why You Need to Know About the Lindy Effect as a Developer \(DEV Community\)](https://dev.to/itsarnavb/why-you-need-to-know-about-the-lindy-effect-as-a-developer-26nf) — Frameworks come and go but algorithms stay, which is a handy way to split a gadget into its milk parts and its melody parts\.
 - 📄 [Creating a Lindy Smartphone \(SLEKE\)](https://sleke.substack.com/p/creating-a-lindy-smartphone) — A company actually tried to build a phone on Lindy ideas \(it picked email because email is old and still here\), and it makes a good real case to argue with even though it's promoting its own product\.
-- 📑 [The Lindy Effect \(Toby Ord, 2023\)](https://arxiv.org/pdf/2308.09045.pdf) — A surprising twist for the edge cases: Ord shows that even things that get more fragile with age can still show a Lindy effect\.
+- 📑 [The Lindy Effect \(Toby Ord, 2023\)](https://arxiv.org/pdf/2308.09045.pdf) — Ord shows how Lindy behavior can arise even when things get more fragile with age, if their underlying failure risks are uncertain.
 
 ### Lesson 7: When a paper book crumbles but the story lives on, what actually survived?
 - ▶ [The 'Ship of Theseus' Problem \[Illustrated\]](https://www.youtube.com/watch?v=iVlIZJTwgyQ) — Every plank of the ship gets replaced and it is still called the same ship, which is the question the crumbling-book lesson asks about objects and the things they carry\.
@@ -87,9 +87,9 @@ Every link was checked.
 
 ### Lesson 8: Can you explain Lindy to a friend who thinks it means old people live longer?
 - ▶ [What is the Lindy effect?](https://www.youtube.com/watch?v=sVnODTn6GpU) — A quick explainer you can borrow from when your friend insists it is about elderly people\.
-- 📄 [An Expert Called Lindy \(Nassim Taleb\)](https://medium.com/incerto/an-expert-called-lindy-fdb30f146eaf) — Taleb, who popularized the idea, explains why time is the best judge and why perishable things like people are left out on purpose\.
-- 📄 [Lindy effect \(Wikipedia\)](https://en.wikipedia.org/wiki/Lindy_effect) — It traces the name to comedians at a New York deli betting on whose career would last, which is a fun opener when you explain it to someone else\.
-- 📄 [The Lindy Effect \(John D\. Cook\)](https://www.johndcook.com/blog/2012/12/17/the-lindy-effect/) — A mathematician puts the core rule in one sentence and corrects a common myth: remaining life is proportional to age, not exactly equal to it\.
+- 📄 [An Expert Called Lindy \(Nassim Taleb\)](https://medium.com/incerto/an-expert-called-lindy-fdb30f146eaf) — Taleb gives Broadway shows as an example of using past survival to estimate remaining time.
+- 📄 [Lindy effect \(Wikipedia\)](https://en.wikipedia.org/wiki/Lindy_effect) — A starting point for tracing the name from Goldman's TV anecdote to the modern rule.
+- 📄 [The Lindy Effect \(John D\. Cook\)](https://www.johndcook.com/blog/2012/12/17/the-lindy-effect/) — Cook illustrates the proportional version of Lindy and compares it with human life expectancy.
 
 ### Lesson 9: Review: which things get younger, in a sense, the longer they last?
 - ▶ [What is the Lindy Effect? How things Age in Reverse](https://www.youtube.com/watch?v=ppHMrM0dYdI) — The title gives the review's twist away: some things 'age in reverse', with their expected future growing as they get older\.
@@ -102,10 +102,10 @@ Every link was checked.
 - 📑 [How Copyright Keeps Works Disappeared \(Paul Heald\)](https://www.law.berkeley.edu/files/How_Copyright_Keeps_Works_Disappeared_-_Paul_Heald.pdf) — A real head count of which books from each decade are still on sale, and the shape is strange: more books from the 1800s are available than from the 1950s\.
 
 ### Lesson 11: How can the risk of disappearing go down as something gets older?
-- 📄 [Interpreting the Shapes of Hazard Functions in Survival Analysis](https://www.theanalysisfactor.com/survival-analysis-interpreting-shapes-of-hazard-functions/) — It explains in plain words how risk can rise, stay flat or fall with age, and falling risk is the shape Lindy needs\.
-- 📄 [Bathtub curve \(Wikipedia\)](https://en.wikipedia.org/wiki/Bathtub_curve) — Engineers expect machines to fail early, settle down and then wear out, and comparing that 'bathtub' with Lindy's ever-falling risk is the lesson in one picture\.
-- 📄 [NIST Engineering Statistics Handbook: The Bathtub Curve](https://itl.nist.gov/div898/handbook/apr/section1/apr124.htm) — The US government's reliability handbook shows a new gadget's risk dropping during its 'infant mortality' phase, a short-lived cousin of Lindy\.
-- 📑 [The Lindy Effect \(Toby Ord\)](https://arxiv.org/pdf/2308.09045.pdf) — An Oxford philosopher shows Lindy behavior can appear even when each thing's own risk never changes, if you don't know which risk you are facing\.
+- 📄 [Interpreting the Shapes of Hazard Functions in Survival Analysis](https://www.theanalysisfactor.com/survival-analysis-interpreting-shapes-of-hazard-functions/) — A plain-language guide to how risk can rise, stay flat or fall with age.
+- 📄 [Bathtub curve \(Wikipedia\)](https://en.wikipedia.org/wiki/Bathtub_curve) — The curve illustrates early failures, a period of steady risk and eventual wear-out.
+- 📄 [NIST Engineering Statistics Handbook: The Bathtub Curve](https://itl.nist.gov/div898/handbook/apr/section1/apr124.htm) — The handbook shows how failure risk falls during the early failure period and rises during wear-out.
+- 📑 [The Lindy Effect \(Toby Ord\)](https://arxiv.org/pdf/2308.09045.pdf) — Lindy behavior can emerge with suitable uncertainty about the underlying level of risk, even if each member's risk stays flat or rises with age. Lower-risk members become a larger share of survivors over time.
 
 ### Lesson 12: Why do bell curves and heavy tails make opposite predictions about the future?
 - ▶ [Pareto Principle & Power Law Dynamics Explained](https://www.youtube.com/watch?v=Jg-LPZEtMGU) — Through the 80/20 rule you see why a heavy-tailed world keeps producing a few giants that a bell curve says should never exist\.
@@ -166,7 +166,7 @@ Every link was checked.
 
 ### Lesson 22: Review: when should you trust Lindy, and when should you doubt it?
 - ▶ [What is the Lindy Effect? How things Age in Reverse](https://www.youtube.com/watch?v=ppHMrM0dYdI) — A quick recap of the core idea that is useful before you sort cases into 'trust Lindy' and 'doubt Lindy'\.
-- 📄 [Lindy effect \(Wikipedia\)](https://en.wikipedia.org/wiki/Lindy_effect) — It shows why the effect is limited to non-perishable things and why people still argue about where the idea came from\.
+- 📄 [Lindy effect \(Wikipedia\)](https://en.wikipedia.org/wiki/Lindy_effect) — An overview of the term and its history. Compare Taleb's rule of thumb with the broader effect in Ord's paper.
 - 📑 [The Lindy Effect \(Toby Ord\)](https://arxiv.org/pdf/2308.09045.pdf) — An Oxford philosopher shows that the idea has no agreed definition, and that even things growing more fragile can look 'Lindy'\.
 
 ### Lesson 23: How can Lindy help you choose what to read, learn or buy?

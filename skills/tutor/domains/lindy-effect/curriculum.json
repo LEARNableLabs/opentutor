@@ -5,7 +5,7 @@
   "student_level": "beginner",
   "exit_criteria": [
     "state the Lindy Effect in one sentence and give two everyday examples of it",
-    "sort things into perishable (they age) and non-perishable (they don't), and explain why Lindy applies only to the second group",
+    "explain Taleb's non-perishable rule of thumb and how Lindy behavior can also occur when individual risk rises with age",
     "compare a survival chart for people with one for books, and explain why the risk of dying can fall as something gets older",
     "use Gott's delta-t rule to give a 50% range for how long something will last: between 1/3 and 3 times its current age",
     "apply Lindy to books, technologies, languages and institutions, and say what could make each forecast wrong",
@@ -35,17 +35,17 @@
     {
       "lesson": 2,
       "module": "Meet the Lindy Effect",
-      "title": "What did comedians at a New York deli figure out about careers?",
+      "title": "What did Lindy's regulars believe about TV comedians' careers?",
       "concepts": [
-        "Lindy's Law origin (Goldman, 1964)",
-        "Mandelbrot's reformulation",
+        "TV appearance frequency and career longevity (Goldman, 1964)",
+        "past duration as a guide to remaining duration (Mandelbrot)",
         "Taleb's popularization in Antifragile"
       ],
       "difficulty": 1,
       "type": "mini-lesson",
       "resources": [
         "https://www.youtube.com/watch?v=mhYXP550HVo",
-        "https://Www.Gwern.net/doc/statistics/probability/1964-goldman.pdf",
+        "https://gwern.net/doc/statistics/probability/1964-goldman.pdf",
         "https://en.wikipedia.org/wiki/Lindy_effect",
         "https://en.wikipedia.org/wiki/Lindy%27s",
         "https://en.wikipedia.org/wiki/Antifragile_(book)"
@@ -99,7 +99,7 @@
       "concepts": [
         "perishable vs non-perishable",
         "biological aging",
-        "where Lindy applies"
+        "why human remaining life expectancy falls with age in adulthood"
       ],
       "difficulty": 2,
       "type": "mini-lesson",
@@ -119,7 +119,7 @@
       "concepts": [
         "classifying perishable vs non-perishable",
         "physical wear vs relevance",
-        "edge cases"
+        "Lindy behavior despite physical wear when underlying risks are uncertain"
       ],
       "difficulty": 2,
       "type": "question",
@@ -216,7 +216,7 @@
       "title": "How can the risk of disappearing go down as something gets older?",
       "concepts": [
         "risk per year (hazard, in plain words)",
-        "decreasing risk over time",
+        "how risk among survivors can fall even as individual risk rises",
         "bathtub curve contrast"
       ],
       "difficulty": 4,
@@ -237,7 +237,7 @@
       "concepts": [
         "bell curve (normal distribution)",
         "heavy tail",
-        "why heavy tails produce Lindy behavior"
+        "how a heavy-tailed survival pattern can produce Lindy behavior"
       ],
       "difficulty": 4,
       "type": "question",
@@ -499,7 +499,7 @@
       "concepts": [
         "the core rule",
         "perishable vs non-perishable",
-        "heavy tails and decreasing risk",
+        "heavy tails and the difference between individual risk and risk among survivors",
         "Gott's delta-t",
         "survivorship bias and other limits"
       ],

@@ -168,9 +168,10 @@
     {
       "lesson": 8,
       "module": "The Physics of a Warm Planet",
-      "title": "Why would your blood boil on a warm Mars?",
+      "title": "Why can saliva boil at body temperature on a warm Mars?",
       "concepts": [
         "Armstrong limit (~6.3 kPa)",
+        "boiling of exposed body fluids at low pressure",
         "triple point of water",
         "liquid water stability",
         "pressure as a separate habitability target"
@@ -179,7 +180,7 @@
       "type": "question",
       "resources": [
         "https://www.youtube.com/shorts/4XPQNZayT3U",
-        "https://en.wikipedia.org/wiki/Armstrong_limit",
+        "https://www.nasa.gov/wp-content/uploads/2023/05/dressing-for-altitude-nov-2017.pdf",
         "https://physdemo.uoregon.edu/index.php/Triple_Point",
         "https://arxiv.org/pdf/0806.3792",
         "https://en.wikipedia.org/wiki/Triple_point"

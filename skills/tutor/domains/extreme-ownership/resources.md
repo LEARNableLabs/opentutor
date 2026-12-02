@@ -19,7 +19,7 @@ Note: Links below are stable landing pages (publisher, author, or official sites
 - **The Field Guide to Understanding 'Human Error'** — Sidney Dekker (CRC Press). A systems-thinking view of failure. Good for the lesson on owning a failure caused by a broken system.
 - **Locus of control** — https://en.wikipedia.org/wiki/Locus_of_control — Beginner overview. Contrasts believing outcomes depend on your actions with believing they depend on outside forces.
 - **Self-serving bias** — https://en.wikipedia.org/wiki/Self-serving_bias — Explains why people credit themselves for wins and blame others for losses. This is the psychological reason ownership is hard.
-- **Fundamental attribution error** — https://en.wikipedia.org/wiki/Fundamental_attribution_error — Why we explain others' failures by character and our own by circumstance.
+- **Actor–observer effect** — https://dictionary.apa.org/actor-observer-effect — The tendency to explain our own behavior by the situation while observers explain the same behavior by personal traits.
 - **Authenticity (philosophy)** — https://en.wikipedia.org/wiki/Authenticity_(philosophy) — Optional rabbit hole. In existentialism, authenticity means taking ownership of your choices and identity rather than deferring responsibility to roles, norms or authorities.
 
 ## Supplementary (for engagement)

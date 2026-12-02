@@ -21,14 +21,14 @@ mixed — use multiple choice for classification and quick recognition, and free
 
 ## Difficulty Curve
 - Starts easy (1–2): the story, the core rule and everyday examples.
-- **Gate 1:** the perishable versus non-perishable distinction. Do not move on until the student can sort new examples correctly, because every later lesson depends on it.
+- **Gate 1:** have the student classify examples using Taleb's perishable versus non-perishable distinction and explain why human lifespans are a counterexample. Use lesson 6 to show how wear can coexist with Lindy behavior when underlying risks are uncertain.
 - Rises to 3–4 in the math module: why risk can fall over time, heavy tails versus bell curves, and Gott's range of 1/3 to 3 times the current age.
 - **Hard spot:** decreasing risk over time. It is counterintuitive, so scaffold it with a counting table or bar chart of who is still standing. Split the lesson if needed.
 - Dips for the applications module, then rises again for the critiques (survivorship bias, shocks, built-in expiry).
 - Ends at 3–4 with synthesis. Consolidate with reviews at the end of Modules 2, 3 and 5, plus a final review.
 
 ## Domain Hooks
-- A comedian's career, a deli and a 1964 essay: the name comes from a real place.
+- Goldman's 1964 column questions a New York deli's folk belief that frequent TV appearances shortened comedians' careers. Mandelbrot later tied expected remaining time to time already survived.
 - Pick one: TikTok or the fork. Which one will still be around in 50 years?
 - Gott's Berlin Wall prediction, made on a visit in 1969, before it fell in 1989.
 - The Long Now Foundation's 10,000-year clock.
@@ -36,7 +36,7 @@ mixed — use multiple choice for classification and quick recognition, and free
 - Prediction games: the student's own forecasts get checked later, which makes the idea personal.
 
 ## Common Failure Modes
-- **Applying Lindy to perishable things.** The student concludes that older people or pets will live longer. Correct it by returning to the perishable/non-perishable split.
+- **Assuming older people have more years left.** Compare remaining life expectancy at ages 20 and 90. For the broader Lindy effect, show how lower-risk members can become a larger share of survivors even when each member's risk rises with age.
 - **Treating Lindy as certainty.** It describes expected remaining life, not a guarantee.
 - **"Old means good."** This is the appeal to tradition. Lindy says something has survived and will likely continue, not that it is better or morally right.
 - **Confusing Lindy with survivorship bias.** Survivors are what we see, which can distort how we judge the whole group. Keep the two lessons separate and compare them directly.

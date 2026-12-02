@@ -87,7 +87,7 @@ Every link was checked.
 - 📑 [Pope Gregory, the Calendar, and Continued Fractions \(Eisenbrand, Documenta Mathematica 2012\)](https://www.maths.tcd.ie/EMIS/journals/DMJDMV/vol-ismp/23_eisenbrand-friedrich.html) — A short, readable paper showing that calendar makers have used the same convergent trick for leap years, so the Greek month-fitting problem has a modern cousin\.
 
 ### Lesson 6: Why 19 years, 235 months and 254 laps?
-- ▶ [The Antikythera Mechanism Episode 6 - Making The Metonic Calendar Train \(Clickspring\)](https://www.youtube.com/watch?v=RF18TlkDqIc) — A master machinist cuts by hand the gears that turn 19 years into 235 months, so the cycle becomes something you can watch being made\.
+- ▶ [The Antikythera Mechanism Episode 6 - Making The Metonic Calendar Train \(Clickspring\)](https://www.youtube.com/watch?v=RF18TlkDqIc) — A machinist cuts the gears that drive the calendar pointer through the five-turn spiral of 235 month cells in 19 years.
 - 📄 [Metonic cycle \(Wikipedia\)](https://en.wikipedia.org/wiki/Metonic_cycle) — It shows that 235 months miss 19 years by only about two hours, and that the same cycle still sets the date of Easter and the Hebrew leap months\.
 - 📄 [Callippic cycle \(Wikipedia\)](https://en.wikipedia.org/wiki/Callippic_cycle) — Callippus took four Metonic cycles and dropped one day to fix the drift, a small correction that kept the calendar right for centuries\.
 - 📄 [The Antikythera mechanism \(And now it's all this blog\)](https://leancrew.com/all-this/2024/12/the-antikythera-mechanism/) — An engineer works through the gear-train arithmetic himself, which is the clearest way to see why the Moon pointer makes 254 laps, 235 \+ 19, in one Metonic cycle\.
@@ -124,7 +124,7 @@ Every link was checked.
 ### Lesson 12: How do you build a ratio no single pair of gears can make?
 - ▶ [Compound Gear Trains](https://www.youtube.com/watch?v=fPHVUuezNck) — Shows the key move: put two gears on one shaft and their ratios multiply, so you can reach ratios no single pair of gears can give\.
 - 📄 [Gear ratios and compound gear ratios \(woodgears\.ca\)](https://woodgears.ca/gear/ratio.html) — A woodworker who builds real gear clocks explains how he splits a target ratio into stages he can actually cut, which is the same problem the ancient maker faced\.
-- ▶ [The Antikythera Mechanism Episode 6 - Making The Metonic Calendar Train \(Clickspring\)](https://www.youtube.com/watch?v=RF18TlkDqIc) — Shows factoring done in bronze: 235/19 is split into gearable pairs, including the 127-tooth gear the maker used because the 254 that 19 years needed was too big to cut\.
+- ▶ [The Antikythera Mechanism Episode 6 - Making The Metonic Calendar Train \(Clickspring\)](https://www.youtube.com/watch?v=RF18TlkDqIc) — The Metonic pointer makes 5/19 turns per year along a five-turn spiral that marks 235/19 synodic months per year. The 127-tooth gear belongs to the mean lunar sidereal train, whose output is 254/19 turns per year (lesson 13).
 - 📑 [A Model of the Cosmos in the ancient Greek Antikythera Mechanism \(Freeth et al\., Scientific Reports 2021\)](https://pmc.ncbi.nlm.nih.gov/articles/PMC7955085) — An open-access paper in which the team picks planetary periods whose prime factors could be built as gears, and tests them against real tooth counts like the surviving 63-tooth gear\.
 
 ### Lesson 13: Why does the Moon need a 127-tooth gear?

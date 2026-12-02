@@ -96,9 +96,9 @@ Every link was checked.
 - 📑 [The Runaway Greenhouse: implications for future climate change, geoengineering and planetary atmospheres](https://arxiv.org/pdf/1201.1593) — A planetary scientist explains why the common idea that a runaway greenhouse is just strong water-vapour feedback is wrong, which is exactly the difference between a stable state and a runaway one\.
 - 📄 [Scientists lay out revolutionary method to warm Mars \(UChicago\)](https://news.uchicago.edu/story/scientists-lay-out-revolutionary-method-warm-mars) — In 2024 researchers proposed metal nanorods that could warm Mars 5,000 times more effectively than the best greenhouse gases, about 30 K, which shows the kind of starting push that people now think a feedback would need\.
 
-### Lesson 8: Why would your blood boil on a warm Mars?
+### Lesson 8: Why can saliva boil at body temperature on a warm Mars?
 - ▶ [The Armstrong Limit: Why Water Boils at Body Temperature](https://www.youtube.com/shorts/4XPQNZayT3U) — In under a minute it shows that boiling depends on pressure as well as heat, which is the whole surprise of this lesson\.
-- 📄 [Armstrong limit \(Wikipedia\)](https://en.wikipedia.org/wiki/Armstrong_limit) — It describes a 1965 NASA vacuum-chamber accident in which the test subject's last memory before blacking out was the saliva on his tongue starting to boil\.
+- 📑 [Why Do We Really Need Pressure Suits? \(NASA\)](https://www.nasa.gov/wp-content/uploads/2023/05/dressing-for-altitude-nov-2017.pdf) — Page 11 describes a vacuum-chamber accident in which the test subject felt moisture on his tongue start to boil. Blood pressure initially keeps circulating blood from boiling.
 - 📄 [Triple Point demonstration \(University of Oregon Physics Demos\)](https://physdemo.uoregon.edu/index.php/Triple_Point) — In this demo water in a vacuum boils until it freezes itself, which is what would happen to an open glass of water on Mars\.
 - 📑 [In Outer Space without a Space Suit?](https://arxiv.org/pdf/0806.3792) — A readable paper that separates film myth from physiology: your body would swell but wouldn't explode, and the fluids that boil first are not the ones you'd expect\.
 
