@@ -72,7 +72,13 @@ describe('every page carries the toggle and the script (#459)', () => {
     expect(script).toBeGreaterThan(-1); // not deferred: it must run before first paint
     expect(head.indexOf('rel="stylesheet"')).toBeGreaterThan(script);
     expect(html.match(/id="theme-toggle"/g)).toHaveLength(1);
-    expect(html.indexOf('id="theme-toggle"')).toBeLessThan(html.indexOf('</header>')); // in the header, not a footer
+    if (file === 'learn.html') {
+      const account = html.match(/<dialog id="view-account"[^>]*>[\s\S]*?<\/dialog>/)?.[0];
+      expect(account).toContain('id="theme-toggle"');
+      expect(html).not.toMatch(/<footer\b/);
+    } else {
+      expect(html.indexOf('id="theme-toggle"')).toBeLessThan(html.indexOf('</header>'));
+    }
     expect(html).not.toContain('system-theme');
   });
 });

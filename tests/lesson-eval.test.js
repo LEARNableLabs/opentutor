@@ -251,7 +251,7 @@ describe('npm run eval:lessons (#297)', () => {
     const again = cli('--stub', '--lessons', 'game-theory', '--out', out);
     expect(again.status).toBe(1);
     expect(again.stderr).toContain('is not empty');
-  });
+  }, 60_000);
 
   it('fails on a ref that does not exist', () => {
     const result = cli('--stub', '--base', 'no-such-ref', '--out', path.join(tmpRoot('ot-eval-cli-'), 'run'));

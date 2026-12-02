@@ -750,7 +750,7 @@ describe('after a web course ends (#213)', () => {
       topicSlug: 'networks', answer: 'Here is my answer.', lessonId: opening.lessonId, step: opening.totalSteps - 1, recover: true,
     });
     expect(recovered.body).toEqual({ ...result.body, recovery: 'finished', matched: true });
-    expect(ctx.getAdapter).toHaveBeenCalledTimes(opening.totalSteps + 1);
+    expect(ctx.getAdapter).toHaveBeenCalledTimes(opening.totalSteps + 2); // #211: plus one life-context read
   });
 
   it('opens a new course on a completed course concept and grades it as retrieval', async () => {

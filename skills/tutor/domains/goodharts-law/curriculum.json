@@ -1,0 +1,603 @@
+{
+  "topic": "Goodhart's Law and metric gaming",
+  "slug": "goodharts-law",
+  "created": "2026-12-02",
+  "student_level": "intermediate",
+  "exit_criteria": [
+    "state Goodhart's law in its original 1975 form and in Strathern's later restatement, and explain how they differ",
+    "distinguish Goodhart's law from Campbell's law, the Lucas critique and the cobra effect / perverse incentives",
+    "classify a metric-gaming scenario as regressional, extremal, causal or adversarial Goodhart and explain the mechanism",
+    "show with a small numerical example why selecting on a noisy proxy overestimates the true outcome",
+    "predict at least three plausible ways a newly proposed metric-plus-incentive will be gamed, and rank them by likelihood",
+    "explain specification gaming, reward hacking and reward-model overoptimisation in RLHF with concrete examples",
+    "explain why benchmark overfitting and contamination make leaderboard scores less informative",
+    "steelman why a given target was introduced before critiquing how it was gamed",
+    "design a metric portfolio with counter-metrics, audits and qualitative judgement for a realistic organisation, then red-team it",
+    "argue when a quantity should be kept diagnostic, or not measured at all"
+  ],
+  "lessons": [
+    {
+      "lesson": 1,
+      "module": "Origins: When Measures Become Targets",
+      "title": "Why would paying a bounty for dead cobras leave a city with more cobras?",
+      "concepts": [
+        "perverse incentives",
+        "cobra effect",
+        "measure versus goal",
+        "Goodhart's law (informal statement)"
+      ],
+      "difficulty": 1,
+      "type": "real-world",
+      "resources": [
+        "https://www.youtube.com/watch?v=wDC391hipug",
+        "https://freakonomics.com/podcast/the-cobra-effect-2/",
+        "https://www.atlasobscura.com/articles/hanoi-rat-massacre-1902",
+        "https://en.wikipedia.org/wiki/Perverse_incentive",
+        "https://en.wikipedia.org/wiki/Goodhart%27s_law"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 2,
+      "module": "Origins: When Measures Become Targets",
+      "title": "What did Charles Goodhart actually say in 1975, and why was he talking about money?",
+      "concepts": [
+        "monetary targeting",
+        "statistical regularity under control pressure",
+        "Goodhart's original formulation",
+        "Strathern's restatement"
+      ],
+      "difficulty": 2,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.damtp.cam.ac.uk/user/mem/papers/LHCE/goodhart.html",
+        "https://www.Gwern.net/doc/statistics/decision/1997-strathern.pdf",
+        "https://www.youtube.com/watch?v=WMsJ8uCLa94",
+        "https://en.wikipedia.org/wiki/Goodhart%27s_law"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 3,
+      "module": "Origins: When Measures Become Targets",
+      "title": "Why does a social indicator corrupt the very process it is meant to monitor?",
+      "concepts": [
+        "Campbell's law",
+        "quantitative social indicators",
+        "corruption pressure",
+        "distortion of the monitored process"
+      ],
+      "difficulty": 2,
+      "type": "resource-drop",
+      "resources": [
+        "https://www.youtube.com/watch?v=P2vGWjMVb6s",
+        "https://jmde.journals.publicknowledgeproject.org/index.php/jmde_1/article/view/297",
+        "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11874590/",
+        "https://longreads.com/2014/07/14/how-teachers-began-cheating-on-their-standardized-tests/",
+        "https://en.wikipedia.org/wiki/Campbell%27s_law"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 4,
+      "module": "Origins: When Measures Become Targets",
+      "title": "Why can't past data predict what a new policy will do when people react to the policy?",
+      "concepts": [
+        "Lucas critique",
+        "behavioural response to rules",
+        "structural versus observed relationships"
+      ],
+      "difficulty": 2,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=l3WF9rbJ7Og",
+        "https://en.wikipedia.org/wiki/Lucas_critique",
+        "https://e-web.sgh.waw.pl/atoroj/makroekonomia_zaawansowana/lucas76.pdf"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 5,
+      "module": "Origins: When Measures Become Targets",
+      "title": "Cobras, Goodhart, Campbell and Lucas: one law or four?",
+      "concepts": [
+        "Goodhart's law",
+        "Campbell's law",
+        "Lucas critique",
+        "perverse incentives"
+      ],
+      "difficulty": 2,
+      "type": "review",
+      "resources": [
+        "https://arxiv.org/abs/1803.04585v4",
+        "https://www.youtube.com/watch?v=OzfboVqeDnY",
+        "https://en.wikipedia.org/wiki/Perverse_incentive",
+        "https://en.wikipedia.org/wiki/Goodhart%27s_law",
+        "https://en.wikipedia.org/wiki/Campbell%27s_law"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 6,
+      "module": "Why It Happens: The Anatomy of a Proxy",
+      "title": "Why do we so often measure the thing next to the thing we care about?",
+      "concepts": [
+        "proxy versus true goal",
+        "surrogate endpoints",
+        "proxy validity",
+        "optimisation pressure"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=46nsTFfsBuc",
+        "https://deepmind.google/discover/blog/specification-gaming-the-flip-side-of-ai-ingenuity/",
+        "https://rachel.fast.ai/posts/2019-09-24-metrics/",
+        "https://www.nih.gov/about-nih/what-we-do/science-health-public-trust/perspectives/science-health-public-trust/be-skeptical-about-biomarkers-surrogate-endpoints",
+        "https://en.wikipedia.org/wiki/Surrogate_endpoint"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 7,
+      "module": "Why It Happens: The Anatomy of a Proxy",
+      "title": "Why do the very top scorers on a test tend to disappoint?",
+      "concepts": [
+        "regressional Goodhart",
+        "regression to the mean",
+        "selection on a noisy proxy",
+        "optimiser's curse intuition"
+      ],
+      "difficulty": 3,
+      "type": "question",
+      "resources": [
+        "https://www.youtube.com/watch?v=TSCYWJB0p2w",
+        "https://www.youtube.com/watch?v=DSdAQL7tIqI",
+        "https://www.lesswrong.com/posts/7rzCGyTdDXnNoawDP/visual-demonstration-of-optimizer-s-curse",
+        "https://forum-bots.effectivealtruism.org/posts/q2TfTirvspCTH2vbZ/the-best-cause-will-disappoint-you-an-intro-to-the",
+        "https://arxiv.org/abs/1803.04585"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 8,
+      "module": "Why It Happens: The Anatomy of a Proxy",
+      "title": "Why does a relationship that holds in the normal range break at the extremes?",
+      "concepts": [
+        "extremal Goodhart",
+        "out-of-range extrapolation",
+        "distribution shift under optimisation"
+      ],
+      "difficulty": 4,
+      "type": "mini-lesson",
+      "resources": [
+        "https://slatestarcodex.com/2018/09/25/the-tails-coming-apart-as-metaphor-for-life/",
+        "https://www.youtube.com/watch?v=nKJlF-olKmg",
+        "https://deepmind.google/discover/blog/specification-gaming-the-flip-side-of-ai-ingenuity/",
+        "https://arxiv.org/abs/1803.04585"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 9,
+      "module": "Why It Happens: The Anatomy of a Proxy",
+      "title": "What goes wrong when you push on the proxy and the proxy was never the cause?",
+      "concepts": [
+        "causal Goodhart",
+        "correlation versus causation",
+        "intervening on a non-causal proxy"
+      ],
+      "difficulty": 4,
+      "type": "question",
+      "resources": [
+        "https://www.youtube.com/watch?v=GtV-VYdNt_g",
+        "https://www.youtube.com/watch?v=98_CdP-asN4",
+        "https://ar5iv.arxiv.org/html/1803.04585",
+        "https://arxiv.org/abs/1803.04585"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 10,
+      "module": "Why It Happens: The Anatomy of a Proxy",
+      "title": "What changes when the people being measured have goals of their own?",
+      "concepts": [
+        "adversarial Goodhart",
+        "principal-agent problem",
+        "information asymmetry",
+        "effort substitution"
+      ],
+      "difficulty": 4,
+      "type": "real-world",
+      "resources": [
+        "https://www.youtube.com/watch?v=5VHPQaoVVX0",
+        "https://youtube.com/watch?pp=0gcJCdgAo7VqN5tD&v=kd2r3ARB2tk",
+        "https://magazine.uchicago.edu/0304/research/invest-sumo.html",
+        "https://arxiv.org/abs/1803.04585",
+        "https://en.wikipedia.org/wiki/Principal%E2%80%93agent_problem"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 11,
+      "module": "Why It Happens: The Anatomy of a Proxy",
+      "title": "Can you explain all four Goodhart variants to a manager in under 150 words?",
+      "concepts": [
+        "regressional Goodhart",
+        "extremal Goodhart",
+        "causal Goodhart",
+        "adversarial Goodhart"
+      ],
+      "difficulty": 3,
+      "type": "review",
+      "resources": [
+        "https://www.holistics.io/blog/four-types-goodharts-law/",
+        "https://www.lesswrong.com/posts/EbFABnst8LsidYs5Y/goodhart-taxonomy",
+        "https://arxiv.org/abs/1803.04585v4",
+        "https://arxiv.org/abs/1803.04585"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 12,
+      "module": "Gaming in the Wild: Institutions and Organisations",
+      "title": "What happens to learning when test scores decide a school's fate?",
+      "concepts": [
+        "teaching to the test",
+        "high-stakes testing",
+        "Campbell's law in education",
+        "diagnosing the variant"
+      ],
+      "difficulty": 2,
+      "type": "real-world",
+      "resources": [
+        "https://www.youtube.com/watch?v=J6lyURyVz7k",
+        "https://freakonomics.com/podcast/those-cheating-teachers/",
+        "https://www.chalkbeat.org/posts/us/2018/01/19/why-one-harvard-professor-calls-american-schools-focus-on-testing-a-charade/",
+        "https://nepc-archive.colorado.edu/sites/default/files/EPSL-0503-101-EPRU-exec.pdf",
+        "https://en.wikipedia.org/wiki/Teaching_to_the_test"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 13,
+      "module": "Gaming in the Wild: Institutions and Organisations",
+      "title": "How can a health service hit its waiting-time targets without patients being seen any sooner?",
+      "concepts": [
+        "NHS performance targets",
+        "gaming of targets",
+        "steelmanning the target",
+        "adversarial Goodhart"
+      ],
+      "difficulty": 3,
+      "type": "resource-drop",
+      "resources": [
+        "https://researchonline.lse.ac.uk/id/eprint/16211",
+        "https://www.leanblog.org/2008/07/gaming-system-er-targets",
+        "https://www.instituteforgovernment.org.uk/blog/targets-alone-will-not-solve-nhs-backlog",
+        "https://nuffieldtrust.org.uk/resource/a-e-waiting-times",
+        "https://doi.org/10.1111/j.1467-9299.2006.00600.x"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 14,
+      "module": "Gaming in the Wild: Institutions and Organisations",
+      "title": "How can a crime statistic fall while crime does not?",
+      "concepts": [
+        "CompStat",
+        "crime reclassification",
+        "pressure on front-line reporting",
+        "causal versus adversarial diagnosis"
+      ],
+      "difficulty": 3,
+      "type": "question",
+      "resources": [
+        "https://www.youtube.com/watch?v=HQI_Te3lmgY",
+        "https://marroninstitute.nyu.edu/blog/is-the-nypd-juking-its-stats",
+        "https://fullfact.org/news/police-crime-figures-not-good-enough-national-statistics-quality-mark-says-uk-statistics-authority/",
+        "https://en.wikipedia.org/wiki/CompStat"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 15,
+      "module": "Gaming in the Wild: Institutions and Organisations",
+      "title": "How did a cross-selling target lead to millions of accounts customers never asked for?",
+      "concepts": [
+        "sales targets",
+        "Wells Fargo cross-selling scandal",
+        "incentive pressure",
+        "organisational culture and gaming"
+      ],
+      "difficulty": 2,
+      "type": "real-world",
+      "resources": [
+        "https://www.youtube.com/watch?v=5VHPQaoVVX0",
+        "https://www.npr.org/sections/money/2016/10/07/497084491/episode-728-the-wells-fargo-hustle",
+        "https://www.consumerfinance.gov/about-us/blog/hundreds-thousands-accounts-secretly-created-wells-fargo-bank-employees-leads-historic-100-million-fine-cfpb",
+        "https://ethicsunwrapped.utexas.edu/video/wells-fargo-fraud",
+        "https://en.wikipedia.org/wiki/Wells_Fargo_cross-selling_scandal"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 16,
+      "module": "Gaming in the Wild: Institutions and Organisations",
+      "title": "What do scientists do when careers depend on p < 0.05 and citation counts?",
+      "concepts": [
+        "p-hacking",
+        "publication bias",
+        "h-index and citation gaming",
+        "regressional and adversarial Goodhart in science"
+      ],
+      "difficulty": 3,
+      "type": "question",
+      "resources": [
+        "https://www.youtube.com/watch?v=42QuXLucH3Q",
+        "https://fivethirtyeight.com/features/science-isnt-broken/",
+        "https://www.youtube.com/watch?v=Gx0fAjNHb1M",
+        "https://ar5iv.labs.arxiv.org/html/2402.04607",
+        "https://en.wikipedia.org/wiki/Data_dredging"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 17,
+      "module": "Gaming in the Wild: Institutions and Organisations",
+      "title": "Developers are now paid per closed ticket. How will it be gamed, and which variant is it?",
+      "concepts": [
+        "software and product metrics",
+        "story points and code coverage",
+        "predict-the-gaming",
+        "variant diagnosis"
+      ],
+      "difficulty": 3,
+      "type": "review",
+      "resources": [
+        "https://www.youtube.com/watch?v=RtAVtjkDkR4",
+        "https://buttondown.com/hillelwayne/archive/goodharts-law-in-software-engineering",
+        "https://www.scrum.org/resources/blog/gaming-velocity-how-not-measure-success-and-what-avoid",
+        "https://arxiv.org/abs/1803.04585v4",
+        "https://arxiv.org/abs/1803.04585"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 18,
+      "module": "Goodhart in Machines: Specification Gaming and Reward Hacking",
+      "title": "Why did a boat-racing AI spin in circles instead of finishing the race?",
+      "concepts": [
+        "specification gaming",
+        "literal optimisers",
+        "CoastRunners example",
+        "reward misspecification"
+      ],
+      "difficulty": 3,
+      "type": "real-world",
+      "resources": [
+        "https://www.youtube.com/watch?v=nKJlF-olKmg",
+        "https://openai.com/index/faulty-reward-functions/",
+        "https://deepmind.google/blog/specification-gaming-the-flip-side-of-ai-ingenuity/",
+        "https://www.lesswrong.com/posts/AanbbjYr5zckMKde7/specification-gaming-examples-in-ai",
+        "https://deepmind.google/discover/blog/specification-gaming-the-flip-side-of-ai-ingenuity/"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 19,
+      "module": "Goodhart in Machines: Specification Gaming and Reward Hacking",
+      "title": "What does it mean for an AI system to hack its own reward?",
+      "concepts": [
+        "reward hacking",
+        "negative side effects",
+        "Concrete Problems in AI Safety",
+        "Goodhart as an AI safety problem"
+      ],
+      "difficulty": 4,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=92qDfT8pENs",
+        "https://openai.com/index/faulty-reward-functions/",
+        "https://arxiv.org/abs/1606.06565"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 20,
+      "module": "Goodhart in Machines: Specification Gaming and Reward Hacking",
+      "title": "Can you write a reward for 'clean the room' that an agent can't game?",
+      "concepts": [
+        "reward design",
+        "loophole finding",
+        "red-teaming a specification",
+        "side-effect penalties"
+      ],
+      "difficulty": 4,
+      "type": "question",
+      "resources": [
+        "https://www.youtube.com/watch?v=46nsTFfsBuc",
+        "https://www.youtube.com/watch?v=lqJUIqZNzP8",
+        "https://deepmind.google/blog/specifying-ai-safety-problems-in-simple-environments/",
+        "https://ar5iv.labs.arxiv.org/html/1806.01186",
+        "https://arxiv.org/abs/1606.06565"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 21,
+      "module": "Goodhart in Machines: Specification Gaming and Reward Hacking",
+      "title": "Why does optimising harder against a learned reward model eventually make the answers worse?",
+      "concepts": [
+        "RLHF reward models",
+        "reward-model overoptimisation",
+        "proxy reward versus gold reward",
+        "KL penalty as a brake"
+      ],
+      "difficulty": 5,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=PYylPRX6z4Q",
+        "https://huggingface.co/blog/rlhf",
+        "https://openai.com/index/scaling-laws-for-reward-model-overoptimization/",
+        "https://lilianweng.github.io/posts/2024-11-28-reward-hacking/",
+        "https://arxiv.org/abs/2210.10760"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 22,
+      "module": "Goodhart in Machines: Specification Gaming and Reward Hacking",
+      "title": "When a benchmark becomes a leaderboard, what is it still measuring?",
+      "concepts": [
+        "benchmark overfitting",
+        "test-set reuse",
+        "data contamination",
+        "benchmark saturation"
+      ],
+      "difficulty": 5,
+      "type": "resource-drop",
+      "resources": [
+        "https://arxiv.org/abs/2405.00332",
+        "https://arxiv.org/abs/2504.20879",
+        "https://arxiv.org/abs/1902.10811",
+        "https://arxiv.org/abs/2406.04127",
+        "https://en.wikipedia.org/wiki/Overfitting"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 23,
+      "module": "Goodhart in Machines: Specification Gaming and Reward Hacking",
+      "title": "Are machines a different phenomenon, or Goodhart at full throttle?",
+      "concepts": [
+        "specification gaming",
+        "reward hacking",
+        "reward-model overoptimisation",
+        "mapping machine cases to the four variants"
+      ],
+      "difficulty": 4,
+      "type": "review",
+      "resources": [
+        "https://www.youtube.com/watch?v=nKJlF-olKmg",
+        "https://deepmind.google/discover/blog/specification-gaming-the-flip-side-of-ai-ingenuity/",
+        "https://arxiv.org/abs/1803.04585",
+        "https://arxiv.org/abs/1803.03453",
+        "https://arxiv.org/abs/2210.10760"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 24,
+      "module": "Living With Goodhart: Designing Better Measurement",
+      "title": "Why can several metrics hold where one alone fails?",
+      "concepts": [
+        "metric portfolios",
+        "counter-metrics",
+        "balanced measurement",
+        "making gaming costly"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/shorts/61jKEjPESoU",
+        "https://www.holistics.io/blog/beware-what-you-measure-the-principle-of-pairing-indicators",
+        "https://en.wikipedia.org/wiki/Balanced_scorecard",
+        "https://arxiv.org/abs/1803.04585"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 25,
+      "module": "Living With Goodhart: Designing Better Measurement",
+      "title": "What if a number is used to learn rather than to reward?",
+      "concepts": [
+        "diagnostic versus target use",
+        "rotating and hidden measures",
+        "random audits",
+        "reducing optimisation pressure"
+      ],
+      "difficulty": 3,
+      "type": "real-world",
+      "resources": [
+        "https://www.youtube.com/watch?v=ckBfbvOXDvU",
+        "https://www.nber.org/papers/w11753",
+        "https://mpra.ub.uni-muenchen.de/118443",
+        "https://en.wikipedia.org/wiki/Goodhart%27s_law",
+        "https://doi.org/10.1016/0149-7189(79)90048-X"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 26,
+      "module": "Living With Goodhart: Designing Better Measurement",
+      "title": "Can seeing inside a model protect you from what it is quietly optimising?",
+      "concepts": [
+        "interpretable models",
+        "black-box risk in high-stakes decisions",
+        "spotting proxy features",
+        "transparency as a defence"
+      ],
+      "difficulty": 4,
+      "type": "resource-drop",
+      "resources": [
+        "https://www.youtube.com/shorts/3y3v81sQ8DM",
+        "https://www.youtube.com/watch?v=I0yrJz8uc5Q",
+        "https://arxiv.org/abs/1811.10154",
+        "https://www.pbs.org/wgbh/nova/article/racial-bias-medical-algorithm-black-patients",
+        "https://doi.org/10.1038/s42256-019-0048-x"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 27,
+      "module": "Living With Goodhart: Designing Better Measurement",
+      "title": "When is the right answer to stop measuring?",
+      "concepts": [
+        "Muller's tyranny of metrics",
+        "qualitative judgement",
+        "costs of measurement",
+        "avoiding 'metrics bad' cynicism"
+      ],
+      "difficulty": 3,
+      "type": "teach-back",
+      "resources": [
+        "https://knowledge.wharton.upenn.edu/article/needs-judgment-youve-got-metrics/",
+        "https://www.youtube.com/watch?v=BsvYwpb7rHY",
+        "https://www.youtube.com/watch?v=6bKlGB7F-VA",
+        "https://press.princeton.edu/books/hardcover/9780691174952/the-tyranny-of-metrics"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 28,
+      "module": "Living With Goodhart: Designing Better Measurement",
+      "title": "Capstone: can you design a measurement system for a real organisation, and then break it?",
+      "concepts": [
+        "metric portfolio design",
+        "counter-metrics and audits",
+        "red-teaming a measurement system",
+        "synthesis of the four variants"
+      ],
+      "difficulty": 4,
+      "type": "review",
+      "resources": [
+        "https://www.youtube.com/watch?v=5VHPQaoVVX0",
+        "https://www.holistics.io/blog/beware-what-you-measure-the-principle-of-pairing-indicators",
+        "https://arxiv.org/abs/1803.04585",
+        "https://appstate.edu/~steelekm/classes/psy5150/Documents/Kerr1975-95.pdf",
+        "https://en.wikipedia.org/wiki/Goodhart%27s_law"
+      ],
+      "status": "pending"
+    }
+  ],
+  "level": "intermediate",
+  "prerequisites": [
+    "basic statistics: correlation, distributions and the idea of noise in a measurement",
+    "regression to the mean (intuitive level)",
+    "general familiarity with how organisations use targets, KPIs or performance numbers",
+    "a rough idea of how machine-learning systems are trained against an objective (helpful for Module 4, not required)"
+  ],
+  "requestedTopic": "Goodhart's Law and metric gaming",
+  "preliminary": false
+}

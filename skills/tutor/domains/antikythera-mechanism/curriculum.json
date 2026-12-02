@@ -1,0 +1,641 @@
+{
+  "topic": "The Antikythera Mechanism",
+  "slug": "antikythera-mechanism",
+  "created": "2026-12-02",
+  "student_level": "intermediate",
+  "exit_criteria": [
+    "describe the wreck, its cargo and its dating, and summarise the recovery and research history from the 1900–01 salvage through Price, Wright, the 2005 AMRP imaging and the return dives from 2012 onward",
+    "classify any claim about the mechanism as attested, inferred, reconstructed or contested, and justify the label",
+    "explain synodic, sidereal, draconic and anomalistic months and the Metonic, Callippic, Saros and Exeligmos cycles",
+    "derive period relations such as 235/19 and 254/19 using continued-fraction convergents",
+    "compute the Saros triple and explain why the leftover 1/3 day shifts each eclipse about 8 hours later and about 120° west",
+    "explain what the crank and main drive wheel b1 drive, including the zodiac scale and the 365-day Egyptian calendar ring",
+    "convert a period relation into a compound gear train by factoring, including why the Moon train needs a 127-tooth gear",
+    "explain how pin-and-slot gearing produces non-uniform lunar motion and why its mounting on e3 makes the variation precess",
+    "read the front and back dials (Metonic, Callippic, Games, Saros, Exeligmos) and interpret an eclipse glyph, stating that it predicts a time, not a place",
+    "explain how the 2021 planetary model uses the relations 289/462 for Venus and 427/442 for Saturn and why their factorisations matter",
+    "weigh the competing hypotheses on where, when and by whom the device was made, and place it within the tradition of geared astronomical devices"
+  ],
+  "lessons": [
+    {
+      "lesson": 1,
+      "module": "Wreck, Recovery & Evidence",
+      "title": "What else was on the ship that carried the mechanism?",
+      "concepts": [
+        "Antikythera wreck and its cargo",
+        "1900–01 sponge-diver salvage",
+        "dating the wreck to c. 70–60 BC from coins and pottery"
+      ],
+      "difficulty": 1,
+      "type": "real-world",
+      "resources": [
+        "https://smarthistory.org/the-antikythera-shipwreck",
+        "https://www.cambridge.org/core/blog/?p=64717",
+        "https://www.whoi.edu/know-your-ocean/ocean-topics/ocean-human-lives/underwater-archaeology/antikythera-shipwreck",
+        "https://www.scientificamerican.com/blog/expeditions/return-to-the-antikythera-shipwreck-treasures-found-and-maybe-a-second-ship/",
+        "https://en.wikipedia.org/wiki/Antikythera_wreck"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 2,
+      "module": "Wreck, Recovery & Evidence",
+      "title": "How did 120 years of looking turn a lump of bronze into a computer?",
+      "concepts": [
+        "Cousteau expeditions of 1953 and 1976",
+        "Price's gamma radiography (Gears from the Greeks, 1974)",
+        "Michael Wright's reconstructions",
+        "2005 AMRP CT and PTM imaging and the return dives from 2012"
+      ],
+      "difficulty": 2,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=Iv-zWbxm2lY",
+        "https://www.amphilsoc.org/sites/default/files/2019-03/attachments/Jones.pdf",
+        "https://www.cs.virginia.edu/~robins/Decoding_an_Ancient_Computer.pdf",
+        "https://Www.Wikipedia.org/wiki/Michael_T._Wright_(curator)",
+        "https://en.wikipedia.org/wiki/Antikythera_mechanism"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 3,
+      "module": "Wreck, Recovery & Evidence",
+      "title": "How do you read a lump of corroded bronze?",
+      "concepts": [
+        "the 82 surviving fragments",
+        "X-ray computed tomography reveals hidden gears and text",
+        "polynomial texture mapping (PTM) of surface inscriptions"
+      ],
+      "difficulty": 2,
+      "type": "resource-drop",
+      "resources": [
+        "https://www.youtube.com/watch?v=1ebB0tyrMa8",
+        "https://www.cse.buffalo.edu/faculty/rapaport/Papers/Papers.by.Others/ComprHist/freethetal06-antikythera.pdf",
+        "https://www.ucl.ac.uk/news/2021/mar/experts-recreate-mechanical-cosmos-worlds-first-computer",
+        "https://doi.org/10.1038/nature05357",
+        "https://en.wikipedia.org/wiki/Antikythera_mechanism"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 4,
+      "module": "Wreck, Recovery & Evidence",
+      "title": "What do we actually know, and how sure are we?",
+      "concepts": [
+        "evidence tiers: attested",
+        "evidence tiers: inferred",
+        "evidence tiers: reconstructed",
+        "evidence tiers: contested"
+      ],
+      "difficulty": 2,
+      "type": "question",
+      "resources": [
+        "https://www.worldhistory.org/video/3015/the-antikythera-mechanism-explained-with-dr-tony-f/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC7955085",
+        "https://dlib.nyu.edu/awdl/isaw/isaw-papers/17",
+        "https://www.smithsonianmag.com/history/ai-recreating-lost-art-and-architecture-180977257/",
+        "https://en.wikipedia.org/wiki/Antikythera_mechanism"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 5,
+      "module": "The Sky the Greeks Saw",
+      "title": "Why don't months fit neatly into years?",
+      "concepts": [
+        "synodic vs sidereal month",
+        "tropical year",
+        "continued-fraction convergents of 12.368 (12/1, 25/2, 37/3, 99/8, 136/11, 235/19)"
+      ],
+      "difficulty": 2,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=5l3_7FENelU",
+        "https://cse.unl.edu/~astro/naap/motion3/sidereal_synodic.html",
+        "https://www.youtube.com/watch?v=CaasbfdJdJg",
+        "https://www.maths.tcd.ie/EMIS/journals/DMJDMV/vol-ismp/23_eisenbrand-friedrich.html",
+        "https://en.wikipedia.org/wiki/Lunar_month"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 6,
+      "module": "The Sky the Greeks Saw",
+      "title": "Why 19 years, 235 months and 254 laps?",
+      "concepts": [
+        "Metonic cycle (19 years ≈ 235 synodic months)",
+        "254 sidereal months = 235 + 19",
+        "Callippic cycle (4 Metonic cycles minus 1 day)"
+      ],
+      "difficulty": 3,
+      "type": "question",
+      "resources": [
+        "https://www.youtube.com/watch?v=RF18TlkDqIc",
+        "https://en.wikipedia.org/wiki/Metonic_cycle",
+        "https://en.wikipedia.org/wiki/Callippic_cycle",
+        "https://leancrew.com/all-this/2024/12/the-antikythera-mechanism/"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 7,
+      "module": "The Sky the Greeks Saw",
+      "title": "Why does the Moon speed up and slow down?",
+      "concepts": [
+        "lunar anomaly",
+        "anomalistic month (~27.55 days)",
+        "Hipparchus's lunar models",
+        "apsidal precession (~8.85 years)"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=rfLrVSCGjmU",
+        "https://www.youtube.com/watch?v=v19cu2hj2Ms",
+        "https://en.wikipedia.org/wiki/Lunar_theory",
+        "https://en.wikipedia.org/wiki/Lunar_precession",
+        "https://en.wikipedia.org/wiki/Hipparchus"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 8,
+      "module": "The Sky the Greeks Saw",
+      "title": "When can an eclipse happen at all?",
+      "concepts": [
+        "lunar nodes",
+        "draconic month (~27.21 days)",
+        "eclipse seasons",
+        "Babylonian eclipse records"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=Z4C9bCg2AHU",
+        "https://svs.gsfc.nasa.gov/4324",
+        "https://www.livius.org/articles/concept/astronomical-diaries/",
+        "https://en.wikipedia.org/wiki/Lunar_node",
+        "https://en.wikipedia.org/wiki/Eclipse_season"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 9,
+      "module": "The Sky the Greeks Saw",
+      "title": "How can three different months almost agree? The Saros and the Exeligmos",
+      "concepts": [
+        "Saros triple: 223 synodic ≈ 242 draconic ≈ 239 anomalistic months ≈ 6585⅓ days",
+        "the 1/3-day remainder shifts each eclipse ~8 hours later and ~120° west",
+        "Exeligmos = 3 Saros = 669 months ≈ 19,756 days"
+      ],
+      "difficulty": 3,
+      "type": "question",
+      "resources": [
+        "https://www.youtube.com/watch?v=hNvpVB4Ians",
+        "https://eclipse.gsfc.nasa.gov/SEsaros/SEsaros.html",
+        "https://www.youtube.com/watch?v=vDYnxxUV4Nk",
+        "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4116162/",
+        "https://en.wikipedia.org/wiki/Saros_(astronomy)"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 10,
+      "module": "The Sky the Greeks Saw",
+      "title": "Can you rebuild the cycles from scratch?",
+      "concepts": [
+        "astronomical cycles (attested in Greek and Babylonian astronomy)",
+        "cycle use on the device (attested by dial inscriptions)",
+        "fresh continued-fraction or Saros-triple computation"
+      ],
+      "difficulty": 2,
+      "type": "review",
+      "resources": [
+        "https://www.youtube.com/watch?v=CaasbfdJdJg",
+        "https://www.johndcook.com/blog/2026/04/12/lunations/",
+        "https://www.johndcook.com/blog/2018/05/30/calendars-and-continued-fractions/",
+        "https://en.wikipedia.org/wiki/Eclipse_cycle",
+        "https://en.wikipedia.org/wiki/Metonic_cycle"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 11,
+      "module": "Gears as Arithmetic",
+      "title": "What does turning the crank actually do?",
+      "concepts": [
+        "gear ratio = ratio of tooth counts, and direction reversal",
+        "main drive wheel b1: one turn per year, carrying the mean Sun",
+        "zodiac scale and shiftable 365-day Egyptian calendar ring",
+        "number of holes under the calendar ring (contested)"
+      ],
+      "difficulty": 2,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=eb9J5a5eaWs",
+        "https://www.youtube.com/watch?v=I5ET4o9qY0U",
+        "https://www.gla.ac.uk/news/headline_1086643_en.html",
+        "https://arxiv.org/abs/2403.00040",
+        "https://doi.org/10.1038/nature05357"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 12,
+      "module": "Gears as Arithmetic",
+      "title": "How do you build a ratio no single pair of gears can make?",
+      "concepts": [
+        "compound gear trains multiply ratios",
+        "factoring a target ratio into gearable pairs",
+        "practical tooth range and large prime factors"
+      ],
+      "difficulty": 3,
+      "type": "question",
+      "resources": [
+        "https://www.youtube.com/watch?v=fPHVUuezNck",
+        "https://woodgears.ca/gear/ratio.html",
+        "https://www.youtube.com/watch?v=RF18TlkDqIc",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC7955085",
+        "https://en.wikipedia.org/wiki/Gear_train"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 13,
+      "module": "Gears as Arithmetic",
+      "title": "Why does the Moon need a 127-tooth gear?",
+      "concepts": [
+        "254/19 lunar ratio",
+        "254 = 2 × 127, and 127 is prime",
+        "surviving 127-tooth gear in the mean lunar sidereal train",
+        "Moon train structure (attested)"
+      ],
+      "difficulty": 4,
+      "type": "question",
+      "resources": [
+        "https://www.youtube.com/watch?v=OBI54xujkN0",
+        "https://www.ams.org/publicoutreach/feature-column/kyth2.html",
+        "https://www.astronomy.com/science/dissecting-an-ancient-computer/",
+        "https://youtube.com/watch?pp=0gcJCdgAo7VqN5tD&v=0y-Qxw4DLOY",
+        "https://doi.org/10.1038/nature05357"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 14,
+      "module": "Gears as Arithmetic",
+      "title": "How do you count the teeth on a gear that's half missing?",
+      "concepts": [
+        "Saros gear train",
+        "223-tooth gear (inferred)",
+        "estimating a tooth count and its error bars from a surviving arc"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=MkKgdq57uOo",
+        "https://arxiv.org/abs/2403.00040",
+        "https://www.cse.buffalo.edu/faculty/rapaport/Papers/Papers.by.Others/ComprHist/freethetal06-antikythera.pdf",
+        "https://www.cs.virginia.edu/~robins/Decoding_an_Ancient_Computer.pdf",
+        "https://doi.org/10.1038/nature05357"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 15,
+      "module": "Gears as Arithmetic",
+      "title": "How can gears make the Moon wobble?",
+      "concepts": [
+        "pin-and-slot gearing (attested)",
+        "offset axes produce alternating fast and slow motion",
+        "epicyclic mounting on gear e3",
+        "slow precession of the lunar anomaly (inferred)"
+      ],
+      "difficulty": 4,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=v19cu2hj2Ms",
+        "https://www.asme.org/wwwasmeorg/media/ResourceFiles/EngineeringTopics/TechnologySociety/0918_MEM_FEA_antikythera-mechanism.pdf",
+        "https://www3.nd.edu/~histast/workshops/2017ndxiii/Carman%20-%20From%20Babylonian%20records%20to%20pin%20and%20slot.pdf",
+        "https://doi.org/10.1038/nature05357",
+        "https://en.wikipedia.org/wiki/Epicyclic_gearing"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 16,
+      "module": "Gears as Arithmetic",
+      "title": "Can you turn a new period relation into gears and explain the wobble?",
+      "concepts": [
+        "period-relation to gear-ratio conversion",
+        "pin-and-slot",
+        "teach-back: pin-and-slot in your own words"
+      ],
+      "difficulty": 3,
+      "type": "review",
+      "resources": [
+        "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7955085/",
+        "https://dlib.nyu.edu/awdl/isaw/isaw-papers/4/",
+        "https://m.youtube.com/watch?v=DiQSHiAYt98",
+        "https://en.wikipedia.org/wiki/Gear_train",
+        "https://doi.org/10.1038/nature05357"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 17,
+      "module": "Reading the Dials",
+      "title": "How could one small ball show the Moon's phase?",
+      "concepts": [
+        "front face Sun and Moon pointers",
+        "phase ball in fragment C (attested)",
+        "phase-ball drive (reconstructed)",
+        "Price's differential gear (rejected reconstruction)"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
+      "resources": [
+        "https://isawnyu.github.io/isaw-papers-awdl/11/isaw-papers-11-offprint.xhtml",
+        "https://www.youtube.com/watch?v=0WNUwtD3zmY",
+        "https://www.ams.org/publicoutreach/feature-column/diff4.html",
+        "https://www.cse.buffalo.edu/faculty/rapaport/Papers/Papers.by.Others/ComprHist/freethetal06-antikythera.pdf",
+        "https://doi.org/10.1038/nature05357"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 18,
+      "module": "Reading the Dials",
+      "title": "What are the spirals on the back counting?",
+      "concepts": [
+        "235-cell Metonic spiral and follower pin",
+        "Callippic subsidiary dial",
+        "Games dial: Olympia, Nemea, Isthmia, Pythia, Naa, Halieia",
+        "Corinthian month names (attested)"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=znM0-arQvHc",
+        "https://www.nature.com/news/2008/080730/full/454561a.html",
+        "https://www.scientificamerican.com/article/antikythera-mechanism-eclipse-olympics/",
+        "https://archive.nyu.edu/jspui/bitstream/2451/61288/47/02.%20Iversen.pdf",
+        "https://doi.org/10.1038/nature07130"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 19,
+      "module": "Reading the Dials",
+      "title": "How would a Greek owner read an eclipse forecast?",
+      "concepts": [
+        "Saros spiral (223 cells, 4 turns)",
+        "Exeligmos dial (0 / +8 / +16 hours)",
+        "eclipse glyphs: month, solar or lunar, predicted hour",
+        "glyphs predict a time, not a place"
+      ],
+      "difficulty": 3,
+      "type": "real-world",
+      "resources": [
+        "https://www.youtube.com/watch?v=XWS3_ajtq9w",
+        "https://www.youtube.com/watch?v=vDYnxxUV4Nk",
+        "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4116162/",
+        "https://www.scientificamerican.com/article/antikythera-mechanism-eclipse-olympics/",
+        "https://doi.org/10.1038/nature07130"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 20,
+      "module": "Reading the Dials",
+      "title": "What does the user's manual tell a new owner?",
+      "concepts": [
+        "Back Cover Inscription",
+        "what the text says about each dial",
+        "explaining one eclipse reading to a new owner"
+      ],
+      "difficulty": 3,
+      "type": "teach-back",
+      "resources": [
+        "https://www.livescience.com/55168-antikythera-mechanism-had-user-manual.html",
+        "https://archive.nyu.edu/bitstream/2451/71597/8/IAM%205%20bitsakis-jones-2016-the-back-cover-inscription.pdf",
+        "https://www.youtube.com/watch?v=0y-Qxw4DLOY",
+        "https://doi.org/10.1038/nature05357",
+        "https://en.wikipedia.org/wiki/Antikythera_mechanism"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 21,
+      "module": "Reading the Dials",
+      "title": "Can you read every dial from its pointers alone?",
+      "concepts": [
+        "dial-reading drill: date, phase and eclipse forecast",
+        "tier labelling (attested, inferred, reconstructed, contested)",
+        "eclipse glyph interpretation"
+      ],
+      "difficulty": 2,
+      "type": "review",
+      "resources": [
+        "https://demonstrations.wolfram.com/AntikytheraMechanism/",
+        "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4116162/",
+        "https://www.spinellis.gr/sw/ameso/index.en.html",
+        "https://doi.org/10.1038/nature07130",
+        "https://en.wikipedia.org/wiki/Antikythera_mechanism"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 22,
+      "module": "The Planets",
+      "title": "What does the Front Cover Inscription say about the planets?",
+      "concepts": [
+        "Front Cover Inscription text (attested)",
+        "planetary synodic events",
+        "462 and 442 read as period relations (inferred)"
+      ],
+      "difficulty": 3,
+      "type": "resource-drop",
+      "resources": [
+        "https://archive.nyu.edu/bitstream/2451/71597/7/IAM%204%20anastasiou-et-al-2016-the-front-cover-inscription.pdf",
+        "https://www.ucl.ac.uk/news/2021/mar/experts-recreate-mechanical-cosmos-worlds-first-computer",
+        "https://www.youtube.com/watch?v=1ebB0tyrMa8",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC7955085",
+        "https://doi.org/10.1038/s41598-021-84310-w"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 23,
+      "module": "The Planets",
+      "title": "How do you turn a planet's cycle into a period relation?",
+      "concepts": [
+        "Venus: 5 synodic periods in 8 years, by continued fraction",
+        "Venus 289 synodic cycles in 462 years (reconstructed)",
+        "Saturn 427 synodic cycles in 442 years (reconstructed)",
+        "why longer relations are more accurate"
+      ],
+      "difficulty": 4,
+      "type": "question",
+      "resources": [
+        "https://robaina.github.io/VenusPentagram",
+        "https://earthsky.org/astronomy-essentials/five-petals-of-venus/",
+        "https://www.youtube.com/watch?v=JAqr1hF9Rqs",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC7955085",
+        "https://doi.org/10.1038/s41598-021-84310-w"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 24,
+      "module": "The Planets",
+      "title": "Why 462 and 442? Can you factor a planet into gears?",
+      "concepts": [
+        "462 = 2·3·7·11 and 442 = 2·13·17",
+        "shared factors let trains share gears (reconstructed)",
+        "planetary gear trains in limited space (reconstructed)"
+      ],
+      "difficulty": 5,
+      "type": "question",
+      "resources": [
+        "https://www.americanscientist.org/article/on-the-teeth-of-wheels",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC7955085",
+        "https://www.youtube.com/shorts/kyfaSZx31ac",
+        "https://arxiv.org/pdf/2104.06181",
+        "https://doi.org/10.1038/s41598-021-84310-w"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 25,
+      "module": "The Planets",
+      "title": "How good is the 2021 planetary model?",
+      "concepts": [
+        "Freeth et al. 2021 model (reconstructed)",
+        "Wright's and other planetary schemes (contested)",
+        "what evidence would falsify a reconstruction"
+      ],
+      "difficulty": 4,
+      "type": "teach-back",
+      "resources": [
+        "https://www.youtube.com/watch?v=1ebB0tyrMa8",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC7955085",
+        "https://arxiv.org/pdf/2104.06181",
+        "https://en.wikipedia.org/wiki/Michael_T._Wright_(curator)",
+        "https://doi.org/10.1038/s41598-021-84310-w"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 26,
+      "module": "Context & Legacy",
+      "title": "Who built it, where and when?",
+      "concepts": [
+        "origin hypotheses: Rhodes, Corinth and its colonies, Pergamon (contested)",
+        "Games dial and Corinthian calendar as evidence (attested)",
+        "dating: eclipse epoch c. 205 BC vs c. 150–100 BC (contested)"
+      ],
+      "difficulty": 3,
+      "type": "question",
+      "resources": [
+        "https://www.youtube.com/watch?v=znM0-arQvHc",
+        "https://www.scientificamerican.com/article/antikythera-mechanism-eclipse-olympics/",
+        "https://archive.nyu.edu/jspui/bitstream/2451/61288/47/02.%20Iversen.pdf",
+        "https://archaeology.org/news/2014/12/01/141201-antikythera-mechanism-eclipses",
+        "https://en.wikipedia.org/wiki/Antikythera_mechanism"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 27,
+      "module": "Context & Legacy",
+      "title": "Was it one of a kind?",
+      "concepts": [
+        "Cicero on Archimedes' sphere (De re publica)",
+        "Posidonius's sphere (De natura deorum)",
+        "what the texts attest vs what they imply"
+      ],
+      "difficulty": 2,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=L6ycFs1waLo",
+        "https://math.nyu.edu/Archimedes/Sphere/SphereSources.html",
+        "https://exhibits.museogalileo.it/archimedes/object/ArchimedesPlanetarium.html",
+        "https://camws.org/sites/default/files/meeting2020/abstracts/2029CiceroPhilosophy.pdf",
+        "https://en.wikipedia.org/wiki/De_re_publica"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 28,
+      "module": "Context & Legacy",
+      "title": "What came after the Antikythera mechanism?",
+      "concepts": [
+        "Byzantine geared sundial-calendar (c. 6th century AD)",
+        "al-Bīrūnī's geared lunisolar calendar (11th century)",
+        "Su Song's astronomical clock tower (Kaifeng, 1088)",
+        "medieval European astronomical clocks"
+      ],
+      "difficulty": 3,
+      "type": "real-world",
+      "resources": [
+        "https://www.youtube.com/watch?v=btnjn598EEQ",
+        "https://collection.sciencemuseumgroup.org.uk/objects/co1082/byzantine-sundial-calendar",
+        "https://collection.sciencemuseumgroup.org.uk/objects/co1102/model-of-al-birunis-geared-calendar",
+        "https://www.youtube.com/watch?v=wpVN4mx8O0A",
+        "https://en.wikipedia.org/wiki/Su_Song"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 29,
+      "module": "Context & Legacy",
+      "title": "How do people rebuild it today?",
+      "concepts": [
+        "modern physical reconstructions (Wright, Clickspring)",
+        "3D-printed builds",
+        "simulators encode a specific reconstruction (reconstructed)"
+      ],
+      "difficulty": 2,
+      "type": "resource-drop",
+      "resources": [
+        "https://youtube.com/watch?pp=0gcJCa0JAYcqIYzv&v=ML4tw_UzqZE",
+        "https://www.youtube.com/watch?v=66Oq4nNQ1sc",
+        "https://www.thomasweibel.ch/antikythera",
+        "https://demonstrations.wolfram.com/AntikytheraMechanism/",
+        "https://github.com/kirolab/3D-printed-Antikythera-mechanism"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 30,
+      "module": "Context & Legacy",
+      "title": "Can you trace one eclipse from crank to glyph?",
+      "concepts": [
+        "end-to-end eclipse prediction: crank → b1 → Saros train → dial → glyph",
+        "tier labelling across the whole chain",
+        "synthesis of astronomy, gearing and dial reading"
+      ],
+      "difficulty": 4,
+      "type": "teach-back",
+      "resources": [
+        "https://www.youtube.com/watch?v=vDYnxxUV4Nk",
+        "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4116162/",
+        "https://satadorus.eu/x_ite/yaas_2_1/yaas_2_1.html",
+        "https://doi.org/10.1038/nature07130",
+        "https://doi.org/10.1038/nature05357"
+      ],
+      "status": "pending"
+    }
+  ],
+  "level": "intermediate",
+  "prerequisites": [
+    "fractions, ratios and decimal arithmetic",
+    "prime factorisation",
+    "basic circle geometry (angles, rotation, centre of a circle)",
+    "everyday familiarity with days, months, years and Moon phases"
+  ],
+  "requestedTopic": "The Antikythera Mechanism",
+  "preliminary": false
+}
