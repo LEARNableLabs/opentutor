@@ -19,7 +19,7 @@ async function handler(req, res) {
   }
   try {
     normalizeTopicRequest(req.body);
-    const state = await getState(auth.userId);
+    const state = await getState(auth.userId, auth.account?.generation);
     const result = await addTopic({ state, getAdapter: () => adapterFor({ state, use: 'custom-topic', host: getPipelineAdapter }), skills: getSkills(), enqueue: enqueueTopicBuild }, req.body || {});
     return res.status(result.lessonCount ? 200 : 202).json(result);
   } catch (err) {

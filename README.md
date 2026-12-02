@@ -5,7 +5,7 @@
 <h1 align="center">OpenTutor</h1>
 
 <p align="center">
-  <strong>Compounding deliberate curiosity.</strong><br>
+  <strong>Make elite education ordinary.</strong><br>
   A personal tutor for whatever you're curious about: on the web, on Telegram, or inside your AI agent.
 </p>
 

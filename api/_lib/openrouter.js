@@ -28,7 +28,7 @@ export function openrouterHandler({ getStore = getState, fetchImpl = fetch } = {
     }
     if (!auth.account) return res.status(403).json({ error: 'Only self-signup accounts can save their own provider key.' });
     try {
-      const state = await getStore(auth.userId);
+      const state = await getStore(auth.userId, auth.account?.generation);
       const storeKey = (apiKey, provider) => saveKey(state, apiKey, provider, { requireActiveAccount: true });
       if (req.method === 'GET') {
         const key = await readKey(state);

@@ -5,6 +5,7 @@ import { authenticateRequest } from './_lib/auth.js';
 import { openrouterHandler } from './_lib/openrouter.js';
 import { parentHandler } from './_lib/parent.js';
 import {
+  accountGeneration,
   accountsConfigured,
   createAccountClient,
   accessToken,
@@ -78,7 +79,7 @@ export function accountHandler({ getStore = getState, clientFactory = createAcco
         const auth = await authenticateRequest(req, getStore);
         // An outage is not a sign-out: the browser must not send a valid session to the login page.
         if (auth.misconfigured) return res.status(503).json({ error: auth.reason });
-        if (auth.ok) await recordWebSession(getStore, auth.userId);
+        if (auth.ok) await recordWebSession(getStore, auth.userId, { generation: auth.account?.generation });
         return res
           .status(200)
           .json({
@@ -149,7 +150,7 @@ export function accountHandler({ getStore = getState, clientFactory = createAcco
         setSession(req, res, session);
         if (recovery) grantRecovery(req, res, data.user, session);
         else setCookie(req, res, 'ot_recovery', '', 0);
-        await recordWebSession(getStore, student.id, { signedIn: action !== 'refresh' });
+        await recordWebSession(getStore, student.id, { signedIn: action !== 'refresh', generation: accountGeneration(student) });
         return res
           .status(200)
           .json({ user: { id: student.id, name: student.name, email: data.user.email }, recovery });
@@ -224,7 +225,8 @@ export function accountHandler({ getStore = getState, clientFactory = createAcco
         // Data first: it disables the account, then wipes it. If that fails the Auth user
         // stays, so nothing points at data we could not remove.
         try {
-          await decommissionStudent(root, account.id);
+          // #131: An administrator may restore their own removals while owner-requested deletion is permanent.
+          await decommissionStudent(root, account.id, { selfDelete: true });
         } catch (err) {
           console.error('[account] delete failed:', account.id, err?.message);
           return res.status(500).json({ error: 'Your account could not be deleted. Please try again.' });

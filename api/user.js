@@ -17,7 +17,7 @@ async function handler(req, res) {
     return res.status(status).json(body);
   }
   try {
-    const state = await getState(auth.userId);
+    const state = await getState(auth.userId, auth.account?.generation);
     const params = new URL(req.url || '/api/user', 'http://localhost').searchParams;
 
     // #211: the learner record, which a profile save must never be mistaken for.
