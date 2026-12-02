@@ -89,6 +89,14 @@ describe('extractConfirmedTopic', () => {
     expect(extractConfirmedTopic('**Topic:**Statistics')).toBe('Statistics');
   });
 
+  it.each([
+    ['A* search algorithms', 'A* search algorithms'],
+    ['Dijkstra and A* search', 'Dijkstra and A* search'],
+    ['**A* search algorithms**', 'A* search algorithms'],
+  ])('reads %s with its literal asterisk intact', (marked, topic) => {
+    expect(extractConfirmedTopic(`**Topic:** ${marked}`)).toBe(topic);
+  });
+
   it('does not infer a topic from ordinary tutor prose', () => {
     expect(extractConfirmedTopic('A couple quick things so I can pitch this right:')).toBeNull();
     expect(extractConfirmedTopic('I am building a curriculum for you.')).toBeNull();

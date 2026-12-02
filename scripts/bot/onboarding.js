@@ -23,8 +23,8 @@ const WELCOME_CONTEXT_QUESTIONS = [
 
 export function extractConfirmedTopic(text) {
   // #290: the prompt asks for **Topic:**; the older <b>Topic:</b> still counts for a model that keeps the habit.
-  const match = text.match(/(?:\*\*Topic:\*\*|<b>Topic:<\/b>)[ \t]*([^\n<*]+)/i);
-  const topic = match?.[1]?.trim();
+  const match = text.match(/\*\*Topic:\*\*([^\r\n]+)|<b>Topic:<\/b>([^\r\n<]+)/i);
+  const topic = (match?.[1] ?? match?.[2])?.trim().replace(/^(\*{1,3})(?!\*)(\S(?:.*\S)?)\1$/, '$2');
   return topic && topic.length > 2 && topic.length < 100 ? topic : null;
 }
 

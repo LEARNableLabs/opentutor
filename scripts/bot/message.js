@@ -99,7 +99,7 @@ export function stripTelegramHtml(text) {
     });
 }
 
-const TAG_TOKEN = /<(\/?)([a-z][\w-]*)(?:[ \t][^>]*)?>/gi;
+const HTML_TOKEN = new RegExp(`${TELEGRAM_TAG.source}|&(?:lt|gt|amp|quot|#\\d+|#x[\\da-fA-F]+);|[\\s\\S]`, 'giu');
 
 /**
  * #290: A part cut out of converted HTML must stand alone: close what its text left open and
@@ -110,7 +110,8 @@ export function balanceHtmlParts(parts) {
   return parts.map((part) => {
     const prefix = open.map((entry) => entry.tag).join('');
     open = []; // the prefix reopens them, so scanning it below rebuilds the stack
-    for (const [tag, closing, rawName] of (prefix + part).matchAll(TAG_TOKEN)) {
+    for (const [tag] of (prefix + part).matchAll(TELEGRAM_TAG)) {
+      const [, closing, rawName] = tag.match(/^<(\/?)([\w-]+)/);
       const name = rawName.toLowerCase();
       if (!closing) { open.push({ name, tag }); continue; }
       const at = open.findLastIndex((entry) => entry.name === name);
@@ -121,31 +122,40 @@ export function balanceHtmlParts(parts) {
   });
 }
 
-// Cut only at whitespace outside a tag, so no tag or entity is ever split.
-function cutPoint(text, limit) {
-  let inTag = false;
-  let best = -1;
-  for (let i = 0; i <= Math.min(limit, text.length - 1); i += 1) {
-    const char = text[i];
-    if (char === '<') inTag = true;
-    else if (char === '>') inTag = false;
-    else if (!inTag && (char === '\n' || char === ' ')) best = i;
+// Prefer whitespace, and keep tags, entities and Unicode characters whole.
+function cutPoint(text, limit, visibleOnly) {
+  let length = 0;
+  let boundary = 0;
+  let whitespace;
+  for (const { 0: token, index } of text.matchAll(HTML_TOKEN)) {
+    const tag = token.length > 1 && token.startsWith('<');
+    let width = token.length;
+    if (visibleOnly) {
+      if (tag) width = 0;
+      else if (token.startsWith('&')) width = stripTelegramHtml(token).length;
+    }
+    if (boundary && (token === '\n' || token === ' ')) whitespace = index;
+    if (length + width > limit) {
+      if (boundary) return whitespace ?? boundary;
+      // If leading markup used up the raw budget, still include the text it formats.
+      if (!visibleOnly) return cutPoint(text, limit, true);
+      return index + limit; // an invalid numeric reference being treated as text
+    }
+    length += width;
+    if (!tag || (boundary && token.startsWith('</'))) boundary = index + token.length;
   }
-  if (best > 0) return best;
-  // No whitespace: cut before the last tag or entity that would straddle the limit.
-  let index = limit;
-  const lastOpen = text.lastIndexOf('<', index);
-  if (lastOpen > text.lastIndexOf('>', index)) index = lastOpen;
-  const lastAmp = text.lastIndexOf('&', index);
-  if (lastAmp > text.lastIndexOf(';', index) && index - lastAmp < 12) index = lastAmp;
-  return index > 0 ? index : limit;
+  return text.length;
 }
 
 function splitForTelegram(text) {
   const parts = [];
   let remaining = text.trim();
+  if (remaining.length <= TELEGRAM_SAFE_LIMIT) return remaining ? [remaining] : [];
+  // Keep the raw-size budget for ordinary messages. An oversized tag needs Telegram's visible-text budget.
+  const visibleOnly = Array.from(remaining.matchAll(TELEGRAM_TAG), ([tag]) => tag.length)
+    .some((length) => length >= TELEGRAM_SAFE_LIMIT);
   while (remaining.length > TELEGRAM_SAFE_LIMIT) {
-    const index = cutPoint(remaining, TELEGRAM_SAFE_LIMIT);
+    const index = cutPoint(remaining, TELEGRAM_SAFE_LIMIT, visibleOnly);
     parts.push(remaining.slice(0, index).trim());
     remaining = remaining.slice(index).trim();
   }

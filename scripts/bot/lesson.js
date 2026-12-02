@@ -26,6 +26,7 @@ import { getNextLesson, markLessonComplete, readCurriculum, readDomainFile, writ
 import { PATHS } from './config.js';
 import { appendMessage } from './session.js';
 import { normalizeTelegramText, stripTelegramHtml, modelHtml, splitHtmlMessage } from './message.js';
+import { escapeMarkdown } from './markdown.js';
 import { registerLessonConcepts, getDueReviews, recordReview } from './spaced-repetition.js';
 import { parseConceptGraph, getPrerequisites } from '../../lib/core/concept-graph.js';
 import { openDatabaseFromEnv } from '../../lib/core/db.js';
@@ -278,7 +279,7 @@ export async function deliverNextLesson(topicSlug, chatId, channel, skills) {
   // The planner's question is the retest only if it names the concept as a whole (#227); otherwise
   // the lesson asks its own, and keeps it in the plan, so the answer is graded against it.
   if (retrievalConcept && !(lessonPlan.retrieval && namesConcept(lessonPlan.retrieval, retrievalConcept))) {
-    lessonPlan.retrieval = `Before we start — quick check: what's <b>${retrievalConcept}</b> and why does it matter?`;
+    lessonPlan.retrieval = `Before we start — quick check: what's **${escapeMarkdown(retrievalConcept)}** and why does it matter?`;
     lessonPlan.retrievalOptions = null; // the planner's answers were for a different question
   }
   settleOptions(lessonPlan);

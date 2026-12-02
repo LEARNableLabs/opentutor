@@ -143,6 +143,25 @@ describe('deliverNextLesson', () => {
     expect(channel.sendMessage).not.toHaveBeenCalledWith(123, expect.stringContaining('completed all'));
   });
 
+  it.each([
+    ["Bayes' theorem", "Bayes' theorem"],
+    ['C** types & List<int>', 'C&#42;&#42; types &amp; List&lt;int&gt;'],
+  ])('formats the fallback retrieval question for %s', async (concept, html) => {
+    const { getNextLesson, readCurriculum } = await import('../../scripts/bot/state.js');
+    const { generate } = await import('../../scripts/bot/claude.js');
+    const { getDueReviews } = await import('../../scripts/bot/spaced-repetition.js');
+    getNextLesson.mockReturnValue({ lesson: 1, title: 'Sets', concepts: ['sets'] });
+    readCurriculum.mockReturnValue({ topic: 'Math', lessons: [] });
+    getDueReviews.mockReturnValueOnce([{ concept }]);
+    generate.mockResolvedValueOnce({ text: JSON.stringify({ diagnostic: 'How would you describe a set to a friend?' }) });
+
+    await deliverNextLesson('math', 123, channel, skills);
+
+    expect(channel.sendMessage).toHaveBeenCalledWith(
+      123, `Before we start — quick check: what's <b>${html}</b> and why does it matter?`, {},
+    );
+  });
+
   it('hands the lesson planner values read from the store, not the store (#146)', async () => {
     const { getNextLesson, readCurriculum } = await import('../../scripts/bot/state.js');
     const { generate } = await import('../../scripts/bot/claude.js');

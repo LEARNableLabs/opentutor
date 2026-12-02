@@ -80,6 +80,24 @@ describe('splitting converted HTML', () => {
     expect(parts.join('')).toContain('<a href="https://example.com/long">link text here</a>');
   });
 
+  it('keeps an oversized opening tag with its short link label', () => {
+    const link = `<a href="https://example.com/${'x'.repeat(4_000)}">docs</a>`;
+    expect(splitHtmlMessage(link)).toEqual([link]);
+  });
+
+  it('splits an oversized link with long visible text into balanced, complete links', () => {
+    const open = `<a href="https://example.com/${'x'.repeat(4_000)}">`;
+    const label = 'x&amp;🙂'.repeat(1_100);
+    const parts = splitHtmlMessage(`${open}${label}</a>`);
+    expect(parts).toHaveLength(2);
+    for (const part of parts) {
+      expect(part.startsWith(open)).toBe(true);
+      expect(validHtml(part)).toBe(true);
+      expect(stripTelegramHtml(part).length).toBeLessThanOrEqual(4_096);
+    }
+    expect(parts.map(stripTelegramHtml).join('')).toBe('x&🙂'.repeat(1_100));
+  });
+
   it('splits an anchored section across a quote and rebalances both sides', async () => {
     const parts = await sent('> 🧭 first\n> 🎯 second **bold\n> still** done');
     for (const part of parts) expect(validHtml(part)).toBe(true);
