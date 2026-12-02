@@ -77,11 +77,11 @@ describe('disabled accounts (#131)', () => {
     expect(log.mock.calls).toEqual([['[admin/students] re-enabled account', id]]);
   });
 
-  it('wipes any state left under an older tombstone before enabling access', async () => {
-    store.writeKV(accountKey(id), JSON.stringify({ id, status: 'disabled' }));
-    vi.spyOn(console, 'info').mockImplementation(() => {});
-    expect(await reenable()).toMatchObject({ statusCode: 200, body: { id, status: 'active' } });
-    expect(store.forStudent(id).readKV('private')).toBeNull();
+  it('refuses an older tombstone with no wipe marker, since it may be an owner deletion', async () => {
+    const legacy = JSON.stringify({ id, status: 'disabled' });
+    store.writeKV(accountKey(id), legacy);
+    expect(await reenable()).toMatchObject({ statusCode: 409 });
+    expect(store.readKV(accountKey(id))).toBe(legacy);
   });
 
   it('retries removal after writing the completion marker fails', async () => {

@@ -54,6 +54,7 @@ function studentRow(s) {
     let action = `<button class="admin-reenable" data-id="${id}">Re-enable</button>`;
     if (s.wipe === 'pending' || s.wipe === 'failed') action = `<button class="admin-remove" data-id="${id}">Retry removal</button>`;
     else if (s.selfDeleted) action = '<span>Deleted by account owner</span>';
+    else if (!s.wipe) action = '<span>Removed before re-enable existed</span>';
 
     return `<article class="admin-card" data-id="${id}"><header>
       <div><strong>Disabled account</strong> <code>${id}</code></div>${action}

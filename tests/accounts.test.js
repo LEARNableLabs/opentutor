@@ -257,6 +257,14 @@ it('uses the verified identity after an admin re-enables an account with no save
     id, status: 'active', provisioned_at: expect.any(String), workspace_generation: expect.any(String),
   });
 });
+it('refuses to re-enable a tombstone written before the wipe marker existed (#131)', async () => {
+  await ensureAccount(store, user);
+  const id = accountId(user);
+  const legacyTombstone = JSON.stringify({ id, status: 'disabled' });
+  store.writeKV(accountKey(id), legacyTombstone);
+  await expect(reenableAccount(store, id)).rejects.toMatchObject({ status: 409 });
+  expect(store.readKV(accountKey(id))).toBe(legacyTombstone);
+});
 it.each([false, true])('fences pending onboarding when its model returns after restore=%s', async (restoreFirst) => {
   const student = await ensureAccount(store, user);
   const authReq = req({}, { cookie: 'ot_access=valid' });
