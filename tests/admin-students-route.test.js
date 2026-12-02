@@ -3,6 +3,8 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { TutorState } from '../lib/core/state.js';
+import { TutorStore } from '../lib/core/store.js';
+import { accountId, accountKey, ensureAccount } from '../lib/core/accounts.js';
 
 // #80 — the provisioning route. It creates and destroys students, so the tests
 // that matter most are the ones about who is allowed to call it.
@@ -35,9 +37,77 @@ beforeEach(() => {
   vi.stubEnv('OPENTUTOR_PASSWORD', 'student-secret');
 });
 afterEach(() => {
+  store.close?.();
   fs.rmSync(root, { recursive: true, force: true });
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
+});
+
+describe('disabled accounts (#131)', () => {
+  const user = { id: '11111111-1111-4111-8111-111111111111', email: 'alice@example.test' };
+  const id = accountId(user);
+  const change = (method, headers = ADMIN, query = { id }) => call({ method, headers, query });
+  const reenable = (headers = ADMIN) => change('PATCH', headers, { id, action: 'reenable' });
+
+  beforeEach(async () => {
+    store = new TutorStore(root);
+    await ensureAccount(store, user);
+    store.forStudent(id).writeKV('private', 'former state');
+  });
+
+  it('shows the tombstone to admins and restores only registry status', async () => {
+    const log = vi.spyOn(console, 'info').mockImplementation(() => {});
+    expect((await change('DELETE')).statusCode).toBe(200);
+    const disabled = { id, status: 'disabled', wipe: 'complete' };
+    expect((await call({ method: 'GET', headers: ADMIN })).body).toEqual({ students: [disabled] });
+    expect((await change('GET')).body).toEqual(disabled);
+    expect((await call({ method: 'GET', headers: {} })).statusCode).toBe(401);
+    expect((await reenable({})).statusCode).toBe(401);
+    expect((await reenable({ authorization: 'Bearer student-secret' })).statusCode).toBe(401);
+    expect(JSON.parse(store.readKV(accountKey(id)))).toEqual(disabled);
+
+    const active = { id, status: 'active' };
+    const restores = await Promise.all([reenable(), reenable()]);
+    expect(restores.map((res) => res.statusCode).sort()).toEqual([200, 409]);
+    expect(restores.find((res) => res.statusCode === 200).body).toEqual(active);
+    expect(JSON.parse(store.readKV(accountKey(id)))).toEqual(active);
+    expect(store.forStudent(id).readKV('private')).toBeNull();
+    expect(log.mock.calls).toEqual([['[admin/students] re-enabled account', id]]);
+  });
+
+  it('wipes any state left under an older tombstone before enabling access', async () => {
+    store.writeKV(accountKey(id), JSON.stringify({ id, status: 'disabled' }));
+    vi.spyOn(console, 'info').mockImplementation(() => {});
+    expect(await reenable()).toMatchObject({ statusCode: 200, body: { id, status: 'active' } });
+    expect(store.forStudent(id).readKV('private')).toBeNull();
+  });
+
+  it('keeps the account disabled during a wipe and after a failed wipe', async () => {
+    let failWipe;
+    let startWipe;
+    const wiping = new Promise((resolve) => { startWipe = resolve; });
+    const wipe = new Promise((_resolve, reject) => { failWipe = reject; });
+    const deletion = vi.spyOn(TutorStore.prototype, 'deleteAllStudentState').mockImplementationOnce(() => {
+      startWipe();
+      return wipe;
+    });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const removed = change('DELETE');
+    await wiping;
+    try {
+      expect((await reenable()).statusCode).toBe(409);
+      expect((await change('DELETE')).statusCode).toBe(409);
+      expect(deletion).toHaveBeenCalledTimes(1);
+    } finally {
+      failWipe(new Error('wipe failed'));
+      await removed;
+    }
+    expect((await removed).statusCode).toBe(500);
+    expect((await reenable()).statusCode).toBe(409);
+    expect((await change('DELETE')).statusCode).toBe(200);
+    expect((await reenable()).statusCode).toBe(200);
+    expect(store.forStudent(id).readKV('private')).toBeNull();
+  });
 });
 
 describe('who may provision', () => {

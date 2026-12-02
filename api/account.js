@@ -224,7 +224,8 @@ export function accountHandler({ getStore = getState, clientFactory = createAcco
         // Data first: it disables the account, then wipes it. If that fails the Auth user
         // stays, so nothing points at data we could not remove.
         try {
-          await decommissionStudent(root, account.id);
+          // #131: An administrator may restore their own removals while owner-requested deletion is permanent.
+          await decommissionStudent(root, account.id, { selfDelete: true });
         } catch (err) {
           console.error('[account] delete failed:', account.id, err?.message);
           return res.status(500).json({ error: 'Your account could not be deleted. Please try again.' });

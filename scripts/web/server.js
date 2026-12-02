@@ -33,7 +33,7 @@ import { userView } from '../../lib/core/welcome.js';
 import { learnerRequest } from '../../lib/core/learner-record.js';
 import { dailyGreeting } from '../../lib/core/greeting.js';
 import { checkAdmin, adminFailure } from '../../api/_lib/admin-auth.js';
-import { listStudents, findStudent, provisionStudent, decommissionStudent } from '../../lib/core/students.js';
+import { listStudents, findStudent, provisionStudent, decommissionStudent, reenableAccount } from '../../lib/core/students.js';
 import { createAdapterFromEnv, createPipelineAdapterFromEnv } from '../../lib/adapters/index.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -168,11 +168,12 @@ async function handleAdmin(req, res, url) {
   const id = url.searchParams.get('id');
 
   try {
-    if (req.method === 'GET' && !id) return json(res, { students: await listStudents(state) });
+    if (req.method === 'GET' && !id) return json(res, { students: await listStudents(state, { includeDisabled: true }) });
 
     if (req.method === 'GET') {
       const student = await findStudent(state, id);
       if (!student) return fail(res, 404, `Student ${id} not found`);
+      if (student.status === 'disabled') return json(res, student);
       return json(res, await studentStats(student));
     }
 
@@ -190,6 +191,7 @@ async function handleAdmin(req, res, url) {
 
     if (req.method === 'PATCH') {
       if (!id) return fail(res, 400, 'id is required');
+      if (url.searchParams.get('action') === 'reenable') return json(res, await reenableAccount(state, id));
       return json(res, { id, token: await issueStudentToken(state, id) });
     }
 

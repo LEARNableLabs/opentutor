@@ -687,10 +687,12 @@ describe('after a web course ends (#213)', () => {
 
   function setUpCourses() {
     ship('networks', 'Network Fundamentals', 'beginner', ['packet routing', 'subnet masks']);
-    ship('a-networks', 'Network Architecture', 'advanced', ['packet routing']);
-    ship('b-networks', 'Network Operations', 'intermediate', ['packet routing']);
-    ship('c-networks', 'Network Monitoring', 'intermediate', ['packet routing']);
-    ship('bread', 'Sourdough', 'intermediate', ['fermentation']);
+    ship('architecture', 'Network Architecture', 'advanced', ['packet routing']);
+    ship('game-theory', 'Network Operations', 'intermediate', ['packet routing']);
+    ship('graph-theory', 'Network Monitoring', 'intermediate', ['packet routing']);
+    ship('sourdough-science', 'Sourdough', 'intermediate', ['fermentation']);
+    // #131: A shared bot build can sit beside the shipped recommendations on disk.
+    ship('bot-network', 'Network Fundamentals II', 'intermediate', ['packet routing', 'subnet masks']);
     state.writeKV('generated_topic:private-network', {
       curriculum: {
         topic: 'Network Fundamentals II', level: 'intermediate',
@@ -700,9 +702,9 @@ describe('after a web course ends (#213)', () => {
   }
 
   const recommendations = [
-    { slug: 'b-networks', topic: 'Network Operations' },
-    { slug: 'c-networks', topic: 'Network Monitoring' },
-    { slug: 'a-networks', topic: 'Network Architecture' },
+    { slug: 'game-theory', topic: 'Network Operations' },
+    { slug: 'graph-theory', topic: 'Network Monitoring' },
+    { slug: 'architecture', topic: 'Network Architecture' },
   ];
 
   it('offers ranked shipped courses on a completed course without calling the tutor', async () => {
@@ -719,26 +721,26 @@ describe('after a web course ends (#213)', () => {
 
   it('fills recommendation slots with unfinished courses using the current student’s completions', async () => {
     setUpCourses();
-    ship('d-networks', 'Network Design', 'beginner', ['packet routing']);
+    ship('information-theory', 'Network Design', 'beginner', ['packet routing']);
     const student = state.forStudent('student');
     const other = state.forStudent('other');
     student.markLessonComplete('networks', 1, 'correct');
-    student.markLessonComplete('b-networks', 1, 'correct');
-    other.markLessonComplete('c-networks', 1, 'correct');
+    student.markLessonComplete('game-theory', 1, 'correct');
+    other.markLessonComplete('graph-theory', 1, 'correct');
 
     const { body } = await lessonTurn({ ...ctx, state: student }, { topicSlug: 'networks' });
 
     expect(body.nextTopics).toEqual([
       recommendations[1],
       recommendations[2],
-      { slug: 'd-networks', topic: 'Network Design' },
+      { slug: 'information-theory', topic: 'Network Design' },
     ]);
     expect(ctx.getAdapter).not.toHaveBeenCalled();
   });
 
   it('suggests unfinished courses with the final answer when no BLOCK remains', async () => {
     setUpCourses();
-    state.markLessonComplete('b-networks', 1, 'correct');
+    state.markLessonComplete('game-theory', 1, 'correct');
     const { body: opening } = await lessonTurn(ctx, { topicSlug: 'networks' });
     let result;
     for (let step = 0; step < opening.totalSteps; step++) {
@@ -759,9 +761,9 @@ describe('after a web course ends (#213)', () => {
     state.markLessonComplete('demo', 1, 'correct'); // A newer, unfinished course supplies no concepts.
     adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, retrieval: null }) });
 
-    const opening = await lessonTurn(ctx, { topicSlug: 'bread' });
+    const opening = await lessonTurn(ctx, { topicSlug: 'sourdough-science' });
     expect(opening.body).toMatchObject({ step: 0, totalSteps: 4, reply: expect.stringContaining('packet routing') });
-    await lessonTurn(ctx, { topicSlug: 'bread', answer: 'Routing forwards packets between networks.' });
+    await lessonTurn(ctx, { topicSlug: 'sourdough-science', answer: 'Routing forwards packets between networks.' });
     expect(graded()).toEqual(['retrieval']);
   });
 });

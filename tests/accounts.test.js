@@ -14,7 +14,7 @@ import {
   createAccountClient,
   cookies,
 } from '../lib/core/accounts.js';
-import { listStudents, decommissionStudent, provisionStudent } from '../lib/core/students.js';
+import { listStudents, decommissionStudent, provisionStudent, reenableAccount } from '../lib/core/students.js';
 import { authenticateRequest, authFailure } from '../api/_lib/auth.js';
 import { accountHandler } from '../api/account.js';
 import { publicCatalog } from '../lib/core/catalog.js';
@@ -241,6 +241,17 @@ it('keeps deletion tombstones and blocks both old sessions and fresh login', asy
     (await call(req({ action: 'login', email: user.email, password: 'long-password' }))).statusCode,
   ).toBe(403);
 });
+it('uses the verified identity after an admin re-enables an account with no saved name (#131)', async () => {
+  await ensureAccount(store, user);
+  const id = accountId(user);
+  await decommissionStudent(store, id);
+  vi.spyOn(console, 'info').mockImplementation(() => {});
+  await reenableAccount(store, id);
+  const restored = { id, name: user.user_metadata.name };
+  expect(await verifyAccountRequest(req({}, { cookie: 'ot_access=valid' }), store, client)).toMatchObject(restored);
+  expect(await ensureAccount(store, user)).toMatchObject(restored);
+  expect(JSON.parse(store.readKV(accountKey(id)))).toEqual({ id, status: 'active' });
+});
 it('rejects an invalid account cookie even when the shared password header is correct', async () => {
   vi.stubGlobal(
     'fetch',
@@ -357,8 +368,8 @@ it('never mints a legacy bearer token for an account, which only Supabase sessio
   await ensureAccount(store, user);
   await expect(issueStudentToken(store, accountId(user))).rejects.toThrow('reserved');
 });
-it('public catalog reads only shipped curricula without runtime progress', () => {
-  const dir = path.join(root, 'skills/tutor/domains/math');
+it('public catalog hides bot starter and full builds without relying on markers (#131)', () => {
+  const dir = path.join(root, 'skills/tutor/domains/game-theory');
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(
     path.join(dir, 'curriculum.json'),
@@ -368,8 +379,19 @@ it('public catalog reads only shipped curricula without runtime progress', () =>
     'generated_topic:private',
     JSON.stringify({ curriculum: { topic: 'Private', lessons: [{}] } }),
   );
+  for (const [slug, marker] of [
+    ['bot-starter', { preliminary: true }],
+    ['bot-full', { preliminary: false }],
+    ['bot-legacy', {}],
+  ]) {
+    const bot = path.join(root, 'skills/tutor/domains', slug);
+    fs.mkdirSync(bot, { recursive: true });
+    fs.writeFileSync(path.join(bot, 'curriculum.json'), JSON.stringify({
+      topic: 'Private bot topic', lessons: [{ title: 'Private lesson' }], ...marker,
+    }));
+  }
   expect(publicCatalog(root)).toEqual([
-    { slug: 'math', topic: 'Math', total: 1, level: null, prerequisites: [], preview: ['Numbers'] },
+    { slug: 'game-theory', topic: 'Math', total: 1, level: null, prerequisites: [], preview: ['Numbers'] },
   ]);
 });
 it('requires a verified recovery grant rather than an ordinary login for password reset', async () => {
@@ -456,7 +478,8 @@ it('deletes a self-signup account, its data and then its Auth user, and nobody e
   expect(atDelete).toEqual([{ status: 'disabled', workspace: false }]);
   expect(wiped(alice)).toBe(true);
   // The tombstone keeps the account out without keeping who it was.
-  expect(JSON.parse(store.readKV(accountKey(alice)))).toEqual({ id: alice, status: 'disabled' });
+  expect(JSON.parse(store.readKV(accountKey(alice)))).toEqual({ id: alice, status: 'disabled', selfDeleted: true, wipe: 'complete' });
+  await expect(reenableAccount(store, alice)).rejects.toMatchObject({ status: 409 });
   for (const name of ['ot_access', 'ot_refresh', 'ot_legacy']) expect(cleared(res, name), name).toBe(true);
   expect({ bob: kept(bob), owner: kept(null) }).toEqual(before);
   expect(before.bob.profile).toBe('Bob private');

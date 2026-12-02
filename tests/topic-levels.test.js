@@ -30,16 +30,16 @@ it('passes the level and prerequisites through the public catalog', () => {
 
 let root;
 afterEach(() => root && fs.rmSync(root, { recursive: true, force: true }));
-function domain(curriculum) {
+function domain(curriculum, slug = 'knots') {
   root = fs.mkdtempSync(path.join(os.tmpdir(), 'ot-levels-'));
-  const dir = path.join(root, DOMAINS, 'knots');
+  const dir = path.join(root, DOMAINS, slug);
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'curriculum.json'), JSON.stringify({ topic: 'Knots', lessons: [{ lesson: 1, title: 'Loops' }], ...curriculum }));
   return root;
 }
 
 it('answers null and [] for a topic that has neither, so every entry has the same shape', () => {
-  const [entry] = publicCatalog(domain({}));
+  const [entry] = publicCatalog(domain({}, 'game-theory'));
   expect(entry).toMatchObject({ level: null, prerequisites: [] });
 });
 
