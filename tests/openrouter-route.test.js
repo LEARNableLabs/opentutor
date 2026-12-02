@@ -119,6 +119,23 @@ it('still reports the connection when OpenRouter cannot be reached', async () =>
   const res = await call(request('GET'));
   expect(res.statusCode).toBe(200);
   expect(res.body).toMatchObject({ connected: true, limitRemaining: null });
+  expect(res.body.chat).toEqual({ remaining: null });
+});
+
+it.each([
+  ['an exhausted balance', 200, 0, 'no_credits'],
+  ['a negative balance', 200, -0.01, 'no_credits'],
+  ['an explicit payment refusal', 402, null, 'no_credits'],
+  ['a revoked key', 401, null, 'reconnect'],
+  ['no key limit', 200, null, undefined],
+  ['an upstream outage', 503, null, undefined],
+])('reports Ask access for %s without removing the saved key', async (_case, status, limitRemaining, reason) => {
+  await saveKey(aliceStore(), 'sk-or-student');
+  openrouter.mockResolvedValue(Response.json({ data: { limit_remaining: limitRemaining } }, { status }));
+  const res = await call(request('GET'));
+  expect(res.statusCode).toBe(200);
+  expect(res.body).toMatchObject({ connected: true, limitRemaining });
+  expect(res.body.chat).toEqual(reason ? { remaining: null, reason } : { remaining: null });
 });
 
 it('says connected for a stored key that no longer opens, matching the reconnect prompt', async () => {

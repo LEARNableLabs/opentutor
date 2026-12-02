@@ -35,11 +35,14 @@ export function openrouterHandler({ getStore = getState, fetchImpl = fetch } = {
         // #462: surface confirmed key refusals before typing. A lookup outage leaves the key connected.
         const { status, info } = key?.provider === 'openrouter' && key.apiKey
           ? await fetchKeyInfo(key.apiKey, fetchImpl).catch(() => ({})) : {};
-        const chat = key ? { remaining: null, ...((!key.apiKey || status === 401) && { reason: 'reconnect' }) }
-          : await trialChatStatus(state);
+        const limitRemaining = info?.limit_remaining ?? null;
+        let reason;
+        if (key && (!key.apiKey || status === 401)) reason = 'reconnect';
+        else if (status === 402 || (typeof limitRemaining === 'number' && limitRemaining <= 0)) reason = 'no_credits';
+        const chat = key ? { remaining: null, ...(reason && { reason }) } : await trialChatStatus(state);
         return res.status(200).json({
           connected: Boolean(key), ...(key && { provider: key.provider }), trialLessons: TRIAL_LESSONS,
-          trialLessonsLeft: await trialLessonsLeft(state), limitRemaining: info?.limit_remaining ?? null, chat,
+          trialLessonsLeft: await trialLessonsLeft(state), limitRemaining, chat,
         });
       }
       const { action, code } = req.body || {};

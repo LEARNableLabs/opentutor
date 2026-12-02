@@ -1705,7 +1705,7 @@ function setChatAccess(access) {
 }
 
 function refreshChatAccess() {
-  if (!draftOwner?.startsWith('acct-') || (chatAccess?.remaining === null && !chatAccess.reason)) return;
+  if (!draftOwner?.startsWith('acct-')) return;
   setChatAccess(undefined);
   return loadKeyStatus();
 }

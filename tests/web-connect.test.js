@@ -115,6 +115,37 @@ it('shows the last free chat turn and disables Ask as soon as it is spent (#462)
   expect($('#chat-messages').children.some((n) => n.innerHTML.includes('Here is why.'))).toBe(true);
 });
 
+it('rechecks a saved key on reopening Ask and preserves the draft if the key was revoked (#462)', async () => {
+  const connected = { connected: true, provider: 'openrouter', chat: { remaining: null } };
+  let keyStatus = [200, connected];
+  const { $, calls } = frontend((url) => url === '/api/openrouter' ? keyStatus : null);
+  await settle();
+  await $('#btn-ask').click();
+  await settle();
+  expect($('#chat-input').disabled).toBe(false);
+  $('#chat-input').value = 'My saved draft';
+  $('#close-chat').click();
+
+  const before = calls.filter(({ url }) => url === '/api/openrouter').length;
+  let finishLookup;
+  keyStatus = new Promise((resolve) => { finishLookup = resolve; });
+  $('#btn-ask').click();
+  expect(calls.filter(({ url }) => url === '/api/openrouter')).toHaveLength(before + 1);
+  expect($('#chat-status').textContent).toContain('Checking');
+  expect($('#chat-input').disabled).toBe(true);
+  expect($('#btn-chat-voice').disabled).toBe(true);
+  expect($('#btn-send').disabled).toBe(true);
+
+  finishLookup([200, { ...connected, chat: { remaining: null, reason: 'reconnect' } }]);
+  await settle();
+  expect($('#chat-status').textContent).toBe('Your provider key needs to be updated.');
+  expect($('#btn-chat-key').textContent).toBe('Manage key');
+  expect($('#chat-input').disabled).toBe(true);
+  expect($('#chat-input').value).toBe('My saved draft');
+  await $('#btn-send').click();
+  expect(calls.some(({ url }) => url === '/api/chat')).toBe(false);
+});
+
 it.each([true, false])('loads the workspace and allows sign-out when storage throws (including reads: %s) (#323)', async (blockReads) => {
   const blocked = () => { throw new DOMException('Storage is blocked', 'SecurityError'); };
   const { $, calls, context } = frontend((url, init) => {
@@ -954,8 +985,7 @@ it('knows a saved key at once, without waiting for the status to reload', async 
   $('#key-input').value = 'sk-or-mine';
   await $('#key-form').dispatch('submit');
   await settle();
-  await $('#btn-ask').click();
-  await settle();
+  expect($('#chat-input').disabled).toBe(false);
   expect($('#connect-banner').classList.contains('hidden')).toBe(true);
 });
 
