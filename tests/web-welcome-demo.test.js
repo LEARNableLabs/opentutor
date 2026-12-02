@@ -25,6 +25,7 @@ function browserPage(file, script, { respond, stored = {}, draft = new Map(), se
       addEventListener(name, fn) { listeners[name] = fn; },
       dispatch(name, event) { return listeners[name]?.(event); },
       click() { return this.dispatch('click'); },
+      after() {},
       append(...nodes) { this.children.push(...nodes); },
       appendChild(node) { this.append(node); },
       replaceChildren(...nodes) { this.children = nodes; },
@@ -203,20 +204,37 @@ it('shows the call to action instead of the form once this browser has had its r
   expect(page.calls.some((c) => c.url === '/api/demo')).toBe(false);
 });
 
-it('offers signup with a short note when the demo is at its cap, fails, or cannot be reached', async () => {
+it('shows a labelled recorded example, with signup second, when the demo is at its cap, fails, or cannot be reached (#463)', async () => {
   for (const [respond, note] of [
-    [() => Response.json({ error: 'Busy.', signup: true }, { status: 429 }), /^The demo is busy right now\./],
-    [() => Response.json({ error: 'openrouter: HTTP 402' }, { status: 503 }), /^The tutor could not reply/],
-    [() => Promise.reject(new TypeError('Failed to fetch')), /^The tutor could not reply/],
+    [() => Response.json({ error: 'Busy.', signup: true }, { status: 429 }), /^The live demo is at its limit right now/],
+    [() => Response.json({ error: 'openrouter: HTTP 402' }, { status: 503 }), /^The tutor could not reply just now/],
+    [() => Promise.reject(new TypeError('Failed to fetch')), /^The tutor could not reply just now/],
   ]) {
     const page = landing(respond);
     await settle();
     await answer(page, 'Take turns');
     expect(bubbles(page)[1]).toMatch(note);
+    expect(bubbles(page)[1]).not.toMatch(/Create a free account/);
+    // The example is revealed, and its markup says it is recorded, not live.
+    expect(page.$('#demo-sample').hidden).toBe(false);
     expect(page.$('#demo-form').hidden).toBe(true);
     expect(page.$('#demo-next').hidden).toBe(false);
     expect(page.storage.has('opentutor-demo-used')).toBe(false);
   }
+});
+
+it('labels the static example as recorded and not live (#463)', () => {
+  const html = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  const sample = html.match(/<div id="demo-sample">([\s\S]*?)<div id="demo-thread"/)[1];
+  expect(sample).toMatch(/Example exchange/i);
+  expect(sample).toMatch(/not a live reply/i);
+});
+
+it('does not reveal the example when a live reply arrives (#463)', async () => {
+  const page = landing(() => Response.json({ reply: 'Why turns?' }));
+  await settle();
+  await answer(page, 'Take turns');
+  expect(page.$('#demo-sample').hidden).toBe(true);
 });
 
 it('still runs when the browser refuses storage', async () => {

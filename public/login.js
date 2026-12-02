@@ -40,7 +40,7 @@ function configure() {
   }
   $('#auth-eyebrow').textContent = signup ? 'Make space for curiosity' : 'Your learning, continued';
   $('#auth-description').textContent = signup
-    ? 'Start with a question. Keep growing from there.'
+    ? 'Start with a question. Your account includes 3 free lessons; after that, Chat and further lessons need your own provider key or OpenRouter.'
     : forgot
       ? 'We’ll email you a link to choose a new password.'
       : reset
