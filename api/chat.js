@@ -8,7 +8,7 @@ import { publicCatalog } from '../lib/core/catalog.js';
 import { isTopicSlug } from '../lib/core/generated-topics.js';
 import { buildStudentModel } from '../lib/core/student-model.js';
 import { parseDirectives, parseRetested } from '../lib/core/deliberate-practice.js';
-import { recordChatSignals } from '../lib/core/chat-signals.js';
+import { recordChatSignals, withoutForgottenChat } from '../lib/core/chat-signals.js';
 import { courseFor } from './onboard.js';
 
 // #252, #275: a single marker at the end is an offer. Count malformed tags too so a
@@ -58,7 +58,7 @@ async function learningContext(state, progress, active) {
       state.readCurriculum(slug, { migrate: false }),
       state.readKV(`web_lesson:${slug}`),
       state.readDomainFile(slug, 'learning.md'),
-      state.readDomainFile(slug, 'practice-feedback.md'),
+      (async () => withoutForgottenChat(state, await state.readDomainFile(slug, 'practice-feedback.md')))(),
     ]);
     curricula.push({ slug, curriculum });
     const flight = lessonInFlight(raw);
