@@ -52,8 +52,7 @@ function studentRow(s) {
     const id = escape(s.id);
     // #131: A tombstone keeps only the account id, and a failed wipe must finish before restoration.
     let action = `<button class="admin-reenable" data-id="${id}">Re-enable</button>`;
-    if (s.wipe === 'pending') action = '<span>Removal in progress</span>';
-    else if (s.wipe === 'failed') action = `<button class="admin-remove" data-id="${id}">Retry removal</button>`;
+    if (s.wipe === 'pending' || s.wipe === 'failed') action = `<button class="admin-remove" data-id="${id}">Retry removal</button>`;
     else if (s.selfDeleted) action = '<span>Deleted by account owner</span>';
 
     return `<article class="admin-card" data-id="${id}"><header>

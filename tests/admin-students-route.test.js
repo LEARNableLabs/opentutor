@@ -84,31 +84,61 @@ describe('disabled accounts (#131)', () => {
     expect(store.forStudent(id).readKV('private')).toBeNull();
   });
 
-  it('keeps the account disabled during a wipe and after a failed wipe', async () => {
-    let failWipe;
-    let startWipe;
-    const wiping = new Promise((resolve) => { startWipe = resolve; });
-    const wipe = new Promise((_resolve, reject) => { failWipe = reject; });
-    const deletion = vi.spyOn(TutorStore.prototype, 'deleteAllStudentState').mockImplementationOnce(() => {
-      startWipe();
-      return wipe;
+  it('retries removal after writing the completion marker fails', async () => {
+    const writeKV = store.writeKV.bind(store);
+    vi.spyOn(store, 'writeKV').mockImplementation((key, value) => {
+      if (key === accountKey(id) && JSON.parse(value).wipe === 'complete') {
+        store.writeKV.mockRestore();
+        throw new Error('completion marker write failed');
+      }
+      return writeKV(key, value);
     });
     vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'info').mockImplementation(() => {});
+
+    expect((await change('DELETE')).statusCode).toBe(500);
+    expect((await reenable()).statusCode).toBe(409);
+    expect(store.forStudent(id).readKV('private')).toBe('former state');
+    expect((await change('DELETE')).statusCode).toBe(200);
+    expect((await reenable()).statusCode).toBe(200);
+    expect(store.forStudent(id).readKV('private')).toBeNull();
+  });
+
+  it('finishes an abandoned owner wipe without allowing restoration', async () => {
+    store.writeKV(accountKey(id), JSON.stringify({ id, status: 'disabled', selfDeleted: true, wipe: 'pending' }));
+    expect((await reenable()).statusCode).toBe(409);
+    expect((await change('DELETE')).statusCode).toBe(200);
+    expect(JSON.parse(store.readKV(accountKey(id)))).toEqual({ id, status: 'disabled', selfDeleted: true, wipe: 'complete' });
+    expect((await reenable()).statusCode).toBe(409);
+    expect(store.forStudent(id).readKV('private')).toBeNull();
+  });
+
+  it('keeps the account disabled until a retry completes and fences out the displaced wipe', async () => {
+    let releaseWipe;
+    let startWipe;
+    const wiping = new Promise((resolve) => { startWipe = resolve; });
+    const blocked = new Promise((resolve) => { releaseWipe = resolve; });
+    const finish = store.finishAccountWipe.bind(store);
+    vi.spyOn(store, 'finishAccountWipe').mockImplementationOnce(async (...args) => {
+      startWipe();
+      await blocked;
+      return finish(...args);
+    });
+    vi.spyOn(console, 'info').mockImplementation(() => {});
     const removed = change('DELETE');
     await wiping;
     try {
       expect((await reenable()).statusCode).toBe(409);
-      expect((await change('DELETE')).statusCode).toBe(409);
-      expect(deletion).toHaveBeenCalledTimes(1);
+      expect((await change('DELETE')).statusCode).toBe(200);
+      expect((await reenable()).statusCode).toBe(200);
+      store.forStudent(id).writeKV('private', 'new state');
     } finally {
-      failWipe(new Error('wipe failed'));
+      releaseWipe();
       await removed;
     }
-    expect((await removed).statusCode).toBe(500);
-    expect((await reenable()).statusCode).toBe(409);
-    expect((await change('DELETE')).statusCode).toBe(200);
-    expect((await reenable()).statusCode).toBe(200);
-    expect(store.forStudent(id).readKV('private')).toBeNull();
+    expect((await removed).statusCode).toBe(409);
+    expect(JSON.parse(store.readKV(accountKey(id))).status).toBe('active');
+    expect(store.forStudent(id).readKV('private')).toBe('new state');
   });
 });
 
