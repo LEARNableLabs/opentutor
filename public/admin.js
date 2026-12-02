@@ -1,44 +1,61 @@
 const $ = (s) => document.querySelector(s);
 
 // ── Auth ───────────────────────────────────────────────────
-// Its own password and its own storage key. Sharing either with app.js would
-// mean a student who opened the tutor was already holding admin credentials —
-// which is the thing the second password exists to prevent.
+// #468: The browser manages the admin session cookie after the password exchange.
+const loginForm = $('#admin-login');
+const authError = $('#admin-auth-error');
+const logoutButton = $('#admin-logout');
+const workspace = $('#admin-workspace');
 
-const KEY = 'opentutor-admin-password';
-const secret = {
-  get() { try { return localStorage.getItem(KEY); } catch { return null; } },
-  set(v) { try { localStorage.setItem(KEY, v); } catch { /* private mode */ } },
-  clear() { try { localStorage.removeItem(KEY); } catch { /* private mode */ } },
-};
-
-const nativeFetch = window.fetch.bind(window);
-
-const withSecret = (init, password) => {
-  const headers = new Headers(init.headers || {});
-  if (password) headers.set('Authorization', `Bearer ${password}`);
-  return { ...init, headers };
-};
+function showWorkspace(signedIn) {
+  workspace.hidden = !signedIn;
+  logoutButton.hidden = !signedIn;
+  loginForm.hidden = signedIn;
+}
 
 async function api(path, init = {}) {
-  let res = await nativeFetch(path, withSecret(init, secret.get()));
-
-  if (res.status === 401) {
-    secret.clear();
-    const entered = window.prompt('Admin password:');
-    if (!entered) return res;
-    secret.set(entered);
-    res = await nativeFetch(path, withSecret(init, entered));
-    if (res.status === 401) secret.clear();
-  }
-
+  const res = await fetch(path, init);
+  if (res.status === 401) showWorkspace(false);
   if (res.status === 503) {
     const { error } = await res.clone().json().catch(() => ({}));
-    alert(error || 'Provisioning is not configured on this deployment.');
+    authError.textContent = error || 'Provisioning is not configured on this deployment.';
   }
-
   return res;
 }
+
+function session(action, body) {
+  return api(`/api/admin/students?action=${action}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+}
+
+loginForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const field = $('#admin-password');
+  const result = session('login', { password: field.value });
+  field.value = '';
+  authError.textContent = '';
+  try {
+    const res = await result;
+    if (!res.ok) {
+      const { error } = await res.json();
+      authError.textContent = error || 'Could not sign in.';
+      return;
+    }
+    await refresh();
+  } catch {
+    authError.textContent = 'Could not sign in. Try again.';
+  }
+});
+
+logoutButton.addEventListener('click', async () => {
+  try {
+    if ((await session('logout', {})).ok) return window.location.reload();
+  } catch { /* display the same failure as a rejected response */ }
+  authError.textContent = 'Could not sign out. Try again.';
+});
 
 // ── Rendering ──────────────────────────────────────────────
 
@@ -95,6 +112,7 @@ async function refresh() {
   }
 
   const { students } = await res.json();
+  showWorkspace(true);
   refreshCosts();
   refreshLearning();
   if (!students.length) {

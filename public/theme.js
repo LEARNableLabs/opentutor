@@ -2,6 +2,8 @@
 // is on <html> before the first paint and a dark visitor never sees a flash of light.
 // System (nothing stored, no data-theme: the stylesheet follows prefers-color-scheme) → Light → Dark.
 (() => {
+  // #468: Remove the old admin credential on the first visit to any page after upgrading.
+  try { localStorage.removeItem('opentutor-admin-password'); } catch { /* storage blocked */ }
   const KEY = 'theme', root = document.documentElement, ORDER = ['system', 'light', 'dark'];
   const LABEL = { system: 'Theme: System', light: 'Theme: Light', dark: 'Theme: Dark' };
   const read = () => {

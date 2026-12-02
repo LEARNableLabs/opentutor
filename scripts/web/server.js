@@ -32,7 +32,7 @@ import { authenticateRequest, authFailure } from '../../api/_lib/auth.js';
 import { userView } from '../../lib/core/welcome.js';
 import { learnerRequest } from '../../lib/core/learner-record.js';
 import { dailyGreeting } from '../../lib/core/greeting.js';
-import { checkAdmin, adminFailure } from '../../api/_lib/admin-auth.js';
+import { checkAdmin, adminFailure, adminSessionAction, handleAdminSession } from '../../api/_lib/admin-auth.js';
 import { listStudents, findStudent, provisionStudent, decommissionStudent, reenableAccount } from '../../lib/core/students.js';
 import { createAdapterFromEnv, createPipelineAdapterFromEnv } from '../../lib/adapters/index.js';
 
@@ -89,8 +89,9 @@ const MIME = {
 
 // #172: the same headers vercel.json sends. No other site may frame a page, a
 // response is never sniffed into another type, and a referrer carries no path.
+// #468: KaTeX emits style attributes for layout while scripts remain same-origin.
 const SECURITY_HEADERS = {
-  'Content-Security-Policy': "frame-ancestors 'none'; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self' https://en.wikipedia.org https://export.arxiv.org",
+  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' https://upload.wikimedia.org; media-src 'self'; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self' https://en.wikipedia.org https://export.arxiv.org; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
   'X-Frame-Options': 'DENY',
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
@@ -136,6 +137,10 @@ server.requestTimeout = 60_000;
 // functions in lib/core/students.js, the way the lesson route is shared.
 
 async function handleAdmin(req, res, url) {
+  const action = url.searchParams.get('action');
+  if (url.pathname === '/api/admin/students' && adminSessionAction(action)) {
+    return mountHandler(req, res, (request, response) => handleAdminSession(request, response, action));
+  }
   const auth = checkAdmin(req);
   if (!auth.ok) {
     const { status, body } = adminFailure(auth);
