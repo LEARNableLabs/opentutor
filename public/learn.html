@@ -197,6 +197,7 @@
         </div>
         <p id="chat-context" class="dim"></p>
         <div id="chat-messages" role="log" aria-label="Conversation" tabindex="0"></div>
+        <p id="chat-status" class="dim" role="status"></p>
         <button id="btn-chat-key" class="secondary hidden" type="button">Manage key to chat</button>
         <div id="chat-companion" class="companion hidden" data-state="idle" role="status" aria-live="polite">
           <div class="companion-bubble">
@@ -206,9 +207,9 @@
           <button type="button" id="chat-companion-tip" class="companion-figure" aria-label="Show a tip"></button>
         </div>
         <div id="chat-input-area">
-          <input type="text" id="chat-input" placeholder="Ask me anything" aria-label="Your message" />
-          <button type="button" id="btn-chat-voice" class="secondary voice-button hidden" aria-label="Dictate your message" title="Dictate your message" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
-          <button id="btn-send" class="primary">Send</button>
+          <input type="text" id="chat-input" placeholder="Ask me anything" aria-label="Your message" disabled />
+          <button type="button" id="btn-chat-voice" class="secondary voice-button hidden" aria-label="Dictate your message" title="Dictate your message" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+          <button id="btn-send" class="primary" disabled>Send</button>
         </div>
         <p id="chat-voice-status" class="voice-status" role="status"></p>
       </dialog>
