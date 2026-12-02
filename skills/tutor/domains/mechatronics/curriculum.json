@@ -235,7 +235,6 @@
       "difficulty": 4,
       "type": "real-world",
       "resources": [
-        "https://courses.cs.washington.edu/courses/cse466/01au/Lecture/PIDoverview.html",
         "https://ccrma.stanford.edu/realsimple/pidcontrol/Instability.html"
       ],
       "status": "pending"

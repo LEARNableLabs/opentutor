@@ -264,7 +264,6 @@ Every link was checked.
 - ▶ [Organic Chemistry — SN1 vs SN2 Reactions Finally Explained](https://www.youtube.com/watch?v=NRPW7Ngoo9c) — It puts the two pathways side by side, which is the comparison you need to explain them to a classmate\.
 - ▶ [7 SN1 vs SN2 Reactions](https://www.youtube.com/watch?v=ILf8mo3FGoQ) — It is a second explanation of the same comparison, useful if the first one doesn't click\.
 - 📄 [3\.1\.4 – SN1 vs SN2 \(McMaster open textbook\)](https://ecampusontario.pressbooks.pub/mcmasterchem1aa3/chapter/3-1-4-sn1-vs-sn2/) — It is a free chapter that sets out the rate laws, stereochemistry and substrate trends together, so you can use it as a cheat sheet\.
-- 📑 [Understanding the SN2 Versus E2 Competition](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12284626/) — It is an open-access paper that shows the competing-pathways theme from the lesson in a modern research setting, so it is a stretch read\.
 
 ### Lesson 11: Can you predict the mechanism and products for these substitution reactions?
 - ▶ [9 Practice Problems to Master SN1, SN2, E1 and E2 Reactions](https://www.youtube.com/watch?v=Ad5kuei4IKc) — It works through nine problems one at a time, so you can pause and predict before the answer appears\.

@@ -127,5 +127,4 @@ Every link was checked.
 - 📄 [Elements of Mechatronics \(NYU\)](https://mechatronics.engineering.nyu.edu/about/elements-of-mechatronics.php) — It breaks a mechatronic system into its parts, so students can see how the pieces become one feedback-driven machine\.
 
 ### Lesson 18: Why do some systems fight back when you try to control them?
-- 🕹 [C\.D\.H\. Williams Interactive PID Simulator \(UW\)](https://courses.cs.washington.edu/courses/cse466/01au/Lecture/PIDoverview.html) — Students can raise the gain themselves and watch the response go from ringing to overshoot to slow\. This shows how derivative action adds damping and how integral action trades away stability margin\.
 - 📄 [PID Control Instability \(Stanford CCRMA\)](https://ccrma.stanford.edu/realsimple/pidcontrol/Instability.html) — It uses a plucked guitar string as the plant, so the instability can be heard as well as seen\.

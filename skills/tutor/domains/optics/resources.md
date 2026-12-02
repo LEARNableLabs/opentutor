@@ -204,6 +204,6 @@ Every link was checked.
 
 ### Lesson 9: Why does light bend around corners?
 - ▶ [Light is Waves – Crash Course Physics \#39 \(PBS\)](https://www.pbs.org/video/light-is-waves-crash-course-physics-39-reswy6) — It shows Huygens' wavelets at an obstacle's edge and how connecting them bends the wavefront around the corner\.
-- 🕹 [Ripple Tank Simulation – Falstad](https://www.falstad.com/ripple-java/index.html) — You can draw your own slits and walls, then watch each opening act as a new source and the waves spread behind it\.
+- 🕹 [Ripple Tank Simulation – Falstad](https://www.falstad.com/ripple/) — You can draw your own slits and walls, then watch each opening act as a new source and the waves spread behind it\.
 - 📄 [Huygens's Principle: Diffraction – OpenStax College Physics](https://openstax.org/books/college-physics-ap-courses/pages/27-2-huygenss-principle-diffraction) — It's an open-access explanation of why sound bends around doorways but light barely does, which comes down to wavelength compared with opening size\.
 - 📄 [Diffraction, shadows, beams and Huygens – UNSW Physclips](https://animations.physics.unsw.edu.au/jw/light/diffraction-shadows-beams-huygens.html) — It uses animations to show how Huygens' construction explains shadows, beams and edge diffraction\.
