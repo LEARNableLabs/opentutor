@@ -125,7 +125,7 @@ async function handler(req, res) {
   }
 
   try {
-    const state = await getState(auth.userId);
+    const state = await getState(auth.userId, auth.account?.generation);
     const { status, body } = await chatTurn({ state, getAdapter: () => adapterFor({ state, use: 'chat', host: getAdapter }) }, req.body || {});
     res.status(status).json(body);
   } catch (err) {

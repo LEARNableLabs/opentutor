@@ -254,7 +254,7 @@ async function handleAPI(req, res, url) {
   if (url.pathname === '/api/account') return mountHandler(req, res, accountHandler({ getStore: async () => state }));
   if (url.pathname === '/api/parent')
     return mountHandler(req, res, (request, response) => parent(request, response, Object.fromEntries(url.searchParams)));
-  if (url.pathname === '/api/openrouter') return mountHandler(req, res, openrouterHandler({ getStore: async (id) => (id == null ? state : state.forStudent(id)) }));
+  if (url.pathname === '/api/openrouter') return mountHandler(req, res, openrouterHandler({ getStore: async (id, generation) => (id == null ? state : state.forStudent(id, generation)) }));
   if (url.pathname === '/api/demo') return mountHandler(req, res, demoHandler({ getStore: async () => state, host: () => chatAdapter }));
   // Admin routes are checked first and against their own secret. Falling
   // through the student gate would mean an admin needed both passwords, and
@@ -270,7 +270,7 @@ async function handleAPI(req, res, url) {
 
   try {
     const rootState = state;
-    return await handleStudentAPI(req, res, url, auth.userId == null ? rootState : rootState.forStudent(auth.userId), auth.account);
+    return await handleStudentAPI(req, res, url, auth.userId == null ? rootState : rootState.forStudent(auth.userId, auth.account?.generation), auth.account);
   } catch (err) {
     console.error('[api]', err.message);
     return fail(res, 500, 'The tutor is unavailable right now. Please try again.');

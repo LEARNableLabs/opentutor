@@ -70,7 +70,9 @@ describe('disabled accounts (#131)', () => {
     const restores = await Promise.all([reenable(), reenable()]);
     expect(restores.map((res) => res.statusCode).sort()).toEqual([200, 409]);
     expect(restores.find((res) => res.statusCode === 200).body).toEqual(active);
-    expect(JSON.parse(store.readKV(accountKey(id)))).toEqual(active);
+    expect(JSON.parse(store.readKV(accountKey(id)))).toEqual({
+      ...active, provisioned_at: expect.any(String), workspace_generation: expect.any(String),
+    });
     expect(store.forStudent(id).readKV('private')).toBeNull();
     expect(log.mock.calls).toEqual([['[admin/students] re-enabled account', id]]);
   });

@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import {
-  accountId, accountsConfigured, clearSession, createAccountClient, ensureObserver,
+  accountGeneration, accountId, accountsConfigured, clearSession, createAccountClient, ensureObserver,
   observerAccessToken, observerRefreshToken, originFor, sameOrigin, setSession, verifiedAuthUser,
 } from '../../lib/core/accounts.js';
 import { parentSummary } from '../../lib/core/parent-summary.js';
@@ -15,8 +15,9 @@ const unauthenticated = (res) => res.status(401).json({ error: 'Please sign in a
 const observerId = (user) => `obs-${accountId(user).slice(5)}`;
 
 function studentScope(student) {
-  return student?.status === 'active' && typeof student.provisioned_at === 'string' && student.provisioned_at
-    ? { studentId: student.id, generation: student.provisioned_at }
+  const generation = student?.status === 'active' && accountGeneration(student);
+  return typeof generation === 'string' && generation
+    ? { studentId: student.id, generation }
     : null;
 }
 
@@ -97,7 +98,7 @@ async function studentSharing(req, res, getStore, action) {
   if (!auth.userId) return res.status(403).json({ error: 'Sign in to your own student account to share progress.' });
   const root = await getStore();
   const scope = studentScope(await findStudent(root, auth.userId));
-  if (!scope) return res.status(403).json({ error: 'Sign in to your own student account to share progress.' });
+  if (!scope || (auth.account && scope.generation !== auth.account.generation)) return res.status(403).json({ error: 'Sign in to your own student account to share progress.' });
   if (req.method === 'GET') {
     const rows = await root.readParentLinks(scope);
     const links = await Promise.all(rows.map(async ({ id, observer_id, expires_at }) => {

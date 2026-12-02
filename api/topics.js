@@ -12,7 +12,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const state = await getState(auth.userId);
+    const state = await getState(auth.userId, auth.account?.generation);
     // On Supabase the loop below costs two round trips per topic (#137).
     if (state.listTopicProgress) return res.status(200).json(await state.listTopicProgress());
     const topics = await state.listTopics();

@@ -5,6 +5,7 @@ import { authenticateRequest } from './_lib/auth.js';
 import { openrouterHandler } from './_lib/openrouter.js';
 import { parentHandler } from './_lib/parent.js';
 import {
+  accountGeneration,
   accountsConfigured,
   createAccountClient,
   accessToken,
@@ -78,7 +79,7 @@ export function accountHandler({ getStore = getState, clientFactory = createAcco
         const auth = await authenticateRequest(req, getStore);
         // An outage is not a sign-out: the browser must not send a valid session to the login page.
         if (auth.misconfigured) return res.status(503).json({ error: auth.reason });
-        if (auth.ok) await recordWebSession(getStore, auth.userId);
+        if (auth.ok) await recordWebSession(getStore, auth.userId, { generation: auth.account?.generation });
         return res
           .status(200)
           .json({
@@ -149,7 +150,7 @@ export function accountHandler({ getStore = getState, clientFactory = createAcco
         setSession(req, res, session);
         if (recovery) grantRecovery(req, res, data.user, session);
         else setCookie(req, res, 'ot_recovery', '', 0);
-        await recordWebSession(getStore, student.id, { signedIn: action !== 'refresh' });
+        await recordWebSession(getStore, student.id, { signedIn: action !== 'refresh', generation: accountGeneration(student) });
         return res
           .status(200)
           .json({ user: { id: student.id, name: student.name, email: data.user.email }, recovery });

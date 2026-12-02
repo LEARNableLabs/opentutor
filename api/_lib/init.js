@@ -30,13 +30,13 @@ export function createStateGetter({ root = process.cwd(), domains, sharedDomains
       return new TutorStore(root, { domains, sharedDomains });
     }
   }
-  return async function getState(userId = null) {
+  return async function getState(userId = null, generation) {
     // Share the pending open as well as the resulting connection (#295).
     const store = await (state ??= open().catch((err) => {
       state = undefined;
       throw err;
     }));
-    return userId == null ? store : store.forStudent(userId);
+    return userId == null ? store : store.forStudent(userId, generation);
   };
 }
 

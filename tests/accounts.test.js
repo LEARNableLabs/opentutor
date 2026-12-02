@@ -17,6 +17,9 @@ import {
 import { listStudents, decommissionStudent, provisionStudent, reenableAccount } from '../lib/core/students.js';
 import { authenticateRequest, authFailure } from '../api/_lib/auth.js';
 import { accountHandler } from '../api/account.js';
+import { onboardTurn } from '../api/onboard.js';
+import { parentHandler } from '../api/_lib/parent.js';
+import { learningEvent } from '../lib/core/learning-events.js';
 import { publicCatalog } from '../lib/core/catalog.js';
 let root, store, client, user;
 const response = () => ({
@@ -43,7 +46,7 @@ const req = (body, headers = {}) => ({
 });
 beforeEach(() => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), 'ot-accounts-'));
-  store = new TutorStore(root);
+  store = new TutorStore(root, { domains: path.resolve('skills/tutor/domains') });
   vi.stubEnv('SUPABASE_URL', 'http://supabase.test');
   vi.stubEnv('SUPABASE_SECRET_KEY', 'server-secret');
   vi.stubEnv('OPENTUTOR_PASSWORD', 'shared');
@@ -250,8 +253,69 @@ it('uses the verified identity after an admin re-enables an account with no save
   const restored = { id, name: user.user_metadata.name };
   expect(await verifyAccountRequest(req({}, { cookie: 'ot_access=valid' }), store, client)).toMatchObject(restored);
   expect(await ensureAccount(store, user)).toMatchObject(restored);
-  expect(JSON.parse(store.readKV(accountKey(id)))).toEqual({ id, status: 'active' });
+  expect(JSON.parse(store.readKV(accountKey(id)))).toEqual({
+    id, status: 'active', provisioned_at: expect.any(String), workspace_generation: expect.any(String),
+  });
 });
+it.each([false, true])('fences pending onboarding when its model returns after restore=%s', async (restoreFirst) => {
+  const student = await ensureAccount(store, user);
+  const authReq = req({}, { cookie: 'ot_access=valid' });
+  const account = await verifyAccountRequest(authReq, store, client);
+  const oldState = store.forStudent(student.id, account.generation);
+  const started = Promise.withResolvers();
+  const result = Promise.withResolvers();
+  const pending = onboardTurn({
+    state: oldState, skills: new Map([['onboarding', 'Onboarding fixture']]), getAdapter: () => ({
+      generate() { started.resolve(); return result.promise; },
+    }),
+  }, { message: 'Game Theory', history: [{ role: 'user', content: 'Private onboarding history' }] });
+
+  await started.promise;
+  await decommissionStudent(store, student.id);
+  if (restoreFirst) await reenableAccount(store, student.id);
+  result.resolve({ text: '<TOPIC>game-theory</TOPIC>' });
+  await pending;
+  if (!restoreFirst) await reenableAccount(store, student.id);
+
+  expect(store.forStudent(student.id).readKV('user_profile')).toBeNull();
+});
+
+it('records learning events again after restoration and rejects late events from the old generation', async () => {
+  const login = req({ action: 'login', email: user.email, password: 'long-password' });
+  await call(login);
+  const id = accountId(user);
+  const auth = await verifyAccountRequest(req({}, { cookie: 'ot_access=valid' }), store, client);
+  const oldState = store.forStudent(id, auth.generation);
+  expect(store.readLearningEventsForReport()).toHaveLength(1);
+
+  await decommissionStudent(store, id);
+  await reenableAccount(store, id);
+  expect(oldState.recordLearningEvents([learningEvent('session_started', 'old', {})])).toBe(false);
+  await call(login);
+  expect(store.readLearningEventsForReport()).toHaveLength(1);
+  expect(store.readLearningEventsForReport()[0].data).toMatchObject({ first_of_day: true });
+});
+
+it('allows new parent consent after restoration without carrying over old links', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  const previous = await ensureAccount(store, user);
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json(user)));
+  const handler = parentHandler({ getStore: async () => store });
+  const parent = async (method) => {
+    const res = response();
+    await handler({ ...req({ action: 'invite' }, { cookie: 'ot_access=valid' }), method }, res, { view: 'sharing' });
+    return res;
+  };
+  expect((await parent('POST')).statusCode).toBe(201);
+  expect((await parent('GET')).body.links).toHaveLength(1);
+
+  await decommissionStudent(store, previous.id);
+  await reenableAccount(store, previous.id);
+  expect(await parent('GET')).toMatchObject({ statusCode: 200, body: { links: [] } });
+  expect((await parent('POST')).statusCode).toBe(201);
+  expect((await parent('GET')).body.links).toHaveLength(1);
+});
+
 it('rejects an invalid account cookie even when the shared password header is correct', async () => {
   vi.stubGlobal(
     'fetch',
