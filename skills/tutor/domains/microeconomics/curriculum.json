@@ -149,7 +149,12 @@
       "concepts": ["substitution effect", "income effect", "Slutsky decomposition"],
       "difficulty": 4,
       "type": "mini-lesson",
-      "resources": [],
+      "resources": [
+        "https://www.youtube.com/watch?v=_12_k6ciacU",
+        "https://minneapolisfed.org/article/2009/breaking-it-down",
+        "https://minneapolisfed.org/article/2009/the-mechanics-of-demand",
+        "https://wiki.ubc.ca/Slutsky_Substitution_and_Income_Effect"
+      ],
       "status": "pending"
     },
     {
@@ -340,7 +345,12 @@
       "concepts": ["Cournot competition", "Bertrand competition", "strategic quantity vs price setting", "reaction functions"],
       "difficulty": 4,
       "type": "mini-lesson",
-      "resources": [],
+      "resources": [
+        "https://www.youtube.com/watch?v=z5nq45zg9Wc",
+        "https://www.youtube.com/watch?v=fqLsF6I0OO0",
+        "https://demonstrations.wolfram.com/CournotCompetitionWithTwoFirms/",
+        "https://ocw.mit.edu/courses/14-01sc-principles-of-microeconomics-fall-2011/pages/unit-5-monopoly-and-oligopoly/oligopoly-ii/"
+      ],
       "status": "pending"
     },
     {

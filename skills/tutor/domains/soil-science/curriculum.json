@@ -93,7 +93,10 @@
       "concepts": ["climate effects", "temperature", "precipitation", "pedogenic regimes"],
       "difficulty": 3,
       "type": "real-world",
-      "resources": [],
+      "resources": [
+        "https://www.youtube.com/watch?v=yPmiIwPVLBk",
+        "https://en.wikipedia.org/wiki/Oxisol"
+      ],
       "status": "pending"
     },
     {

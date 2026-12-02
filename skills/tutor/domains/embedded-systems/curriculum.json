@@ -85,7 +85,12 @@
       "concepts": ["GPIO", "output configuration", "push-pull vs open-drain"],
       "difficulty": 2,
       "type": "real-world",
-      "resources": [],
+      "resources": [
+        "https://www.youtube.com/watch?v=67mTMhAok1k",
+        "https://www.youtube.com/watch?v=fA4cdU37330",
+        "https://www.youtube.com/watch?v=bjQ4elvHuXQ",
+        "https://www.youtube.com/watch?v=nmm3PIgAEVs"
+      ],
       "status": "pending"
     },
     {

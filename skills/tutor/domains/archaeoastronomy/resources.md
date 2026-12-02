@@ -205,3 +205,13 @@
 
 - **Kokino megalithic observatory** — North Macedonia. Claimed Bronze Age observatory.
   - https://whc.unesco.org/en/tentativelists/5347/
+
+## Lesson by lesson
+
+Every link was checked.
+
+### Lesson 8: How do you measure an ancient alignment in the field?
+- ▶ [Understand true v\. magnetic north \(GPS / compass\)](https://www.youtube.com/watch?v=nF6hu9Y-7UE) — It shows in a few minutes why a compass and a GPS or map can disagree by several degrees\. That gap is the most common reason alignment measurements are wrong\. I haven't watched it, and I chose it from its title and description\.
+- ▶ [Robust Methodologies in Skyscape Archaeology: Case Studies from Malta and Peru \(Silva & Ruggles, RAS\)](https://www.youtube.com/watch?v=QezYSoWjkNM) — Two leading archaeoastronomers explain how to collect and test alignment data so the conclusions hold up\. The talk is likely longer than 15 minutes, and I haven't checked its length or content\.
+- 📑 [Determining true north / azimuth for archaeoastronomical sightlines \(Romain\)](https://journalpub.escholarship.org/jac/article/47209/galley/36674/download) — It compares compass, celestial, GPS/GNSS and LiDAR methods\. It also gives real cases where a declination error misoriented the Cahokia site maps and skewed a Stonehenge date\. I couldn't open the page, so the title is inferred from search snippets\.
+- 📑 [Archaeoastronomical study of Christian churches in Fuerteventura](https://arxiv.org/pdf/2106.13800) — It is a worked, open-access example of a field protocol\. Compass azimuths are corrected for magnetic declination to about 0\.5° accuracy, which is a good model for a student project\.

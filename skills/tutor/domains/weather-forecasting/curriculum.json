@@ -34,7 +34,12 @@
       "concepts": ["stratus", "stratocumulus", "cumulus", "fog"],
       "difficulty": 2,
       "type": "mini-lesson",
-      "resources": [],
+      "resources": [
+        "https://www.youtube.com/watch?v=r_S_bSENfXc",
+        "https://www.youtube.com/watch?v=g1kG_WzLb6g",
+        "https://weather.metoffice.gov.uk/learn-about/weather/types-of-weather/clouds/low-level-clouds",
+        "https://courses.ems.psu.edu/meteo101/node/1969"
+      ],
       "status": "pending"
     },
     {
@@ -74,7 +79,12 @@
       "concepts": ["cloud genera review", "pattern recognition"],
       "difficulty": 1,
       "type": "review",
-      "resources": [],
+      "resources": [
+        "https://www.youtube.com/watch?v=FMagDRCpJ14",
+        "https://www.youtube.com/watch?v=4H2aQmdw4yQ",
+        "https://whatsthiscloud.com/flashcards",
+        "https://www.labxchange.org/library/items/lb:LabXchange:630a1b9e:lx_simulation:1"
+      ],
       "status": "pending"
     },
     {

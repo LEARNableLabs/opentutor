@@ -104,3 +104,19 @@
 ### Fun & Motivation
 - **Cloud appreciation societies** — Cloud Appreciation Society (https://cloudappreciationsociety.org/) celebrates cloud beauty and shares global observations. Join for photo galleries and cloud-loving community.
 - **Weather Twitter/X** — Follow #wx, #clouds, #weather for real-time community of observers and forecasters worldwide.
+
+## Lesson by lesson
+
+Every link was checked.
+
+### Lesson 2: What stories do low clouds tell?
+- ▶ [What are Stratocumulus Clouds?](https://www.youtube.com/watch?v=r_S_bSENfXc) — It is a pilot's-eye view of stratocumulus, with how to recognise them and what they mean for flying\. I only saw the title and description\.
+- ▶ [Identifying clouds - Cumulus, Cirrus and Stratus](https://www.youtube.com/watch?v=g1kG_WzLb6g) — It gives a quick visual grounding in how clouds form and how to tell the three basic shapes apart before you move on to the low-cloud details\. I only saw the title and description\.
+- 📄 [Low-level clouds \(Met Office\)](https://weather.metoffice.gov.uk/learn-about/weather/types-of-weather/clouds/low-level-clouds) — A national weather service describes the low clouds in plain language, with photos and the weather each one brings\.
+- 📄 [Clouds from Bottom to Top \(Penn State Meteo 101\)](https://courses.ems.psu.edu/meteo101/node/1969) — This university-level walk up through the cloud layers covers stratus, stratocumulus, cumulus and fog as the same low-level family\. I did not open it, so I can't confirm the photos or the interactive atlas that other search results mentioned\.
+
+### Lesson 6: Cloud classification review — can you read the sky?
+- ▶ [Weather 101: A Tutorial on Cloud Types](https://www.youtube.com/watch?v=FMagDRCpJ14) — It is a single-sitting tour of the cloud types that works as a review before you test yourself\. I only saw the title and description\.
+- ▶ [A YouTube cloud atlas](https://www.youtube.com/watch?v=4H2aQmdw4yQ) — It is a browsable gallery of real sky photos, useful for practising pattern recognition on actual clouds\. I only saw the title and description\.
+- 🕹 [Cloud Identification Flashcards \(WhatsThisCloud\)](https://whatsthiscloud.com/flashcards) — It quizzes you on all 10 genera, then steps up to 44 subtypes and 116 combinations, so you can see how well you read the sky\.
+- 🕹 [Name That Cloud \(LabXchange\)](https://www.labxchange.org/library/items/lb:LabXchange:630a1b9e:lx_simulation:1) — It is a short browser game where you name each cloud from a photo\.

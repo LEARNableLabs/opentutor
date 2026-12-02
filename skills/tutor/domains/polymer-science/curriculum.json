@@ -63,7 +63,12 @@
       "concepts": ["radical polymerization", "initiation", "propagation", "termination"],
       "difficulty": 3,
       "type": "mini-lesson",
-      "resources": [],
+      "resources": [
+        "https://www.youtube.com/watch?v=_8EkUZQRgbE",
+        "https://www.youtube.com/watch?v=5gkcSgtiNqs",
+        "https://courses.ems.psu.edu/matse202/book/export/html/524",
+        "https://en.wikipedia.org/wiki/Radical_polymerization"
+      ],
       "status": "pending"
     },
     {
@@ -85,7 +90,11 @@
       "concepts": ["step-growth polymerization", "condensation", "Carothers equation", "stoichiometry"],
       "difficulty": 3,
       "type": "mini-lesson",
-      "resources": [],
+      "resources": [
+        "https://www.youtube.com/watch?v=fp2ISQD-8V4",
+        "https://en.wikipedia.org/wiki/Carothers_equation",
+        "https://chem.libretexts.org/Bookshelves/Organic_Chemistry/Polymer_Chemistry_(Schaller)/02%3A_Synthetic_Methods_in_Polymer_Chemistry/2.03%3A_Step_Growth_and_Chain_Growth"
+      ],
       "status": "pending"
     },
     {
@@ -95,7 +104,11 @@
       "concepts": ["synthesis review", "mechanism comparison", "problem-solving"],
       "difficulty": 1,
       "type": "review",
-      "resources": [],
+      "resources": [
+        "https://www.youtube.com/watch?v=rNud5zePF_I",
+        "https://www.youtube.com/watch?v=vhw61pmRhio",
+        "https://ncstate.pressbooks.pub/advancesinpolymerscience/?p=1045"
+      ],
       "status": "pending"
     },
     {

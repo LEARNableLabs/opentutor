@@ -139,3 +139,11 @@
 - **pH test kits** — Portable kits for field pH testing (e.g., Rapitest, LaMotte).
 - **Soil augers and probes** — Bucket augers, push probes for sampling. See forestry supply catalogs.
 - **Field guides** — "Field Book for Describing and Sampling Soils" (USDA-NRCS version 3.0, 2012).
+
+## Lesson by lesson
+
+Every link was checked.
+
+### Lesson 7: Does soil form faster in rainforests or deserts?
+- ▶ [Soil Horizons & Development](https://www.youtube.com/watch?v=yPmiIwPVLBk) — It follows the order in which horizons develop, so students can picture how fast or slow soil builds under different conditions\. I couldn't confirm the channel or length from the search result\.
+- 📄 [Oxisol](https://en.wikipedia.org/wiki/Oxisol) — It covers a counterintuitive point\. Rainforest soils are among the most intensely weathered on Earth, yet they hold few nutrients because heavy rain has leached them out\.

@@ -147,3 +147,13 @@
 
 - **Water Science & Technology (WS&T)** — IWA journal covering broad water topics including treatment.
   - https://iwaponline.com/wst
+
+## Lesson by lesson
+
+Every link was checked.
+
+### Lesson 27: Review: Advanced treatment technologies
+- ▶ [The largest groundwater recharge plant in the world](https://www.youtube.com/watch?v=KIf7yKVeu4c) — It shows a whole advanced reuse train in one place \(MF, RO, then UV/peroxide\), so it works as a capstone for the membranes, oxidation and reuse reviews\.
+- ▶ [UV Advanced Oxidation Process \(AOP\) and the Groundwater Replenishment System in Orange County](https://www.youtube.com/watch?v=4-gkbKOehCE) — It explains why the world's biggest reuse plant adds UV and peroxide after RO, to destroy contaminants like NDMA that membranes let through\.
+- ▶ [How CFPUA's Granular Activated Carbon filters work](https://www.youtube.com/watch?v=Yv2lfSaeirw) — A utility explains in plain terms how carbon beds catch contaminants such as PFAS, which covers the adsorption review\.
+- ▶ [How Reverse Osmosis Works](https://www.youtube.com/watch?v=nwI748a7g-M) — A short animation of RO that works as a quick refresher on the membrane concept\. I only saw its title in search results, so check it before assigning\.

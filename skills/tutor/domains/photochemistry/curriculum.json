@@ -79,7 +79,12 @@
       "concepts": ["Franck-Condon principle", "vertical excitation", "vibrational relaxation"],
       "difficulty": 2,
       "type": "mini-lesson",
-      "resources": [],
+      "resources": [
+        "https://www.youtube.com/watch?v=-76hr_97m10",
+        "https://www.youtube.com/watch?v=mf_zFHxiY28",
+        "https://www.life.illinois.edu/govindjee/biochem494/Abs.html",
+        "https://chem.libretexts.org/Courses/Pacific_Union_College/Quantum_Chemistry/13%3A_Molecular_Spectroscopy/13.07%3A_The_Franck-Condon_Principle"
+      ],
       "status": "pending"
     },
     {
@@ -89,7 +94,12 @@
       "concepts": ["spin multiplicity", "singlet states", "triplet states", "exchange energy"],
       "difficulty": 3,
       "type": "mini-lesson",
-      "resources": [],
+      "resources": [
+        "https://www.youtube.com/watch?v=XG5HvU47Ky4",
+        "https://www.youtube.com/shorts/hncYwmXttKk",
+        "https://ocw.mit.edu/courses/5-61-physical-chemistry-fall-2007/d93711b502f4deabc67454a94cd922e1_lecture26.pdf",
+        "https://chem.libretexts.org/Bookshelves/Physical_and_Theoretical_Chemistry_Textbook_Maps/Quantum_Tutorials_(Rioux)/02%3A_Atomic_Structure/2.36%3A_Hund's_Rule"
+      ],
       "status": "pending"
     },
     {
@@ -111,7 +121,11 @@
       "concepts": ["Jablonski diagram", "radiative processes", "non-radiative processes"],
       "difficulty": 2,
       "type": "mini-lesson",
-      "resources": [],
+      "resources": [
+        "https://www.youtube.com/watch?v=MQibi1PpAO0",
+        "https://micro.magnet.fsu.edu/primer/java/jablonski/jabintro/",
+        "https://gauravtiwari.org/consequences-of-light-absorption-the-jablonski-diagram/"
+      ],
       "status": "pending"
     },
     {
@@ -206,7 +220,11 @@
       "concepts": ["energy transfer", "donor-acceptor pairs", "spectral overlap"],
       "difficulty": 3,
       "type": "mini-lesson",
-      "resources": [],
+      "resources": [
+        "https://www.youtube.com/watch?v=kNa99XKSjzU",
+        "https://chem.libretexts.org/Bookshelves/Physical_and_Theoretical_Chemistry_Textbook_Maps/Supplemental_Modules_(Physical_and_Theoretical_Chemistry)/Fundamentals/Fluorescence_Resonance_Energy_Transfer",
+        "https://arxiv.org/pdf/0908.1815"
+      ],
       "status": "pending"
     },
     {
@@ -252,7 +270,12 @@
       "concepts": ["photofragmentation", "Norrish Type I", "radical formation"],
       "difficulty": 3,
       "type": "mini-lesson",
-      "resources": [],
+      "resources": [
+        "https://www.youtube.com/watch?v=cI118HxUiHM",
+        "https://www.youtube.com/watch?v=39prjJJu1gE",
+        "https://en.wikipedia.org/wiki/Norrish_reaction",
+        "https://chem.libretexts.org/Bookshelves/Organic_Chemistry/Radical_Reactions_of_Carbohydrates_(Binkley)/Radical_Reactions_of_Carbohydrates_II%3A_Radical_Reactions_of_Carbohydrates/10%3A_Aldehydes_and_Ketones/06._Ketone_Photolysis"
+      ],
       "status": "pending"
     },
     {
@@ -296,7 +319,12 @@
       "concepts": ["photocycloaddition", "[2+2] cycloaddition", "Woodward-Hoffmann rules"],
       "difficulty": 4,
       "type": "mini-lesson",
-      "resources": [],
+      "resources": [
+        "https://www.youtube.com/watch?v=phxQEoQgC44",
+        "https://www.youtube.com/watch?v=4nR-mOp7hhY",
+        "https://www.youtube.com/watch?v=-IOsBAN3Oaw",
+        "https://imperial.ac.uk/media/imperial-college/research-centres-and-groups/spivey-group/teaching/pericyclic-reactions/Lecture-3---The-W-H-Rules-and-Approach---All-Parts.pdf"
+      ],
       "status": "pending"
     },
     {

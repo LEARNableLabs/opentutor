@@ -341,3 +341,19 @@
 
 - **"The Game Audio Strategy Guide"** by Gina Zdanowicz and Spencer Bambrick
   - Career guide for game audio professionals
+
+## Lesson by lesson
+
+Every link was checked.
+
+### Lesson 4: What makes a sound feel 'large' versus 'small'?
+- 📄 [Sunday Sound Thought 10: Spectral Loudness \(Designing Sound\)](https://designingsound.org/2016/03/06/sunday-sound-thought-10-spectral-loudness/) — It shows how a sound can feel bigger and louder just by spreading its spectrum, with no change in level, because more of the ear's critical bands are excited\.
+- 📄 [9 psychoacoustic tricks for high-impact drops \(MusicRadar\)](https://www.musicradar.com/how-to/9-psychoacoustic-tricks-for-high-impact-drops) — It gives practical tricks for making a hit feel huge, such as boosting 60 Hz so the ear 'fills in' the 30 Hz sub, which shows that perceived size isn't the same as raw low-end level\.
+- 📄 [Make subs that cut through on small speakers \(MusicTech\)](https://www.musictech.com/tutorials/subs-for-small-speakers/) — It explains why harmonics let a sound read as 'big' even on speakers that can't reproduce the fundamental, which is the link between spectral content and perceived size\.
+- 📑 [Open-access study on pitch and perceived size \(PMC\)](https://pmc.ncbi.nlm.nih.gov/articles/PMC6969925) — It is the research behind the idea that low pitch reads as large and high pitch as small\. I only saw the search snippet, not the full text, so check it is beginner-friendly before assigning it\.
+
+### Lesson 10: Why does layering 5 gunshots make a worse gunshot than using 3?
+- ▶ [Introduction to Phase Cancellation w/ Visual References](https://www.youtube.com/watch?v=MQRHtdjVYRo) — It uses visuals to show how two similar waveforms cancel each other, which is the mechanism that makes stacked layers sound thinner\. I only saw the description, so check the length and depth\.
+- ▶ [Distant Gunshot Sound Design Tutorial \(David Dumais\)](https://www.youtube.com/watch?v=N6Trx9a3Tks) — It breaks a gunshot into just two parts, the shot and a tail, which shows how few well-chosen layers you need\.
+- 📄 [Enhancing Sound Effects by Slightly Offsetting Diverse Sound Elements \(Sound Ideas\)](https://sound-ideas.com/blogs/sound-ideas/enhancing-sound-effects-by-slightly-offsetting-diverse-sound-elements) — It shows how offsetting layers by a few frames makes a gunshot fuller instead of just stacking more of them\.
+- 📄 [Chuck Russom: Special Gun Sound Design \(Designing Sound\)](https://designingsound.org/2010/04/chuck-russom-special-gun-sound-design/) — A working game sound designer explains which gunshot layers matter and where the character comes from, with the tail and mechanical layers carrying more than you'd expect\.

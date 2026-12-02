@@ -300,7 +300,10 @@
       "concepts": ["mix design", "material properties", "environmental constraints", "engineering specs"],
       "difficulty": 5,
       "type": "teach-back",
-      "resources": [],
+      "resources": [
+        "https://www.pbs.org/wgbh/nova/article/mystery-of-ultrastrong-roman-concrete-solved",
+        "https://web.uvic.ca/~jpoleson/Harbour%20Concrete/HarbourConcrete.html"
+      ],
       "status": "pending"
     },
     {

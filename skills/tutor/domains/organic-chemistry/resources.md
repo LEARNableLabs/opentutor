@@ -244,3 +244,35 @@
 - **Reactive intermediates** — Carbenes, nitrenes, arynes, benzyne chemistry
 
 For students who master this curriculum and want more, start with pericyclic reactions (read *Pericyclic Reactions* by Ian Fleming) or organometallic chemistry (read *The Organometallic Chemistry of the Transition Metals* by Crabtree).
+
+## Lesson by lesson
+
+Every link was checked.
+
+### Lesson 2: Why do curved arrows point from here to there?
+- ▶ [Arrow Pushing Simplified: Finally Understand Organic Chemistry Reaction Mechanisms](https://www.youtube.com/watch?v=SeXRR2F5aHU) — It treats arrow pushing as the one skill that turns mechanisms from memorization into logic, so it answers why the arrow goes from here to there\.
+- ▶ [Organic chemistry: Electron-pushing arrows \(1\)](https://www.youtube.com/watch?v=VH8Ae9CPh9Y) — It is a short, focused first look at what each arrow means: movement of an electron pair from a source to a sink\.
+- 📄 [A Primer On Organic Reactions \(Curved Arrows for Reactions\)](https://masterorganicchemistry.com/2012/02/15/curved-arrows-for-reactions/) — This is a readable primer that gives the rules for where arrows start and end\.
+- 📄 [Arrow pushing \(Wikipedia\)](https://en.wikipedia.org/wiki/Arrow_pushing) — It credits Robert Robinson with inventing the notation and stresses that the arrows are a bookkeeping formalism, not a literal picture of electrons moving\.
+
+### Lesson 3: How do you spot a nucleophile versus an electrophile?
+- ▶ [Nucleophiles, Electrophiles, & Intermediates](https://www.youtube.com/watch?v=0kHHZQuiwec) — It places the nucleophile and electrophile inside real mechanistic steps, so you see who attacks whom\.
+- ▶ [Intro to Organic Chemistry: nucleophiles and electrophiles](https://www.youtube.com/watch?v=KMViVV-7700) — It frames nucleophiles as Lewis bases and electrophiles as Lewis acids, which links this lesson to acid-base ideas you already know\.
+- 📄 [How to help students identify electrophiles and nucleophiles \(RSC Education\)](https://edu.rsc.org/education-research/how-to-help-students-identify-electrophiles-and-nucleophiles/4017277.article) — It lists the practical tricks teachers use to get past the usual confusion between the two\.
+
+### Lesson 10: How would you explain the key differences between SN1 and SN2 to a classmate?
+- ▶ [Organic Chemistry — SN1 vs SN2 Reactions Finally Explained](https://www.youtube.com/watch?v=NRPW7Ngoo9c) — It puts the two pathways side by side, which is the comparison you need to explain them to a classmate\.
+- ▶ [7 SN1 vs SN2 Reactions](https://www.youtube.com/watch?v=ILf8mo3FGoQ) — It is a second explanation of the same comparison, useful if the first one doesn't click\.
+- 📄 [3\.1\.4 – SN1 vs SN2 \(McMaster open textbook\)](https://ecampusontario.pressbooks.pub/mcmasterchem1aa3/chapter/3-1-4-sn1-vs-sn2/) — It is a free chapter that sets out the rate laws, stereochemistry and substrate trends together, so you can use it as a cheat sheet\.
+
+### Lesson 11: Can you predict the mechanism and products for these substitution reactions?
+- ▶ [9 Practice Problems to Master SN1, SN2, E1 and E2 Reactions](https://www.youtube.com/watch?v=Ad5kuei4IKc) — It works through nine problems one at a time, so you can pause and predict before the answer appears\.
+- ▶ [Predicting Sn2, Sn1, E1, and E2 Reactions](https://www.youtube.com/watch?v=-LbPMjhnw94) — It teaches a step-by-step way to choose the mechanism from the substrate, nucleophile and solvent\.
+- 🕹 [OpenStax Organic Chemistry, Ch\. 11 Additional Problems](https://openstax.org/books/organic-chemistry/pages/11-additional-problems) — It is a free problem set that asks you to name the mechanism and the product, including a case with retention rather than inversion\.
+- 📄 [Indiana University Discussion Worksheet 6 \(with answers\)](https://chem.indiana.edu/assets/files/courses/c341/DiscussionWorksheet6answers_001.pdf) — It is a worksheet with an answer key, so you can check your SN1/SN2 calls and stereochemistry\.
+
+### Lesson 16: How do polymer chemists use addition mechanisms to make plastics?
+- ▶ [Mechanism of Cationic Addition Polymerisation](https://www.youtube.com/watch?v=NVFr8FT5GKk) — It walks through the cationic chain-growth steps one by one, with the carbocation at the growing chain end\.
+- 📄 [Synthesis of Addition Polymers \(LibreTexts\)](https://chem.libretexts.org/Bookshelves/Organic_Chemistry/Supplemental_Modules_%28Organic_Chemistry%29/Polymers/Synthesis_of_Addition_Polymers) — It covers radical, cationic and anionic chain growth in one open chapter, so you can compare how the three mechanisms differ\.
+- 📄 [OpenStax: Chain-Growth Polymers](https://openstax.org/books/organic-chemistry/pages/31-1-chain-growth-polymers) — It ties the arrow-pushing mechanisms to the plastics you actually use, such as polyethylene\.
+- 📄 [Karl Ziegler \(Science History Institute\)](https://www.sciencehistory.org/education/scientific-biographies/karl-ziegler/) — It tells the story of how his low-pressure catalysts changed polyethylene production and won a Nobel Prize\.

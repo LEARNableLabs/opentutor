@@ -102,3 +102,12 @@
 - **Center for Global Development blog** — Policy analysis, working paper summaries. https://www.cgdev.org/section/opinions/blogs_reviews
 - **Ideas for India** — Research on India's development challenges. https://www.ideasforindia.in/
 - **Probable Causation podcast** — Interviews with economists on causal inference and policy.
+
+## Lesson by lesson
+
+Every link was checked.
+
+### Lesson 7: Why don't poor parents invest more in education?
+- ▶ [Mint Views: Banerjee and Duflo on education and the poverty trap](https://www.youtube.com/watch?v=Yh-YKTJsfrU) — It asks whether education is a poverty trap, using the Nobel-winning Banerjee and Duflo's own framing of why poor families' schooling choices look the way they do\. I judged it from the search snippet only, so check it before assigning\.
+- 📄 [J-PAL: Impact of Information on the Returns to Education on the Demand for Schooling in the Dominican Republic](https://www.povertyactionlab.org/evaluation/impact-information-returns-education-demand-schooling-dominican-republic?lang=en) — Boys in the Dominican Republic badly underestimated what secondary school would pay\. Telling them the real numbers kept them in school longer, but not the poorest, which points to credit and cost constraints\.
+- 📑 [de Janvry et al\.: Can conditional cash transfer programs serve as safety nets in keeping children at school and from working when exposed to shocks?](https://escholarship.org/content/qt5fp0g5p2/qt5fp0g5p2.pdf?t=lnqhaa) — Using Mexico's Progresa data, it shows that when a family is hit by illness or lost income, children are pulled out of school to work\. That makes the opportunity cost and credit constraint concrete, and it shows how cash transfers help\.

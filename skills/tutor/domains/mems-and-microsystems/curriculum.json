@@ -63,7 +63,12 @@
       ],
       "difficulty": 3,
       "type": "real-world",
-      "resources": [],
+      "resources": [
+        "https://www.youtube.com/watch?v=rA6T83FKuE8",
+        "https://www.youtube.com/watch?v=tM2_UFH1xcU",
+        "https://www.gwern.net/doc/science/1977-purcell.pdf",
+        "https://arxiv.org/html/2410.20648v1"
+      ],
       "status": "pending"
     },
     {
@@ -282,7 +287,11 @@
       ],
       "difficulty": 4,
       "type": "question",
-      "resources": [],
+      "resources": [
+        "https://arxiv.org/pdf/1603.02060",
+        "https://link.springer.com/doi/10.1186/s43067-020-00022-7",
+        "https://arxiv.org/pdf/2606.06796"
+      ],
       "status": "pending"
     },
     {

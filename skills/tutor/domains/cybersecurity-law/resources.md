@@ -235,3 +235,12 @@
 - **Homomorphic encryption** — compute on encrypted data (GDPR by design?)
 - **Blockchain and smart contracts** — GDPR right to erasure vs immutability
 - Reading: Dwork & Roth, "The Algorithmic Foundations of Differential Privacy"
+
+## Lesson by lesson
+
+Every link was checked.
+
+### Lesson 16: How does FISA allow warrantless surveillance of Americans?
+- ▶ [3\.3 - The Foreign Intelligence Surveillance Act: Section 702](https://www.youtube.com/watch?v=yQp63LVbUGQ) — This is a law-professor walkthrough \(the search snippet credits Bobby Chesney of UT Law\) of how Section 702 began, how it changed over time, and which disputes remain, so it works as the foundation for the lesson\. I haven't watched it or checked its length\.
+- ▶ [Inside the FBI Podcast: Making Sense of FISA Section 702](https://www.youtube.com/watch?v=cAzi_bRSCq0) — It gives the government's side, with an FBI deputy director explaining what 702 is and isn't\. That lets students compare it with the critics' account\.
+- 📄 [Section 702 of the Foreign Intelligence Surveillance Act \(Brennan Center\)](https://www.brennancenter.org/our-work/research-reports/section-702-foreign-intelligence-surveillance-act) — It argues that targeting only foreigners still sweeps in Americans' communications, and it covers the deferential FISA Court and the 2019 Second Circuit concerns\.

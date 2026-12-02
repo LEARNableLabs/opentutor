@@ -329,3 +329,19 @@
 **Discord: Economics Community**
 - Various servers for economics students
 - Real-time discussion and study groups
+
+## Lesson by lesson
+
+Every link was checked.
+
+### Lesson 11: When prices change, why do you substitute toward cheaper goods?
+- ▶ [Substitution and income effects and the Law of Demand \(Khan Academy\)](https://www.youtube.com/watch?v=_12_k6ciacU) — It shows the two forces behind a falling price, which are that the good is now cheaper than its alternatives and that you feel richer, so the downward-sloping demand curve stops being a given\.
+- 📄 [Breaking it Down \(Minneapolis Fed\)](https://minneapolisfed.org/article/2009/breaking-it-down) — A milk-and-bread example splits a price change into its substitution and income parts without any heavy math\.
+- 📄 [The Mechanics of Demand \(Minneapolis Fed\)](https://minneapolisfed.org/article/2009/the-mechanics-of-demand) — A movie-ticket example shows the two effects sometimes pulling in opposite directions\.
+- 📄 [Slutsky Substitution and Income Effect \(UBC Wiki\)](https://wiki.ubc.ca/Slutsky_Substitution_and_Income_Effect) — It walks through the Slutsky decomposition step by step, using the budget line that pivots and then shifts\.
+
+### Lesson 27: How do firms compete when there are only a few players?
+- ▶ [Cournot versus Bertrand Basics](https://www.youtube.com/watch?v=z5nq45zg9Wc) — It puts the two models side by side, so you can see how the choice between quantity and price changes whether firms end up with profits or a price war\.
+- ▶ [Oligopoly - Cournot and Bertrand models \(L14\.4\)](https://www.youtube.com/watch?v=fqLsF6I0OO0) — A short lecture that builds each firm's reaction function and finds the equilibrium where the two cross\.
+- 🕹 [Cournot Competition with Two Firms \(Wolfram Demonstrations\)](https://demonstrations.wolfram.com/CournotCompetitionWithTwoFirms/) — You can drag the parameters and watch the two best-response lines cross at the Nash equilibrium, which Cournot found in 1838, more than a century before Nash\.
+- 📄 [MIT OCW 14\.01SC: Oligopoly II](https://ocw.mit.edu/courses/14-01sc-principles-of-microeconomics-fall-2011/pages/unit-5-monopoly-and-oligopoly/oligopoly-ii/) — Free MIT lectures explain why Bertrand pricing with identical products drives price down to marginal cost, while Cournot does not\.

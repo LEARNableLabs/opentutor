@@ -106,7 +106,11 @@
       "concepts": ["material properties", "system modeling", "practical prediction"],
       "difficulty": 4,
       "type": "real-world",
-      "resources": [],
+      "resources": [
+        "https://www.youtube.com/watch?v=sYYqEuG2UaU",
+        "https://www.youtube.com/watch?v=16hAcDNp68U",
+        "https://www.bergfreunde.eu/slackline-forces-calculator/"
+      ],
       "status": "pending"
     },
     {

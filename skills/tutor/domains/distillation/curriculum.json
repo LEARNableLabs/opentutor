@@ -119,7 +119,12 @@
       "concepts": ["reflux ratio", "purity vs flavor", "separation efficiency"],
       "difficulty": 3,
       "type": "mini-lesson",
-      "resources": [],
+      "resources": [
+        "https://www.youtube.com/watch?v=NYpNWg2zqcg",
+        "https://www.whiskymag.com/articles/fluid-dynamics/",
+        "https://www.spiritsanddistilling.com/mastering-the-basics-of-evaporation-and-reflux",
+        "https://app.jove.com/v/10432/distillation-column-operation-and-effects-of-reflux-ratio"
+      ],
       "status": "pending"
     },
     {

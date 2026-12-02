@@ -157,7 +157,10 @@
       ],
       "difficulty": 4,
       "type": "real-world",
-      "resources": [],
+      "resources": [
+        "https://www.esa.int/ESA_Multimedia/Videos/2014/03/Sentinel-1_seeing_through_clouds",
+        "https://www.esa.int/Applications/Observing_the_Earth/Copernicus/Sentinel-1/Radar_vision"
+      ],
       "status": "pending"
     },
     {
