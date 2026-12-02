@@ -170,13 +170,24 @@ it('cannot publish a delayed opener after the winning attempt has completed', as
   expect(events().filter(({ event }) => event === 'lesson_started')).toHaveLength(1);
 });
 
+async function skipRest(start, answer = 'skip') {
+  let result = { status: 200, body: start };
+  for (let step = start.step; step < start.totalSteps; step++) {
+    result = await turn({ answer, lessonId: start.lessonId, step });
+    if (result.status !== 200 || result.body.done) break;
+  }
+  return result;
+}
+
 it.each(['skip', 'move on'])('records "%s" as a skip and finishes the course (#291, #299)', async (answer) => {
   const start = (await turn()).body;
   const request = { answer, lessonId: start.lessonId, step: 0 };
   const results = await Promise.all([turn(request), turn(request)]);
   expect(results.map(({ status }) => status).sort()).toEqual([200, 409]);
-  expect(results.find(({ status }) => status === 200).body).toMatchObject({
-    done: true, lessonId: start.lessonId, message: 'All lessons completed!',
+  const next = results.find(({ status }) => status === 200).body;
+  expect(next).toMatchObject({ done: false, step: 1, lessonId: start.lessonId });
+  expect((await skipRest(next, answer)).body).toMatchObject({
+    done: true, skipped: true, lessonId: start.lessonId, message: 'You reached the end of the course.',
   });
   const rows = events();
   expect(rows.map(({ event }) => event)).toEqual(['lesson_started', 'lesson_skipped', 'topic_finished']);
@@ -187,9 +198,9 @@ it.each(['skip', 'move on'])('records "%s" as a skip and finishes the course (#2
 });
 
 it('does not report a skip when its completion write fails', async () => {
-  const { lessonId } = (await turn()).body;
+  const start = (await turn()).body;
   vi.spyOn(state, 'markLessonComplete').mockRejectedValueOnce(new Error('completion write failed'));
-  expect(await turn({ answer: 'skip', lessonId, step: 0 })).toMatchObject({
+  expect(await skipRest(start)).toMatchObject({
     status: 200, body: { done: true, warning: expect.stringContaining('could not be saved') },
   });
   expect(events().map(({ event }) => event)).toEqual(['lesson_started']);
@@ -203,9 +214,9 @@ it('records a skipped BLOCK review and keeps its review requirement', async () =
   });
   for (let day = 1; day < 7; day++) state.markLessonComplete(topicSlug, day, day === 1 ? 'incorrect' : 'correct');
   state.writeDomainFile(topicSlug, 'practice-feedback.md', '## Directives\n- **BLOCK** [critical]: alpha\n');
-  const { lessonId, lesson } = (await turn()).body;
-  expect(lesson.review).toBe(true);
-  expect(await turn({ answer: 'skip', lessonId, step: 0 })).toMatchObject({ status: 200, body: { done: true } });
+  const start = (await turn()).body;
+  expect(start.lesson.review).toBe(true);
+  expect(await skipRest(start)).toMatchObject({ status: 200, body: { done: true } });
   expect(events().map(({ event }) => event)).toEqual(['lesson_started', 'lesson_skipped']);
   expect(state.getNextLesson(topicSlug).day).toBe(7);
   expect((await turn()).body.lesson.review).toBe(true);

@@ -3,16 +3,18 @@ import { createHash, randomBytes } from 'node:crypto';
 import { getState } from './init.js';
 import { authenticateRequest, authFailure } from './auth.js';
 import { cookies, originFor, setCookie, signFlow, readFlow } from '../../lib/core/accounts.js';
-import { saveKey, readKey, deleteKey, keyProviderName, validateProviderKey, trialLessonsLeft, TRIAL_LESSONS } from '../../lib/core/llm-access.js';
+import { saveKey, readKey, deleteKey, keyProviderName, validateProviderKey, trialLessonsLeft, trialChatStatus, TRIAL_LESSONS } from '../../lib/core/llm-access.js';
 import { RequestError } from '../../lib/core/errors.js';
 
 const FLOW = 'ot_openrouter';
 const api = () => process.env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1';
 
-async function keyInfo(apiKey, fetchImpl) {
+async function fetchKeyInfo(apiKey, fetchImpl) {
   const res = await fetchImpl(`${api()}/key`, { headers: { Authorization: `Bearer ${apiKey}` }, signal: AbortSignal.timeout(10_000) });
-  return res.ok ? (await res.json()).data || null : null;
+  return { status: res.status, info: res.ok ? (await res.json()).data || null : null };
 }
+
+const keyInfo = async (apiKey, fetchImpl) => (await fetchKeyInfo(apiKey, fetchImpl)).info;
 
 export function openrouterHandler({ getStore = getState, fetchImpl = fetch } = {}) {
   return async (req, res) => {
@@ -30,11 +32,17 @@ export function openrouterHandler({ getStore = getState, fetchImpl = fetch } = {
       const storeKey = (apiKey, provider) => saveKey(state, apiKey, provider, { requireActiveAccount: true });
       if (req.method === 'GET') {
         const key = await readKey(state);
-        // The credit lookup is a nicety: an OpenRouter hiccup must not hide the connection.
-        const info = key?.provider === 'openrouter' && key.apiKey ? await keyInfo(key.apiKey, fetchImpl).catch(() => null) : null;
+        // #462: surface confirmed key refusals before typing. A lookup outage leaves the key connected.
+        const { status, info } = key?.provider === 'openrouter' && key.apiKey
+          ? await fetchKeyInfo(key.apiKey, fetchImpl).catch(() => ({})) : {};
+        const limitRemaining = info?.limit_remaining ?? null;
+        let reason;
+        if (key && (!key.apiKey || status === 401)) reason = 'reconnect';
+        else if (status === 402 || (typeof limitRemaining === 'number' && limitRemaining <= 0)) reason = 'no_credits';
+        const chat = key ? { remaining: null, ...(reason && { reason }) } : await trialChatStatus(state);
         return res.status(200).json({
           connected: Boolean(key), ...(key && { provider: key.provider }), trialLessons: TRIAL_LESSONS,
-          trialLessonsLeft: await trialLessonsLeft(state), limitRemaining: info?.limit_remaining ?? null,
+          trialLessonsLeft: await trialLessonsLeft(state), limitRemaining, chat,
         });
       }
       const { action, code } = req.body || {};

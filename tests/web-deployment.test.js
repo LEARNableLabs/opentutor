@@ -52,6 +52,9 @@ it.each(deployedFunctions)('%s excludes SQLite and keeps only the shipped domain
   if (file === 'api/lesson.js') {
     required.push(...fs.globSync('skills/tutor/domains/*/{teacher,teaching-notes,concept-map,resources}.md'));
   }
+  if (['api/catalog.js', 'api/topics.js'].includes(file)) {
+    required.push(...fs.globSync('skills/tutor/domains/*/concept-map.md'));
+  }
   const included = includeFiles ? fs.globSync(includeFiles) : [];
   expect(included.filter((name) => name.startsWith('skills/tutor/domains/')).sort()).toEqual(required.sort());
 });

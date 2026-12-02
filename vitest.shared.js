@@ -3,6 +3,7 @@
 // machine, not only on the code, and run under `npm run test:heavy`.
 export const heavyTests = [
   'tests/web-theme-browser.test.js',
+  'tests/web-first-run-browser.test.js',
   'tests/web-mobile.test.js',
   'tests/resource-preview.test.js',
   'tests/package-contents.test.js',
@@ -59,6 +60,7 @@ export const testEnv = {
       OPENTUTOR_STUDENT_OPENAI_CHEAP_MODEL: '',
       OPENTUTOR_STUDENT_OPENAI_STRONG_MODEL: '',
       OPENTUTOR_TRIAL_CALLS_PER_DAY: '',
+      OPENTUTOR_TRIAL_CHAT_TURNS: '',
       OPENTUTOR_VISUALS: '',
       SCHEDULE_TIMES: '',
       SCHEDULE_TZ: '',

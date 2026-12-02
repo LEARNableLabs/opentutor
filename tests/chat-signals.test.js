@@ -100,10 +100,26 @@ describe('learner record', () => {
     expect(await chatRevisits(state, 'algebra')).toEqual([]);
   });
 
-  it('DELETE also clears it', async () => {
-    await turn('factoring?');
-    const res = await learnerRequest(state, { method: 'DELETE' });
-    expect(res.body.findings).toEqual([]);
+  it.each([
+    { method: 'DELETE' },
+    { method: 'POST', body: { forget: 'chat' } },
+  ])('$method clears chat from the same millisecond (#491)', async (request) => {
+    // A fast reply and the clear can have identical timestamps.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      await turn("I'm confused about factoring");
+      expect(await chatRevisits(state, 'algebra')).toHaveLength(1);
+      expect((await learnerRequest(state, request)).body.findings).toEqual([]);
+      expect(await chatRevisits(state, 'algebra')).toEqual([]);
+
+      vi.setSystemTime(Date.now() + 1);
+      await turn("I'm confused about polynomials");
+      expect(await chatRevisits(state, 'algebra')).toEqual([
+        { concept: 'polynomials', chats: 1, misconception: true },
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

@@ -88,7 +88,7 @@ Open the app as `http://localhost:3000`, the address in `config.toml`. If you us
 
 ### Accounts
 
-Sign up at `/login.html?mode=signup` with made-up addresses such as `learner-a@example.test` and `learner-b@example.test` and a password of at least 12 characters. With confirmations off (the default, as in production), signup signs you in and sends no email. Run the isolation and resume steps above with email login in place of tokens. Self-signup accounts get the [free trial](deployment.md#free-trial-and-students-own-openrouter-keys): 3 lessons on your model key.
+Sign up at `/login.html?mode=signup` with made-up addresses such as `learner-a@example.test` and `learner-b@example.test` and a password of at least 12 characters. With confirmations off (the default, as in production), signup signs you in and sends no email. Run the isolation and resume steps above with email login in place of tokens. Self-signup accounts get 3 free lessons and, by default, 10 Ask turns on your model key, subject to the [shared daily trial budget](deployment.md#free-trial-and-students-own-openrouter-keys).
 
 To clean up, sign in as each test account, choose **Delete account** on the learn page and type `DELETE`. This removes that account's learning state and its Auth user. `test-learner` does not manage email accounts. Deleting a user only in Studio leaves the app's state behind. `npx supabase stop --no-backup` discards the whole local Supabase database, but not `.test-data/`.
 

@@ -155,13 +155,14 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
         }
       }, null, 'course completion');
       Object.assign(result, completedCourse);
+        if (completedCourse && skipped) result.message = 'You reached the end of the course.';
     }
     if (saved === FAILED && !completionPersisted) return { saved, events: [] };
 
     const eventId = session.eventId || session.id;
     const base = lessonFields(session);
     const events = [...rows, learningEvent(skipped ? 'lesson_skipped' : 'lesson_completed', `${eventId}:end`, {
-      ...base, steps_done: session.step, total_seconds: elapsed(session.startedAt, answeredAt),
+      ...base, steps_done: session.step - (session.skippedQuestions || 0), total_seconds: elapsed(session.startedAt, answeredAt),
     }, answeredAt)];
     if (saved?.retest) {
       events.push(learningEvent('review_done', `${eventId}:review`, {
@@ -375,11 +376,30 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
 
       const command = tapped ? null : said.toLowerCase();
       if (command === 'skip' || command === 'move on') {
-        // #291: an opt-out shares the completion claim and receipt without grading a command.
-        return await finish({
-          reply: "Got it — moving on.", step: active.step + 1, totalSteps: steps.length,
-          done: true, lesson: active.lesson, lessonId: active.id,
-        }, [], { skipped: true });
+        const slot = answerSlot(active.step, questionRevision(active));
+        active.answers = { ...active.answers, [slot]: answerHash(said) };
+        delete active.retry;
+        if (active.deeper?.step === active.step && active.deeper.hintUsed) active.hintUsed = true;
+        else delete active.hintUsed;
+        active.skippedQuestions = (active.skippedQuestions || 0) + 1;
+        const nextStep = steps[++active.step];
+        if (!nextStep) {
+          // #464: advance the course after its last question, but only answers count toward a streak.
+          const skipped = !active.history.some(({ role }) => role === 'user');
+          return await finish({
+            reply: skipped ? 'All questions were skipped.' : 'Last question skipped.',
+            step: active.step, totalSteps: steps.length, done: true, lesson: active.lesson, lessonId: active.id,
+            ...(skipped && { skipped }),
+          }, [], { skipped });
+        }
+        // #464: use the next planned question and the same turn claim as an answer so a skip can be recovered.
+        const planned = nextStep === 'retry' ? [active.plan.challenge, active.plan.retry].filter(hasText).join('\n\n') : active.plan[nextStep];
+        const question = hasText(planned) ? planned : scaffoldPrompt(active.lesson);
+        active.reply = keepTrustedLinks(withoutSources(question), active.resources);
+        active.sourcesVerified = true;
+        active.history = [...active.history, { role: 'assistant', content: active.reply }];
+        if (!await publish()) return { status: 409, body: STALE };
+        return lessonView(active);
       }
       if (command === 'go deeper' || command === 'explain more') {
         if (!canGoDeeper(active)) {

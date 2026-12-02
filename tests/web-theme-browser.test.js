@@ -31,14 +31,21 @@ describe.skipIf(!executablePath)('in a browser (#459)', () => {
 
   it.each([320, 390, 768, 1024, 1280, 1440])('the headline takes the same height covered and uncovered at %ipx', async (width) => {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
-    await page.goto(`${origin}/`);
-    await page.waitForSelector('#curious.is-covered');
-    const h1 = () => page.evaluate(() => document.querySelector('.hero h1').getBoundingClientRect().height);
-    const covered = await h1();
-    await page.click('#curious');
-    await page.waitForFunction(() => !document.querySelector('#curious').classList.contains('is-covered'));
-    expect(await h1()).toBe(covered);
-    await page.close();
+    try {
+      await page.clock.install();
+      await page.goto(`${origin}/`, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#curious.is-covered');
+      await page.evaluate(async () => { await document.fonts.ready; });
+      const h1 = () => page.evaluate(() => document.querySelector('.hero h1').getBoundingClientRect().height);
+      const covered = await h1();
+      await page.click('#curious');
+      // #491: compare the two rendered layouts without waiting out the reveal animation.
+      await page.clock.fastForward(700);
+      expect(await page.locator('#curious.is-covered').count()).toBe(0);
+      expect(await h1()).toBe(covered);
+    } finally {
+      await page.close();
+    }
   });
 
   it.each([['dark', 'light'], ['light', 'dark']])('a %s system with the stored choice %s paints the stored choice at first paint', async (system, stored) => {

@@ -112,10 +112,9 @@ it('gives a self-signup account 3 lessons, then asks for its own key; a lesson i
   expect(await outcome((await adapterFor({ state, use: 'lesson-continue', host: () => host })).generate('answer', []))).toBe('allowed');
 });
 
-it('refuses custom topics and free chat without a key, and stops onboarding after 12 messages', async () => {
+it('refuses custom topics without a key, and stops onboarding after 12 messages', async () => {
   const state = account();
   expect(await outcome(adapterFor({ state, use: 'custom-topic', host: () => host }))).toBe('custom_topic');
-  expect(await outcome(adapterFor({ state, use: 'chat', host: () => host }))).toBe('chat');
   for (let i = 0; i < ONBOARDING_MESSAGES; i++) await (await adapterFor({ state, use: 'onboarding', host: () => host })).generate('hi', []);
   expect(await outcome(adapterFor({ state, use: 'onboarding', host: () => host }))).toBe('onboarding_limit');
 });
@@ -140,7 +139,7 @@ it('turns OpenRouter 401 and 402 on a student key into reconnect and no_credits,
     expect(fetch).toHaveBeenCalledOnce();
   }
   expect(host.generate).not.toHaveBeenCalled();
-  expect(new KeyRequired('chat').body).toEqual({ error: new KeyRequired('chat').message, connect: true, reason: 'chat' });
+  expect(new KeyRequired('chat_limit').body).toEqual({ error: new KeyRequired('chat_limit').message, connect: true, reason: 'chat_limit' });
 });
 
 it('keeps only real, recent, bounded onboarding turns from the browser', () => {
@@ -177,6 +176,39 @@ it('holds both trial caps when requests arrive at the same time', async () => {
     (await adapterFor({ state, use: 'onboarding', host: () => host })).generate('hi', [])));
   expect(messages.filter((r) => r.status === 'fulfilled')).toHaveLength(ONBOARDING_MESSAGES);
   expect(host.generate).toHaveBeenCalledTimes(TRIAL_LESSONS + ONBOARDING_MESSAGES);
+});
+
+it('claims a separate chat allowance and shares the daily cap with lessons (#462)', async () => {
+  vi.stubEnv('OPENTUTOR_TRIAL_CHAT_TURNS', '2');
+  vi.stubEnv('OPENTUTOR_TRIAL_CALLS_PER_DAY', '3');
+  const chat = (state) => adapterFor({ state, use: 'chat', host: () => host });
+  const state = account();
+  const day = new Date().toISOString().slice(0, 10);
+  host.generate.mockImplementation(() => {
+    expect(state.listKV('openrouter-trial:chat:')).not.toHaveLength(0);
+    expect(store.listKV(`openrouter-trial-day:${day}:`)).not.toHaveLength(0);
+  });
+  const burst = await Promise.all(Array.from({ length: 8 }, async () =>
+    outcome(chat(state).then((adapter) => adapter.generate('question', [])))));
+  expect(burst.sort()).toEqual(['allowed', 'allowed', ...Array(6).fill('chat_limit')]);
+  expect(await trialLessonsLeft(state)).toBe(TRIAL_LESSONS);
+  host.generate.mockReset();
+  const lesson = await adapterFor({ state: other(), use: 'lesson-start', host: () => host });
+  await lesson.generate('plan', []);
+  expect(await outcome(chat(other()).then((adapter) => adapter.generate('question', [])))).toBe('daily_limit');
+  expect(host.generate).toHaveBeenCalledTimes(1);
+  expect(other().listKV('openrouter-trial:chat:')).toHaveLength(0);
+  await saveKey(state, 'fixture-student-key');
+  const provider = vi.fn(async () => new Response(JSON.stringify({
+    choices: [{ message: { content: 'Answer' } }],
+  })));
+  vi.stubGlobal('fetch', provider);
+  await expect((await chat(state)).generate('question', [])).resolves.toMatchObject({ text: 'Answer' });
+  expect(provider).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({
+    headers: expect.objectContaining({ Authorization: 'Bearer fixture-student-key' }),
+  }));
+  expect(host.generate).toHaveBeenCalledTimes(1);
+  expect(store.listKV(`openrouter-trial-day:${day}:`)).toHaveLength(3);
 });
 
 it('gives a free lesson back when the provider refuses the call', async () => {
