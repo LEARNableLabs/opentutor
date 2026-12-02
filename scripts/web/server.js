@@ -90,7 +90,7 @@ const MIME = {
 // #172: the same headers vercel.json sends. No other site may frame a page, a
 // response is never sniffed into another type, and a referrer carries no path.
 const SECURITY_HEADERS = {
-  'Content-Security-Policy': "frame-ancestors 'none'",
+  'Content-Security-Policy': "frame-ancestors 'none'; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self' https://en.wikipedia.org https://export.arxiv.org",
   'X-Frame-Options': 'DENY',
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',

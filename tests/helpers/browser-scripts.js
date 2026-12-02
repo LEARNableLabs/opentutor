@@ -13,8 +13,10 @@ export function learnScripts(html, context) {
   context.isTrustedMarkdownLink = isTrustedMarkdownLink;
   context.lessonMarkdown = lessonMarkdown;
   context.attachVoiceInput = attachVoiceInput;
+  // #461: the DOM doubles are too thin for the preview module; tests/resource-preview.test.js runs it in a real browser.
+  context.attachPreview = () => false;
 }
 
 export function browserSource(source) {
-  return source.replace(/^import \{ (?:isTrustedMarkdownLink|lessonMarkdown|attachVoiceInput) \} from '.\/(?:markdown-links|lesson-markdown|voice-input)\.js';\n/gm, '');
+  return source.replace(/^import \{ (?:isTrustedMarkdownLink|lessonMarkdown|attachVoiceInput|attachPreview) \} from '.\/(?:markdown-links|lesson-markdown|voice-input|resource-preview)\.js';\n/gm, '');
 }
