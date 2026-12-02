@@ -113,6 +113,11 @@ footer a:hover {
   gap: 64px;
   align-items: center;
 }
+/* #459: the covered phrase's padded layers reach 0.25em past the text. Where the phrase fills the
+   column they would widen the page (#365), so the headline clips them sideways; they are blank there. */
+.hero h1 {
+  overflow-x: clip;
+}
 h1 {
   font-size: clamp(2.65rem, 1.7rem + 3.5vw, 4.875rem);
   letter-spacing: -1px;
@@ -149,7 +154,9 @@ h1 {
     position: relative;
     display: flow-root; /* keeps the negative margin below inside: no layout shift */
     width: fit-content;
-    max-inline-size: calc(100% - 0.5em); /* #365: reserve room for the padded cover and twinkle at enlarged text sizes */
+    /* #459: the same measure as the plain text. The padded layers cancel their padding with a negative
+       margin, so reserving 0.5em here made the covered phrase wrap where the revealed one doesn't. */
+    max-inline-size: 100%;
   }
   /* The same padded box for both layers, so they wrap alike, share --x/--y, and a mask
      never clips a descender or the blur. */
@@ -180,7 +187,7 @@ h1 {
   .curious-cue {
     position: absolute;
     top: 0;
-    left: 100%;
+    right: 0; /* #459: inside the phrase's own box, so it can't add width or be clipped at the column's edge */
     font-size: 0.3em;
     line-height: 1;
     opacity: 0.45;
