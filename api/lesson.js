@@ -138,7 +138,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     let completionPersisted = false;
     const saved = await safely(() => completeLesson({
       state, topicSlug, lesson: { ...session.lesson, lesson: session.lessonDay }, session, skipped,
-      onCompletionPersisted: () => { completionPersisted = true; },
+      onCompletionPersisted: () => { completionPersisted = true; }, getAdapter,
     }), FAILED, 'completeLesson');
     if (saved === FAILED && session.isReview) return { saved };
     if (saved === FAILED) result.warning = SAVE_WARNING;
