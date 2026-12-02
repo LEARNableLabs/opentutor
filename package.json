@@ -10,7 +10,7 @@
   "homepage": "https://github.com/LEARNableLabs/opentutor#readme",
   "type": "module",
   "engines": {
-    "node": "22.x"
+    "node": ">=22"
   },
   "bin": {
     "opentutor": "./scripts/setup.js"
@@ -40,9 +40,9 @@
     "bot": "node scripts/bot/index.js",
     "bot:dev": "node --watch scripts/bot/index.js",
     "bot:test": "OPENTUTOR_DATA_DIR=.test-data node scripts/bot/index.js",
-    "web": "node scripts/web/server.js",
+    "web": "node --env-file-if-exists=.env scripts/web/server.js",
     "host": "node scripts/web/host.js",
-    "web:dev": "node --watch scripts/web/server.js",
+    "web:dev": "node --watch --env-file-if-exists=.env scripts/web/server.js",
     "web:test": "OPENTUTOR_DATA_DIR=.test-data node scripts/web/server.js",
     "cost": "node scripts/cost.js",
     "test-learner": "node scripts/test-learner.js",
@@ -50,7 +50,9 @@
     "lint": "eslint lib scripts api",
     "bundle-report": "node scripts/bundle-report.js",
     "eval:lessons": "node scripts/eval-lessons/index.js",
-    "test": "vitest run",
+    "test": "vitest run -c vitest.fast.config.js",
+    "test:heavy": "vitest run -c vitest.heavy.config.js",
+    "test:all": "vitest run",
     "test:journey": "node tests/journey/run.mjs",
     "build:claude-web-skill": "node scripts/build-claude-web-skill.js"
   },

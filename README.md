@@ -45,15 +45,16 @@ a local model through Ollama, or Claude Code.
 git clone https://github.com/LEARNableLabs/opentutor
 cd opentutor && npm ci
 
-export OPENTUTOR_LLM=openrouter OPENROUTER_API_KEY=sk-or-...
+cp .env.example .env     # then set OPENTUTOR_LLM and your provider's key in .env
 npm run web
 ```
 
 Open http://localhost:3000/learn.html. Your progress is saved on your computer, in
 `workspace/`. Lesson text goes to the AI provider you chose.
 
-- **Set the variables in your shell.** `npm run web` does not read `.env`. To use a
-  file, run `node --env-file=.env scripts/web/server.js` instead.
+- **Settings come from `.env`.** `npm run web` loads it if it exists (#470). Variables
+  already exported in your shell win over the file. You can instead
+  `export OPENTUTOR_LLM=openrouter OPENROUTER_API_KEY=sk-or-...` and skip the file.
 - **Other providers:** use `claude-sdk` with `ANTHROPIC_API_KEY`, `openai` with
   `OPENAI_API_KEY`, `gemini` with `GEMINI_API_KEY`, `ollama` for local models, or
   `cli` for Claude Code with no key. Name `gemini` in `OPENTUTOR_LLM`; its key alone
