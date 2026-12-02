@@ -489,6 +489,7 @@ describe('journal articles in resources (#478)', () => {
   const empty = (url) => url.includes('openlibrary') ? Response.json({ docs: [] })
     : url.includes('crossref') ? Response.json({ message: { items: [] } })
     : url.includes('openalex') ? Response.json({ results: [] })
+    : url.includes('arxiv.org') ? new Response('<feed></feed>')
     : new Response('{"error":"Title match not found"}', { status: 404 });
   const run = (md, answer, file = 'resources.md') => {
     const urls = [];
@@ -529,6 +530,15 @@ describe('journal articles in resources (#478)', () => {
     const md = '## Papers\n\n- **Kingma, D. P. & Ba, J. (2014). "Adam: A Method for Stochastic Optimization."** arxiv:1412.6980 doi:10.48550/arXiv.1412.6980\n';
     const { c, check } = run(md, (url) => url.includes('arxiv.org') ? new Response('<feed><entry><title>Adam: A Method for Stochastic Optimization</title><published>2014-12-22T00:00:00Z</published><author><name>Diederik P. Kingma</name></author><author><name>Jimmy Ba</name></author></entry></feed>') : empty(url), 'research.md');
     expect(chainFor(c)[0]).toBe('arxiv');
+    expect((await check()).verdict).toBe('verified');
+  });
+
+  it('keeps the arXiv title search for a DOI-only article with no arXiv id', async () => {
+    const md = '## Papers\n\n- "Adam: A Method for Stochastic Optimization" by Diederik Kingma and Jimmy Ba (2014). doi:10.48550/arXiv.1412.6980\n';
+    const { c, check } = run(md, (url) => url.includes('arxiv.org') ? new Response('<feed><entry><title>Adam: A Method for Stochastic Optimization</title><published>2014-12-22T00:00:00Z</published><author><name>Diederik P. Kingma</name></author><author><name>Jimmy Ba</name></author></entry></feed>') : empty(url), 'research.md');
+    expect(c.article).toBe(true);
+    expect(c.arxivId).toBeNull();
+    expect(chainFor(c)).toContain('arxiv');
     expect((await check()).verdict).toBe('verified');
   });
 
