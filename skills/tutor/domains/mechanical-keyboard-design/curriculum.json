@@ -171,6 +171,7 @@
       "difficulty": 3,
       "type": "mini-lesson",
       "resources": [
+        "https://github.com/ai03-2725/another-keyboard-builder/blob/master/USB-C.md",
         "https://docs.qmk.fm/#/compatible_microcontrollers"
       ],
       "status": "pending"

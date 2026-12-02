@@ -73,7 +73,7 @@
   - https://clinicaltrials.gov/
 
 - **FDA Device Database** — search approved devices, read 510(k) summaries, PMA approvals
-
+  - https://www.accessdata.fda.gov/scripts/cdrh/devicesatfda/
 
 ### Code Repositories and Computational Resources
 - **Prosthetic Hand GitHub Topics** — open-source projects for myoelectric control, 3D-printable designs

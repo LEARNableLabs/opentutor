@@ -126,7 +126,9 @@
       "concepts": ["word frequency", "neighborhood effects", "lexical competition"],
       "difficulty": 3,
       "type": "question",
-      "resources": [],
+      "resources": [
+        "https://link.springer.com/referenceworkentry/10.1007/978-3-319-91035-3_11"
+      ],
       "status": "pending"
     },
     {

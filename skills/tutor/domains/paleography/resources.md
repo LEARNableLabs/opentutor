@@ -150,7 +150,7 @@
 ### Digital Paleography Projects
 
 - **Transkribus**
-
+  - https://readcoop.eu/transkribus/
   - AI-powered handwriting recognition for historical documents
   - Can train models on specific scripts
   - Best for: understanding computational approaches, large-scale transcription projects

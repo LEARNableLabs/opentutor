@@ -160,7 +160,7 @@
 ### Blogs and Commentary
 
 - **Fed Watch (Tim Duy)**
-  - URL:
+  - URL: https://blogs.uoregon.edu/timduyfedwatch/
   - Real-time Fed policy analysis
 
 - **Macro and Markets (Tim Taylor)**

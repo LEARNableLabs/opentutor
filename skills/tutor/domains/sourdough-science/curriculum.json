@@ -167,7 +167,8 @@
       "difficulty": 4,
       "type": "mini-lesson",
       "resources": [
-        "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6315838/"
+        "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6315838/",
+        "https://link.springer.com/article/10.1007/s00217-004-1052-2"
       ],
       "status": "pending"
     },

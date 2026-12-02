@@ -22,7 +22,7 @@
   - Lecture summaries: https://ocw.mit.edu/courses/8-962-general-relativity-spring-2020/pages/lecture-summaries/
 
 - **IAP Differential Geometry Notes** — Concise toolbox for Riemannian geometry concepts with interpretations and tips for applying abstract concepts to physics.
-
+  - https://www.iap.fr/useriap/werth/PDF/Differential_Geometry_Notes.pdf
 
 - **ArXiv GR Lecture Notes (gr-qc/9712019)** — Classic lecture notes on general relativity covering mathematical foundations through applications.
   - https://arxiv.org/pdf/gr-qc/9712019

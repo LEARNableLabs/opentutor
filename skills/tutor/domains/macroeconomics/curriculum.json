@@ -189,7 +189,8 @@
       "difficulty": 4,
       "type": "real-world",
       "resources": [
-        "https://www.khanacademy.org/economics-finance-domain/macroeconomics/aggregate-supply-demand-topic/macro-aggregate-supply/v/aggregate-supply"
+        "https://www.khanacademy.org/economics-finance-domain/macroeconomics/aggregate-supply-demand-topic/macro-aggregate-supply/v/aggregate-supply",
+        "https://research.stlouisfed.org/publications/page1-econ/2018/09/04/the-mystery-of-sticky-inflation"
       ],
       "status": "pending"
     },
@@ -370,6 +371,7 @@
       "difficulty": 4,
       "type": "question",
       "resources": [
+        "https://www.imf.org/en/About/Factsheets/Sheets/2023/exchange-rate-regimes",
         "https://www.core-econ.org/the-economy/book/text/10.html"
       ],
       "status": "pending"

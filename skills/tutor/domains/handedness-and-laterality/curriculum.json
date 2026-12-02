@@ -50,7 +50,8 @@
       "difficulty": 2,
       "type": "mini-lesson",
       "resources": [
-        "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6927748/"
+        "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6927748/",
+        "https://link.springer.com/article/10.1007/s00221-013-3544-7"
       ],
       "status": "pending"
     },

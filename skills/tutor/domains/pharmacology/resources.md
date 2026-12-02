@@ -98,7 +98,7 @@
   - **Essential for:** Lesson 16 (binding affinity)
 
 - **FDA Drug Database**
-
+  - https://www.accessdata.fda.gov/scripts/cder/daf/
   - Official drug approvals, labels, clinical trial info
   - **How to use:** Find FDA-approved indications, dosing, warnings
   - **Essential for:** Lesson 28 (drug development), understanding regulatory process

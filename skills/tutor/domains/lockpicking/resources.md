@@ -99,7 +99,7 @@
 
 
 - **LockJudge: Locksport Guide** — Overview of locksport as a hobby with community and competition information
-
+  - https://lockjudge.com/locksport/
 
 - **No Starch Press: Locksport** — Publisher page for locksport-related books and resources
   - https://nostarch.com/locksport

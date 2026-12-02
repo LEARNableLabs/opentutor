@@ -276,7 +276,9 @@
       "concepts": ["Moog vs Buchla", "subtractive vs additive/West Coast", "design philosophy"],
       "difficulty": 2,
       "type": "mini-lesson",
-      "resources": [],
+      "resources": [
+        "https://www.perfectcircuit.com/signal/east-coast-vs-west-coast-synthesis"
+      ],
       "status": "pending"
     },
     {

@@ -14,7 +14,7 @@
   - Deep dive into analytical methods and quality parameters
   - Advanced level; focus on laboratory techniques
   - Best for: quality grading (Lesson 2), chemical analysis (Lessons 12-13)
-
+  - https://link.springer.com/book/olive-oil-handbook
 
 - **Mueller, Tom — *Extra Virginity: The Sublime and Scandalous World of Olive Oil*** (W.W. Norton)
   - Accessible narrative covering history, fraud, quality, and sensory analysis

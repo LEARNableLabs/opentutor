@@ -15,7 +15,7 @@
 
 ### PCB Design & Electronics
 - **[KiCad Documentation](https://www.kicad.org/discover/pcb-design/)** — official KiCad tutorials for schematic design and PCB layout. General PCB knowledge applicable to keyboards.
-- **Ai03's USB-C Guide** — explains USB-C implementation for keyboard PCBs, including CC pins, resistor values, and ESD protection.
+- **[Ai03's USB-C Guide](https://github.com/ai03-2725/another-keyboard-builder/blob/master/USB-C.md)** — explains USB-C implementation for keyboard PCBs, including CC pins, resistor values, and ESD protection.
 - **[How a Matrix Works (QMK Docs)](https://docs.qmk.fm/#/how_a_matrix_works)** — QMK's official explanation of matrix scanning, ghosting, anti-ghosting, and diode placement. Critical for understanding keyboard electronics.
 
 ### Firmware & Software
@@ -67,7 +67,7 @@
 
 ### Acoustics & Audio Engineering
 Keyboard sound tuning shares principles with musical instrument design and room acoustics. Concepts like resonance, dampening, harmonic overtones, and material selection apply directly. Students interested in audio can explore:
-- **Switch sound frequency analysis** — analyzing switch sounds with spectrograms
+- **[Switch sound frequency analysis](https://www.youtube.com/watch?v=WaLNXPVr2J4)** — analyzing switch sounds with spectrograms
 - **Case materials and acoustic properties** — aluminum vs brass vs polycarbonate resonance
 - **Room acoustics** — how recording environment affects perceived keyboard sound
 

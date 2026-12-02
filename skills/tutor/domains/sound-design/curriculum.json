@@ -206,6 +206,7 @@
       "difficulty": 3,
       "type": "real-world",
       "resources": [
+        "https://www.audiokinetic.com/en/library/edge/?source=Help&id=understanding_voice_management",
         "https://www.fmod.com/resources/documentation-api?version=2.02&page=white-papers-virtual-voices.html"
       ],
       "status": "pending"
