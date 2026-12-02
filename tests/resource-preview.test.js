@@ -115,7 +115,11 @@ describe.skipIf(!CHROME)('previews in a real browser (#461)', () => {
     await page.keyboard.press('Enter');
     expect(await video.getAttribute('aria-expanded')).toBe('false');
     expect(await page.locator('iframe.preview-video').count()).toBe(0);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    }));
+    expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
     await page.close();
   }, 30000);
 

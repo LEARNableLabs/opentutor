@@ -1,7 +1,7 @@
 import { it, expect } from 'vitest';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { browserSource, learnScripts } from './helpers/browser-scripts.js';
+import { browserSource, learnScripts, trackLearnerPanels } from './helpers/browser-scripts.js';
 
 // Execute the actual frontend with a DOM double. This exercises the recovery
 // path from a refused onboarding topic through browsing to a valid activation.
@@ -28,12 +28,7 @@ function frontend({ builds = [], buildStatus = null, lesson = null } = {}) {
   const nodes = new Map([...html.matchAll(/<[^>]*\bid="([^"]+)"[^>]*>/g)].map(([tag, id]) =>
     [`#${id}`, element(tag.match(/class="([^"]+)"/)?.[1])],
   ));
-  const nav = [...html.matchAll(/<button[^>]*data-view="([^"]+)"[^>]*>/g)].map(([, view]) => {
-    const node = element('nav-btn');
-    node.dataset.view = view;
-    return node;
-  });
-  const $ = (selector) => nodes.get(selector) || nav.find((n) => selector === `.nav-btn[data-view="${n.dataset.view}"]`);
+  const $ = (selector) => nodes.get(selector);
   let activeTopics = [];
   const calls = [];
   const timers = [];
@@ -64,12 +59,13 @@ function frontend({ builds = [], buildStatus = null, lesson = null } = {}) {
   const context = vm.createContext({
     document: {
       querySelector: $, createElement: () => element(),
-      querySelectorAll: (s) => s === '.nav-btn' ? nav : ['learn', 'topics', 'chat'].map((v) => $(`#view-${v}`)),
+      querySelectorAll: () => [],
     },
     localStorage: { getItem: () => null, removeItem(){} }, sessionStorage: {removeItem(){}}, window: { fetch, location: {search:''} }, fetch, Headers, URLSearchParams, AbortController, console,
     setTimeout: (fn) => timers.push(fn), clearTimeout() {},
     ResizeObserver: class { observe() {} },
   });
+  trackLearnerPanels($);
   learnScripts(html, context);
   vm.runInContext(browserSource(source), context);
   return { $, context, calls, timers };
@@ -217,15 +213,16 @@ it('lets a student recover from a refused onboarding topic by browsing and activ
   await $('#btn-onboard-browse').click();
   await settle();
   expect($('#onboarding-overlay').classList.contains('hidden')).toBe(true);
-  expect($('#view-topics').style.display).toBe('block');
-  expect($('#search-topics').focused).toBe(true);
+  expect($('#view-topics').open).toBe(true);
+  expect($('#courses-title').focused).toBe(true);
   expect(calls).toContain('/api/topics');
   expect($('#topic-list').innerHTML).toContain('Game theory');
 
   await context.selectTopic('game-theory');
   await settle();
   expect($('#active-topic').value).toBe('game-theory');
-  expect($('#view-learn').style.display).toBe('block');
+  expect($('#view-topics').open).toBe(false);
+  expect($('#btn-next').focused).toBe(true);
   expect($('#topic-error').textContent).toBe('');
 });
 
