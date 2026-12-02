@@ -219,6 +219,18 @@ export function readGroupConfig(chatId) {
   }
 }
 
+export function listGroupIds() {
+  let entries;
+  try {
+    entries = fs.readdirSync(GROUPS_DIR, { withFileTypes: true });
+  } catch (err) {
+    if (err.code === 'ENOENT') return [];
+    throw err;
+  }
+  return entries.filter((entry) => entry.isDirectory() && /^-[1-9]\d*$/.test(entry.name))
+    .map((entry) => Number(entry.name));
+}
+
 export function writeGroupConfig(chatId, config) {
   const dir = path.join(GROUPS_DIR, `${chatId}`);
   fs.mkdirSync(dir, { recursive: true });

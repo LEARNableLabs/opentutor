@@ -5,7 +5,7 @@
 import { readProgress, updateProgress, getTopicProgress, readDomainFile, readCurriculum } from './state.js';
 import { deliverNextLesson, getActiveLesson } from './lesson.js';
 import { generateQuiz } from './quiz.js';
-import { startScheduler, stopScheduler } from './scheduler.js';
+import { startScheduler, stopOwnerScheduler } from './scheduler.js';
 import { generateAndRegisterTopic } from './curriculum.js';
 import { getDueReviews, getRepetitionSummary } from './spaced-repetition.js';
 import { buildStudentModel } from '../../lib/core/student-model.js';
@@ -164,7 +164,7 @@ async function cmdPause(chatId, channel, _skills) {
     p.schedule = p.schedule || {};
     p.schedule.paused = true;
   });
-  stopScheduler();
+  stopOwnerScheduler();
   await channel.sendMessage(chatId, '⏸ Lessons paused. Type /resume when you\'re ready.');
 }
 

@@ -1,0 +1,42 @@
+// #459: one colour-theme preference for every page. Loaded in <head>, without defer, so the choice
+// is on <html> before the first paint and a dark visitor never sees a flash of light.
+// System (nothing stored, no data-theme: the stylesheet follows prefers-color-scheme) → Light → Dark.
+(() => {
+  const KEY = 'theme', root = document.documentElement, ORDER = ['system', 'light', 'dark'];
+  const LABEL = { system: 'Theme: System', light: 'Theme: Light', dark: 'Theme: Dark' };
+  const read = () => {
+    try {
+      // opentutor-theme is the admin page's old key (#323).
+      const saved = localStorage.getItem(KEY) ?? localStorage.getItem('opentutor-theme');
+      return saved === 'light' || saved === 'dark' ? saved : 'system';
+    } catch { return 'system'; } // blocked storage: follow the device
+  };
+  const show = (mode) => {
+    if (mode === 'system') root.removeAttribute('data-theme');
+    else root.setAttribute('data-theme', mode);
+    const button = document.querySelector('#theme-toggle');
+    if (button) button.textContent = LABEL[mode];
+  };
+  let mode = read();
+  show(mode);
+  const bind = () => {
+    const button = document.querySelector('#theme-toggle');
+    if (!button) return;
+    show(mode);
+    button.setAttribute('title', 'Change the colour theme: System, Light or Dark');
+    button.addEventListener('click', () => {
+      mode = ORDER[(ORDER.indexOf(mode) + 1) % ORDER.length];
+      show(mode);
+      try {
+        if (mode === 'system') { localStorage.removeItem(KEY); localStorage.removeItem('opentutor-theme'); }
+        else localStorage.setItem(KEY, mode);
+      } catch { /* the choice lasts this page */ }
+    });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
+  else bind();
+  // Another tab changed it.
+  window.addEventListener?.('storage', (event) => {
+    if (event.key === KEY || event.key === null) { mode = read(); show(mode); }
+  });
+})();

@@ -27,6 +27,9 @@ export class BaseChannel {
     }
   }
 
+  /** React to a message with an emoji; best effort, never throws (#457) */
+  async react(_chatId, _messageId, _emoji) { return false; }
+
   /** Send a quiz or regular poll */
   async sendPoll(_chatId, _question, _options, _quizOptions = {}) { throw new Error('not implemented'); }
 

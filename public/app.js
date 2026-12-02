@@ -171,27 +171,7 @@ function appendToBubble(bubble, chunk) {
   body.innerHTML = md(body.dataset.raw, { streaming: true });
 }
 
-// ── Theme toggle ───────────────────────────────────────────
-
-const themeToggle = $('#theme-toggle');
-const savedTheme = storage.get('theme');
-if (savedTheme === 'dark') {
-  document.documentElement.setAttribute('data-theme', 'dark');
-  themeToggle.textContent = 'Light theme';
-}
-
-themeToggle.addEventListener('click', () => {
-  const current = document.documentElement.getAttribute('data-theme');
-  if (current === 'dark') {
-    document.documentElement.removeAttribute('data-theme');
-    themeToggle.textContent = 'Dark theme';
-    storage.set('theme', 'light');
-  } else {
-    document.documentElement.setAttribute('data-theme', 'dark');
-    themeToggle.textContent = 'Light theme';
-    storage.set('theme', 'dark');
-  }
-});
+// The theme toggle is theme.js's (#459): one preference for every page.
 
 // ── Markdown rendering ─────────────────────────────────────
 
