@@ -116,9 +116,7 @@
       "concepts": ["theodolite surveying", "GPS coordinates", "magnetic vs true north", "field protocols"],
       "difficulty": 3,
       "type": "real-world",
-      "resources": [
-        "https://www.archaeoastronomy.org/fieldwork-guide.pdf"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -275,8 +273,7 @@
       "difficulty": 2,
       "type": "question",
       "resources": [
-        "https://www.cambridge.org/ancient-calendars",
-        "https://www.timeanddate.com/calendar/ancient.html"
+        "https://www.cambridge.org/ancient-calendars"
       ],
       "status": "pending"
     },

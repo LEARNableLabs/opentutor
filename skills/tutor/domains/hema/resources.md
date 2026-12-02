@@ -66,7 +66,7 @@ Armor and armored combat from museum perspective. Connects material culture to f
 - Critical perspective, good for learning to question assumptions
 - Covers multiple weapons and traditions
 
-**[Blood and Iron HEMA](https://www.youtube.com/user/bloodandiron88)**  
+**Blood and Iron HEMA**
 - Technical instruction, sparring analysis
 - German longsword focus
 - Clear explanations of complex concepts
@@ -76,16 +76,16 @@ Armor and armored combat from museum perspective. Connects material culture to f
 - Good for understanding gear and tools
 - Accessible explanations
 
-**[Akademia Szermierzy](https://www.youtube.com/user/AkademiaSzermierzy)**  
+**Akademia Szermierzy**
 - Polish HEMA school
 - Technical drills and sparring footage
 - High-level competition analysis
 
-**[Martin Fabian](https://www.youtube.com/user/chaladric)**  
+**Martin Fabian**
 - Meyer interpretation and instruction
 - Systematic breakdowns of techniques
 
-**[Purpleheart Armoury](https://www.youtube.com/user/PurpleheartArmoury)**  
+**Purpleheart Armoury**
 - Equipment tutorials, safety gear guides
 - Product reviews and recommendations
 
@@ -118,7 +118,7 @@ Community news, event coverage, practitioner interviews.
 **[Reddit: r/wma](https://www.reddit.com/r/wma/)**  
 Active community, technique discussions, gear recommendations, interpretation debates. Read the FAQ and wiki.
 
-**[HEMA Alliance Forums](https://hemaalliance.com/forums/)**  
+**HEMA Alliance Forums**
 More formal than Reddit, longer-form discussions.
 
 **Facebook Groups**:

@@ -115,9 +115,7 @@
       "concepts": ["mainspring", "fusee", "portable clocks", "miniaturization"],
       "difficulty": 3,
       "type": "mini-lesson",
-      "resources": [
-        "https://www.hautehorlogerie.org/en/encyclopaedia/history-of-watchmaking/s/mainspring/"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -213,9 +211,7 @@
       "concepts": ["mechanical escapement", "pendulum", "chronometer", "electric clock", "accuracy evolution"],
       "difficulty": 1,
       "type": "review",
-      "resources": [
-        "https://www.timeanddate.com/time/timeline-clocks.html"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {

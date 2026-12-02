@@ -88,7 +88,6 @@
 - **Best for**: Game theory intuition, visual learners
 
 **MIT OpenCourseWare Video Lectures**
-- https://ocw.mit.edu/courses/14-01-principles-of-microeconomics-fall-2018/video_galleries/video-lectures/
 - Full semester of lecture videos
 - Professor Jonathan Gruber
 - **Best for**: Comprehensive video course, lecture format

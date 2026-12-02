@@ -8,7 +8,7 @@
   - Comprehensive coverage of biochemical pathways and nutrient metabolism
   - Excellent for intermediate learners; assumes basic biochemistry background
   - Strong integration of physiology with molecular mechanisms
-  - https://www.cengage.com/c/advanced-nutrition-and-human-metabolism-8e-gropper/9781337679459/
+
 
 - **Gibney, Lanham-New, Cassidy & Vorster, "Introduction to Human Nutrition" (3rd edition, 2019)**
   - Nutrition Society's official textbook
@@ -102,7 +102,7 @@
 
 - **MyPlate Kitchen**
   - USDA meal planning and nutrition education tool
-  - https://www.myplate.gov/myplate-kitchen
+
 
 ### Research Databases and Evidence Evaluation
 

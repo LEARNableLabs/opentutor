@@ -46,7 +46,6 @@
       "difficulty": 2,
       "type": "mini-lesson",
       "resources": [
-        "https://www.wi-phi.com/video/moral-disagreement",
         "https://iep.utm.edu/moral-re/"
       ],
       "status": "pending"
@@ -165,8 +164,7 @@
       "difficulty": 4,
       "type": "question",
       "resources": [
-        "https://plato.stanford.edu/entries/repugnant-conclusion/",
-        "https://www.wi-phi.com/video/the-repugnant-conclusion"
+        "https://plato.stanford.edu/entries/repugnant-conclusion/"
       ],
       "status": "pending"
     },
@@ -233,8 +231,7 @@
       "difficulty": 4,
       "type": "mini-lesson",
       "resources": [
-        "https://plato.stanford.edu/entries/kant-moral/",
-        "https://www.wi-phi.com/video/kants-categorical-imperative"
+        "https://plato.stanford.edu/entries/kant-moral/"
       ],
       "status": "pending"
     },

@@ -21,6 +21,7 @@ import { buildLessonPlanPrompt, buildSocraticResponsePrompt } from '../lib/core/
 import { buildStudentModel, formatStudentModel, isConfidence } from '../lib/core/student-model.js';
 import { completeLesson } from '../lib/core/lesson-completion.js';
 import { readLearnerRecord } from '../lib/core/learner-record.js';
+import { withoutForgottenChat } from '../lib/core/chat-signals.js';
 import { assessSuggestedAnswer, suggestedAnswers, settleOptions } from '../lib/core/answer-options.js';
 import { parseDirectives, parseRetested, reviewLesson, namesConcept } from '../lib/core/deliberate-practice.js';
 import { parseAssessment, assessmentFilter, stripGrades } from '../lib/core/assessment.js';
@@ -104,7 +105,7 @@ async function handler(req, res) {
  * (scripts/web/server.js) so the two cannot drift apart again.
  * `getAdapter` is called only for a model call, the way onboardTurn does it.
  */
-export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, answer, choice, lessonId, step: at, hint, confidence, recover, revision, review }, { onToken, spacedReview } = {}) {
+export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, answer, choice, lessonId, step: at, hint, confidence, recover, revision, review }, { onToken, spacedReview, telegramGroupId } = {}) {
   // The grading block streams first, so it is filtered before the student sees anything.
   const sources = onToken ? sourceFilter(onToken) : null;
   const stream = sources ? { onToken: assessmentFilter(sources) } : {};
@@ -545,6 +546,9 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   // #357: an explicit review can resume another scheduled review, but must leave an
   // unfinished lesson on its saved question, including when the browser's list is stale.
   const unfinished = { status: 409, body: { error: 'Continue your unfinished lesson in this topic before starting a review.' } };
+  const otherConversation = { status: 409, body: { error: 'Finish your active lesson in this topic before starting the group lesson.' } };
+  const differentGroup = (session) => telegramGroupId != null && session && session.telegramGroupId !== telegramGroupId;
+  if (differentGroup(active)) return otherConversation;
   if (review === true && active && !active.scheduledReview) return unfinished;
   if (resumed) {
     if (active.id) return resumed;
@@ -565,9 +569,12 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     const opened = Date.now();
     started.startedAt = opened; // #211: learner-record duration starts when the opener is saved.
     started.questionAt = opened;
+    // #295: Keep attribution with the saved attempt so a restart or later DM preserves its origin.
+    if (telegramGroupId != null) started.telegramGroupId = telegramGroupId;
     const version = record == null ? undefined : record.turnVersion ?? null;
     if (!await state.compareAndSetLesson(kvKey, version, started)) {
       const winner = activeLesson(await readRecord());
+      if (differentGroup(winner)) return otherConversation;
       if (review === true && winner && !winner.scheduledReview) return unfinished;
       return resumeLesson(winner) ?? { status: 409, body: STALE };
     }
@@ -659,7 +666,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
 
   // Not safely(): an unreadable feedback file is not "no BLOCK", and reading it as one
   // would let the student past the BLOCK. The error reaches the route's generic 500.
-  const feedback = await state.readDomainFile(topicSlug, 'practice-feedback.md');
+  const feedback = await withoutForgottenChat(state, await state.readDomainFile(topicSlug, 'practice-feedback.md'));
   const directives = parseDirectives(feedback);
   const block = directives.find((d) => d.type === 'BLOCK');
   let note;
@@ -845,7 +852,10 @@ export async function readActiveLessonView(state, topicSlug) {
 const elapsed = (from, to) => from == null ? null : Math.max(0, Math.round((to - from) / 1000));
 
 function lessonFields(active) {
-  return { topic: active.topicSlug, lesson_id: active.lessonDay, attempt_id: active.eventId || active.id };
+  return {
+    topic: active.topicSlug, lesson_id: active.lessonDay, attempt_id: active.eventId || active.id,
+    ...(active.telegramGroupId != null && { telegram_group_id: active.telegramGroupId }),
+  };
 }
 
 function misconceptionLabel(plan, assessment) {

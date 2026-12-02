@@ -107,7 +107,7 @@
 
 - **Whole Brain Atlas** — Harvard Medical School
   - Brain imaging visualization
-  - http://www.med.harvard.edu/aanlib/home.html
+
 
 ### Apps and Practice Resources (for experiential learning)
 
@@ -119,7 +119,7 @@
 
 - **Healthy Minds Program** — Richard Davidson's lab's free app
   - Science-based meditation training
-  - https://hminnovations.org/meditation-app
+
 
 ### Code and Data
 

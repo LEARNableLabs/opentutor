@@ -48,10 +48,10 @@ All three are challenging but essential for intermediate students:
 
 - **Wireless Philosophy (Wi-Phi)** — https://www.wi-phi.com
   - Short (5-8 min) animated videos by professional philosophers
-  - Kant's Categorical Imperative: https://www.wi-phi.com/video/kants-categorical-imperative
+  - Kant's Categorical Imperative:
   - Aristotle's Virtue Ethics: https://www.wi-phi.com/video/aristotles-virtue-ethics
-  - Moral Disagreement: https://www.wi-phi.com/video/moral-disagreement
-  - The Repugnant Conclusion: https://www.wi-phi.com/video/the-repugnant-conclusion
+  - Moral Disagreement:
+  - The Repugnant Conclusion:
 
 #### Lectures
 - **Justice with Michael Sandel (Harvard)** — https://www.youtube.com/playlist?list=PL30C13C91CFFEFEA6

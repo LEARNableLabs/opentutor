@@ -68,7 +68,7 @@
 ### Videos and Lectures
 
 - **MIT OCW Atmospheric Chemistry Lectures** — Full course video lectures by Prof. Ron Prinn.
-  - https://ocw.mit.edu/courses/12-806-atmospheric-chemistry-fall-2005/video_galleries/video-lectures/
+
 
 - **NASA Earth Observatory** — Image of the day often features atmospheric phenomena with explanations.
   - https://earthobservatory.nasa.gov/

@@ -173,7 +173,7 @@
   - https://quantocracy.com/
 
 - **QuantStart** (Michael Halls-Moore) — educational articles on quant trading
-  - https://www.quantstart.com/
+
 
 - **Mechanical Sympathy (Martin Thompson)** — low-latency systems and performance
   - https://mechanical-sympathy.blogspot.com/

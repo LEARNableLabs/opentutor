@@ -27,8 +27,7 @@
       "difficulty": 1,
       "type": "mini-lesson",
       "resources": [
-        "https://www.nature.com/articles/nrg1272",
-        "https://ocw.mit.edu/courses/7-32-systems-biology-fall-2014/pages/lecture-notes/"
+        "https://www.nature.com/articles/nrg1272"
       ],
       "status": "pending"
     },

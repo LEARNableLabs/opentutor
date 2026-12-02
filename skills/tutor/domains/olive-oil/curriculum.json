@@ -149,8 +149,7 @@
       "difficulty": 3,
       "type": "mini-lesson",
       "resources": [
-        "https://olivecenter.ucdavis.edu/research/phenolic-compounds",
-        "https://www.ncbi.nlm.nih.gov/pmc/articles/phenolics-olive-oil"
+        "https://olivecenter.ucdavis.edu/research/phenolic-compounds"
       ],
       "status": "pending"
     },

@@ -21,11 +21,11 @@
 ### Firmware & Software
 - **[QMK Newbs Guide](https://docs.qmk.fm/#/newbs)** — beginner-friendly introduction to QMK setup, building firmware, and flashing. Start here for students new to QMK.
 - **[QMK Feature Documentation](https://docs.qmk.fm/#/features)** — comprehensive reference for layers, tap dance, combos, macros, and advanced features.
-- **[VIA Documentation](https://github.com/the-via/via)** — explains VIA's runtime configuration system and how it layers on top of QMK.
+- **VIA Documentation** — explains VIA's runtime configuration system and how it layers on top of QMK.
 
 ### Mechanical Design
-- **[Keyboard Mounting Styles (Keyboard University)](https://www.keyboard.university/200-courses/keyboard-mounting-styles-4lpp7)** — explains tray mount, top mount, gasket mount, and other mounting styles with diagrams and acoustic analysis.
-- **[Stabilizer Guide (Keyboard University)](https://keyboard.university/guides/build-guides/keyboard-stabilizers-rxnRr)** — comprehensive guide to stabilizer types, installation, and tuning.
+- **Keyboard Mounting Styles (Keyboard University)** — explains tray mount, top mount, gasket mount, and other mounting styles with diagrams and acoustic analysis.
+- **Stabilizer Guide (Keyboard University)** — comprehensive guide to stabilizer types, installation, and tuning.
 
 ## Supplementary (for engagement)
 
@@ -60,7 +60,7 @@
 - **[r/MechanicalKeyboards](https://www.reddit.com/r/MechanicalKeyboards/)** — 1.5M+ member subreddit. Daily discussion, build showcases, Q&A. Most active general keyboard community.
 - **[Geekhack Forums](https://geekhack.org/)** — long-running enthusiast forum. Group buys, interest checks, vendor announcements, technical discussions.
 - **[Deskthority Forums](https://deskthority.net/viewforum.php?f=7)** — technical forum focused on vintage keyboards and switch analysis.
-- **[Keyboard Atelier Discord](https://keyboardatelier.com/discord)** — active Discord server for keyboard design discussions and help.
+- **Keyboard Atelier Discord** — active Discord server for keyboard design discussions and help.
 - **[40% Keyboards Discord](https://discord.gg/40percent)** — focused on small-form-factor keyboards and custom firmware.
 
 ## Unexpected Connections (for wild cards)
