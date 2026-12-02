@@ -1,0 +1,620 @@
+{
+  "topic": "Terraforming Mars",
+  "slug": "mars-terraforming",
+  "created": "2026-12-02",
+  "student_level": "intermediate",
+  "exit_criteria": [
+    "describe Mars's present environment in numbers (surface pressure, mean temperature, sunlight, radiation, regolith chemistry) and explain which features are most hostile to life",
+    "use planetary energy balance and the Stefan-Boltzmann law qualitatively, with one or two worked numbers, to explain why Mars is cold and why a thin CO2 atmosphere barely warms it",
+    "explain why surface pressure matters as much as temperature, including the Armstrong limit and the stability of liquid water",
+    "summarise the Martian volatile inventory (CO2, water, nitrogen) and explain why Jakosky & Edwards (2018) concluded that accessible CO2 cannot warm Mars by itself",
+    "do a Fermi estimate comparing a stated volatile inventory against a target pressure",
+    "compare fluorinated greenhouse gases, orbital mirrors, engineered nanoparticles, silica aerogel and impactors on a five-part scorecard (warming, pressure, time, cost, what it destroys)",
+    "explain atmospheric escape and why it is a slow leak rather than an immediate barrier",
+    "describe the biological stages after warming (pioneer organisms, soil detoxification, oxygenation) and why breathable air takes far longer than warmth",
+    "weigh paraterraforming against global terraforming",
+    "distinguish measured, modelled and speculative claims in terraforming sources",
+    "argue both sides of the ethics of terraforming, including planetary protection, the Outer Space Treaty, the loss of geologic and possible biological records, and who should decide",
+    "design and defend a staged Mars plan, or a case against terraforming, using the scorecard"
+  ],
+  "lessons": [
+    {
+      "lesson": 1,
+      "module": "Mars As It Is",
+      "title": "If you stepped onto Mars without a suit, what would kill you first?",
+      "concepts": [
+        "surface pressure (~0.6% of Earth's)",
+        "CO2-dominated atmosphere",
+        "mean surface temperature",
+        "measured vs speculative claims"
+      ],
+      "difficulty": 2,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=jterBYTrR2U",
+        "https://www.skyatnightmagazine.com/space-missions/things-on-mars-that-would-instantly-kill-you",
+        "https://science.nasa.gov/mars/facts/",
+        "https://en.wikipedia.org/wiki/Atmosphere_of_Mars",
+        "https://en.wikipedia.org/wiki/Terraforming_of_Mars"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 2,
+      "module": "Mars As It Is",
+      "title": "Why is Mars so cold when it is only about 1.5 times farther from the Sun than Earth?",
+      "concepts": [
+        "inverse-square law for sunlight",
+        "solar flux at Mars (~43% of Earth's)",
+        "thin air and large day-night temperature swings",
+        "seasonal CO2 freeze-out and pressure cycle"
+      ],
+      "difficulty": 2,
+      "type": "real-world",
+      "resources": [
+        "https://www.youtube.com/watch?v=62zKxexJrIM",
+        "https://nssdc.gsfc.nasa.gov/planetary/factsheet/marsfact.html?embed=true",
+        "https://www.jpl.nasa.gov/images/pia16477-pressure-cycles-on-mars/",
+        "https://www.jpl.nasa.gov/images/pia20600-seasonal-cycles-in-curiositys-first-two-martian-years/",
+        "https://en.wikipedia.org/wiki/Climate_of_Mars"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 3,
+      "module": "Mars As It Is",
+      "title": "What does losing a magnetic field cost a planet?",
+      "concepts": [
+        "absence of a global magnetic field",
+        "crustal magnetic anomalies",
+        "galactic cosmic rays and solar energetic particles",
+        "surface radiation dose"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=6nhnkXAHQrc",
+        "https://www.youtube.com/watch?v=_GeapdGbGEc",
+        "https://www.jpl.nasa.gov/images/mars-crustal-magnetic-field-remnants",
+        "https://science.nasa.gov/resource/radiation-measurements-on-mars",
+        "https://en.wikipedia.org/wiki/Magnetic_field_of_Mars"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 4,
+      "module": "Mars As It Is",
+      "title": "Would anything grow in Martian dirt straight out of the ground?",
+      "concepts": [
+        "regolith vs soil",
+        "perchlorates",
+        "oxidising surface chemistry",
+        "UV-sterilised surface"
+      ],
+      "difficulty": 3,
+      "type": "question",
+      "resources": [
+        "https://www.youtube.com/watch?v=h_jXEZFuw38",
+        "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5500590/",
+        "https://www.jpl.nasa.gov/news/nasa-spacecraft-analyzing-martian-soil-data/",
+        "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4146463/",
+        "https://en.wikipedia.org/wiki/Martian_soil"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 5,
+      "module": "The Physics of a Warm Planet",
+      "title": "How does a planet decide its own temperature?",
+      "concepts": [
+        "planetary energy balance",
+        "albedo",
+        "Stefan-Boltzmann law",
+        "equilibrium temperature"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=d1U7X1k3d0Y",
+        "https://m.youtube.com/watch?pp=sAQA&v=G9RIhN2zsRc",
+        "https://www.earthobservatory.nasa.gov/features/EnergyBalance",
+        "https://m.youtube.com/watch?v=JiWnMd9I8GE",
+        "https://en.wikipedia.org/wiki/Planetary_equilibrium_temperature"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 6,
+      "module": "The Physics of a Warm Planet",
+      "title": "If Mars's air is 95% CO2, why isn't it a greenhouse?",
+      "concepts": [
+        "greenhouse effect",
+        "column amount vs percentage",
+        "pressure broadening of absorption lines",
+        "Mars's small greenhouse warming vs Earth's"
+      ],
+      "difficulty": 3,
+      "type": "question",
+      "resources": [
+        "https://www.youtube.com/watch?v=oqu5DjzOBF8",
+        "https://www.space.com/climate-explained-why-mars-is-cold-despite-an-atmosphere-of-mostly-carbon-dioxide.html",
+        "https://www.nasa.gov/news-release/mars-terraforming-not-possible-using-present-day-technology",
+        "https://en.wikipedia.org/wiki/Greenhouse_effect",
+        "https://en.wikipedia.org/wiki/Climate_of_Mars"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 7,
+      "module": "The Physics of a Warm Planet",
+      "title": "Can a little warming trigger a lot of warming?",
+      "concepts": [
+        "positive feedback",
+        "CO2 sublimation feedback",
+        "water vapour feedback",
+        "runaway vs stable states"
+      ],
+      "difficulty": 3,
+      "type": "teach-back",
+      "resources": [
+        "https://www.pbs.org/video/could-we-terraform-mars-he7e3g",
+        "https://www.astro.umd.edu/~miller/teaching/astr380f09/lecture27.pdf",
+        "https://arxiv.org/pdf/1201.1593",
+        "https://news.uchicago.edu/story/scientists-lay-out-revolutionary-method-warm-mars",
+        "https://en.wikipedia.org/wiki/Runaway_greenhouse_effect"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 8,
+      "module": "The Physics of a Warm Planet",
+      "title": "Why would your blood boil on a warm Mars?",
+      "concepts": [
+        "Armstrong limit (~6.3 kPa)",
+        "triple point of water",
+        "liquid water stability",
+        "pressure as a separate habitability target"
+      ],
+      "difficulty": 3,
+      "type": "question",
+      "resources": [
+        "https://www.youtube.com/shorts/4XPQNZayT3U",
+        "https://en.wikipedia.org/wiki/Armstrong_limit",
+        "https://physdemo.uoregon.edu/index.php/Triple_Point",
+        "https://arxiv.org/pdf/0806.3792",
+        "https://en.wikipedia.org/wiki/Triple_point"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 9,
+      "module": "The Physics of a Warm Planet",
+      "title": "Review: what does the board game get right about Mars, and what does it leave out?",
+      "concepts": [
+        "temperature, oxygen and oceans as parameters",
+        "missing parameter: pressure",
+        "missing parameter: time",
+        "energy balance and feedback recap"
+      ],
+      "difficulty": 2,
+      "type": "review",
+      "resources": [
+        "https://physicstoday.aip.org/editorial/terraforming-mars",
+        "https://www.nature.com/articles/s41550-017-0106.pdf",
+        "https://www.youtube.com/watch?v=4zK2qmQAXg4",
+        "https://www.youtube.com/watch?v=ffTMK2NCYVU",
+        "https://en.wikipedia.org/wiki/Terraforming_Mars_(board_game)"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 10,
+      "module": "What Mars Has to Work With",
+      "title": "Why can't we just melt the polar caps?",
+      "concepts": [
+        "polar CO2 ice reservoirs",
+        "accessible vs inaccessible CO2",
+        "Jakosky & Edwards (2018) inventory",
+        "the gap between available and needed pressure"
+      ],
+      "difficulty": 4,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.nasa.gov/news-release/mars-terraforming-not-possible-using-present-day-technology",
+        "https://lasp.colorado.edu/maven/files/2018/08/Inventory-of-CO2-available-for-terraforming-Mars.pdf",
+        "https://www.planetary.org/articles/can-we-make-mars-earth-like-through-terraforming",
+        "https://www.universetoday.com/articles/uh-oh-mars-doesnt-have-enough-carbon-dioxide-to-be-terraformed",
+        "https://doi.org/10.1038/s41550-018-0529-6"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 11,
+      "module": "What Mars Has to Work With",
+      "title": "Is there an atmosphere's worth of CO2 and water hiding in the rocks and ice?",
+      "concepts": [
+        "carbonate minerals",
+        "CO2 adsorbed in regolith",
+        "polar layered deposits and mid-latitude ground ice",
+        "energy cost of extracting buried volatiles"
+      ],
+      "difficulty": 4,
+      "type": "real-world",
+      "resources": [
+        "https://www.jpl.nasa.gov/news/nasas-curiosity-rover-may-have-solved-mars-missing-carbonate-mystery",
+        "https://eaps.mit.edu/?p=10160",
+        "https://www.jpl.nasa.gov/news/nasa-is-locating-ice-on-mars-with-this-new-map/",
+        "https://arxiv.org/pdf/1912.13049",
+        "https://en.wikipedia.org/wiki/Carbonates_on_Mars"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 12,
+      "module": "What Mars Has to Work With",
+      "title": "Why is nitrogen the quiet dealbreaker?",
+      "concepts": [
+        "nitrogen fraction of the Martian atmosphere",
+        "buffer gas for breathable air",
+        "nitrogen for biology",
+        "nitrates as a possible reservoir"
+      ],
+      "difficulty": 4,
+      "type": "question",
+      "resources": [
+        "https://www.jpl.nasa.gov/news/curiosity-rover-finds-biologically-useful-nitrogen-on-mars",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC4394254",
+        "https://arxiv.org/html/2603.00402v1",
+        "https://www.wikipedia.org/wiki/Terraforming_of_Mars",
+        "https://en.wikipedia.org/wiki/Atmosphere_of_Mars"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 13,
+      "module": "What Mars Has to Work With",
+      "title": "Review: if you released every accessible reservoir, would you reach the Armstrong limit?",
+      "concepts": [
+        "Fermi estimation",
+        "volatile inventory recap",
+        "pressure target vs inventory",
+        "why the inventory motivates new warming methods"
+      ],
+      "difficulty": 4,
+      "type": "review",
+      "resources": [
+        "https://www.youtube.com/watch?v=V-Irw1LRNy8",
+        "https://www.nasa.gov/news-release/mars-terraforming-not-possible-using-present-day-technology",
+        "https://lasp.colorado.edu/maven/files/2018/08/Inventory-of-CO2-available-for-terraforming-Mars.pdf",
+        "https://www.astronomy.com/science/theres-not-enough-co2-to-terraform-mars/",
+        "https://doi.org/10.1038/s41550-018-0529-6"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 14,
+      "module": "Warming Strategies",
+      "title": "Could factory-made gases warm a whole planet?",
+      "concepts": [
+        "fluorinated super-greenhouse gases",
+        "McKay, Toon & Kasting (1991)",
+        "industrial scale and fluorine supply",
+        "UV breakdown and resupply"
+      ],
+      "difficulty": 4,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=hm_EpBh2vcQ",
+        "https://astrobiology.nasa.gov/news/thawing-mars/",
+        "https://arxiv.org/pdf/2603.00402",
+        "https://doi.org/10.1038/352489a0",
+        "https://en.wikipedia.org/wiki/Terraforming_of_Mars"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 15,
+      "module": "Warming Strategies",
+      "title": "A startup says nuking the poles makes Mars breathable in a decade. What's wrong?",
+      "concepts": [
+        "orbital mirrors",
+        "impactors and volatile-rich bodies",
+        "nuclear proposals",
+        "spot-the-flaw reasoning with the scorecard"
+      ],
+      "difficulty": 4,
+      "type": "question",
+      "resources": [
+        "https://www.astronomy.com/science/no-seriously-elon-you-cant-just-nuke-mars-we-asked/",
+        "https://fermatslibrary.com/s/technological-requirements-for-terraforming-mars",
+        "https://fortune.com/2018/07/31/elon-musk-mars-nasa-terraforming/",
+        "https://en.wikipedia.org/wiki/Terraforming_of_Mars",
+        "https://doi.org/10.1038/s41550-018-0529-6"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 16,
+      "module": "Warming Strategies",
+      "title": "Can dust-sized rods do what greenhouse gases can't?",
+      "concepts": [
+        "engineered nanoparticles",
+        "warming per unit mass",
+        "particle settling and lifetime",
+        "modelled vs measured claims"
+      ],
+      "difficulty": 4,
+      "type": "resource-drop",
+      "resources": [
+        "https://www.youtube.com/watch?v=10WG6bFvsgE",
+        "https://news.uchicago.edu/story/scientists-lay-out-revolutionary-method-warm-mars",
+        "https://arxiv.org/abs/2409.03925",
+        "https://www.youtube.com/watch?v=4SB1Yw1SvdA",
+        "https://doi.org/10.1126/sciadv.adn4650"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 17,
+      "module": "Warming Strategies",
+      "title": "Why warm a whole planet when you could warm a patch?",
+      "concepts": [
+        "silica aerogel solid-state greenhouse",
+        "Wordsworth, Kerber & Cockell (2019)",
+        "UV shielding and local liquid water",
+        "regional vs global habitability"
+      ],
+      "difficulty": 3,
+      "type": "real-world",
+      "resources": [
+        "https://www.youtube.com/watch?v=vCPNauRhkLM",
+        "https://seas.harvard.edu/news/material-way-make-mars-habitable",
+        "https://arxiv.org/pdf/1907.09089",
+        "https://www.pbs.org/wgbh/nova/article/silica-aerogel-mars",
+        "https://doi.org/10.1038/s41550-019-0813-0"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 18,
+      "module": "Warming Strategies",
+      "title": "If Mars lost its atmosphere once, won't it just lose it again?",
+      "concepts": [
+        "atmospheric escape mechanisms",
+        "MAVEN measurements",
+        "escape timescales vs human timescales",
+        "the leak as a slow cost, not a wall"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=NPLPmdFx2yw",
+        "https://svs.gsfc.nasa.gov/12046",
+        "https://www.nasa.gov/news-release/nasa-mission-reveals-speed-of-solar-wind-stripping-martian-atmosphere",
+        "https://www.youtube.com/watch?v=dk1BqUQCwfI",
+        "https://en.wikipedia.org/wiki/Atmospheric_escape"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 19,
+      "module": "Warming Strategies",
+      "title": "Review: scorecard showdown, which warming method wins?",
+      "concepts": [
+        "five-part scorecard",
+        "comparing gases, mirrors, nanoparticles, aerogel and impactors",
+        "combining methods",
+        "trade-offs between speed and destruction"
+      ],
+      "difficulty": 4,
+      "type": "review",
+      "resources": [
+        "https://www.youtube.com/watch?v=4zK2qmQAXg4",
+        "https://www.youtube.com/watch?v=zQJ9C_jzT64",
+        "https://news.uchicago.edu/story/scientists-lay-out-revolutionary-method-warm-mars",
+        "https://seas.harvard.edu/news/material-way-make-mars-habitable",
+        "https://arxiv.org/abs/2510.07344"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 20,
+      "module": "Life and Ecology",
+      "title": "Who goes first when you seed a hostile planet?",
+      "concepts": [
+        "extremophiles",
+        "cyanobacteria as pioneers",
+        "perchlorate-reducing microbes",
+        "building soil from regolith"
+      ],
+      "difficulty": 3,
+      "type": "real-world",
+      "resources": [
+        "https://www.youtube.com/watch?v=iS64uVOJbMo",
+        "https://www.universetoday.com/139481/could-cyanobacteria-help-to-terraform-mars/",
+        "https://astrobiology.nasa.gov/nai/articles/2001/1/23/the-greening-of-the-red-planet/index.html",
+        "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9233533/",
+        "https://en.wikipedia.org/wiki/Extremophile"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 21,
+      "module": "Life and Ecology",
+      "title": "Why would breathable air take far longer than a warm climate?",
+      "concepts": [
+        "oxygenation by photosynthesis",
+        "oxygen sinks in oxidisable rock",
+        "Earth's Great Oxidation Event as a comparison",
+        "warming timescales vs oxygen timescales"
+      ],
+      "difficulty": 3,
+      "type": "question",
+      "resources": [
+        "https://www.youtube.com/watch?v=qERdL8uHSgI",
+        "https://nautil.us/make-mars-great-again-236288/",
+        "https://ntrs.nasa.gov/citations/20000110409",
+        "https://www.mentalfloss.com/article/84907/how-cyanobacteria-created-and-nearly-destroyed-life-earth",
+        "https://en.wikipedia.org/wiki/Great_Oxidation_Event"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 22,
+      "module": "Life and Ecology",
+      "title": "Is a 1,000-year project even a project?",
+      "concepts": [
+        "paraterraforming (domes and enclosed habitats)",
+        "staged planning over centuries",
+        "world models for long-horizon simulation",
+        "lessons from closed ecosystems"
+      ],
+      "difficulty": 3,
+      "type": "resource-drop",
+      "resources": [
+        "https://www.youtube.com/watch?v=9ynV-forjQo",
+        "https://www.youtube.com/watch?v=-yAcD3wuY2Q",
+        "https://www.esa.int/Science_Exploration/Human_and_Robotic_Exploration/Research/A_decade-long_quest_to_build_an_ecosystem_in_a_room",
+        "https://arxiv.org/pdf/2604.02242",
+        "https://en.wikipedia.org/wiki/Paraterraforming"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 23,
+      "module": "Life and Ecology",
+      "title": "Review: from warm rock to living world, what happens in what order?",
+      "concepts": [
+        "warming, pressure, soil, oxygen sequence",
+        "biological timescales",
+        "paraterraforming vs global terraforming",
+        "measured, modelled and speculative labels"
+      ],
+      "difficulty": 3,
+      "type": "review",
+      "resources": [
+        "https://www.youtube.com/watch?v=FshtPsOTCP4",
+        "https://arxiv.org/pdf/2510.07344",
+        "https://www.nasa.gov/news-release/mars-terraforming-not-possible-using-present-day-technology",
+        "https://www.planetary.org/articles/can-we-make-mars-earth-like-through-terraforming",
+        "https://en.wikipedia.org/wiki/Terraforming_of_Mars"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 24,
+      "module": "Should We?",
+      "title": "Could terraforming destroy the very evidence we went to Mars to find?",
+      "concepts": [
+        "Mars's 4-billion-year geologic record",
+        "possible traces of past or present life",
+        "irreversibility",
+        "the Library of Alexandria argument (Koeppel et al. 2026)"
+      ],
+      "difficulty": 4,
+      "type": "mini-lesson",
+      "resources": [
+        "https://eos.org/opinions/what-we-could-lose-trying-to-make-mars-habitable",
+        "https://www.youtube.com/watch?v=n0cIrn-HaP8",
+        "https://www.jpl.nasa.gov/news/nasa-says-mars-rover-discovered-potential-biosignature-last-year/",
+        "https://phys.org/news/2026-10-mars-scientists-ethical-debate-terraforming.html",
+        "https://arxiv.org/abs/2610.35937"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 25,
+      "module": "Should We?",
+      "title": "Who gets to decide what Mars becomes?",
+      "concepts": [
+        "Outer Space Treaty",
+        "COSPAR planetary protection policy",
+        "private vs public control",
+        "accountability for irreversible projects"
+      ],
+      "difficulty": 4,
+      "type": "question",
+      "resources": [
+        "https://www.youtube.com/watch?v=YZbTdYhq5q8",
+        "https://journals.law.harvard.edu/ilj/2025/04/tomorrow-for-which-we-are-not-prepared-why-is-the-outer-space-treaty-opposed-to-the-idea-of-colonizing-mars/",
+        "https://sma.nasa.gov/news/articles/newsitem/2024/08/05/restructured-cospar-planetary-protection-policy-recently-released",
+        "https://arxiv.org/html/2602.08853v1",
+        "https://www.unoosa.org/oosa/en/ourwork/spacelaw/treaties/outerspacetreaty.html"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 26,
+      "module": "Should We?",
+      "title": "Does a lifeless planet have a right to stay red?",
+      "concepts": [
+        "intrinsic vs instrumental value",
+        "Red vs Green debate",
+        "obligations to possible native life",
+        "arguing the side you disagree with"
+      ],
+      "difficulty": 4,
+      "type": "teach-back",
+      "resources": [
+        "https://www.youtube.com/watch?v=7oLap5EaDMA",
+        "https://nautil.us/the-argument-against-terraforming-mars-236758",
+        "https://www.themarginalian.org/2012/08/08/carl-sagan-message-to-mars/",
+        "https://philarchive.org/archive/STOTEO-46",
+        "https://en.wikipedia.org/wiki/Mars_trilogy"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 27,
+      "module": "Should We?",
+      "title": "What is the strongest honest case for a green Mars?",
+      "concepts": [
+        "the Green Mars Workshop framing (Stork & DeBenedictis 2025)",
+        "steelmanning",
+        "research-first and reversible steps",
+        "staged goals"
+      ],
+      "difficulty": 4,
+      "type": "resource-drop",
+      "resources": [
+        "https://www.youtube.com/watch?v=Fs8vuXPjxZE",
+        "https://arxiv.org/abs/2510.07344",
+        "https://www.livescience.com/space/mars/turning-the-red-planet-green-its-time-to-take-terraforming-mars-seriously-scientists-say",
+        "https://arxiv.org/pdf/2604.02242",
+        "https://arxiv.org/abs/2610.35937"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 28,
+      "module": "Should We?",
+      "title": "Capstone: design and defend your own Mars plan, or argue we shouldn't have one",
+      "concepts": [
+        "staged plan design",
+        "five-part scorecard synthesis",
+        "physics, inventory, biology and ethics combined",
+        "defending a position against objections"
+      ],
+      "difficulty": 4,
+      "type": "teach-back",
+      "resources": [
+        "https://www.youtube.com/watch?v=NzMDKraaWm8",
+        "https://news.mit.edu/2019/mit-student-star-city-wins-mars-colony-design-competition-1125",
+        "https://thereader.mitpress.mit.edu/the-thorny-ethics-of-planetary-engineering",
+        "https://en.wikipedia.org/wiki/Terraforming_of_Mars",
+        "https://doi.org/10.1038/s41550-018-0529-6"
+      ],
+      "status": "pending"
+    }
+  ],
+  "level": "intermediate",
+  "prerequisites": [
+    "high-school physics: energy, power, pressure and temperature scales (kelvin, pascals, millibars)",
+    "high-school chemistry: gases, phase changes, simple molecules such as CO2, N2, O2 and H2O",
+    "comfort with scientific notation and order-of-magnitude estimates",
+    "basic algebra (rearranging a formula, plugging in numbers)",
+    "helpful but not required: a basic picture of Earth's greenhouse effect and carbon cycle"
+  ],
+  "requestedTopic": "Terraforming Mars",
+  "preliminary": false
+}

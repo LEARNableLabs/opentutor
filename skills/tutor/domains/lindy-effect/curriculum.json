@@ -1,0 +1,526 @@
+{
+  "topic": "The Lindy Effect",
+  "slug": "lindy-effect",
+  "created": "2026-12-02",
+  "student_level": "beginner",
+  "exit_criteria": [
+    "state the Lindy Effect in one sentence and give two everyday examples of it",
+    "sort things into perishable (they age) and non-perishable (they don't), and explain why Lindy applies only to the second group",
+    "compare a survival chart for people with one for books, and explain why the risk of dying can fall as something gets older",
+    "use Gott's delta-t rule to give a 50% range for how long something will last: between 1/3 and 3 times its current age",
+    "apply Lindy to books, technologies, languages and institutions, and say what could make each forecast wrong",
+    "tell survivorship bias apart from the Lindy Effect itself",
+    "recognize when Lindy breaks: sudden shocks, built-in expiry dates, and using it as a blanket defense of tradition",
+    "use Lindy as one personal decision heuristic among several, and judge earlier forecasts honestly"
+  ],
+  "lessons": [
+    {
+      "lesson": 1,
+      "module": "Meet the Lindy Effect",
+      "title": "Which will still be around in 50 years: TikTok or the fork?",
+      "concepts": [
+        "Lindy Effect (first look)",
+        "age as evidence",
+        "forecasting survival"
+      ],
+      "difficulty": 1,
+      "type": "question",
+      "resources": [
+        "https://www.youtube.com/watch?v=geUgCPjvcO8",
+        "https://fs.blog/2012/06/how-to-predict-everything/",
+        "https://en.wikipedia.org/wiki/Lindy_effect"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 2,
+      "module": "Meet the Lindy Effect",
+      "title": "What did comedians at a New York deli figure out about careers?",
+      "concepts": [
+        "Lindy's Law origin (Goldman, 1964)",
+        "Mandelbrot's reformulation",
+        "Taleb's popularization in Antifragile"
+      ],
+      "difficulty": 1,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=mhYXP550HVo",
+        "https://Www.Gwern.net/doc/statistics/probability/1964-goldman.pdf",
+        "https://en.wikipedia.org/wiki/Lindy_effect",
+        "https://en.wikipedia.org/wiki/Lindy%27s",
+        "https://en.wikipedia.org/wiki/Antifragile_(book)"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 3,
+      "module": "Meet the Lindy Effect",
+      "title": "If a book has been in print for 100 years, how much longer should you expect it to last?",
+      "concepts": [
+        "the core rule: past survival predicts future survival",
+        "remaining life expectancy",
+        "proportional reasoning"
+      ],
+      "difficulty": 2,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=RJkLa0GH3Zc",
+        "https://fs.blog/2012/06/copernican-principle/",
+        "https://ar5iv.labs.arxiv.org/html/astro-ph/0001414",
+        "https://en.wikipedia.org/wiki/Lindy_effect",
+        "https://en.wikipedia.org/wiki/Life_expectancy"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 4,
+      "module": "Meet the Lindy Effect",
+      "title": "Can you make your first Lindy forecasts and write them down?",
+      "concepts": [
+        "personal forecast log",
+        "applying the core rule",
+        "prediction as a habit"
+      ],
+      "difficulty": 2,
+      "type": "real-world",
+      "resources": [
+        "https://www.youtube.com/watch?v=rV5Gicb66WA",
+        "https://benjamincongdon.me/blog/2022/11/30/On-Personal-Predictions/",
+        "https://www.clearerthinking.org/post/2019/10/16/practice-making-accurate-predictions-with-our-new-tool",
+        "https://fs.blog/2015/12/ten-commandments-for-superforecasters/",
+        "https://en.wikipedia.org/wiki/Lindy_effect"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 5,
+      "module": "Things That Age vs Things That Don't",
+      "title": "Why does the Lindy Effect say nothing about your grandmother?",
+      "concepts": [
+        "perishable vs non-perishable",
+        "biological aging",
+        "where Lindy applies"
+      ],
+      "difficulty": 2,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=ppHMrM0dYdI",
+        "https://www.johndcook.com/blog/2012/12/17/the-lindy-effect/",
+        "https://medium.com/incerto/an-expert-called-lindy-fdb30f146eaf",
+        "https://en.wikipedia.org/wiki/Lindy_effect",
+        "https://en.wikipedia.org/wiki/Gompertz%E2%80%93Makeham_law_of_mortality"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 6,
+      "module": "Things That Age vs Things That Don't",
+      "title": "Is a smartphone more like milk or like a melody?",
+      "concepts": [
+        "classifying perishable vs non-perishable",
+        "physical wear vs relevance",
+        "edge cases"
+      ],
+      "difficulty": 2,
+      "type": "question",
+      "resources": [
+        "https://dev.to/itsarnavb/why-you-need-to-know-about-the-lindy-effect-as-a-developer-26nf",
+        "https://sleke.substack.com/p/creating-a-lindy-smartphone",
+        "https://arxiv.org/pdf/2308.09045.pdf",
+        "https://en.wikipedia.org/wiki/Lindy_effect",
+        "https://en.wikipedia.org/wiki/Planned_obsolescence"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 7,
+      "module": "Things That Age vs Things That Don't",
+      "title": "When a paper book crumbles but the story lives on, what actually survived?",
+      "concepts": [
+        "object vs idea",
+        "copies vs patterns",
+        "what counts as the same thing"
+      ],
+      "difficulty": 3,
+      "type": "question",
+      "resources": [
+        "https://www.youtube.com/watch?v=iVlIZJTwgyQ",
+        "https://www.youtube.com/watch?v=sraaKG_o6SM",
+        "https://www.youtube.com/watch?v=-iv2wN9ikMM",
+        "https://arxiv.org/pdf/2505.19246",
+        "https://en.wikipedia.org/wiki/Lindy_effect"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 8,
+      "module": "Things That Age vs Things That Don't",
+      "title": "Can you explain Lindy to a friend who thinks it means old people live longer?",
+      "concepts": [
+        "perishable vs non-perishable",
+        "the core rule",
+        "explaining in your own words"
+      ],
+      "difficulty": 3,
+      "type": "teach-back",
+      "resources": [
+        "https://www.youtube.com/watch?v=sVnODTn6GpU",
+        "https://medium.com/incerto/an-expert-called-lindy-fdb30f146eaf",
+        "https://en.wikipedia.org/wiki/Lindy_effect",
+        "https://www.johndcook.com/blog/2012/12/17/the-lindy-effect/"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 9,
+      "module": "Things That Age vs Things That Don't",
+      "title": "Review: which things get younger, in a sense, the longer they last?",
+      "concepts": [
+        "the core rule",
+        "perishable vs non-perishable",
+        "object vs idea"
+      ],
+      "difficulty": 2,
+      "type": "review",
+      "resources": [
+        "https://www.youtube.com/watch?v=ppHMrM0dYdI",
+        "https://www.johndcook.com/blog/2012/12/19/more-on-the-lindy-effect/",
+        "https://fs.blog/2012/06/how-to-predict-everything/",
+        "https://en.wikipedia.org/wiki/Lindy_effect"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 10,
+      "module": "The Math Behind the Hunch",
+      "title": "What does a survival chart look like for 100 people compared with 100 books?",
+      "concepts": [
+        "survival curve",
+        "counting survivors",
+        "comparing populations"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=L_ziqYhksG8",
+        "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11826739/",
+        "https://www.law.berkeley.edu/files/How_Copyright_Keeps_Works_Disappeared_-_Paul_Heald.pdf",
+        "https://en.wikipedia.org/wiki/Survival_analysis",
+        "https://www.desmos.com/calculator"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 11,
+      "module": "The Math Behind the Hunch",
+      "title": "How can the risk of disappearing go down as something gets older?",
+      "concepts": [
+        "risk per year (hazard, in plain words)",
+        "decreasing risk over time",
+        "bathtub curve contrast"
+      ],
+      "difficulty": 4,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.theanalysisfactor.com/survival-analysis-interpreting-shapes-of-hazard-functions/",
+        "https://en.wikipedia.org/wiki/Bathtub_curve",
+        "https://itl.nist.gov/div898/handbook/apr/section1/apr124.htm",
+        "https://arxiv.org/pdf/2308.09045.pdf",
+        "https://en.wikipedia.org/wiki/Failure_rate"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 12,
+      "module": "The Math Behind the Hunch",
+      "title": "Why do bell curves and heavy tails make opposite predictions about the future?",
+      "concepts": [
+        "bell curve (normal distribution)",
+        "heavy tail",
+        "why heavy tails produce Lindy behavior"
+      ],
+      "difficulty": 4,
+      "type": "question",
+      "resources": [
+        "https://www.youtube.com/watch?v=Jg-LPZEtMGU",
+        "https://people.wou.edu/~shawd/mediocristan--extremistan.html",
+        "https://arxiv.org/pdf/cond-mat/0412004",
+        "https://en.wikipedia.org/wiki/Heavy-tailed_distribution",
+        "https://en.wikipedia.org/wiki/Normal_distribution"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 13,
+      "module": "The Math Behind the Hunch",
+      "title": "How did an astronomer standing at the Berlin Wall in 1969 predict when it would fall?",
+      "concepts": [
+        "Copernican principle",
+        "Gott's delta-t argument",
+        "seeing something at a random moment in its life"
+      ],
+      "difficulty": 3,
+      "type": "real-world",
+      "resources": [
+        "https://www.youtube.com/watch?v=m0VI5-xJ0Fo",
+        "https://www.asc.ohio-state.edu/kagan.1/AS1138/Lectures/GottIII.html",
+        "https://fs.blog/2012/06/copernican-principle/",
+        "https://www.Gwern.net/doc/existential-risk/1993-gott.pdf",
+        "https://en.wikipedia.org/wiki/J._Richard_Gott"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 14,
+      "module": "The Math Behind the Hunch",
+      "title": "How do you put an honest range on how long something will last?",
+      "concepts": [
+        "Gott's 50% range: 1/3 to 3 times current age",
+        "confidence ranges",
+        "estimation practice"
+      ],
+      "difficulty": 4,
+      "type": "question",
+      "resources": [
+        "https://willkoehrsen.github.io/data%20science/statistics/society/the-copernican-principle-and-how-to-use-statistics-to-figure-out-how-long-anything-will-last",
+        "https://futilitycloset.com/2012/09/25/the-copernicus-method-2",
+        "https://messymatters.com/calibration-results",
+        "https://www.youtube.com/watch?v=Qlrj4iE7FA4",
+        "https://www.nature.com/articles/363315a0"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 15,
+      "module": "The Math Behind the Hunch",
+      "title": "Review: can you read a survival chart and make a Gott forecast without notes?",
+      "concepts": [
+        "survival curve",
+        "decreasing risk over time",
+        "heavy tail",
+        "Gott's 50% range"
+      ],
+      "difficulty": 3,
+      "type": "review",
+      "resources": [
+        "https://www.youtube.com/watch?v=L_ziqYhksG8",
+        "https://www.johndcook.com/blog/2012/12/17/the-lindy-effect/",
+        "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11826739/",
+        "https://en.wikipedia.org/wiki/Lindy_effect",
+        "https://en.wikipedia.org/wiki/Heavy-tailed_distribution"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 16,
+      "module": "Lindy in the Wild",
+      "title": "Why are so many of the books assigned in school so old?",
+      "concepts": [
+        "Lindy for books and ideas",
+        "classics as survivors",
+        "tracking ideas over time"
+      ],
+      "difficulty": 2,
+      "type": "resource-drop",
+      "resources": [
+        "https://www.youtube.com/watch?v=XbwDxH1HEA0",
+        "https://www.stmonicaacademy.com/wp-content/uploads/2021/08/C.S.-Lewis-On-the-Reading-of-Old-Books.pdf",
+        "https://www.gutenberg.org/browse/scores/top",
+        "https://books.google.com/ngrams/info",
+        "https://books.google.com/ngrams"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 17,
+      "module": "Lindy in the Wild",
+      "title": "Will we still be using email, the wheel or the QWERTY keyboard in 2076?",
+      "concepts": [
+        "Lindy for technologies",
+        "old tech vs new tech",
+        "what could make the forecast wrong"
+      ],
+      "difficulty": 3,
+      "type": "question",
+      "resources": [
+        "https://m.youtube.com/watch?v=Y48O8K2OEZI",
+        "https://www.youtube.com/watch?v=aRLW9m7GLTA",
+        "https://longnow.org/ideas/why-technology-extiction-is-rare",
+        "https://blog.cloudflare.com/the-history-of-email/",
+        "https://en.wikipedia.org/wiki/Lindy_effect"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 18,
+      "module": "Lindy in the Wild",
+      "title": "Why do languages, recipes and family businesses outlast empires?",
+      "concepts": [
+        "Lindy for languages and institutions",
+        "the oldest companies",
+        "building for the very long term"
+      ],
+      "difficulty": 3,
+      "type": "real-world",
+      "resources": [
+        "https://www.youtube.com/watch?v=PrGUiq3KqwA",
+        "https://www.youtube.com/watch?v=KzWNHTZqdOs",
+        "https://theconversation.com/how-to-build-a-business-that-lasts-more-than-200-years-lessons-from-japans-shinise-companies-116839",
+        "https://en.wikipedia.org/wiki/List_of_oldest_institutions_in_continuous_operation",
+        "https://en.wikipedia.org/wiki/List_of_oldest_companies"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 19,
+      "module": "Where Lindy Breaks",
+      "title": "Are old things good, or are we only seeing the ones that survived?",
+      "concepts": [
+        "survivorship bias",
+        "survivorship bias vs the Lindy Effect",
+        "the hidden graveyard of failures"
+      ],
+      "difficulty": 4,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=sV-CLz9tfbU",
+        "https://www.ams.org/samplings/feature-column/fc-2016-06",
+        "https://www.scientificamerican.com/article/how-the-survivor-bias-distorts-reality/",
+        "https://medium.com/@QwQiao/statistical-fallacy-behind-the-lindy-effect-b115049dbbab",
+        "https://en.wikipedia.org/wiki/Survivorship_bias"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 20,
+      "module": "Where Lindy Breaks",
+      "title": "What happens to a Lindy forecast when the world suddenly changes, or the thing has an expiry date?",
+      "concepts": [
+        "shocks and regime changes",
+        "black swans",
+        "built-in expiry (patents, terms of office, contracts)"
+      ],
+      "difficulty": 4,
+      "type": "question",
+      "resources": [
+        "https://www.youtube.com/watch?v=3tF0XO4XUsE",
+        "https://longnow.org/talks/02008-taleb/",
+        "https://www.tomtunguz.com/lindy-effect/",
+        "https://en.wikipedia.org/wiki/Black_swan_theory",
+        "https://en.wikipedia.org/wiki/Lindy_effect"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 21,
+      "module": "Where Lindy Breaks",
+      "title": "Is old always better?",
+      "concepts": [
+        "appeal to tradition",
+        "surviving vs being good or fair",
+        "debate: both sides"
+      ],
+      "difficulty": 3,
+      "type": "question",
+      "resources": [
+        "https://www.youtube.com/watch?v=OYJg2JOWAVU",
+        "https://www.youtube.com/watch?v=G5XsFiuFL4I",
+        "https://fs.blog/chestertons-fence/",
+        "https://www.econlib.org/misusing-chestertons-fence/",
+        "https://en.wikipedia.org/wiki/Appeal_to_tradition"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 22,
+      "module": "Where Lindy Breaks",
+      "title": "Review: when should you trust Lindy, and when should you doubt it?",
+      "concepts": [
+        "survivorship bias",
+        "shocks and expiry",
+        "appeal to tradition",
+        "perishable vs non-perishable"
+      ],
+      "difficulty": 3,
+      "type": "review",
+      "resources": [
+        "https://www.youtube.com/watch?v=ppHMrM0dYdI",
+        "https://en.wikipedia.org/wiki/Lindy_effect",
+        "https://arxiv.org/pdf/2308.09045.pdf",
+        "https://en.wikipedia.org/wiki/Survivorship_bias"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 23,
+      "module": "Thinking Lindy",
+      "title": "How can Lindy help you choose what to read, learn or buy?",
+      "concepts": [
+        "Lindy as a decision heuristic",
+        "combining Lindy with other evidence",
+        "heuristics vs rules"
+      ],
+      "difficulty": 3,
+      "type": "real-world",
+      "resources": [
+        "https://www.youtube.com/watch?v=rANtVHZuAvo",
+        "https://perell.com/essay/choose-reading/",
+        "https://fs.blog/choose-your-next-book/",
+        "https://www.youtube.com/watch?v=saiEy0scIIc",
+        "https://en.wikipedia.org/wiki/Heuristic"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 24,
+      "module": "Thinking Lindy",
+      "title": "Looking back at your lesson 4 forecasts, which would you change and why?",
+      "concepts": [
+        "revisiting forecasts",
+        "Gott's 50% range",
+        "limits of Lindy",
+        "explaining the whole idea"
+      ],
+      "difficulty": 4,
+      "type": "teach-back",
+      "resources": [
+        "https://fs.blog/2012/06/how-to-predict-everything/",
+        "https://www.asc.ohio-state.edu/kagan.1/AS1138/Lectures/Gott-NewScientist.html",
+        "https://www.youtube.com/watch?v=m0VI5-xJ0Fo",
+        "https://ar5iv.labs.arxiv.org/html/astro-ph/0001414",
+        "https://en.wikipedia.org/wiki/Lindy_effect"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 25,
+      "module": "Thinking Lindy",
+      "title": "Final review: can you predict, estimate and doubt like a Lindy thinker?",
+      "concepts": [
+        "the core rule",
+        "perishable vs non-perishable",
+        "heavy tails and decreasing risk",
+        "Gott's delta-t",
+        "survivorship bias and other limits"
+      ],
+      "difficulty": 3,
+      "type": "review",
+      "resources": [
+        "https://www.youtube.com/watch?v=sVnODTn6GpU",
+        "https://www.youtube.com/watch?v=m0VI5-xJ0Fo",
+        "https://fs.blog/2012/06/how-to-predict-everything/",
+        "https://arxiv.org/pdf/2308.09045.pdf",
+        "https://en.wikipedia.org/wiki/Lindy_effect"
+      ],
+      "status": "pending"
+    }
+  ],
+  "level": "beginner",
+  "prerequisites": [
+    "basic arithmetic: multiplying and dividing, simple fractions such as 1/3",
+    "reading a simple bar chart or line chart",
+    "everyday familiarity with books, technologies and institutions (no formal background needed)"
+  ],
+  "requestedTopic": "The Lindy Effect",
+  "preliminary": false
+}
