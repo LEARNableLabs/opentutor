@@ -136,6 +136,29 @@ describe('review findings (#456)', () => {
   });
 });
 
+describe('provenance of the onboarding text', () => {
+  const run = async (profile) => {
+    state.writeUser(profile);
+    const adapter = { generate: vi.fn(async () => reply('Works as a data analyst')) };
+    await extractLifeContext({ state, topicSlug: 'stats', session: session(), getAdapter: async () => adapter });
+    return adapter.generate.mock.calls[0][1][0].content;
+  };
+
+  it('sends only the student-answers section, not tutor notes beside it', async () => {
+    const sent = await run('# Student Profile\n\n## Context\nTUTOR-INFERENCE: seems to be a nurse\n\n## In their own words (from onboarding)\n- I like astronomy\n\n## Notes\nTUTOR-NOTE: shy');
+    expect(sent).toContain('astronomy');
+    expect(sent).not.toContain('TUTOR-INFERENCE');
+    expect(sent).not.toContain('TUTOR-NOTE');
+  });
+
+  it('sends nothing from a legacy or tutor-edited profile with no answers section', async () => {
+    const sent = await run('# USER.md\n\n- **Notes:** TUTOR-INFERENCE: seems to be a nurse\n\n## Context\nInterests: chess');
+    expect(sent).not.toContain('TUTOR-INFERENCE');
+    expect(sent).not.toContain('chess');
+    expect(sent).not.toContain('Onboarding');
+  });
+});
+
 describe('cleanStatements', () => {
   it('drops sensitive categories, contact details, instructions, and over-long or non-text items', () => {
     const out = cleanStatements([
