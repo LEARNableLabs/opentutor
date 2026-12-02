@@ -3,6 +3,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { TutorStore } from '../lib/core/store.js';
+import { TutorState } from '../lib/core/state.js';
 import { extractLifeContext, cleanStatements, CONTEXT_MAX, CONTEXT_LENGTH } from '../lib/core/learner-context.js';
 import { readLearnerRecord, learnerRequest, describeLearner, formatLearner } from '../lib/core/learner-record.js';
 import { completeLesson } from '../lib/core/lesson-completion.js';
@@ -52,13 +53,18 @@ describe('extractLifeContext', () => {
     expect(record.context.map((c) => c.text)).toEqual(['Is learning statistics for a data analyst job']);
   });
 
-  it('asks at most once per lesson, even when the lesson is finished again', async () => {
+  it.each([
+    ['SQLite', () => [state, state]],
+    ['the file store', () => [new TutorState(root), new TutorState(root)]],
+  ])('asks at most once per lesson on %s, including concurrent finishes and retries', async (_name, stores) => {
+    const [first, second] = stores();
     const adapter = { generate: vi.fn(async () => reply('Works as a data analyst')) };
-    const args = { state, topicSlug: 'stats', session: session(), getAdapter: getter(adapter) };
-    await Promise.all([extractLifeContext(args), extractLifeContext(args)]);
-    await extractLifeContext(args);
+    const args = { topicSlug: 'stats', session: session(), getAdapter: getter(adapter) };
+    await Promise.all([extractLifeContext({ ...args, state: first }), extractLifeContext({ ...args, state: second })]);
+    await extractLifeContext({ ...args, state: second });
+    expect(args.getAdapter).toHaveBeenCalledTimes(1);
     expect(adapter.generate).toHaveBeenCalledTimes(1);
-    expect((await readLearnerRecord(state)).context).toHaveLength(1);
+    expect((await readLearnerRecord(first)).context).toHaveLength(1);
   });
 
   it('never throws and adds nothing when the model fails, is refused, or answers nonsense', async () => {
