@@ -338,7 +338,8 @@
         "the hard-steps model",
         "Carter's anthropic argument",
         "evolutionary transition timing",
-        "the Sun's habitable lifetime"
+        "the Sun's habitable lifetime",
+        "environmental windows for evolutionary transitions"
       ],
       "difficulty": 4,
       "type": "mini-lesson",
@@ -608,6 +609,7 @@
         "self-destruction",
         "Berserker probes",
         "existential risk",
+        "recoverable collapse",
         "the filter ahead"
       ],
       "difficulty": 3,
@@ -616,7 +618,7 @@
         "https://www.youtube.com/watch?v=UjtOGPJ0URM",
         "https://nickbostrom.com/extraterrestrial",
         "https://mason.gmu.edu/~rhanson/greatfilter.html",
-        "https://www.youtube.com/watch?v=3jxhPRnqKaE",
+        "https://www.nti.org/wp-content/uploads/2021/09/Toby_Ord_Seminar_Transcript.pdf",
         "https://ui.adsabs.harvard.edu/abs/1983QJRAS..24..283B"
       ],
       "status": "pending"

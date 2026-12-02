@@ -45,18 +45,20 @@ Contested lessons carry a cited counter-view in their resources:
 - L26: Brin 1983.
 - L27: Bennett, Hanson & Riedel 2019.
 
-**L16 counter-view (Mills, Macalady, Frank & Wright 2025, *Science Advances*): not yet in the JSON.** Its DOI and URL could not be verified at build time, so no link was added; inventing one would break the no-phantom-references rule. This is open blocking check V7. Until the paper or a Penn State press release is verified and added, present the counter-view in prose and say plainly to the student that it is not yet linked.
+**L16 counter-view (Mills, Macalady, Frank & Wright 2025, *Science Advances*).** Have the student read the linked Penn State release and explain how successive environmental windows could account for the timing of evolutionary transitions. In L19, use the linked Mills et al. preprint abstract to compare that explanation with intrinsically improbable steps.
 
 **L21 counter-view.** Have the student read the linked Luque et al. abstract. The joint analysis of JWST NIRISS, NIRSpec and MIRI observations finds insufficient evidence for DMS/DMDS. Use the linked Stevenson et al. reanalysis to ask how wavelength binning affects the strength of the evidence.
 
+**L29 existential risk.** Use the linked NTI transcript to ask why a recoverable collapse may delay interstellar expansion while leaving it possible. Ord’s estimate alone cannot establish the probability of a future Great Filter.
+
 ## Build Verification Status (for the Critic and the URL-verification step)
 
-- No URL in this build was fetched; every link still needs the pipeline's URL check. The URL forms are given exactly so that check can run on them.
+- The following items record source verification and remaining checks from the build.
 - The dead URLs `nickbostrom.com/papers/aliens.pdf` and `www.nasa.gov/uap/` appear nowhere.
 - **V1** (Bostrom 2008 at https://nickbostrom.com/extraterrestrial.pdf, used in L15, L17, L19 and L29): BLOCK, still unverified. Fallbacks: the MIT Technology Review original, or nickbostrom.com/papers/ with a pointer to the paper's title.
 - **V2** (https://science.nasa.gov/uap/, used in L22–24): BLOCK, still unverified. Fallbacks: the 2023 NASA UAP Independent Study Team report PDF, or https://www.aaro.mil/ (already in L22).
 - **V6** (https://doi.org/10.1089/ast.2019.2149, Snyder-Beattie, Sandberg, Drexler & Bonsall 2021): BLOCK. Confirm the attribution.
-- **V7:** BLOCK, unresolved, as described above.
+- **V7:** Verified the Penn State release linked in L16 and L19 and the Mills et al. preprint linked in L19.
 - **Links added by the builder that are not on the plan's Verification List:**
   - Gray 2015, arXiv:1605.09187 (the V3 fallback, used in L1).
   - Hanson, 'The Great Filter' essay, mason.gmu.edu (L15).

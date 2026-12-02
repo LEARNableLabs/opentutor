@@ -15,7 +15,7 @@
 11. **SETI coverage (L12)**: only a tiny fraction of the possible search space has been searched. Silence is weak evidence so far. Depends on: 3, 6
 12. **Rare Earth (L14)**: complex life may need a rare combination of conditions. Depends on: 7, 8
 13. **Great Filter (L15, gate)**: at least one step from dead matter to an expanding civilisation is very improbable. Where that step sits decides our prospects. Depends on: 6, 8, 12
-14. **Hard steps (L16)**: the timing of evolutionary transitions, given the Sun's habitable lifetime, suggests that the transitions are improbable. Depends on: 10, 13
+14. **Hard steps (L16)**: Carter's model interprets evolutionary timing as evidence for intrinsically improbable transitions. Mills et al. propose that successive environmental windows could also explain the timing. Depends on: 10, 13
 15. **Mars fossil argument (L17)**: finding an independent origin of life would shift the expected filter forward, towards our future. Depends on: 13
 16. **Grabby aliens (L18)**: expanding civilisations would fill space quickly, so our own early arrival is a clue. Depends on: 5, 10, 13
 17. **Biosignatures and technosignatures (L20)**: what remote evidence of life or technology would look like, and its false positives. Depends on: 3, 11

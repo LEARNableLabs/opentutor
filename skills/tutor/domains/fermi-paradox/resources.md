@@ -23,7 +23,7 @@ Every URL below is taken from the lesson `resources` arrays in curriculum.json (
 - **Wright, Kanodia & Lubar 2018, AJ 156, 260** — how much of the search space SETI has covered; L12 (verify V17).
 - **Carter 1983, Phil. Trans. R. Soc. A 310, 347** — the original hard-steps argument; L16 (verify V8).
 - **Snyder-Beattie, Sandberg, Drexler & Bonsall 2021, Astrobiology 21(3), https://doi.org/10.1089/ast.2019.2149** — a modern hard-steps analysis; L16 (BLOCK V6; fallback arXiv preprint).
-- **Mills, Macalady, Frank & Wright 2025, hard-steps reassessment, Science Advances** — the counter-view; L16 (BLOCK V7; fallback a Penn State or journal press release).
+- **Mills, Macalady, Frank & Wright 2025, hard-steps reassessment, Science Advances** — the counter-view. Read the Penn State release in L16 or the preprint in L19 (V7 verified).
 - **Bostrom 2008, "Where Are They?", https://nickbostrom.com/extraterrestrial.pdf** — why finding fossils on Mars would be bad news; L15, L17, L29 (BLOCK V1; fallback the MIT Technology Review original, May/June 2008).
 - **Hanson, Martin, McCarter & Paulson 2021, ApJ 922, 182** — grabby aliens; L18 (verify V11; fallback arXiv:2102.01522).
 - **Schwieterman et al. 2018, Astrobiology 18(6)** — review of biosignatures; L20 (verify V14; fallback arXiv:1705.05791).
@@ -140,7 +140,7 @@ Every link was checked.
 ### Lesson 16: Why might the timing of life on Earth hint that intelligence is rare?
 - ▶ [Is Intelligent Life Easy? Human-Like Life Probably Evolves "Right on Time"](https://www.youtube.com/watch?v=hEQJfyW5yt4) — It covers the 2025 challenge to Carter's hard-steps model, in which Earth's environment, not luck, sets the clock, so you see the idea and the pushback together\.
 - 📑 [The Timing of Evolutionary Transitions Suggests Intelligent Life is Rare \(Snyder-Beattie et al\., Astrobiology\)](https://pmc.ncbi.nlm.nih.gov/articles/PMC7997718) — It is open access and makes the strongest modern case for Carter: observers like us would see our transitions spread across Earth's habitable window even if each one is wildly improbable\.
-- 📄 [Does planetary evolution favor human life? Study ups odds we're not alone \(Penn State\)](https://iee.psu.edu/news/does-planetary-evolution-favor-human-life-study-ups-odds-were-not-alone) — The authors of the 2025 Science Advances reassessment argue that there may be no hard steps at all, only a planet that had to wait for oxygen\.
+- 📄 [Does planetary evolution favor human-like life? Study ups odds we're not alone \(Penn State\)](https://iee.psu.edu/news/does-planetary-evolution-favor-human-life-study-ups-odds-were-not-alone) — Mills and colleagues propose that successive environmental windows could explain when evolutionary transitions occurred. For example, rising oxygen levels made complex animal life possible.
 - 📑 [An Objective Bayesian Analysis of Life's Early Start and Our Late Arrival \(Kipping, PNAS 2020\)](https://arxiv.org/abs/2005.09008) — Life began early on Earth and intelligence arrived late; Kipping turns both facts into betting odds and finds only 3:2 that intelligence is rare\.
 
 ### Lesson 17: Why would finding fossils on Mars be bad news for humanity?
@@ -159,8 +159,8 @@ Every link was checked.
 ### Lesson 19: Where would you put the filter, and what would change your mind?
 - ▶ [Why Alien Life Would be our Doom – The Great Filter \(Kurzgesagt\)](https://www.youtube.com/watch?v=UjtOGPJ0URM) — It argues something that sounds backwards: finding a fossil microbe on Mars would be terrible news for us, and the explanation makes it hard to forget where the filter might be\.
 - ▶ [What If Humanity Is Among the First Spacefaring Civilizations? \(PBS Space Time\)](https://www.pbs.org/video/what-if-humanity-is-among-the-first-spacefaring-civilization-p47n5d) — It treats Hanson's grabby aliens as a real model with numbers and asks a surprising question: is it suspicious that we exist this early in the universe?
-- 📄 [Does planetary evolution favor human life? Study ups odds we're not alone \(Penn State\)](https://iee.psu.edu/news/does-planetary-evolution-favor-human-life-study-ups-odds-were-not-alone) — A geobiologist and two SETI astronomers take on Carter's 40-year-old 'hard steps' argument, and this shows you what it would actually take to change your mind about where the filter sits\.
-- 📑 [A reassessment of the 'hard-steps' model for the evolution of intelligent life \(Mills, Macalady, Frank & Wright\)](https://arxiv.org/abs/2408.10293v1) — The paper itself is readable and suggests lab tests that could show whether the 'hard steps' were ever really hard\.
+- 📄 [Does planetary evolution favor human-like life? Study ups odds we're not alone \(Penn State\)](https://iee.psu.edu/news/does-planetary-evolution-favor-human-life-study-ups-odds-were-not-alone) — Use the overview to compare Carter's hard-steps model with the environmental-window hypothesis.
+- 📑 [A reassessment of the 'hard-steps' model for the evolution of intelligent life \(Mills, Macalady, Frank & Wright, preprint\)](https://arxiv.org/abs/2408.10293v1) — Read the abstract and ask what evidence would distinguish environmental constraints from intrinsically improbable evolutionary steps.
 
 ### Lesson 20: What would a sign of life look like from 100 light-years away?
 - ▶ [Signs Of Alien Life: What Are Scientists Looking For?](https://www.youtube.com/watch?v=Kv54kSmAHDc) — A short tour of what a planet's light could actually show us, which turns 'look for life' into a list of specific molecules and patterns\.
@@ -220,7 +220,7 @@ Every link was checked.
 - ▶ [Why Alien Life Would be our Doom - The Great Filter \(Kurzgesagt\)](https://www.youtube.com/watch?v=UjtOGPJ0URM) — It makes a counterintuitive point well: finding fossils on Mars would be bad news for humanity, because the filter would more likely lie ahead of us\.
 - 📄 [Where Are They? Why I Hope the Search for Extraterrestrial Life Finds Nothing \(Nick Bostrom\)](https://nickbostrom.com/extraterrestrial) — A philosopher explains why lifeless sand on Mars would lift his spirits, in a short and free essay\.
 - 📄 [The Great Filter - Are We Almost Past It? \(Robin Hanson\)](https://mason.gmu.edu/~rhanson/greatfilter.html) — This is the essay that coined the 'Great Filter'\. Hanson asks how far along the filter we are, and the question turns the silence into a forecast about us\.
-- ▶ [The Precipice: Existential Risk and the Future of Humanity \(Toby Ord, NTI\)](https://www.youtube.com/watch?v=3jxhPRnqKaE) — Toby Ord puts the odds of a civilization-ending catastrophe this century at roughly one in six, which makes the idea of a filter ahead of us concrete and measurable\. It is a long talk\.
+- 📄 [The Precipice: Existential Risk and the Future of Humanity \(Toby Ord, NTI transcript\)](https://www.nti.org/wp-content/uploads/2021/09/Toby_Ord_Seminar_Transcript.pdf) — At the 2020 seminar, Toby Ord estimates existential risk over the coming century at roughly one in six. An existential catastrophe would cause the permanent loss of humanity’s long-term potential. Use the estimate to discuss what might prevent humanity from expanding and what evidence would be needed to assess a future Great Filter.
 
 ### Lesson 30: Where is everybody? Make your case\.
 - ▶ [The Fermi Paradox Has An Incredibly Simple Solution \(Cool Worlds\)](https://www.youtube.com/watch?v=sbUgb2OPpdM) — David Kipping argues for one position, using Hart, Tipler and Sandberg's work, and that is exactly the exercise you are about to do\.

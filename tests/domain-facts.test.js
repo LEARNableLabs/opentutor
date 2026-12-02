@@ -75,6 +75,33 @@ describe('Fermi Paradox course facts reviewed in #485', () => {
     }
   });
 
+  it('uses the linked Mills counter-view to compare hard steps with environmental windows', () => {
+    const pennState = 'https://iee.psu.edu/news/does-planetary-evolution-favor-human-life-study-ups-odds-were-not-alone';
+    const mills = 'https://arxiv.org/abs/2408.10293v1';
+    const lesson16 = resources.split('### Lesson 16:')[1].split('### Lesson 17:')[0];
+    const lesson19 = resources.split('### Lesson 19:')[1].split('### Lesson 20:')[0];
+    expect(notes).toMatch(/L16 counter-view.*linked Penn State.*environmental windows/i);
+    expect(notes).toMatch(/V7.*verified.*Penn State.*Mills/i);
+    expect(resources).not.toMatch(/BLOCK V7/);
+    expect(lessons.find((entry) => entry.lesson === 16).resources).toContain(pennState);
+    expect(lessons.find((entry) => entry.lesson === 19).resources).toContain(mills);
+    expect(lesson16).toMatch(/successive environmental windows/);
+    expect(lesson16).toContain(pennState);
+    expect(lesson19).toContain(mills);
+  });
+
+  it('attributes one in six to Ord’s estimate of existential risk over the coming century', () => {
+    const transcript = 'https://www.nti.org/wp-content/uploads/2021/09/Toby_Ord_Seminar_Transcript.pdf';
+    const lesson29 = resources.split('### Lesson 29:')[1].split('### Lesson 30:')[0];
+    expect(lesson29).toMatch(/Ord estimates existential risk over the coming century at roughly one in six/);
+    expect(lesson29).toMatch(/permanent loss of humanity’s long-term potential/);
+    expect(lesson29).not.toMatch(/civilization-ending catastrophe|concrete and measurable/);
+    expect(lesson29).toContain(transcript);
+    expect(lessons.find((entry) => entry.lesson === 29).resources).toContain(transcript);
+    expect(notes).toMatch(/recoverable collapse may delay interstellar expansion/);
+    expect(notes).toMatch(/estimate alone cannot establish the probability of a future Great Filter/);
+  });
+
   it('defines Bryson’s η-Earth as planets per star and specifies the sample', () => {
     const conceptMap = read(domain, 'concept-map.md');
     expect(conceptMap).toMatch(/η-Earth.*mean number.*habitable zone.*per star/);
