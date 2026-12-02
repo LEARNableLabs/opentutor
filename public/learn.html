@@ -184,6 +184,11 @@
             <summary>What the tutor has noticed about you</summary>
             <p class="dim">Counted from the lessons you finish, across all your courses, and used to plan the next one. Your profile and each course's progress are kept separately.</p>
             <p id="learner-count"></p>
+            <!-- #467: off until the student turns it on. -->
+            <div class="learner-optin">
+              <label><input type="checkbox" id="learner-context-optin" /> Let the tutor note what I say about my goals, work and interests</label>
+              <p class="dim">Off by default. When on, after each finished lesson one request to an AI model reads only what you wrote, and up to 12 short statements are kept here. Turning it off stops new ones; what is already here stays until you remove it.</p>
+            </div>
             <div id="learner-findings"></div>
             <label for="learner-note">Is something wrong? Tell the tutor in your own words.</label>
             <textarea id="learner-note" maxlength="500" rows="3"></textarea>
@@ -260,6 +265,8 @@
       <div id="onboarding-modal">
         <h2>Welcome to OpenTutor</h2>
         <div id="onboarding-chat"></div>
+        <!-- #467 -->
+        <p class="dim" id="onboarding-data-note">Sent to an AI model to write your lessons. Skip personal details. <a href="/privacy.html#what-goes-to-ai-models" target="_blank" rel="noopener">Privacy</a></p>
         <div id="onboarding-options" class="hidden" role="group" aria-label="Suggested answers"></div>
         <div id="onboarding-input-area">
           <input type="text" id="onboarding-input" placeholder="Type your answer" aria-label="Your answer" />

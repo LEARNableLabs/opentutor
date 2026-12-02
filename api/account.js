@@ -268,6 +268,12 @@ export function accountHandler({ getStore = getState, clientFactory = createAcco
             message: 'If an account exists for that email, a password reset link is on its way.',
           });
       }
+      // #467: signup needs the self-declared age statement; we keep only that it was accepted, and when.
+      // Checked before any account is created, and it says nothing about whether the email is known.
+      if (action === 'signup' && body.ageStatement !== true)
+        return res.status(400).json({
+          error: 'To create an account, confirm that you are 13 or older and, if you are under 18, that a parent or guardian has given permission.',
+        });
       if (
         typeof body.password !== 'string' ||
         body.password.length > 128 ||
@@ -291,6 +297,7 @@ export function accountHandler({ getStore = getState, clientFactory = createAcco
                   name: String(body.name || '')
                     .trim()
                     .slice(0, 80),
+                  age_statement_accepted_at: new Date().toISOString(), // #467
                 },
                 emailRedirectTo: `${originFor(req)}/login.html`,
               },

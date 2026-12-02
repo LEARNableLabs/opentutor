@@ -1,4 +1,4 @@
-import { beforeEach, afterEach, it, expect, vi } from 'vitest';
+import { describe, beforeEach, afterEach, it, expect, vi } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -95,7 +95,7 @@ it('returns only public session data while setting HttpOnly cookies', async () =
   expect((await listStudents(store)).map((s) => s.id)).toEqual([accountId(user)]);
 });
 it('waits for email confirmation before creating any student data', async () => {
-  const res = await call(req({ action: 'signup', email: user.email, password: 'long-password' }));
+  const res = await call(req({ action: 'signup', ageStatement: true, email: user.email, password: 'long-password' }));
   expect(res.body.message).toContain('Check your email');
   expect(await listStudents(store)).toEqual([]);
 });
@@ -653,7 +653,7 @@ it.each(['signup', 'login'])('logs why Supabase refused a %s, without the email'
   client.auth.signUp.mockResolvedValueOnce(refusal);
   client.auth.signInWithPassword.mockResolvedValueOnce(refusal);
   const log = vi.spyOn(console, 'error').mockImplementation(() => {});
-  const res = await call(req({ action, email: user.email, password: 'long-password' }));
+  const res = await call(req({ action, ageStatement: true, email: user.email, password: 'long-password' }));
   expect(res.statusCode).toBe(400);
   expect(res.body.error).toMatch(action === 'signup' ? /Could not create the account/ : /Could not sign in/);
   const logged = log.mock.calls.map((args) => args.join(' ')).join('\n');
@@ -666,7 +666,32 @@ it.each(['signup', 'login'])('tells a rate-limited %s to wait, instead of blamin
   client.auth.signUp.mockResolvedValueOnce(limited);
   client.auth.signInWithPassword.mockResolvedValueOnce(limited);
   vi.spyOn(console, 'error').mockImplementation(() => {});
-  const res = await call(req({ action, email: user.email, password: 'long-password' }));
+  const res = await call(req({ action, ageStatement: true, email: user.email, password: 'long-password' }));
   expect(res.statusCode).toBe(429);
   expect(res.body.error).toBe('Too many sign-in attempts right now. Please wait a few minutes and try again.');
+});
+
+// #467: signup needs a self-declared age statement; only its acceptance and time are kept.
+describe('age statement at signup (#467)', () => {
+  it.each([undefined, false, 'true', 1, null])('refuses signup without the statement (%s) before any account is made', async (ageStatement) => {
+    const res = await call(req({ action: 'signup', email: user.email, password: 'long-password', ageStatement }));
+    expect(res.statusCode).toBe(400);
+    expect(res.body.error).toMatch(/13 or older/);
+    expect(client.auth.signUp).not.toHaveBeenCalled();
+  });
+
+  it('answers the same for a known and an unknown email', async () => {
+    const a = await call(req({ action: 'signup', email: 'a@example.test', password: 'long-password' }));
+    const b = await call(req({ action: 'signup', email: user.email, password: 'long-password' }));
+    expect([a.statusCode, a.body]).toEqual([b.statusCode, b.body]);
+  });
+
+  it('keeps only that the statement was accepted, and when, and logging in needs none', async () => {
+    await call(req({ action: 'signup', ageStatement: true, birthDate: '2010-01-01', email: user.email, password: 'long-password', name: 'Ada' }));
+    const [{ options }] = client.auth.signUp.mock.calls[0];
+    expect(Object.keys(options.data).sort()).toEqual(['age_statement_accepted_at', 'name']);
+    expect(Date.parse(options.data.age_statement_accepted_at)).not.toBeNaN();
+    const login = await call(req({ action: 'login', email: user.email, password: 'long-password' }));
+    expect(login.statusCode).toBe(200);
+  });
 });

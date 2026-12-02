@@ -1358,6 +1358,10 @@ function showCelebration(topic, warning) {
 // ── Learner record (#211) ───────────────────────────────────
 // Everything is set as text: the correction is the student's own words.
 $('#learner').addEventListener('toggle', () => { if ($('#learner').open) learnerCall(); });
+$('#learner-context-optin').addEventListener('change', (event) => {
+  const on = event.target.checked;
+  return learnerCall('POST', { contextOptIn: on }, on ? 'The tutor will note what you say about yourself.' : 'The tutor will stop noting it. What is already here stays until you remove it.');
+});
 $('#btn-learner-save').addEventListener('click', () => learnerCall('POST', { note: $('#learner-note').value }, 'Correction saved.'));
 $('#btn-learner-delete').addEventListener('click', () => {
   if (!confirm('Delete what the tutor has noticed about you, your correction included? Your lessons and progress stay.')) return;
@@ -1380,10 +1384,12 @@ async function learnerCall(method = 'GET', body, said = '') {
     status.textContent = said;
   } catch (err) {
     status.textContent = err.message || 'Could not reach the tutor. Please try again.';
+    if (typeof body?.contextOptIn === 'boolean') $('#learner-context-optin').checked = !body.contextOptIn; // #467: show what is saved
   }
 }
 
-function showLearner({ lessons, courses, findings, note }, replaceNote) {
+function showLearner({ lessons, courses, findings, note, contextOptIn }, replaceNote) {
+  $('#learner-context-optin').checked = contextOptIn === true; // #467
   $('#learner-count').textContent = lessons
     ? `From ${plural(lessons, 'lesson')} in ${plural(courses, 'course')}.`
     : 'Nothing yet. Finish a lesson and it will show here.';

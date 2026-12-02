@@ -49,6 +49,9 @@ function configure() {
           ? 'For students invited with a token, or a self-hosted instance.'
           : 'Welcome back. Pick up where you left off.';
   $('#name-field').hidden = !signup;
+  $('#age-field').hidden = !signup; // #467
+  $('#age-statement').required = signup;
+  $('#parents-note').hidden = !signup;
   $('#email-field').hidden = legacy || reset;
   $('#email').required = !legacy && !reset;
   $('#password-field').hidden = forgot || legacy;
@@ -94,6 +97,7 @@ $('#account-form').addEventListener('submit', async (event) => {
       name: $('#name').value,
       password: $('#password').value,
       credential: $('#credential').value,
+      ...(mode === 'signup' && { ageStatement: $('#age-statement').checked }),
     });
     $('#password').value = '';
     $('#credential').value = '';

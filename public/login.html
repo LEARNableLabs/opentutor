@@ -58,6 +58,12 @@
             />
             <p class="quiet" id="password-help" hidden>Use at least 12 characters.</p>
           </div>
+          <!-- #467: self-declared, not a birth date: we keep only that it was accepted, and when. -->
+          <div id="age-field" hidden>
+            <label class="check"
+              ><input id="age-statement" name="age-statement" type="checkbox" /> I am 13 or older. If I am under 18, I have a parent or guardian’s permission.</label
+            >
+          </div>
           <div id="credential-field" hidden>
             <label for="credential">Existing access token or instance password</label
             ><input id="credential" name="credential" type="password" autocomplete="off" />
@@ -74,6 +80,10 @@
         <p class="quiet" id="reset-note">
           Forgot your password? Password reset by email isn’t available yet. Please keep your
           password somewhere safe.
+        </p>
+        <p class="quiet" id="parents-note" hidden>
+          Parent or guardian? <a href="/parent.html">See what the parent view shows</a>
+          and how to use it. <a href="/privacy.html#children-and-parents">Children and parents</a>
         </p>
         <p class="quiet"><a href="/privacy.html">How we handle your data</a></p>
       </section>
