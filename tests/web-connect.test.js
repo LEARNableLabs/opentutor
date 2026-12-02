@@ -44,7 +44,7 @@ function frontend(route, search = '', options = {}) {
     '/api/progress': [200, { active_topics: [] }],
     '/api/topic-build': [200, []],
     '/api/user': [200, { hasProfile: true }],
-    '/api/openrouter': [200, { connected: false, trialLessons: 3, trialLessonsLeft: 3, limitRemaining: null }],
+    '/api/openrouter': [200, { connected: false, trialLessons: 3, trialLessonsLeft: 3, limitRemaining: null, chat: { remaining: 10 } }],
   };
   const context = vm.createContext({
     document: { documentElement: root, querySelector: $, createElement: () => element(), querySelectorAll: () => [] },
@@ -70,6 +70,82 @@ function frontend(route, search = '', options = {}) {
 }
 const settle = async () => { for (let i = 0; i < 6; i++) await new Promise(setImmediate); };
 
+const trialChatStatus = (remaining, reason) => [200, {
+  connected: false, trialLessons: 3, trialLessonsLeft: 3, limitRemaining: null, chat: { remaining, reason },
+}];
+
+it.each([
+  [0, 'chat_limit', 'free chat turns'],
+  [2, 'daily_limit', 'today'],
+  [null, 'reconnect', 'key'],
+])('restores Learn and disables an unavailable Ask composer before typing (%s, %s) (#462)', async (remaining, reason, text) => {
+  const { $, calls, context } = frontend((url) => url === '/api/openrouter' ? trialChatStatus(remaining, reason) : null, '', { hash: '#chat' });
+  await settle();
+  expect($('#view-chat').open).toBe(false);
+  expect(context.history.replaceState).toHaveBeenCalledWith(null, '', '/learn.html');
+  await $('#btn-ask').click();
+  await settle();
+  expect($('#chat-status').textContent).toContain(text);
+  expect($('#chat-input').disabled).toBe(true);
+  expect($('#btn-chat-voice').disabled).toBe(true);
+  expect($('#btn-chat-key').classList.contains('hidden')).toBe(false);
+  $('#chat-input').value = 'Why?';
+  await $('#btn-send').click();
+  expect(calls.some(({ url }) => url === '/api/chat')).toBe(false);
+  expect($('#chat-messages').children).toHaveLength(0);
+});
+
+it('shows the last free chat turn and disables Ask as soon as it is spent (#462)', async () => {
+  let remaining = 1;
+  const { $ } = frontend((url) => {
+    if (url === '/api/openrouter') return trialChatStatus(remaining, remaining ? undefined : 'chat_limit');
+    if (url === '/api/chat') { remaining--; return [200, { reply: 'Here is why.' }]; }
+    return null;
+  });
+  await settle();
+  await $('#btn-ask').click();
+  await settle();
+  expect($('#chat-status').textContent).toBe('1 free chat turn left.');
+  expect($('#chat-input').disabled).toBe(false);
+  $('#chat-input').value = 'Why?';
+  await $('#btn-send').click();
+  await settle();
+  expect($('#chat-status').textContent).toContain('free chat turns');
+  expect($('#chat-input').disabled).toBe(true);
+  expect($('#chat-messages').children.some((n) => n.innerHTML.includes('Here is why.'))).toBe(true);
+});
+
+it('rechecks a saved key on reopening Ask and preserves the draft if the key was revoked (#462)', async () => {
+  const connected = { connected: true, provider: 'openrouter', chat: { remaining: null } };
+  let keyStatus = [200, connected];
+  const { $, calls } = frontend((url) => url === '/api/openrouter' ? keyStatus : null);
+  await settle();
+  await $('#btn-ask').click();
+  await settle();
+  expect($('#chat-input').disabled).toBe(false);
+  $('#chat-input').value = 'My saved draft';
+  $('#close-chat').click();
+
+  const before = calls.filter(({ url }) => url === '/api/openrouter').length;
+  let finishLookup;
+  keyStatus = new Promise((resolve) => { finishLookup = resolve; });
+  $('#btn-ask').click();
+  expect(calls.filter(({ url }) => url === '/api/openrouter')).toHaveLength(before + 1);
+  expect($('#chat-status').textContent).toContain('Checking');
+  expect($('#chat-input').disabled).toBe(true);
+  expect($('#btn-chat-voice').disabled).toBe(true);
+  expect($('#btn-send').disabled).toBe(true);
+
+  finishLookup([200, { ...connected, chat: { remaining: null, reason: 'reconnect' } }]);
+  await settle();
+  expect($('#chat-status').textContent).toBe('Your provider key needs to be updated.');
+  expect($('#btn-chat-key').textContent).toBe('Manage key');
+  expect($('#chat-input').disabled).toBe(true);
+  expect($('#chat-input').value).toBe('My saved draft');
+  await $('#btn-send').click();
+  expect(calls.some(({ url }) => url === '/api/chat')).toBe(false);
+});
+
 it.each([true, false])('loads the workspace and allows sign-out when storage throws (including reads: %s) (#323)', async (blockReads) => {
   const blocked = () => { throw new DOMException('Storage is blocked', 'SecurityError'); };
   const { $, calls, context } = frontend((url, init) => {
@@ -85,7 +161,7 @@ it.each([true, false])('loads the workspace and allows sign-out when storage thr
 it('shows a self-signup account how many free lessons it has left', async () => {
   const { $ } = frontend((url) => (url === '/api/openrouter' ? [200, { connected: false, trialLessons: 3, trialLessonsLeft: 2, limitRemaining: null }] : null));
   await settle();
-  expect($('#key-status').textContent).toBe('2 of 3 free lessons left');
+  expect($('#key-status').textContent).toBe('2 of 3 free lessons left. Preparing a new lesson uses one free lesson before you answer.');
   expect($('#key-status').classList.contains('hidden')).toBe(false);
 });
 
@@ -248,7 +324,7 @@ it('makes the page behind the onboarding dialog inert until the dialog closes', 
   expect($('#app').inert).toBe(false);
 });
 
-it('returns focus to the Courses control when onboarding closes on a chosen topic (#460)', async () => {
+it('focuses the first question after the onboarding tour closes (#460, #464)', async () => {
   const start = { reply: 'Why?', lesson: { module: 'M', day: 1, title: 'T' }, step: 0, totalSteps: 3 };
   const { $, focused } = frontend((url) => ({
     '/api/user': [200, { hasProfile: false, onboarded: false }],
@@ -267,7 +343,7 @@ it('returns focus to the Courses control when onboarding closes on a chosen topi
   await settle();
   expect($('#onboarding-overlay').classList.contains('hidden')).toBe(true);
   expect($('#app').inert).toBe(false);
-  expect(focused()).toBe($('#btn-topics'));
+  expect(focused()).toBe($('#lesson-prompt'));
 });
 
 it('keeps an over-long answer or message in its box and says why, instead of sending it', async () => {
@@ -536,7 +612,12 @@ it('shows HTML in a tutor reply as text, while still rendering its markdown', as
 });
 
 // #160: a self-signup account deletes itself, behind a typed confirmation.
-const CONFIRM = 'This permanently deletes your account and all your learning data. Type DELETE to confirm.';
+async function confirmDelete($, text = 'DELETE') {
+  await $('#btn-delete-account').click();
+  $('#delete-account-text').value = text;
+  $('#delete-account-text').dispatch('input');
+  await $('#delete-account-form').dispatch('submit');
+}
 const deletions = (calls) =>
   calls.filter((c) => c.url === '/api/account' && JSON.parse(c.init.body || '{}').action === 'delete');
 
@@ -555,10 +636,8 @@ it.each([
 it.each([[null], [''], ['delete'], ['DELETE ']])('sends nothing when the confirmation is %j', async (answer) => {
   const { $, calls, context } = frontend(() => null);
   await settle();
-  context.prompt = vi.fn(() => answer);
-  await $('#btn-delete-account').click();
-  await settle();
-  expect(context.prompt).toHaveBeenCalledWith(CONFIRM);
+  await confirmDelete($, answer ?? '');
+  expect($('#delete-account-submit').disabled).toBe(true);
   expect(deletions(calls)).toEqual([]);
   expect(context.location.assign).not.toHaveBeenCalled();
 });
@@ -566,9 +645,7 @@ it.each([[null], [''], ['delete'], ['DELETE ']])('sends nothing when the confirm
 it('deletes the account once the student types DELETE, then leaves for the home page', async () => {
   const { $, calls, context } = frontend((url, init) => (url === '/api/account' && init.method === 'POST' ? [200, { ok: true }] : null));
   await settle();
-  context.prompt = vi.fn(() => 'DELETE');
-  await $('#btn-delete-account').click();
-  await settle();
+  await confirmDelete($);
   expect(deletions(calls).map((c) => [c.init.method, JSON.parse(c.init.body)])).toEqual([['POST', { action: 'delete', confirm: 'DELETE' }]]);
   expect(context.location.assign).toHaveBeenCalledWith('/?deleted=1');
 });
@@ -579,11 +656,8 @@ it.each([
 ])('stays and says why when the server %s', async (_how, answer, message) => {
   const { $, context } = frontend((url, init) => (url === '/api/account' && init.method === 'POST' ? answer() : null));
   await settle();
-  context.prompt = vi.fn(() => 'DELETE');
-  context.alert = vi.fn();
-  await $('#btn-delete-account').click();
-  await settle();
-  expect(context.alert).toHaveBeenCalledWith(message);
+  await confirmDelete($);
+  expect($('#delete-account-status').textContent).toBe(message);
   expect(context.location.assign).not.toHaveBeenCalled();
   expect(context.location.replace).not.toHaveBeenCalled();
 });
@@ -600,13 +674,8 @@ it('refreshes an expired session once and retries the delete without asking agai
     return ++deletes === 1 ? [401, { error: 'Please sign in again to delete your account.' }] : [200, { ok: true }];
   });
   await settle();
-  context.prompt = vi.fn(() => 'DELETE');
-  context.alert = vi.fn();
-  await $('#btn-delete-account').click();
-  await settle();
+  await confirmDelete($);
   expect(accountPosts(calls)).toEqual(['delete', 'refresh', 'delete']);
-  expect(context.prompt).toHaveBeenCalledTimes(1);
-  expect(context.alert).not.toHaveBeenCalled();
   expect(context.location.assign).toHaveBeenCalledWith('/?deleted=1');
 });
 
@@ -619,16 +688,12 @@ it.each([
     return JSON.parse(init.body).action === 'refresh' ? refreshed : [401, { error: 'Please sign in again to delete your account.' }];
   });
   await settle();
-  context.prompt = vi.fn(() => 'DELETE');
-  context.alert = vi.fn();
-  await $('#btn-delete-account').click();
-  await settle();
+  await confirmDelete($);
   expect(accountPosts(calls)).toEqual(['delete', 'refresh']);
   if (message) {
-    expect(context.alert).toHaveBeenCalledWith(message);
+    expect($('#delete-account-status').textContent).toBe(message);
     expect(context.location.assign).not.toHaveBeenCalled();
   } else {
-    expect(context.alert).not.toHaveBeenCalled();
     expect(context.location.assign).toHaveBeenCalledWith('/login.html');
   }
 });
@@ -816,18 +881,22 @@ it('keeps key setup in Account when Ask opens during a full trial (#460)', async
   expect($('#key-notice').classList.contains('hidden')).toBe(true);
 });
 
-it('offers key setup inside Ask only after the server refuses a chat request (#460)', async () => {
-  const { $ } = frontend((url) => url === '/api/chat' ? [402, { error: 'A key is required to chat.', connect: true }] : null);
+it('keeps the draft and offers key setup if the last free turn is taken concurrently (#462)', async () => {
+  const { $ } = frontend((url) => url === '/api/chat'
+    ? [402, { error: 'You have used your free chat turns.', connect: true, reason: 'chat_limit' }] : null);
   await settle();
   await $('#btn-ask').click();
   expect($('#btn-chat-key').classList.contains('hidden')).toBe(true);
   $('#chat-input').value = 'Why?';
   await $('#btn-send').click();
+  expect($('#chat-input').value).toBe('Why?');
+  expect($('#chat-input').disabled).toBe(true);
+  expect($('#chat-messages').children.some((n) => n.innerHTML.includes('Why?'))).toBe(false);
   expect($('#btn-chat-key').classList.contains('hidden')).toBe(false);
   expect($('#key-notice').classList.contains('hidden')).toBe(true);
   await $('#btn-chat-key').click();
   expect($('#view-account').open).toBe(true);
-  expect($('#connect-message').textContent).toBe('A key is required to chat.');
+  expect($('#connect-message').textContent).toBe('You have used your free chat turns.');
 });
 
 it('dismisses the last-lesson notice and shows the exhausted trial when the status changes (#460)', async () => {
@@ -905,8 +974,7 @@ it('knows a saved key at once, without waiting for the status to reload', async 
   $('#key-input').value = 'sk-or-mine';
   await $('#key-form').dispatch('submit');
   await settle();
-  await $('#btn-ask').click();
-  await settle();
+  expect($('#chat-input').disabled).toBe(false);
   expect($('#connect-banner').classList.contains('hidden')).toBe(true);
 });
 
@@ -920,7 +988,7 @@ it.each([false, true])('shows the active prompt and progress on open or resume (
   await settle();
   $('#active-topic').value = 'demo';
   await $('#btn-next').click();
-  expect($('#lesson-progress')?.textContent).toBe(`Step ${resumed ? 2 : 1} of 3`);
+  expect($('#lesson-progress')?.textContent).toBe(`Step ${resumed ? 2 : 1}`);
   expect($('#lesson-prompt').children[0].innerHTML).toContain(LESSON_START.reply);
   expect($('#lesson-history').classList.contains('hidden')).toBe(true);
   expect($('#answer-options').children).toHaveLength(1);
@@ -940,14 +1008,14 @@ it('keeps the prompt in place while a reply streams, then moves the answered tur
     await settle();
     expect(f.$('#lesson-prompt')?.children[0]?.innerHTML).toContain(LESSON_START.reply);
     expect(f.$('#lesson-preview').innerHTML).toContain('First, some feedback.');
-    expect(f.$('#lesson-progress').textContent).toBe('Step 1 of 3');
+    expect(f.$('#lesson-progress').textContent).toBe('Step 1');
   } finally {
     frame('done', { ...LESSON_START, reply: 'What if the payoff changes?', step: 1 });
     stream.close();
     await sent;
   }
   expect(f.$('#lesson-prompt').children[0].innerHTML).toContain('What if the payoff changes?');
-  expect(f.$('#lesson-progress').textContent).toBe('Step 2 of 3');
+  expect(f.$('#lesson-progress').textContent).toBe('Step 2');
   expect(f.$('#lesson-conversation').children.map((node) => node.innerHTML)).toEqual([
     expect.stringContaining(LESSON_START.reply),
     expect.stringContaining('my answer'),
@@ -966,7 +1034,7 @@ it('keeps the prompt, choices and draft in place when an answer fails (#364)', a
   await $('#btn-lesson-answer').click();
   expect($('#lesson-input').value).toBe('my answer');
   expect($('#answer-options').children.map((node) => node.textContent)).toEqual(['One', 'Two']);
-  expect($('#lesson-progress').textContent).toBe('Step 1 of 3');
+  expect($('#lesson-progress').textContent).toBe('Step 1');
   expect($('#lesson-status').textContent).toContain('Try again.');
 });
 
@@ -998,7 +1066,7 @@ it('keeps an incomplete preview until the interrupted turn is reconciled (#194)'
   expect(f.$('#lesson-preview-status').classList.contains('hidden')).toBe(false);
   recovery = { ...LESSON_START, recovery: 'advanced', matched: true, step: 1, reply: 'Saved next question?' };
   await check.click();
-  expect(f.$('#lesson-progress').textContent).toBe('Step 2 of 3');
+  expect(f.$('#lesson-progress').textContent).toBe('Step 2');
   expect(f.$('#lesson-prompt').children[0].innerHTML).toContain('Saved next question?');
   expect(f.$('#lesson-preview-status').classList.contains('hidden')).toBe(true);
   expect(f.$('#lesson-input').value).toBe('');
@@ -1471,7 +1539,7 @@ it('welcomes a returning student by name, with each course and its next step', a
   expect(f.$('#empty-hint').classList.contains('hidden')).toBe(true);
   expect(f.$('#welcome').classList.contains('hidden')).toBe(false);
   const [first, second] = f.$('#welcome-courses').children;
-  expect(first.children[0].children.map((n) => n.textContent)).toEqual(['Game Theory', '2 of 29 lessons done. You\'re on question 2 of 3 in lesson 3, “Prisoners”']);
+  expect(first.children[0].children.map((n) => n.textContent)).toEqual(['Game Theory', '2 of 29 lessons done. You\'re on step 2 in lesson 3, “Prisoners”']);
   expect(first.children[1]).toMatchObject({ className: 'primary', textContent: '▶ Continue' });
   expect(second.children[0].children.map((n) => n.textContent)).toEqual(['Amateur radio', '0 of 27 lessons done. Next: lesson 1, “Radio waves”']);
   expect(second.children[1]).toMatchObject({ className: 'secondary', textContent: '▶ Start' });
@@ -1488,7 +1556,7 @@ it('greets without a name it does not have, and offers a new topic or the chat',
     return null;
   });
   await settle();
-  expect(f.$('#empty-title').textContent).toBe('Welcome back.');
+  expect(f.$('#empty-title').textContent).toBe('Welcome.');
   await f.$('#welcome-find').click();
   expect(f.$('#view-topics').open).toBe(true);
   await f.$('#welcome-ask').click();
@@ -2540,4 +2608,27 @@ it('offers neither Save key nor Remove key while an OpenRouter connection is bei
   connect.resolve([200, { connected: true }]);
   await settle();
   expect([$('#btn-save-key').disabled, $('#btn-disconnect').disabled]).toEqual([false, false]);
+});
+
+it('keeps progress while making unstarted courses discoverable by category and concept (#471)', async () => {
+  const math = { id: 'math', name: 'Math & logic', description: 'Numbers and reasoning.' };
+  const topics = [
+    { slug: 'logic', topic: 'Logic', completed: 1, total: 10, category: math },
+    { slug: 'counting', topic: 'Counting', completed: 0, total: 8, level: 'beginner', category: math, concepts: ['combinations'] },
+    { slug: 'knots', topic: 'Knots', completed: 0, total: 7, level: 'advanced', starter: true },
+  ];
+  const { $ } = frontend((url) => url === '/api/topics' ? [200, topics] : null);
+  await $('#btn-topics').click();
+  await settle();
+  const list = $('#topic-list');
+  expect(list.innerHTML).toMatch(/In progress.*Good first courses/s);
+  expect(list.innerHTML).toContain('Starter course');
+  $('#topic-category').value = 'math';
+  $('#topic-category').dispatch('change');
+  expect($('#topic-category-description').textContent).toBe(math.description);
+  expect(list.innerHTML).not.toContain('Knots');
+  $('#search-topics').value = 'combinations';
+  $('#search-topics').dispatch('input');
+  expect(list.innerHTML).toContain('Counting');
+  expect(list.innerHTML).not.toContain('Logic');
 });

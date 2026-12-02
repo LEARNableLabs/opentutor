@@ -65,6 +65,7 @@ function frontend({ speech = 'webkitSpeechRecognition', secure = true, startThro
       if (url === '/api/topic-build') return Response.json([]);
       if (url === '/api/user') return Response.json({ hasProfile: true });
       if (url === '/api/topics') return Response.json([]);
+      if (url === '/api/openrouter') return Response.json({ connected: false, trialLessons: 3, trialLessonsLeft: 3, chat: { remaining: 10 } });
       if (url === '/api/chat') return Response.json({ reply: 'Sure.' });
       if (url === '/api/lesson') {
         return Response.json({ lessonId: 'l1', step: calls.filter((c) => c.url === url).length - 1, totalSteps: 3, done: false, reply: 'Why?', lesson: { module: 'M', day: 1, title: 'T' } });

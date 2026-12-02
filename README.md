@@ -31,9 +31,9 @@ one for any topic you name.
 **[opentutor-gg.vercel.app](https://opentutor-gg.vercel.app)**: browse every
 course and answer an example question, no account needed.
 
-Create an account for 3 free lessons. After that, connect your own
-[OpenRouter](https://openrouter.ai) account to keep going; you pay OpenRouter
-directly for what you use. You can delete your account and data at any time
+Create an account for 3 free lessons and up to 10 free Ask turns, subject to the
+shared daily trial budget. Connect your own provider key to keep going after
+the trial. Your provider bills you directly. You can delete your account and data at any time
 ([privacy](https://opentutor-gg.vercel.app/privacy.html)).
 
 ## Run it on your computer

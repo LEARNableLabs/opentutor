@@ -200,7 +200,7 @@ The pipeline can use a separate backend: `OPENTUTOR_PIPELINE_LLM=claude-sdk`. Wi
 
 The web server, the Vercel routes, the curriculum pipeline and the Telegram bot all honour this. `CLAUDE_BACKEND` (`sdk` | `cli`) is an older name: model calls read it only when `OPENTUTOR_LLM` is unset, but the bot's startup check (`scripts/bot/config.js`) reads it on its own and exits without `ANTHROPIC_API_KEY` when it is `sdk` (#98).
 
-Self-signup accounts (`acct-…`) are the exception: `lib/core/llm-access.js` decides each of their model calls. They get 3 free lessons on the deployment's key and can connect OpenRouter or save their own OpenRouter, Anthropic or OpenAI key (#132, #240). Every trial call also claims one of the day's shared trial calls (`OPENTUTOR_TRIAL_CALLS_PER_DAY`, default 300, #180). Anything a student triggers asks `adapterFor()`, never `getAdapter()` directly. The direct model pairs in `.env.example` need a short `npm run eval:lessons` run (#297) before rollout.
+Self-signup accounts (`acct-…`) are the exception: `lib/core/llm-access.js` decides each of their model calls. They get 3 free lessons and a separate Ask allowance (`OPENTUTOR_TRIAL_CHAT_TURNS`, default 10, #462) on the deployment's key and can connect OpenRouter or save their own OpenRouter, Anthropic or OpenAI key (#132, #240). Every trial call also claims one of the day's shared trial calls (`OPENTUTOR_TRIAL_CALLS_PER_DAY`, default 300, #180). Anything a student triggers asks `adapterFor()`, never `getAdapter()` directly. The direct model pairs in `.env.example` need a short `npm run eval:lessons` run (#297) before rollout.
 
 ## Deployment boundaries
 

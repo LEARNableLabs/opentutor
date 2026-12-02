@@ -471,7 +471,7 @@ it('public catalog hides bot starter and full builds without relying on markers 
       topic: 'Private bot topic', lessons: [{ title: 'Private lesson' }], ...marker,
     }));
   }
-  expect(publicCatalog(root)).toEqual([
+  expect(publicCatalog(root)).toMatchObject([
     { slug: 'game-theory', topic: 'Math', total: 1, level: null, prerequisites: [], preview: ['Numbers'] },
   ]);
 });

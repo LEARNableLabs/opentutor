@@ -15,16 +15,16 @@ it('leads with the concrete headline and a subline, not the brand phrase (#466)'
 it('states the trial plainly on the landing page (#466)', () => {
   const text = read('index.html').replace(/\s+/g, ' ');
   expect(text).toMatch(/3 free lessons/);
-  expect(text).toMatch(/own (AI )?provider key or OpenRouter/);
-  // lib/core/llm-access.js refuses chat without a key during the trial too, so never imply otherwise.
-  expect(text).toMatch(/Chat from the start/);
+  expect(text).toMatch(/(provider key|OpenRouter)/);
+  // #462: the trial includes a few Ask turns; state the number lib/core/llm-access.js allows.
+  expect(text).toMatch(/up to 10 free Ask turns/);
 });
 
 it('states the trial plainly on signup (#466)', () => {
   const js = read('login.js').replace(/\s+/g, ' ');
   expect(js).toMatch(/3 free lessons/);
-  expect(js).toMatch(/own provider key or OpenRouter/);
-  expect(js).toMatch(/Chat from the start/);
+  expect(js).toMatch(/(provider key|OpenRouter)/);
+  expect(js).toMatch(/up to 10 free Ask turns/);
 });
 
 it('makes no absolute efficacy claim, and cites Bloom as motivation (#466)', () => {

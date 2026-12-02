@@ -38,9 +38,10 @@ function configure() {
     accent.textContent = 'Tutor';
     $('#auth-title').append(accent);
   }
+  document.title = `${mode === 'login' ? 'Log in' : $('#auth-title').textContent} · OpenTutor`;
   $('#auth-eyebrow').textContent = signup ? 'Make space for curiosity' : 'Your learning, continued';
   $('#auth-description').textContent = signup
-    ? 'Start with a question. Your account includes 3 free lessons. Further lessons, and Chat from the start, need your own provider key or OpenRouter.'
+    ? 'Start with a question. Your account includes 3 free lessons and up to 10 free Ask turns, subject to a shared daily limit. Connect OpenRouter or add a provider key to keep going.'
     : forgot
       ? 'We’ll email you a link to choose a new password.'
       : reset

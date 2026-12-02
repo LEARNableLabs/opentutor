@@ -308,6 +308,27 @@ describe('listTopicProgress reads every topic in a fixed number of queries', () 
     expect(await alice.listTopicProgress()).toStrictEqual(expected);
   });
 
+  it('indexes only the visible curriculum and its map, without more PostgREST queries (#471)', async () => {
+    ship('bread', { topic: 'Bread', lessons: lessons(8) });
+    fs.writeFileSync(path.join(domains(), 'bread', 'concept-map.md'), '- **Yeast cultures**');
+    const alice = store({ userId: 'alice' });
+    const bob = store({ userId: 'bob' });
+    await bob.writeKV(generatedTopicKey('bread'), {
+      curriculum: { topic: 'Sourdough', description: 'A custom course.', lessons: lessons(7) },
+      files: { 'concept-map.md': '- **Wild fermentation**' },
+    });
+    freeze();
+
+    client.requests = 0;
+    await bob.listTopicProgress();
+    const ordinaryRequests = client.requests;
+    client.requests = 0;
+    const findBread = async (student) => (await student.listTopicProgress({ discovery: true })).find((t) => t.slug === 'bread');
+    expect(await findBread(bob)).toMatchObject({ topic: 'Sourdough', concepts: ['Wild fermentation'], starter: true });
+    expect(client.requests).toBe(ordinaryRequests);
+    expect(await findBread(alice)).toMatchObject({ topic: 'Bread', concepts: ['Yeast cultures'], starter: false });
+  });
+
   it('makes a fixed number of queries, however many topics there are', async () => {
     const alice = store({ userId: 'alice' });
     const requests = async () => {

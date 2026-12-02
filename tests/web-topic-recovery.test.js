@@ -259,7 +259,7 @@ it('sends Skip and Go deeper from the current question and displays the new tota
   await context.startLesson();
   await $('#btn-lesson-deeper').click();
   expect(calls.at(-1)).toMatchObject({ lessonId: 'test-lesson', step: 0, answer: 'go deeper' });
-  expect($('#lesson-progress').textContent).toBe('Step 1 of 4');
+  expect($('#lesson-progress').textContent).toBe('Step 1');
   expect($('#btn-lesson-deeper').classList.contains('hidden')).toBe(true);
   await $('#btn-lesson-skip').click();
   expect(calls.at(-1)).toMatchObject({ lessonId: 'test-lesson', step: 0, revision: 'deeper', answer: 'skip' });

@@ -2,11 +2,18 @@ import { it, expect, beforeEach, afterEach, vi } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { setTimeout as citationDelay } from 'node:timers/promises';
 import { TutorStore } from '../lib/core/store.js';
 import { prepareTopicBuild, readTopicBuild, runTopicBuildStep, BuildBusyError } from '../lib/core/topic-builds.js';
 import { addTopic } from '../lib/core/topic-service.js';
 import { generateQuickStart } from '../lib/core/quick-start.js';
 import { DOMAIN_FILES_FORMAT } from '../lib/core/prompts.js';
+
+vi.mock('node:timers/promises', async (importOriginal) => {
+  const timers = await importOriginal();
+  return { ...timers, setTimeout: vi.fn(timers.setTimeout) };
+});
+
 let root,state;
 const starter = (topic='Knots')=>({topic,lessons:Array.from({length:5},(_,i)=>({day:i+1,lesson:i+1,title:`Starter ${i+1}`,concepts:['loops'],status:'pending'}))});
 const quickStart=async()=>({curriculum:starter(),intro:'Welcome',researchContext:'Verified sources'});
@@ -116,6 +123,8 @@ it('sends confident citation misses to the Critic and the next plan across a res
     throw new Error(`Unexpected lookup to ${hostname}`);
   });
   vi.stubGlobal('fetch', fetchIndex);
+  // #491: the stub indexes respond immediately and don't need production rate-limit waits.
+  citationDelay.mockResolvedValue(undefined);
   try {
     const quick = async () => ({ ...await quickStart(), researchContext: `## Papers\n- **${paper}** (2020) — Ada Smith\n  Abstract of the missing work.\n\n## Overview\nKeep this.` });
     const model = { generate: vi.fn(async (...args) => {
@@ -147,10 +156,10 @@ it('sends confident citation misses to the Critic and the next plan across a res
     expect(doc.files['research.md']).toBe('## Papers\n\n## Overview\nKeep this.');
     expect(doc.files['resources.md']).toBe('Corrected reading list');
   } finally {
+    citationDelay.mockReset();
     vi.unstubAllGlobals();
   }
-  // Real Open Library pacing (~1.1 s a query, ~9 queries over both passes) outlasts vitest's 5 s default (#478).
-}, 30_000);
+});
 
 it('keeps student-entered topic text out of missing domain content diagnostics', async () => {
   const { doc } = await prepareTopicBuild(state, { topic: 'Knots; password=ReviewOnly!Sentinel' });

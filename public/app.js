@@ -2,6 +2,7 @@ import { isTrustedMarkdownLink } from './markdown-links.js';
 import { attachPreview } from './resource-preview.js';
 import { lessonMarkdown } from './lesson-markdown.js';
 import { attachVoiceInput } from './voice-input.js';
+import { courseBrowser } from './course-browser.js';
 
 const $ = (s) => document.querySelector(s);
 
@@ -94,25 +95,52 @@ $('#btn-signout').addEventListener('click', async () => {
     window.location.assign('/');
   }
 });
-// #160: shown only to self-signup accounts; the operator removes everyone else.
-$('#btn-delete-account').addEventListener('click', async () => {
-  if (prompt('This permanently deletes your account and all your learning data. Type DELETE to confirm.') !== 'DELETE') return;
+// #464: keep confirmation and errors with the Account controls on a phone.
+const deleteDialog = $('#delete-account-confirmation');
+const deleteInput = $('#delete-account-text');
+const deleteSubmit = $('#delete-account-submit');
+const deleteCancel = $('#delete-account-cancel');
+const deleteStatus = $('#delete-account-status');
+$('#btn-delete-account').addEventListener('click', () => {
+  deleteInput.value = '';
+  deleteSubmit.disabled = true;
+  deleteStatus.textContent = '';
+  deleteDialog.showModal();
+});
+deleteCancel.addEventListener('click', () => deleteDialog.close());
+deleteDialog.addEventListener('cancel', (event) => {
+  if (deleteInput.disabled) event.preventDefault();
+});
+deleteInput.addEventListener('input', () => { deleteSubmit.disabled = deleteInput.value !== 'DELETE'; });
+$('#delete-account-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (deleteInput.disabled || deleteInput.value !== 'DELETE') return;
+  const owner = draftOwner;
+  deleteInput.disabled = deleteSubmit.disabled = deleteCancel.disabled = true;
+  deleteStatus.textContent = 'Deleting your account…';
   const remove = () => nativeFetch('/api/account', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'delete', confirm: 'DELETE' }) }).catch(() => null);
-  let res = await remove();
-  // The wrapper above skips /api/account, so an expired session is refreshed here, once,
-  // and the confirmed delete retried without asking again.
-  if (res?.status === 401) {
-    const renewed = await refreshSession().catch(() => null);
-    if (!renewed || renewed.status >= 500) return alert('Sign-in is temporarily unavailable. Please try again.');
-    if (!renewed.ok) return window.location.assign('/login.html');
-    res = await remove();
+  try {
+    let res = await remove();
+    if (res?.status === 401) {
+      const renewed = await refreshSession().catch(() => null);
+      if (!renewed || renewed.status >= 500) {
+        deleteStatus.textContent = 'Sign-in is temporarily unavailable. Please try again.';
+        return;
+      }
+      if (!renewed.ok) return window.location.assign('/login.html');
+      // A refreshed cookie may belong to another account after a sign-in in another tab.
+      if (workspaceId(await renewed.clone().json().catch(() => ({}))) !== owner) return window.location.reload();
+      res = await remove();
+    }
+    if (res?.ok) {
+      clearDemoDraft();
+      clearLessonDrafts();
+      return window.location.assign('/?deleted=1');
+    }
+    deleteStatus.textContent = (await res?.json().catch(() => null))?.error || 'Your account could not be deleted. Please try again.';
+  } finally {
+    deleteInput.disabled = deleteSubmit.disabled = deleteCancel.disabled = false;
   }
-  if (res?.ok) {
-    clearDemoDraft();
-    clearLessonDrafts();
-    return window.location.assign('/?deleted=1');
-  }
-  alert((await res?.json().catch(() => null))?.error || 'Your account could not be deleted. Please try again.');
 });
 
 // ── Streaming ──────────────────────────────────────────────
@@ -414,6 +442,7 @@ function openTool(name, trigger) {
   if (openPanel !== name) {
     window.history?.pushState?.({ learnerPanel: name, previousPanel: openPanel }, '', `#${name}`);
     showPanel(name, trigger);
+    if (name === 'chat') return refreshChatAccess();
   }
 }
 
@@ -435,8 +464,14 @@ for (const [name, selector] of Object.entries(panelButtons)) {
     closeTool();
   });
 }
-window.addEventListener?.('popstate', () => showPanel(panelFromLocation()));
-window.addEventListener?.('hashchange', () => showPanel(panelFromLocation()));
+function restorePanel() {
+  const name = panelFromLocation();
+  if (name === openPanel) return;
+  showPanel(name);
+  if (name === 'chat') refreshChatAccess();
+}
+window.addEventListener?.('popstate', restorePanel);
+window.addEventListener?.('hashchange', restorePanel);
 window.addEventListener?.('keydown', (event) => {
   if (event.key === 'Escape' && openPanel === 'chat' && wideChat?.matches && !event.defaultPrevented) closeTool();
 });
@@ -509,6 +544,7 @@ document.addEventListener?.('visibilitychange', () => {
 const COMPANION_MOMENTS = {
   idle: ['idle', 'Ready when you are.'],
   thinking: ['thinking', 'Reading your answer.'],
+  deeper: ['thinking', 'Going a little deeper.'],
   right: ['right', "That's it. Now it's yours."],
   stuck: ['stuck', 'Try the smallest version of the problem first.'],
   'chat-idle': ['idle', "What's on your mind?"],
@@ -528,13 +564,13 @@ const companionIds = { learn: '#companion', chat: '#chat-companion' };
 let studentName = null; // what the welcome calls them (#278)
 function companion(moment, view = 'learn') {
   companionFor[view] = COMPANION_MOMENTS[moment] ? moment : null;
-  if (view === 'learn') $('#lesson-stage')?.classList.toggle('is-thinking', moment === 'thinking');
+  if (view === 'learn') $('#lesson-stage')?.classList.toggle('is-thinking', COMPANION_MOMENTS[moment]?.[0] === 'thinking');
   showCompanion(view);
 }
 function showCompanion(view, tip) {
   const el = $(companionIds[view]);
   const known = tip ? ['idle', tip] : COMPANION_MOMENTS[companionFor[view]];
-  if (companionAway || !known) return void el.classList.add('hidden');
+  if (companionAway || !known || (view === 'chat' && !canChat())) return void el.classList.add('hidden');
   el.dataset.state = '';
   void el.offsetWidth; // replay a one-shot reaction
   el.dataset.state = known[0];
@@ -623,8 +659,6 @@ async function readActiveTopics(choice) {
   else if ((prev || !topicPicked) && data.active_topics?.length) {
     const latest = [...(data.history || [])].reverse().find((h) => data.active_topics.includes(h.topic))?.topic;
     select.value = latest || data.active_topics[0];
-    const title = $('#empty-title'); // absent once an error message has replaced the empty state
-    if (title) title.textContent = 'Ready for your next lesson?'; // the picker above names the topic
   }
   topicPicked = true;
   showLessonAction();
@@ -728,6 +762,14 @@ function showLessonAction() {
   $('#btn-next').classList.toggle('hidden', !showNext);
   $('#selected-course').classList.toggle('hidden', !showNext);
   $('#selected-course').textContent = picked ? formatSlug(picked) : '';
+  const title = $('#empty-title'); // absent once an error message has replaced the empty state
+  if (title && $('#welcome').classList.contains('hidden')) {
+    const started = progressStats.history?.some(({ topic }) => topic === picked);
+    title.textContent = !picked ? 'What are you curious about today?'
+      : unfinished.has(picked) ? 'Pick up where you left off.'
+        : started ? 'Ready for your next lesson?' : 'Ready for your first lesson?';
+    $('#empty-hint').classList.toggle('hidden', Boolean(picked));
+  }
   showChatContext();
   showReviewAction();
 }
@@ -740,10 +782,12 @@ async function startLesson({ reviewTopic } = {}) {
   const choice = newChoice();
   const mine = ++lessonStart;
   const current = () => mine === lessonStart && choice === latestChoice;
+  let loadingTimer;
   cancelPendingStart = () => {
     if (mine !== lessonStart) return;
     lessonStart++;
     cancelPendingStart = null;
+    clearTimeout(loadingTimer);
     $('#btn-next').disabled = false;
     $('#lesson-loading').classList.add('hidden');
     $('#lesson-area').classList.add('hidden');
@@ -775,6 +819,11 @@ async function startLesson({ reviewTopic } = {}) {
   $('#lesson-history').classList.add('hidden');
   $('#btn-next').disabled = true;
   $('#lesson-loading').classList.remove('hidden');
+  $('#lesson-loading-detail').textContent = 'The tutor is planning your questions. This can take a few seconds.';
+  // #464: acknowledge the wait without claiming progress the planner hasn't reported.
+  loadingTimer = setTimeout(() => {
+    if (current()) $('#lesson-loading-detail').textContent = 'Still planning your questions. The first one will appear here when it’s ready.';
+  }, 5000);
   $('#lesson-area').classList.add('hidden');
   $('#empty-state').classList.add('hidden');
 
@@ -823,6 +872,7 @@ async function startLesson({ reviewTopic } = {}) {
     }
     return null;
   } finally {
+    clearTimeout(loadingTimer);
     if (current()) {
       cancelPendingStart = null;
       if (!recoveryDraft) clearLessonPreview();
@@ -842,8 +892,9 @@ function showLessonStep(data, confidence) {
   lessonAt = { lessonId: data.lessonId, step: data.step, ...(data.revision && { revision: data.revision }) };
   $('#btn-lesson-deeper').classList.toggle('hidden', data.canGoDeeper === false || Boolean(data.lesson?.review || data.lesson?.scene));
   const { step, totalSteps } = data;
+  // #464: the lesson can shorten, expand or retry while the student is in it.
   $('#lesson-progress').textContent = Number.isInteger(step) && Number.isInteger(totalSteps) && step >= 0 && step < totalSteps
-    ? `Step ${step + 1} of ${totalSteps}` : '';
+    ? `Step ${step + 1}` : '';
   showOptions(data.options);
   showLessonActivity(data.scene);
   showConfidence(data.askConfidence, confidence);
@@ -1085,6 +1136,7 @@ function applyLessonAnswer(topic, answer, data, draft) {
   if (previous && lessonAt.lessonId === draft.lessonId && lessonAt.step === draft.step) history.appendChild(previous);
   appendLessonMsg('student', answer, history);
   $('#lesson-history').classList.remove('hidden');
+  if (draft.deeper) $('#lesson-history').open = false; // #464: only the new question belongs in view
   rememberLessonDraft(topic, null, draft);
   $('#lesson-input').value = '';
   $('#lesson-status').textContent = '';
@@ -1105,6 +1157,9 @@ function applyLessonAnswer(topic, answer, data, draft) {
     showConfidence(false);
     if (Array.isArray(data.nextTopics)) {
       showCourseSuggestions(data.nextTopics, data.reply && data.message);
+      loadProgress().catch(() => {});
+    } else if (data.skipped) {
+      if (data.warning) $('#lesson-status').textContent = data.warning;
       loadProgress().catch(() => {});
     } else {
       showCelebration(topic, data.warning);
@@ -1127,14 +1182,17 @@ async function sendLessonAnswer(text, choice = null) {
   }
 
   setLessonRequestPending(true);
-  companion('thinking');
-  status.textContent = 'Sending answer…';
+  const command = choice == null ? answer.trim().toLowerCase() : '';
+  const deeper = command === 'go deeper' || command === 'explain more';
+  const skip = command === 'skip' || command === 'move on';
+  companion(deeper ? 'deeper' : skip ? null : 'thinking');
+  status.textContent = deeper ? 'Opening a deeper question…' : skip ? 'Skipping question…' : 'Sending answer…';
   focusLessonPrompt();
 
   // Keep the draft until the committed reply is known (#364, #194).
   const topic = activeTopicSlug;
-  const rated = lessonRating();
-  const draft = { ...lessonAt, text: answer, submitted: true, ...rated };
+  const rated = !deeper && !skip && lessonRating();
+  const draft = { ...lessonAt, text: answer, submitted: true, ...rated, ...(deeper && { deeper }) };
   rememberLessonDraft(topic, draft);
   const started = lessonStart;
   const request = new AbortController();
@@ -1404,46 +1462,65 @@ function showLearner({ lessons, courses, findings, note }, replaceNote) {
 
 // ── Topics view ─────────────────────────────────────────────
 
+const TOPICS_PAGE_SIZE = 50;
+let topicLimit = TOPICS_PAGE_SIZE;
 $('#btn-add').addEventListener('click', addTopic);
-$('#search-topics').addEventListener('input', filterTopics);
+$('#search-topics').addEventListener('input', resetTopicFilter);
+$('#topic-category').addEventListener('change', resetTopicFilter);
+$('#topic-show-more').addEventListener('click', () => {
+  topicLimit += TOPICS_PAGE_SIZE;
+  filterTopics();
+});
 
 async function loadTopics() {
   const res = await fetch('/api/topics');
   if (!res.ok) throw new Error('Could not load topics.');
   allTopics = await res.json();
+  courseBrowser.populateCategories($('#topic-category'), allTopics);
   takeProgress();
   filterTopics();
 }
 
-function filterTopics() {
-  const q = $('#search-topics').value.toLowerCase();
-  if (!q) return renderTopics(allTopics);
-  renderTopics(allTopics.filter((t) =>
-    t.topic?.toLowerCase().includes(q) || t.slug?.toLowerCase().includes(q)
-  ));
+function resetTopicFilter() {
+  topicLimit = TOPICS_PAGE_SIZE;
+  filterTopics();
 }
 
-function renderTopics(topics) {
+function filterTopics() {
+  const query = $('#search-topics').value;
+  const category = $('#topic-category').value;
+  $('#topic-category-description').textContent = courseBrowser.categoryDescription(allTopics, category);
+  renderTopics(courseBrowser.matches(allTopics, query, category), !query.trim() && !category);
+}
+
+function renderTopics(topics, browsing) {
   const list = $('#topic-list');
   const focused = document.activeElement?.closest?.('.topic-card')?.dataset.slug; // a redraw keeps a keyboard student's place
   const progress = topics.filter((t) => t.completed > 0);
   const available = topics.filter((t) => t.completed === 0);
+  const featured = browsing ? courseBrowser.firstCourses(available) : [];
+  const rest = available.filter((t) => !featured.includes(t));
 
   let html = '';
 
   if (progress.length) {
-    html += `<p class="topic-group">In progress (${progress.length})</p>`;
+    html += `<h3 class="topic-group">In progress (${progress.length})</h3>`;
     html += progress.map(topicCard).join('');
   }
 
-  if (available.length) html += `<p class="topic-group">Not started (${available.length})</p>`;
-  html += available.slice(0, 50).map(topicCard).join('');
-
-  if (available.length > 50) {
-    html += `<p class="topic-group">Showing 50 of ${available.length}. Search to find the rest.</p>`;
+  if (featured.length) {
+    html += '<h3 class="topic-group">Good first courses</h3>';
+    html += featured.map(topicCard).join('');
   }
 
-  list.innerHTML = html || '<p class="topic-group">No topics found.</p>';
+  if (rest.length) html += `<h3 class="topic-group">Not started (${rest.length})</h3>`;
+  html += rest.slice(0, topicLimit).map(topicCard).join('');
+
+  $('#topic-show-more').hidden = topicLimit >= rest.length;
+  $('#topic-results-status').textContent = topics.length
+    ? browsing ? '' : plural(topics.length, 'course')
+    : courseBrowser.noMatches;
+  list.innerHTML = html;
 
   list.querySelectorAll('.topic-card').forEach((card) => {
     card.addEventListener('click', () => selectTopic(card.dataset.slug));
@@ -1473,10 +1550,11 @@ function topicCard(t) {
   return `<button type="button" class="topic-card" data-slug="${escapeHTML(t.slug)}">
     <span class="topic-main">
       <span class="topic-name">${escapeHTML(t.topic || formatSlug(t.slug))}</span>
+      <span class="topic-audience">${escapeHTML(courseBrowser.audience(t.level))}</span>
       ${before ? `<span class="topic-before">${escapeHTML(before)}</span>` : ''}
       ${started ? `<span class="progress-bar"><span class="progress-fill" style="width:${Number(t.percent) || 0}%"></span></span>` : ''}
     </span>
-    <span class="topic-progress">${started ? `${Number(t.completed)} of ${Number(t.total)} lessons` : `${Number(t.total)} lessons`}${Number.isInteger(accuracy) ? `<span class="topic-accuracy">${accuracy}% accuracy</span>` : ''}${calibration}${level ? `<span class="topic-level">${escapeHTML(level)}</span>` : ''}</span>
+    <span class="topic-progress">${started ? `${Number(t.completed)} of ${Number(t.total)} lessons` : `${Number(t.total)} lessons`}${Number.isInteger(accuracy) ? `<span class="topic-accuracy">${accuracy}% accuracy</span>` : ''}${calibration}${t.starter ? '<span class="topic-starter">Starter course</span>' : ''}${level ? `<span class="topic-level">${escapeHTML(level)}</span>` : ''}</span>
   </button>`;
 }
 
@@ -1665,13 +1743,54 @@ function showChatContext() {
   $('#chat-context').textContent = chatContextLabel();
 }
 
+// #462: keep Ask closed on reload until its status is known, and guard both typing and sending.
+let chatAccess;
+let chatSending = false;
+const canChat = () => chatAccess && !chatAccess.reason;
+const chatUnavailable = {
+  chat_limit: 'Your free chat turns have run out.',
+  daily_limit: 'Free chat is used up for today.',
+  reconnect: 'Your provider key needs to be updated.',
+  no_credits: 'Your provider key is out of credits or quota.',
+  status_unavailable: 'Could not check whether chat is available.',
+};
+
+function renderChatAccess() {
+  const { remaining, reason } = chatAccess || {};
+  const allowed = Boolean(canChat());
+  const retry = reason === 'status_unavailable';
+  const status = !chatAccess ? 'Checking chat availability…'
+    : reason ? chatUnavailable[reason]
+    : Number.isInteger(remaining) ? `${remaining} free chat turn${remaining === 1 ? '' : 's'} left.` : '';
+  $('#chat-status').textContent = status;
+  const action = $('#btn-chat-key');
+  action.textContent = retry ? 'Retry' : reason === 'reconnect' || reason === 'no_credits' ? 'Manage key' : 'Add a provider key';
+  action.classList.toggle('hidden', !reason);
+  $('#chat-input').disabled = !allowed;
+  $('#btn-chat-voice').disabled = !allowed;
+  $('#btn-send').disabled = !allowed || chatSending;
+  if (!allowed) chatVoice.stop();
+  showCompanion('chat');
+}
+
+function setChatAccess(access) {
+  chatAccess = access;
+  renderChatAccess();
+}
+
+function refreshChatAccess() {
+  if (!draftOwner?.startsWith('acct-')) return;
+  setChatAccess(undefined);
+  return loadKeyStatus();
+}
+
 // #252: keep just the recent successful exchanges in this page's chat.
 let chatHistory = [];
 async function sendChat() {
   const input = $('#chat-input');
   const message = input.value.trim();
   // One message at a time: Enter waits for the reply, as the disabled Send button does (#269).
-  if (!message || $('#btn-send').disabled) return;
+  if (!message || !canChat() || chatSending) return;
 
   const context = chatContextLabel();
   const question = lessonActive && Number.isInteger(lessonAt.step) ? lessonQuestion : '';
@@ -1680,13 +1799,15 @@ async function sendChat() {
     content: `Current learning context: ${context}${question ? `\nCurrent question: ${question}` : ''}`.slice(0, 4000),
   }] : chatHistory;
   companion('chat-thinking', 'chat'); // first: it takes room from the messages, which then scroll past it
-  appendChat('user', message);
   chatVoice.stop(); // #25: a late result must not refill the box
   input.value = '';
+  const wasTrial = Number.isInteger(chatAccess.remaining);
+  chatSending = true;
   $('#btn-send').disabled = true;
 
-  const typing = appendChat('assistant typing', 'Thinking...');
+  const typing = appendChat('assistant typing', 'Thinking...', true);
 
+  let refused = false;
   try {
     const res = await fetch('/api/chat', {
       method: 'POST',
@@ -1694,24 +1815,35 @@ async function sendChat() {
       body: JSON.stringify({ message, history }),
     });
     const data = await res.json();
+    typing.remove();
     if (!res.ok) {
-      if (res.status === 402 && data.connect) $('#btn-chat-key').classList.remove('hidden');
+      if (res.status === 402 && data.connect) {
+        // Another tab or trial account can spend the last slot while a question is being written.
+        // Keep the draft and show the action in Ask, without adding a failed turn to the thread.
+        refused = true;
+        if (!input.value) input.value = message;
+        const reason = Object.hasOwn(chatUnavailable, data.reason) ? data.reason : 'reconnect';
+        keyStatusSeq++;
+        setChatAccess({ reason });
+        return;
+      }
       throw new Error(data.error || `Request failed (${res.status})`);
     }
-    typing.remove();
-    companion(null, 'chat');
-    $('#btn-chat-key').classList.add('hidden');
+    appendChat('user', message, false);
     appendChat('assistant', data.reply);
     chatHistory = [...chatHistory, { role: 'user', content: message }, { role: 'assistant', content: data.reply.slice(0, 4000) }].slice(-12);
     if (data.course) offerCourse(data.course);
     if (data.lesson) offerLesson(data.lesson);
   } catch (err) {
     typing.remove();
-    companion(null, 'chat');
+    appendChat('user', message, false);
     appendChat('assistant', `Error: ${err.message}`);
   } finally {
-    $('#btn-send').disabled = false;
-    if (openPanel === 'chat' && (document.activeElement === document.body || document.activeElement === $('#btn-send'))) {
+    companion(null, 'chat');
+    if (wasTrial && !refused) await refreshChatAccess();
+    chatSending = false;
+    renderChatAccess();
+    if (canChat() && openPanel === 'chat' && (document.activeElement === document.body || document.activeElement === $('#btn-send'))) {
       input.focus({ preventScroll: true });
     }
   }
@@ -1787,7 +1919,7 @@ function offerLesson({ slug, topic }) {
   });
 }
 
-function appendChat(classes, text) {
+function appendChat(classes, text, follow = classes === 'user') {
   const div = document.createElement('div');
   div.className = `chat-msg ${classes}`;
   if (classes.includes('assistant') && !classes.includes('typing')) {
@@ -1800,7 +1932,7 @@ function appendChat(classes, text) {
     div.classList.add('is-new');
     div.addEventListener('animationend', () => div.classList.remove('is-new'), { once: true });
   }
-  addToChat(div, classes === 'user');
+  addToChat(div, follow);
   return div;
 }
 
@@ -1854,6 +1986,7 @@ function formatSlug(slug) {
 // ── Onboarding ─────────────────────────────────────────────
 
 let onboardingHistory = [];
+let tourTopic;
 
 $('#btn-onboard-send').addEventListener('click', sendOnboard);
 $('#btn-onboard-browse').addEventListener('click', () => {
@@ -1873,14 +2006,14 @@ async function checkOnboarding() {
     if (!res.ok) return; // unknown is not "no profile": never onboard a returning student by mistake
     const data = await res.json();
     // A student with topics was onboarded, whatever the profile says (#155).
-    if (!data.hasProfile && !data.onboarded && !openPanel) showOnboarding();
-    else if (data.welcome) showWelcome(data.welcome);
+    if (!data.hasProfile && !data.onboarded && !openPanel) showOnboarding(data.welcome?.name);
+    else if (data.welcome) showWelcome(data.welcome, data.hasProfile);
   } catch { /* server might not support it yet */ }
 }
 
 // #278: where each course stands, and a button for each thing the student can do next.
 // Only over the empty state: a lesson already open (a link, a quick click) keeps the page.
-function showWelcome({ name, courses }) {
+function showWelcome({ name, courses }, hasProfile) {
   studentName = name;
   for (const { slug, inFlight } of courses) if (inFlight) unfinished.add(slug);
   // #193: unless the student chose one, the picker names the course the first card leads with, so
@@ -1888,8 +2021,9 @@ function showWelcome({ name, courses }) {
   if (!latestChoice && courses[0]) $('#active-topic').value = courses[0].slug;
   showLessonAction();
   const title = $('#empty-title');
-  if (lessonActive || !title || $('#empty-state').classList.contains('hidden')) return;
-  title.textContent = name ? `Welcome back, ${name}.` : 'Welcome back.';
+  if (latestChoice || lessonActive || !title || $('#empty-state').classList.contains('hidden')) return;
+  const greeting = hasProfile || courses.some(({ completed, inFlight }) => completed || inFlight) ? 'Welcome back' : 'Welcome';
+  title.textContent = name ? `${greeting}, ${name}.` : `${greeting}.`;
   $('#empty-hint').classList.add('hidden');
   $('#welcome-courses').replaceChildren(...courses.map((course, i) => welcomeCourse(course, i === 0)));
   $('#welcome').classList.remove('hidden');
@@ -1916,7 +2050,7 @@ function welcomeCourse({ slug, topic, completed, total, next, inFlight }, lead) 
   where.className = 'dim';
   const done = `${completed} of ${total} lessons done.`;
   // The title closes the sentence: most are questions, and "…space?". reads badly.
-  where.textContent = inFlight ? `${done} You're on question ${inFlight.step + 1} of ${inFlight.steps} in lesson ${inFlight.day}, “${inFlight.title}”`
+  where.textContent = inFlight ? `${done} You're on step ${inFlight.step + 1} in lesson ${inFlight.day}, “${inFlight.title}”`
     : next ? `${done} Next: lesson ${next.day}, “${next.title}”`
     : `All ${total} lessons done. 🎉`;
   about.appendChild(name);
@@ -1944,9 +2078,19 @@ function setOnboarding(open) {
   if (!open) (openPanel ? $(panelTitles[openPanel]) : $('#btn-topics')).focus();
 }
 
-function showOnboarding() {
+function showOnboarding(name) {
   setOnboarding(true);
-  appendOnboardMsg('assistant', "Hi! I'm OpenTutor 👋 What's your name?");
+  if (name) {
+    // #464: the verified account already supplied the name. Start with the learner's goal.
+    studentName = name;
+    const question = 'What brings you here?';
+    const options = ['School', 'Work', 'Pure curiosity'];
+    appendOnboardMsg('assistant', `Hi, ${name}! ${question}`, { plain: true });
+    onboardingHistory = [{ role: 'assistant', content: `${question}\n<OPTIONS>${options.join(' | ')}</OPTIONS>` }];
+    showOnboardOptions(options);
+  } else {
+    appendOnboardMsg('assistant', "Hi! I'm OpenTutor 👋 What's your name?");
+  }
   $('#onboarding-input').focus();
 }
 
@@ -1973,21 +2117,20 @@ async function sendOnboard() {
       body: JSON.stringify({ message, history: onboardingHistory.slice(0, -1) }),
     });
     const data = await res.json();
-    if (!res.ok) {
-      if (res.status === 402 && data.connect) $('#btn-chat-key').classList.remove('hidden');
-      throw new Error(data.error || `Request failed (${res.status})`);
-    }
-    typing.remove();
-    appendOnboardMsg('assistant', data.reply);
+    if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
     // The choices go back as the model wrote them: shown its own questions without them, it stops offering any.
     const offered = data.options?.length ? `\n<OPTIONS>${data.options.join(' | ')}</OPTIONS>` : '';
     onboardingHistory.push({ role: 'assistant', content: data.reply + offered });
 
     if (data.confirmedTopic) {
       const topic = await requestTopic(data.confirmedTopic, { bySlug: data.confirmedBySlug });
-      await enterNewTopic(topic);
-      showTour(); // the student closes it when they have read it
+      typing.remove();
+      // #464: the planner starts after the tour so the student can see the loading state.
+      tourTopic = topic;
+      showTour();
     } else {
+      typing.remove();
+      appendOnboardMsg('assistant', data.reply);
       showOnboardOptions(data.options);
     }
   } catch (err) {
@@ -2025,17 +2168,20 @@ function showTour() {
   $('#onboarding-chat').scrollTop = $('#onboarding-chat').scrollHeight;
   $('#btn-tour-start').focus();
 }
-$('#btn-tour-start').addEventListener('click', () => {
+$('#btn-tour-start').addEventListener('click', async () => {
   setOnboarding(false);
+  const topic = tourTopic;
+  tourTopic = null;
+  if (topic) await enterNewTopic(topic);
   loadActiveTopics().catch(() => {});
   loadTopics().catch(() => {});
 });
 
-function appendOnboardMsg(classes, text) {
+function appendOnboardMsg(classes, text, { plain = false } = {}) {
   const div = document.createElement('div');
   div.className = `chat-msg ${classes}`;
   if (classes.includes('assistant') && !classes.includes('typing')) {
-    div.innerHTML = '<span class="tutor-avatar" aria-hidden="true">✦</span><div>' + md(text) + '</div>';
+    div.innerHTML = '<span class="tutor-avatar" aria-hidden="true">✦</span><div>' + (plain ? escapeHTML(text) : md(text)) + '</div>';
   } else {
     div.innerHTML = md(text);
   }
@@ -2053,7 +2199,7 @@ let trialNoticeDismissed = false;
 
 function showKeyNotice() {
   const nearEnd = trialLessonsLeft === 1 && !trialNoticeDismissed && !keyNoticeError;
-  const text = keyNoticeError || (trialLessonsLeft === 0 ? 'Your free lessons have run out.' : nearEnd ? '1 free lesson left.' : '');
+  const text = keyNoticeError || (trialLessonsLeft === 0 ? 'Your free lessons have run out. Connect OpenRouter or add a provider key to start your next lesson.' : nearEnd ? '1 free lesson left.' : '');
   $('#key-notice-text').textContent = text;
   $('#key-notice').classList.toggle('hidden', !text);
   $('#btn-dismiss-key').classList.toggle('hidden', !nearEnd && !(keyNoticeError && trialLessonsLeft !== 0));
@@ -2080,7 +2226,8 @@ function manageKey(trigger) {
 }
 
 $('#btn-notice-key').addEventListener('click', () => manageKey($('#btn-notice-key')));
-$('#btn-chat-key').addEventListener('click', () => manageKey($('#btn-chat-key')));
+$('#btn-chat-key').addEventListener('click', () => chatAccess?.reason === 'status_unavailable'
+  ? refreshChatAccess() : manageKey($('#btn-chat-key')));
 $('#btn-dismiss-key').addEventListener('click', () => {
   if (keyNoticeError) keyNoticeError = '';
   else trialNoticeDismissed = true;
@@ -2163,10 +2310,10 @@ $('#btn-disconnect').addEventListener('click', async () => {
 let keyStatusSeq = 0; // only the newest status request may update the page
 function knowKey(connected) {
   keyStatusSeq++;
+  setChatAccess(connected ? { remaining: null } : undefined);
   if (connected) {
     trialLessonsLeft = undefined;
     keyNoticeError = '';
-    $('#btn-chat-key').classList.add('hidden');
     showKeyNotice();
   }
 }
@@ -2174,15 +2321,16 @@ function knowKey(connected) {
 // Only self-signup accounts get an answer; anyone else sees nothing.
 async function loadKeyStatus() {
   const seq = ++keyStatusSeq;
-  const res = await fetch('/api/openrouter');
+  const s = await fetch('/api/openrouter').then((res) => res.ok ? res.json() : null).catch(() => null);
   if (seq !== keyStatusSeq) return;
-  if (!res.ok) return;
-  const s = await res.json();
-  if (seq !== keyStatusSeq) return;
+  if (draftOwner?.startsWith('acct-')) setChatAccess(s?.chat || { reason: 'status_unavailable' });
+  if (!s) return;
   trialLessonsLeft = s.connected ? undefined : s.trialLessonsLeft;
   showKeyNotice();
   const provider = { openrouter: 'OpenRouter', anthropic: 'Anthropic', openai: 'OpenAI' }[s.provider];
-  $('#key-status').textContent = s.connected ? (provider ? `${provider} key saved` : 'Key saved') : `${s.trialLessonsLeft} of ${s.trialLessons} free lessons left`;
+  // #464: the server spends a slot on planning the first question.
+  $('#key-status').textContent = s.connected ? (provider ? `${provider} key saved` : 'Key saved')
+    : `${s.trialLessonsLeft} of ${s.trialLessons} free lessons left. Preparing a new lesson uses one free lesson before you answer.`;
   $('#key-status').classList.remove('hidden');
   $('#btn-manage-key').classList.remove('hidden');
   $('#btn-disconnect').classList.toggle('hidden', !s.connected);
@@ -2262,7 +2410,9 @@ async function initializeLearning() {
     user = (await refreshed.json().catch(() => ({}))).user; // a returning student arrives here
   }
   setDraftOwner(workspaceId({ user }));
-  if (user?.id?.startsWith('acct-')) $('#btn-delete-account').classList.remove('hidden');
+  const account = user?.id?.startsWith('acct-');
+  if (account) $('#btn-delete-account').classList.remove('hidden');
+  else setChatAccess({ remaining: null });
   if (user?.id) $('#parent-sharing-link').classList.remove('hidden');
   await finishConnect();
   const params = new URLSearchParams(window.location.search);
@@ -2292,9 +2442,14 @@ async function initializeLearning() {
     window.history.replaceState(null, '', window.location.pathname + (rest ? `?${rest}` : '') + window.location.hash);
   }
   storage.remove('opentutor-pending-topic');
-  if (openPanel === '') showPanel(panelFromLocation());
+  const keyStatus = loadKeyStatus();
+  if (!openPanel && panelFromLocation() === 'chat') await keyStatus;
+  if (!openPanel) {
+    const panel = panelFromLocation();
+    if (panel === 'chat' && !canChat()) window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    else showPanel(panel);
+  }
   if (!demoRecap) checkOnboarding();
-  loadKeyStatus().catch(() => {});
 }
 initializeLearning().catch(()=>{ $('#empty-state').textContent='Could not load your workspace. Please refresh to try again.'; });
 
