@@ -9,13 +9,13 @@ import { TELEGRAM, PATHS } from './config.js';
 import { TelegramChannel } from './channels/telegram.js';
 import { route } from './router.js';
 import { readProgress, readCurriculum } from './state.js';
-import { startScheduler, stopScheduler } from './scheduler.js';
+import { startGroupSchedulers, startScheduler, stopScheduler } from './scheduler.js';
 import { loadSkillFiles } from './context.js';
 import { pruneOldSessions } from './session.js';
 import { TutorStore } from '../../lib/core/store.js';
 import { enrichExistingTopic } from './curriculum.js';
 import { logger } from './logger.js';
-import { scopedChatAllowed } from './shared-lesson-state.js';
+import { scopedChatAllowed, sharedGroupChatAllowed } from './shared-lesson-state.js';
 
 logger.info('OpenTutor Gateway starting');
 
@@ -82,6 +82,7 @@ const telegram = new TelegramChannel({
   chatId: TELEGRAM.chatId,
   mode: TELEGRAM.mode,
   acceptPrivateChat: scopedChatAllowed,
+  acceptGroupChat: sharedGroupChatAllowed,
   onUpdate: (update) => route(update, telegram, skills),
 });
 
@@ -105,6 +106,7 @@ logger.info('commands registered');
 if (progress.schedule && !progress.schedule.paused) {
   startScheduler(progress.schedule, telegram, skills);
 }
+startGroupSchedulers(telegram, skills);
 
 // ── Start polling ───────────────────────────────────────────
 

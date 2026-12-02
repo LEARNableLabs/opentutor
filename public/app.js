@@ -1,4 +1,5 @@
 import { isTrustedMarkdownLink } from './markdown-links.js';
+import { attachPreview } from './resource-preview.js';
 import { lessonMarkdown } from './lesson-markdown.js';
 import { attachVoiceInput } from './voice-input.js';
 
@@ -169,27 +170,7 @@ function appendToBubble(bubble, chunk) {
   body.innerHTML = md(body.dataset.raw, { streaming: true });
 }
 
-// ── Theme toggle ───────────────────────────────────────────
-
-const themeToggle = $('#theme-toggle');
-const savedTheme = storage.get('theme');
-if (savedTheme === 'dark') {
-  document.documentElement.setAttribute('data-theme', 'dark');
-  themeToggle.textContent = 'Light theme';
-}
-
-themeToggle.addEventListener('click', () => {
-  const current = document.documentElement.getAttribute('data-theme');
-  if (current === 'dark') {
-    document.documentElement.removeAttribute('data-theme');
-    themeToggle.textContent = 'Dark theme';
-    storage.set('theme', 'light');
-  } else {
-    document.documentElement.setAttribute('data-theme', 'dark');
-    themeToggle.textContent = 'Light theme';
-    storage.set('theme', 'dark');
-  }
-});
+// The theme toggle is theme.js's (#459): one preference for every page.
 
 // ── Markdown rendering ─────────────────────────────────────
 
@@ -431,14 +412,16 @@ function showPanel(name, trigger) {
 
 function openTool(name, trigger) {
   if (openPanel !== name) {
-    window.history?.pushState?.({ learnerPanel: name }, '', `#${name}`);
+    window.history?.pushState?.({ learnerPanel: name, previousPanel: openPanel }, '', `#${name}`);
     showPanel(name, trigger);
   }
 }
 
-function closeTool() {
+function closeTool({ returnToLesson = false } = {}) {
   if (!openPanel) return;
-  const goBack = window.history?.state?.learnerPanel === openPanel;
+  const state = window.history?.state;
+  // A completed course choice must leave the learner screen interactive, even if Courses was opened from another panel.
+  const goBack = state?.learnerPanel === openPanel && !(returnToLesson && state.previousPanel);
   showPanel('');
   if (goBack) window.history.back();
   else if (panelFromLocation()) window.history.replaceState(null, '', window.location.pathname + window.location.search);
@@ -464,6 +447,7 @@ wideChat?.addEventListener('change', () => {
   dialog.close();
   if (wideChat.matches) dialog.show();
   else {
+    lessonVoice.stop();
     lessonActivity?.pause();
     dialog.showModal();
   }
@@ -921,6 +905,7 @@ function appendLessonResources(container, resources) {
     link.textContent = `${video ? 'Video' : 'Read'} · ${resource}`;
     const item = document.createElement('li');
     item.appendChild(link);
+    attachPreview(item, link); // #461
     list.appendChild(item);
   }
   if (!list.children.length) return;
@@ -1516,7 +1501,7 @@ async function selectTopic(slug, showError = (message) => { $('#topic-error').te
     $('#active-topic').value = slug;
     $('#topic-select').classList.add('course-picked');
     $('#demo-recap').hidden = true;
-    if (openPanel === 'topics') closeTool();
+    if (openPanel === 'topics') closeTool({ returnToLesson: true });
     showLessonAction();
     // The list the student chose from is now hidden: land on the next step.
     if ($('#btn-next').classList.contains('hidden')) focusLessonPrompt();
@@ -1561,7 +1546,7 @@ $('#active-topic').addEventListener('change', () => {
   watchTopicBuild($('#active-topic').value);
   $('#topic-select').classList.add('course-picked');
   if ($('#active-topic').value && openPanel === 'topics') {
-    closeTool();
+    closeTool({ returnToLesson: true });
     if ($('#btn-next').classList.contains('hidden')) focusLessonPrompt();
     else $('#btn-next').focus();
   }

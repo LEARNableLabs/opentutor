@@ -36,7 +36,8 @@ function api(req, res, url, body) {
   }
   if (url.pathname === '/api/openrouter') return json({ connected: false, trialLessons: 3, trialLessonsLeft: 3 });
   if (url.pathname === '/api/topic-build') return url.searchParams.has('slug') ? json({}, 404) : json([]);
-  if (url.pathname === '/api/topics') return json([]);
+  if (url.pathname === '/api/topics') return json([course('alpha', null)]);
+  if (url.pathname === '/api/add-topic') return json({ status: 'existing', slug: 'alpha' });
   if (url.pathname === '/api/chat') {
     chatRequest = JSON.parse(body);
     held = () => json({ reply: LONG });
@@ -222,6 +223,50 @@ describe.skipIf(!CHROME)('the learner journey on a phone (#193, emulated)', () =
     await until(`location.pathname === '/learn.html' && !location.hash && !document.querySelector('#view-topics').open`);
     await run('history.forward()');
     await until(`location.hash === '#topics' && document.querySelector('#view-topics').open`);
+  });
+
+  it('returns focus to the next lesson after choosing a course from Account', async () => {
+    await open();
+    await click('#btn-account');
+    await click('#btn-manage-key');
+    await click('#btn-connect-browse');
+    await until(`!!document.querySelector('.topic-card[data-slug="alpha"]')`);
+    await click('.topic-card[data-slug="alpha"]');
+    await until(`document.querySelector('#active-topic').value === 'alpha' && location.hash !== '#topics' && !document.querySelector('#view-topics').open`);
+    expect(await run(`({
+      hash: location.hash,
+      accountOpen: document.querySelector('#view-account').open,
+      focus: document.activeElement.id,
+    })`)).toEqual({ hash: '', accountOpen: false, focus: 'btn-next' });
+  });
+
+  it('stops lesson dictation when resizing turns Ask into a modal', async () => {
+    const { result: { identifier } } = await send('Page.addScriptToEvaluateOnNewDocument', { source: `
+      window.SpeechRecognition = class {
+        start() { window.testRecognition = this; this.aborted = false; }
+        abort() { this.aborted = true; }
+      };
+    ` });
+    try {
+      await open(1440, 900);
+      await startLesson();
+      await click('#btn-ask');
+      expect(await run(`document.querySelector('#view-chat').matches(':modal')`)).toBe(false);
+      await click('#btn-lesson-voice');
+      expect(await run(`document.querySelector('#btn-lesson-voice').getAttribute('aria-pressed')`)).toBe('true');
+      await run(`testRecognition.onresult({ results: [[{ transcript: 'Draft answer' }]] })`);
+      await size(390, 844);
+      await until(`document.querySelector('#view-chat').matches(':modal')`);
+      await run(`testRecognition.onresult({ results: [[{ transcript: 'Late words' }]] })`);
+      expect(await run(`({
+        aborted: testRecognition.aborted,
+        pressed: document.querySelector('#btn-lesson-voice').getAttribute('aria-pressed'),
+        draft: document.querySelector('#lesson-input').value,
+      })`)).toEqual({ aborted: true, pressed: 'false', draft: 'Draft answer' });
+    } finally {
+      await send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+      await run('localStorage.clear()');
+    }
   });
 
   it('keeps the line being read in place when a streamed reply completes', async () => {

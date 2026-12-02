@@ -13,7 +13,9 @@ const SCHEDULE_MIGRATION = 'bot_lesson_schedule_v1';
 const DAY_MS = 86_400_000;
 export const validTopicSlug = (slug) => typeof slug === 'string' && /^[a-z0-9][a-z0-9-]{0,79}$/.test(slug);
 
-export const usesSharedLessons = (chatId) => ['1', 'true'].includes(process.env.BOT_SHARED_LESSONS)
+export const sharedLessonsEnabled = () => ['1', 'true'].includes(process.env.BOT_SHARED_LESSONS);
+export const usesSharedGroup = (chatId) => sharedLessonsEnabled() && Number.isSafeInteger(chatId) && chatId < 0;
+export const usesSharedLessons = (chatId) => sharedLessonsEnabled()
   && Number.isSafeInteger(chatId) && chatId > 0;
 export const isScopedLessonChat = (chatId) => usesSharedLessons(chatId) && chatId !== TELEGRAM?.chatId;
 
@@ -44,6 +46,12 @@ async function legacyLessonInFlight(chatId) {
 // get in only when the operator lists them: TELEGRAM_SCOPED_CHAT_IDS=111,222 (#295).
 export const scopedChatAllowed = (chatId) => isScopedLessonChat(chatId)
   && String(process.env.TELEGRAM_SCOPED_CHAT_IDS || '').split(',').map((id) => Number(id.trim())).includes(chatId);
+
+export const sharedPrivateChatAllowed = (chatId) => usesSharedLessons(chatId)
+  && (chatId === TELEGRAM.chatId || scopedChatAllowed(chatId));
+
+export const sharedGroupChatAllowed = (chatId, sender) => usesSharedGroup(chatId)
+  && sharedPrivateChatAllowed(sender?.id) && !sender.is_bot;
 
 async function optionalRead(read) {
   try { return await read(); }
@@ -164,22 +172,35 @@ async function migrateOwnerReviewCards(state, chatId) {
   });
 }
 
-export async function getSharedLessonState(chatId) {
-  if (!usesSharedLessons(chatId)) throw new Error('Shared lessons require a private Telegram user');
+export function sharedRoot() {
   // #295: Older shared content can carry the installation owner's completion fields.
   getState ??= createStateGetter({ root: PATHS.root, domains: PATHS.domains, sharedDomains: true });
-  const scoped = isScopedLessonChat(chatId);
-  const userId = scoped ? `telegram-${chatId}` : null;
-  const root = await getState();
-  if (scoped && await findStudent(root, userId)) {
-    // #295: A deployment may have already provisioned this id before it was reserved.
-    throw new Error('Telegram student id is already provisioned');
-  }
-  const state = scoped ? root.forStudent(userId) : root;
+  return getState();
+}
+
+export async function getTelegramStudentState(chatId) {
+  if (!sharedPrivateChatAllowed(chatId)) return null;
+  return telegramStudentState(chatId);
+}
+
+async function telegramStudentState(chatId) {
+  const userId = `telegram-${chatId}`;
+  const root = await sharedRoot();
+  // #295: A deployment may have provisioned this id before it was reserved.
+  return await findStudent(root, userId) ? null : root.forStudent(userId);
+}
+
+export async function getSharedLessonState(chatId, { group = false } = {}) {
+  if (!usesSharedLessons(chatId)) throw new Error('Shared lessons require a private Telegram user');
+  const scoped = group || isScopedLessonChat(chatId);
+  const state = group ? await getTelegramStudentState(chatId)
+    : scoped ? await telegramStudentState(chatId) : await sharedRoot();
+  if (!state) throw new Error('Telegram student is unavailable');
   // #295: Only the configured private chat can claim the legacy unnamed profile.
   const workspace = scoped ? path.join(PATHS.workspace, 'students', String(chatId)) : PATHS.workspace;
   // The imports run once, so the owner's wait for that lesson's results.
   if (!scoped && await legacyLessonInFlight(chatId)) return state;
+  const root = await sharedRoot();
   // A registered numeric id belongs to the web student, even with a free Telegram id.
   await migrateBotLessonFiles(state, workspace, scoped ? async () => !await findStudent(root, String(chatId)) : undefined);
   if (!scoped) {
