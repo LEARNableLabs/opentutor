@@ -1379,6 +1379,7 @@ function learnerCall(...args) {
 async function learnerRequest(method = 'GET', body, said = '') {
   const status = $('#learner-status');
   status.textContent = '';
+  let answered = false; // the server's own refusal is definite; a dropped connection is not (#467)
   try {
     const res = await fetch('/api/user?learner=1', {
       method,
@@ -1386,13 +1387,29 @@ async function learnerRequest(method = 'GET', body, said = '') {
       ...(body && { body: JSON.stringify(body) }),
     });
     const data = await res.json();
+    answered = true;
     if (!res.ok) throw new Error(data.error);
     // Opening or removing a finding keeps a correction still being typed.
     showLearner(data, method === 'DELETE' || body?.note !== undefined || !$('#learner-note').value);
     status.textContent = said;
   } catch (err) {
     status.textContent = err.message || 'Could not reach the tutor. Please try again.';
-    if (typeof body?.contextOptIn === 'boolean') $('#learner-context-optin').checked = !body.contextOptIn; // #467: show what is saved
+    if (typeof body?.contextOptIn === 'boolean') await reconcileConsent(body.contextOptIn, answered);
+  }
+}
+
+// #467: after a failed consent write, show what is saved, not what was asked. If the write may have landed, read it back.
+async function reconcileConsent(asked, answered) {
+  const box = $('#learner-context-optin');
+  if (answered) { box.checked = !asked; return; }
+  try {
+    const res = await fetch('/api/user?learner=1');
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    box.checked = data.contextOptIn === true;
+    $('#learner-status').textContent = `Could not confirm the change. It is saved as ${box.checked ? 'on' : 'off'}.`;
+  } catch {
+    $('#learner-status').textContent = 'Could not confirm whether this was saved. Reopen this section to check.';
   }
 }
 
