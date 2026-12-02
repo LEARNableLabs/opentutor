@@ -292,3 +292,16 @@ describe('life context is opt-in (#467)', () => {
     expect((await learnerRequest(state, { method: 'POST', body: { contextOptIn: 'yes' } })).status).toBe(400);
   });
 });
+
+describe('consent is rechecked before the text is sent (#493)', () => {
+  it('does not call the model when the student opts out while the adapter is being prepared', async () => {
+    const adapter = { generate: vi.fn(async () => reply('Is learning statistics for a data analyst job')) };
+    const getAdapter = vi.fn(async () => {
+      await optIn(state, false);
+      return adapter;
+    });
+    const got = await extractLifeContext({ state, topicSlug: 'stats', session: session(), getAdapter });
+    expect(got).toBeNull();
+    expect(adapter.generate).not.toHaveBeenCalled();
+  });
+});

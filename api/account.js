@@ -328,6 +328,10 @@ export function accountHandler({ getStore = getState, clientFactory = createAcco
       return await finish(result.data.session, result.data.user);
     } catch (err) {
       console.error('[account]', err.message);
+      if (err.code === 'AGE_STATEMENT_REQUIRED')
+        return res.status(403).json({
+          error: 'To use a student account, sign up for one and confirm the age statement.',
+        });
       return res
         .status(/disabled/.test(err.message) ? 403 : 503)
         .json({

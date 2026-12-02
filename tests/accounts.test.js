@@ -55,7 +55,7 @@ beforeEach(() => {
     id: '11111111-1111-4111-8111-111111111111',
     email: 'alice@example.test',
     email_confirmed_at: '2026-01-01',
-    user_metadata: { name: 'Alice' },
+    user_metadata: { name: 'Alice', age_statement_accepted_at: '2026-01-01T00:00:00Z' },
   };
   const session = { access_token: 'valid', refresh_token: 'refresh', expires_in: 3600 };
   client = {
@@ -518,7 +518,7 @@ const cleared = (res, name) =>
 async function seed() {
   const alice = (await ensureAccount(store, user)).id;
   const bob = (
-    await ensureAccount(store, { ...user, id: '22222222-2222-4222-8222-222222222222', user_metadata: { name: 'Bob' } })
+    await ensureAccount(store, { ...user, id: '22222222-2222-4222-8222-222222222222', user_metadata: { name: 'Bob', age_statement_accepted_at: '2026-01-01T00:00:00Z' } })
   ).id;
   for (const [state, who] of [[store.forStudent(alice), 'Alice'], [store.forStudent(bob), 'Bob'], [store, 'Owner']]) {
     state.writeUser(`${who} private`);
@@ -693,5 +693,19 @@ describe('age statement at signup (#467)', () => {
     expect(Date.parse(options.data.age_statement_accepted_at)).not.toBeNaN();
     const login = await call(req({ action: 'login', email: user.email, password: 'long-password' }));
     expect(login.statusCode).toBe(200);
+  });
+});
+
+describe('new students need the age statement (#493)', () => {
+  it('refuses to provision an identity with no acceptance, e.g. one made by parent signup', async () => {
+    const parentMade = { ...user, id: '33333333-3333-4333-8333-333333333333', user_metadata: { name: 'Pat' } };
+    await expect(ensureAccount(store, parentMade)).rejects.toMatchObject({ code: 'AGE_STATEMENT_REQUIRED' });
+    expect(await store.readKV(accountKey(accountId(parentMade)))).toBeFalsy();
+  });
+
+  it('lets an account that already exists sign in without it', async () => {
+    await ensureAccount(store, user);
+    const later = { ...user, user_metadata: { name: 'Alice' } };
+    await expect(ensureAccount(store, later)).resolves.toMatchObject({ status: 'active' });
   });
 });

@@ -44,7 +44,7 @@ afterEach(() => {
 });
 
 describe('disabled accounts (#131)', () => {
-  const user = { id: '11111111-1111-4111-8111-111111111111', email: 'alice@example.test' };
+  const user = { id: '11111111-1111-4111-8111-111111111111', email: 'alice@example.test', user_metadata: { age_statement_accepted_at: '2026-01-01T00:00:00Z' } };
   const id = accountId(user);
   const change = (method, headers = ADMIN, query = { id }) => call({ method, headers, query });
   const reenable = (headers = ADMIN) => change('PATCH', headers, { id, action: 'reenable' });
