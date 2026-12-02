@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
-  <img src="https://img.shields.io/badge/node-%3E%3D22-brightgreen.svg" alt="Node >= 22">
+  <img src="https://img.shields.io/badge/node-%3E%3D22.9-brightgreen.svg" alt="Node >= 22.9">
 </p>
 
 ---
@@ -23,7 +23,7 @@ https://github.com/user-attachments/assets/721a646c-04e7-4618-a527-b43dde64d088
 OpenTutor teaches one short lesson at a time. It asks before it explains, works on
 what you keep getting wrong, and brings ideas back days later in a new form.
 
-It ships with 293 courses, from game theory to bread chemistry, and can build a new
+It ships with 300 courses, from game theory to bread chemistry, and can build a new
 one for any topic you name.
 
 ## Try it
@@ -38,22 +38,23 @@ the trial. Your provider bills you directly. You can delete your account and dat
 
 ## Run it on your computer
 
-You need Node 22 or later and a model to teach with: an API key for an AI provider,
+You need Node 22.9 or later and a model to teach with: an API key for an AI provider,
 a local model through Ollama, or Claude Code.
 
 ```bash
 git clone https://github.com/LEARNableLabs/opentutor
 cd opentutor && npm ci
 
-export OPENTUTOR_LLM=openrouter OPENROUTER_API_KEY=sk-or-...
+cp .env.example .env     # then set OPENTUTOR_LLM and your provider's key in .env
 npm run web
 ```
 
 Open http://localhost:3000/learn.html. Your progress is saved on your computer, in
 `workspace/`. Lesson text goes to the AI provider you chose.
 
-- **Set the variables in your shell.** `npm run web` does not read `.env`. To use a
-  file, run `node --env-file=.env scripts/web/server.js` instead.
+- **Settings come from `.env`.** `npm run web` loads it if it exists (#470). Variables
+  already exported in your shell win over the file. You can instead
+  `export OPENTUTOR_LLM=openrouter OPENROUTER_API_KEY=sk-or-...` and skip the file.
 - **Other providers:** use `claude-sdk` with `ANTHROPIC_API_KEY`, `openai` with
   `OPENAI_API_KEY`, `gemini` with `GEMINI_API_KEY`, `ollama` for local models, or
   `cli` for Claude Code with no key. Name `gemini` in `OPENTUTOR_LLM`; its key alone
@@ -126,7 +127,7 @@ behind it, and where the implementation falls short.
 
 ## Where the courses come from
 
-The 293 shipped courses live in [`skills/tutor/domains/`](skills/tutor/domains/),
+The 300 shipped courses live in [`skills/tutor/domains/`](skills/tutor/domains/),
 5 to 78 lessons each (median 27); the website lists them all. They are AI-generated and have
 not all been rebuilt or approved by the current pipeline. Their citations and
 resource lists have not been systematically verified and can contain invented

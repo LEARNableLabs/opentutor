@@ -38,7 +38,8 @@ describe.each([
     score = 0.9; // one score for every step, a list consumed step by step, or null for no assessment
     adapter = { generate: vi.fn(async (system) => {
       if (!system.includes('## Current Step:')) return { text: JSON.stringify(PLAN) };
-      const s = Array.isArray(score) ? score.shift() : score;
+      // Keep each fixture score for its first attempt, then demonstrate the retry with help.
+      const s = system.includes('score is below 0.7') ? 0.9 : Array.isArray(score) ? score.shift() : score;
       return { text: s == null ? 'Noted.' : `<assessment>{"score":${s}}</assessment>\nNoted.` };
     }) };
     ctx = { state: wrap(store), getAdapter: vi.fn(async () => adapter), skills: new Map() };
@@ -52,9 +53,11 @@ describe.each([
 
   const start = () => lessonTurn(ctx, { topicSlug: 'demo' });
   async function finish(answer = (i) => `answer ${i}`) {
-    for (let i = 0; i < 6; i++) {
-      const turn = await lessonTurn(ctx, { topicSlug: 'demo', answer: answer(i) });
+    let { body } = await start();
+    for (let i = 0; i < 12; i++) {
+      const turn = await lessonTurn(ctx, { topicSlug: 'demo', answer: answer(i), lessonId: body.lessonId, step: body.step, revision: body.revision });
       if (turn.body.done) return turn;
+      body = turn.body;
     }
     throw new Error('the lesson never finished');
   }

@@ -156,7 +156,7 @@ Each topic in `skills/tutor/domains/<slug>/` contains:
 | `learning.md` | Teacher | Session log — progress, performance, resume notes | runtime |
 | `practice-feedback.md` | DeliberatePractitioner | Enforceable directives for the next lesson | runtime |
 
-**293 pre-built topics** ship with full curricula (5–78 lessons, median 27). The six files marked ✅ are present for every one; the build-time and runtime files are produced when you generate a new topic or start learning. Background research refresh runs automatically when a student picks a topic (30-day staleness check).
+**300 pre-built topics** ship with full curricula (5–78 lessons, median 27). The six files marked ✅ are present for every one; the build-time and runtime files are produced when you generate a new topic or start learning. Background research refresh runs automatically when a student picks a topic (30-day staleness check).
 
 Lesson completion is **not** stored in `curriculum.json` — it lives in `workspace/tutor/completions.json` and is overlaid at read time, so the shipped curricula stay pristine.
 

@@ -49,7 +49,7 @@ async function play(...grades) {
   let res = await lessonTurn(ctx, { topicSlug: 'demo' });
   const moods = [];
   for (let i = 0; i < grades.length; i++) {
-    res = await lessonTurn(ctx, { topicSlug: 'demo', answer: `answer ${i}`, lessonId: res.body.lessonId, step: res.body.step });
+    res = await lessonTurn(ctx, { topicSlug: 'demo', answer: `answer ${i}`, lessonId: res.body.lessonId, step: res.body.step, revision: res.body.revision });
     moods.push(res.body.mood);
     expect(JSON.stringify(res.body)).not.toMatch(/score|0\.\d/); // the grade stays hidden
   }

@@ -20,8 +20,13 @@ jobs:
 
       - run: npm ci
 
+      # #470: the fast offline suite, then the heavy one (git, npm pack, subprocess isolation;
+      # browser tests run when the runner has Chrome, which ubuntu-latest does).
       - name: Run tests
-        run: npx vitest run --reporter=verbose
+        run: npm test -- --reporter=verbose
+
+      - name: Run heavy tests
+        run: npm run test:heavy -- --reporter=verbose
 
       - name: Run simulations
         run: node tests/simulations/run.js --lessons=5

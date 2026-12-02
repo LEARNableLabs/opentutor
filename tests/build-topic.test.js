@@ -7,6 +7,10 @@ import { expect, it } from 'vitest';
 
 function mockFetch(failBuild, bookStatus) {
   globalThis.fetch = async (url, options) => {
+    // A book is also looked up in the article indexes before it fails (#478); with a healthy
+    // book lookup they answer too, with no match, so the miss stays confident (#301).
+    if (bookStatus === 200 && String(url).startsWith('https://api.crossref.org/')) return Response.json({ message: { items: [] } });
+    if (bookStatus === 200 && String(url).startsWith('https://api.openalex.org/')) return Response.json({ results: [] });
     if (String(url).startsWith('https://openlibrary.org/search.json') && bookStatus) {
       return bookStatus === 200 ? Response.json({ docs: [] }) : new Response(null, { status: bookStatus });
     }

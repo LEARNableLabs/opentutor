@@ -5,6 +5,7 @@ import { afterAll, expect, it, vi } from 'vitest';
 import { TutorStore } from '../../lib/core/store.js';
 import { provisionStudent } from '../../lib/core/students.js';
 import { settleOptions } from '../../lib/core/answer-options.js';
+import { lessonTurn } from '../../api/lesson.js';
 import { TelegramChannel } from '../../scripts/bot/channels/telegram.js';
 import { stripTelegramHtml } from '../../scripts/bot/message.js';
 import { log } from '../../scripts/bot/logger.js';
@@ -249,6 +250,48 @@ it('records a graded course retest in the existing Telegram SM-2 schedule', asyn
   await route(message(41, 'skip'), channel, skills);
   expect(state.getNextLesson(slug).lesson).toBe(2);
   expect(state.readProgress().spaced_repetition['alpha::prior-concept']).toMatchObject({ reps: 1, ease: 2.3 });
+});
+
+it.each(['hint', 'retry'])('keeps a web retrieval %s assisted when answered in Telegram', async (help) => {
+  const chatId = help === 'hint' ? 45 : 46;
+  const { getSharedLessonState } = await import('../../scripts/bot/shared-lesson-state.js');
+  const state = await getSharedLessonState(chatId);
+  const key = 'alpha::prior-concept';
+  const card = {
+    topic: slug, concept: 'Prior concept', ease: 2.5, interval: 1, next_review: '2000-01-01', reps: 0, streak: 0,
+  };
+  state.writeProgress({ active_topics: [slug], history: [], spaced_repetition: { [key]: card } });
+  let text = JSON.stringify(plan);
+  const ctx = { state, skills, getAdapter: async () => ({ generate: async () => ({ text }) }) };
+  const { body: open } = await lessonTurn(ctx, { topicSlug: slug });
+  expect(open.reply).toContain('Prior concept');
+  text = help === 'hint' ? 'Think of a familiar example.' : '<assessment>{"score":0}</assessment>';
+  const helped = await lessonTurn(ctx, {
+    topicSlug: slug, lessonId: open.lessonId, step: open.step,
+    ...(help === 'hint' ? { hint: true } : { answer: 'I do not know.' }),
+  });
+  expect(helped.status).toBe(200);
+  if (help === 'hint') expect(helped.body.hint).toBe(text);
+  else expect(helped.body).toMatchObject({ step: open.step, revision: expect.any(String) });
+  const recall = () => state.readLearningEvents().filter(({ event }) => event === 'recall_checked').map(({ data }) => data);
+  const before = recall();
+
+  await route(message(chatId, '/next'), channel, skills);
+  model.mockResolvedValueOnce(Response.json({ choices: [{ message: {
+    content: '<assessment>{"score":1}</assessment>Good.',
+  } }] }));
+  await route(message(chatId, 'Use the Sun.'), channel, skills);
+
+  const active = JSON.parse(state.readKV(`web_lesson:${slug}`));
+  expect({
+    assessment: active.assessments.at(-1),
+    recall: recall(),
+    card: state.readProgress().spaced_repetition[key],
+  }).toEqual({
+    assessment: expect.objectContaining({ step: 'retrieval', score: 1, assisted: true }),
+    recall: before,
+    card,
+  });
 });
 
 it('records a due concept once when Telegram repeats the same retrieval turn', async () => {

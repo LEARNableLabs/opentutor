@@ -2,7 +2,7 @@
 
 Measures whether lessons teach well (#297). Each lesson in
 `scripts/eval-lessons/lesson-set.json` (30 shipped lessons) is taught through the real
-`lessonTurn` to four simulated students, and a judge scores every transcript. It is a
+`lessonTurn` to five simulated students, and a judge scores every transcript. It is a
 report, not a pass/fail gate.
 
 ```bash
@@ -24,14 +24,15 @@ one. A `.env` file is not read: export the variables.
 - **Lesson types:** all six reach the planner. The web delivers them all the same way until
   #289, and has no quick or deep mode until #291.
 - **Students:** `strong`, `confused` (holds the first misconception the lesson plan names,
-  or the lesson set's when the plan names none), `minimal`, `off-track`. A BLOCK review
+  or the lesson set's when the plan names none), `confused-novice` (asks for plain words
+  and gets a hint after the first attempt), `minimal`, and `off-track`. A BLOCK review
   plans nothing, so its lesson set misconception is about the blocked concept
   (`priorConcept`), not the lesson it holds back.
 
 ## Scores
 
 1 to 5, each with a one-line reason: `diagnose`, `misconception` (confused student only),
-`production`, `accuracy`, `links`, `length`, `ending`. The judge reads
+`production`, `accuracy`, `links`, `length`, `ending`, and `hints` (confused novice only). The judge reads
 `references/teaching-method.md` from the working tree for both sides of a comparison.
 `links` is computed in code and only when a lesson has links: the share that are a lesson
 resource, Wikipedia or a YouTube search with a believable shape. It does not fetch them.
@@ -58,7 +59,8 @@ small difference can be noise: read the transcripts.
 ## Cost
 
 Printed before the first call: lessons × students × at most 6 turns × trees, as a count of
-model calls and output tokens. The harness fails a lesson run that would exceed its share.
+model calls and output tokens. The bound includes one hint for each confused novice case.
+The harness fails a lesson run that would exceed its share.
 Retries inside a backend's own SDK are not counted, and input tokens are only reported
 afterwards.
 
@@ -73,7 +75,7 @@ the cost bound and the per-dimension difference. The report and transcripts are 
 - **Without the secret** `LESSON_EVAL_ANTHROPIC_API_KEY` it runs `--stub`: no model is called,
   and the comment says so.
 - **With it** (Settings → Secrets and variables → Actions), every push to a matching pull
-  request calls Anthropic for 30 lessons × 4 students × 2 trees, up to the printed bound. A
+  request calls Anthropic for 30 lessons × 5 students × 2 trees, up to the printed bound. A
   newer push cancels the older run, but what it already spent stays spent. A spending limit on
   the key is the way to cap the money. The eval step stops after 90 minutes.
 - A pull request from a fork gets no secret and a read-only token: it runs `--stub`, and the

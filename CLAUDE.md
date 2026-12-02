@@ -1,8 +1,8 @@
 # OpenTutor — Repo Guide
 
-OpenTutor is a universal agent skill that turns any compatible AI agent into a personalized daily tutor. It uses a multi-agent pipeline (Tutor, Researcher, CurriculumBuilder, Critic, Teacher) with scoped contexts — each agent only sees files relevant to its role. 293 pre-built topic domains ship ready to use.
+OpenTutor is a universal agent skill that turns any compatible AI agent into a personalized daily tutor. It uses a multi-agent pipeline (Tutor, Researcher, CurriculumBuilder, Critic, Teacher) with scoped contexts — each agent only sees files relevant to its role. 300 pre-built topic domains ship ready to use.
 
-Requires **Node >= 22** (`better-sqlite3` and `@supabase/supabase-js` both require it; CI runs 22).
+Requires **Node >= 22.9** (`npm run web` loads `.env` with `--env-file-if-exists`) (`better-sqlite3` and `@supabase/supabase-js` both require it; CI runs 22).
 
 ## Structure
 
@@ -86,7 +86,7 @@ opentutor/
 │   │   ├── source-verification.md    # Citation rules
 │   │   └── onboarding.md             # Onboarding flow
 │   ├── templates/domain-template.md  # Domain generation template
-│   └── domains/                      # 293 pre-built topic domains (5–78 lessons, median 27)
+│   └── domains/                      # 300 pre-built topic domains (5–78 lessons, median 27)
 │       └── <topic-slug>/             # Shipped: the five files below
 │           ├── curriculum.json       # Lesson sequence (content only — no completion state)
 │           ├── concept-map.md        # Concept dependencies
@@ -96,7 +96,7 @@ opentutor/
 │           └── teacher.md            # Domain-specific teaching config
 │                                     # plan.md / critique.md are written at build time,
 │                                     # learning.md / practice-feedback.md at runtime.
-│                                     # None of the four ship with the 293 domains.
+│                                     # None of the four ship with the 300 domains.
 ├── skills/tutor-onboarding/SKILL.md  # First-run onboarding skill
 ├── workspace/                        # Workspace templates + runtime state
 │   ├── AGENTS.md, IDENTITY.md, SOUL.md, USER.md
@@ -112,7 +112,7 @@ opentutor/
 ├── supabase/config.toml              # Local Supabase for auth testing, mail captured by Mailpit (#196)
 ├── assets/, eval/, factory.md
 ├── claude-code/, codex/, antigravity/, claude-web/, hermes/, openclaw/, nanoclaw/, nemoclaw/   # Platform guides
-├── vercel.json, eslint.config.js, vitest.config.js
+├── vercel.json, eslint.config.js, vitest.config.js (+ .fast, .heavy, .shared)
 └── package.json
 ```
 
@@ -183,7 +183,7 @@ swallowed, and the hosted tutor forgot every lesson it taught:
 | Learner record (`learner_record`, #211) | `workspace/tutor/kv.json`, SQLite `kv` | Postgres `kv` |
 | Generated web curricula, assets, build checkpoints | SQLite `kv`, scoped `generated_topic:<slug>` | Postgres `kv`, same scoped key |
 | Legacy/bot generated curricula | `skills/tutor/domains/<slug>/` | `curricula` |
-| The 293 shipped curricula | on disk | on disk — read-only is no obstacle |
+| The 300 shipped curricula | on disk | on disk — read-only is no obstacle |
 | Session memory | files / SQLite `memory` | Postgres `memory` |
 
 Runtime profiles, progress, completions, learning logs and memory are partitioned by student (#80). Shipped content is shared; web-generated curricula are student-scoped in both SQLite and Supabase; legacy file-generated curricula remain shared. A store is scoped at construction —
@@ -219,7 +219,9 @@ npm run web          # Web UI at http://localhost:3000, for this computer only u
 npm run host         # The same, for a group: generates the passwords into a private .env, then starts
 npm run web:test     # Web with isolated test data
 npm run test-learner -- create test-ada   # A fresh test learner on a local server (#196)
-npm test             # vitest unit and integration tests
+npm test             # fast offline vitest suite (#470)
+npm run test:heavy   # browser, git, npm pack and subprocess tests; CI runs both
+npm run test:all     # everything in one run
 npm run lint         # eslint over lib/, scripts/, api/
 npm run eval:lessons # Lesson-quality eval; paid model calls unless --stub or --dry-run (#297)
 ```

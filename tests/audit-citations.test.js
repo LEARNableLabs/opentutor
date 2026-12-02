@@ -3,7 +3,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import {
-  parseCitations, parseNames, titleMatches, judge, createClient, checkCitation, chainFor,
+  parseCitations, bibliography, parseNames, titleMatches, judge, createClient, checkCitation, chainFor,
   SOURCES, USER_AGENT, verifyBibliography,
 } from '../lib/core/citations.js';
 import { tally, renderReport, mergeReport, SAMPLE } from '../scripts/audit-citations.js';
@@ -213,6 +213,13 @@ describe('parseCitations (#301)', () => {
   });
 });
 
+// Every index answering "nothing found", in the shape each one uses (#478 added Crossref).
+const answerEmpty = (url) => url.includes('openlibrary') ? Response.json({ docs: [] })
+  : url.includes('crossref') ? Response.json({ message: { items: [] } })
+  : url.includes('semanticscholar') ? new Response('{"error":"Title match not found"}', { status: 404 })
+  : url.includes('arxiv') ? new Response('<feed></feed>')
+  : Response.json({ results: [] });
+
 describe('build verification budget (#301)', () => {
   const books = '## Books\n- **First Novel** by Ada Smith\n- **Second Novel** by Ada Smith';
 
@@ -252,12 +259,12 @@ describe('build verification budget (#301)', () => {
     const titles = [];
     vi.stubGlobal('fetch', async (url, { signal }) => {
       const params = new URL(url).searchParams;
-      const query = params.get('title') ?? params.get('q');
+      const query = params.get('title') ?? params.get('q') ?? params.get('query.bibliographic') ?? '';
       titles.push(query);
       if (query.startsWith('First Novel')) {
         return new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }));
       }
-      return Response.json({ docs: [] });
+      return answerEmpty(url);
     });
     const checked = new Map();
     const missing = await verifyBibliography('', books, checked);
@@ -271,7 +278,7 @@ describe('build verification budget (#301)', () => {
     const resources = '## Books\n- **Second Novel** by Ada Smith';
     vi.stubGlobal('fetch', async (url, { signal }) => {
       const params = new URL(url).searchParams;
-      if ((params.get('title') ?? params.get('q'))?.startsWith('Second Novel')) return Response.json({ docs: [] });
+      if ((params.get('title') ?? params.get('q') ?? params.get('query.bibliographic') ?? params.get('filter'))?.replace('title.search:', '').startsWith('Second Novel')) return answerEmpty(url);
       return new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }));
     });
     const missing = await verifyBibliography(research, resources);
@@ -315,6 +322,7 @@ describe('sources and client (#301)', () => {
   const reply = (status, body, headers = {}) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status, headers });
   const empty = (url) => {
     if (url.includes('openlibrary')) return reply(200, { docs: [] });
+    if (url.includes('crossref')) return reply(200, { message: { items: [] } });
     if (url.includes('semanticscholar')) return reply(404, { error: 'Title match not found' });
     if (url.includes('arxiv')) return reply(200, '<feed></feed>');
     return reply(200, { results: [] });
@@ -343,8 +351,8 @@ describe('sources and client (#301)', () => {
     expect(urls.join()).not.toMatch(/=The\+/);
   });
 
-  it('asks Open Library alone about resources.md, and by arXiv id first when there is one', () => {
-    expect(chainFor({ file: 'resources.md', kind: 'book' })).toEqual(['openlibrary']);
+  it('asks Open Library first about a book, then the article indexes (#478), and by arXiv id first when there is one', () => {
+    expect(chainFor({ file: 'resources.md', kind: 'book' })).toEqual(['openlibrary', 'crossref', 'openalex']);
     expect(chainFor({ ...paper, arxivId: '1612.09375' })[0]).toBe('arxiv');
     expect(SOURCES.arxiv.urls({ ...paper, arxivId: '1612.09375' })[0]).toContain('id_list=1612.09375');
   });
@@ -362,7 +370,7 @@ describe('sources and client (#301)', () => {
   it('is not found only when every index answered', async () => {
     const s = stub();
     expect(await checkCitation(paper, client(s))).toMatchObject({ verdict: 'not-found' });
-    expect(new Set(s.calls.map((c) => new URL(c.url).host)).size).toBe(4);
+    expect(new Set(s.calls.map((c) => new URL(c.url).host)).size).toBe(5);
   });
 
   it.each([
@@ -470,5 +478,85 @@ describe('author surnames (#402 review)', () => {
   it('matches the same surname, in either name order', () => {
     expect(judge(citation, record(['William James'])).verdict).toBe('verified');
     expect(judge(citation, record(['James, William'])).verdict).toBe('verified');
+  });
+});
+
+// #478: a journal article formatted as a quoted title + "Journal Vol, pages" was checked as a book.
+describe('journal articles in resources (#478)', () => {
+  const GOTT = '## Books\n\n- **Gott, J. R. (1993). "Implications of the Copernican principle for our future prospects." Nature 363, 315-319**\n';
+  const FAKE = '## Books\n\n- **Zorblatt, Q. (1993). "Quantum marmalade theorems for sentient teapots." Nature 363, 315-319**\n';
+  const crossref = (title, family, year) => Response.json({ message: { items: [{ title: [title], author: [{ given: 'J. R.', family }], issued: { 'date-parts': [[year]] } }] } });
+  const empty = (url) => url.includes('openlibrary') ? Response.json({ docs: [] })
+    : url.includes('crossref') ? Response.json({ message: { items: [] } })
+    : url.includes('openalex') ? Response.json({ results: [] })
+    : url.includes('arxiv.org') ? new Response('<feed></feed>')
+    : new Response('{"error":"Title match not found"}', { status: 404 });
+  const run = (md, answer, file = 'resources.md') => {
+    const urls = [];
+    const fetch = async (url) => { urls.push(url); return answer(url); };
+    const [c] = parseCitations(md, file);
+    return { c, urls, check: () => checkCitation(c, createClient({ fetch, sleep: async () => {}, retries: 0 })) };
+  };
+
+  it('cleans the title and treats the entry as an article', () => {
+    const [c] = parseCitations(GOTT, 'resources.md');
+    expect(c).toMatchObject({ kind: 'paper', article: true, title: 'Implications of the Copernican principle for our future prospects', year: 1993 });
+    expect(chainFor(c)[0]).toBe('crossref');
+    expect(bibliography('', GOTT)).toHaveLength(1);
+  });
+
+  it('reads a DOI as an article', () => {
+    const [c] = parseCitations('## Books\n\n- Gott, J. R. (1993). "Implications of the Copernican principle for our future prospects." *Nature* 363, 315-319. doi:10.1038/363315a0\n', 'resources.md');
+    expect(c).toMatchObject({ article: true, doi: '10.1038/363315a0' });
+  });
+
+  it('verifies the Gott paper against Crossref', async () => {
+    const { check, urls } = run(GOTT, (url) => url.includes('crossref') ? crossref('Implications of the Copernican principle for our future prospects', 'Gott', 1993) : empty(url));
+    expect((await check()).verdict).toBe('verified');
+    expect(urls[0]).toContain('api.crossref.org');
+  });
+
+  it('a book not in Open Library passes when an article index has it', async () => {
+    const { check } = run('## Books\n\n- **Gott, J. R. (1993). Some Odd Monograph Title Here**\n', (url) => url.includes('crossref') ? crossref('Some Odd Monograph Title Here', 'Gott', 1993) : empty(url));
+    expect((await check()).verdict).toBe('verified');
+  });
+
+  it('still fails a genuinely invented citation', async () => {
+    const { c, check } = run(FAKE, empty);
+    expect(c.article).toBe(true);
+    expect((await check()).verdict).toBe('not-found');
+  });
+  it('keeps the arXiv lookup for an article that also carries a DOI', async () => {
+    const md = '## Papers\n\n- **Kingma, D. P. & Ba, J. (2014). "Adam: A Method for Stochastic Optimization."** arxiv:1412.6980 doi:10.48550/arXiv.1412.6980\n';
+    const { c, check } = run(md, (url) => url.includes('arxiv.org') ? new Response('<feed><entry><title>Adam: A Method for Stochastic Optimization</title><published>2014-12-22T00:00:00Z</published><author><name>Diederik P. Kingma</name></author><author><name>Jimmy Ba</name></author></entry></feed>') : empty(url), 'research.md');
+    expect(chainFor(c)[0]).toBe('arxiv');
+    expect((await check()).verdict).toBe('verified');
+  });
+
+  it('keeps the arXiv title search for a DOI-only article with no arXiv id', async () => {
+    const md = '## Papers\n\n- "Adam: A Method for Stochastic Optimization" by Diederik Kingma and Jimmy Ba (2014). doi:10.48550/arXiv.1412.6980\n';
+    const { c, check } = run(md, (url) => url.includes('arxiv.org') ? new Response('<feed><entry><title>Adam: A Method for Stochastic Optimization</title><published>2014-12-22T00:00:00Z</published><author><name>Diederik P. Kingma</name></author><author><name>Jimmy Ba</name></author></entry></feed>') : empty(url), 'research.md');
+    expect(c.article).toBe(true);
+    expect(c.arxivId).toBeNull();
+    expect(chainFor(c)).toContain('arxiv');
+    expect((await check()).verdict).toBe('verified');
+  });
+
+  it('extracts a DOI without Markdown delimiters and with balanced parentheses', () => {
+    const doi = (line) => parseCitations(`## Books\n\n${line}\n`, 'resources.md')[0]?.doi;
+    expect(doi('- **Corballis, M.C. (2014)** — "Left Brain, Right Brain" — *PLOS Biology*. [https://journals.plos.org/plosbiology/article?id=10.1371/journal.pbio.1001767](https://journals.plos.org/plosbiology/article?id=10.1371/journal.pbio.1001767)')).toBe('10.1371/journal.pbio.1001767');
+    expect(doi('- **Smith, A. (1981). "Some Title Here." Brain 3, 1-9** doi:10.1016/0031-9201(81)90046-7.')).toBe('10.1016/0031-9201(81)90046-7');
+    expect(doi('- **Smith, A. (1981). "Some Title Here." Brain 3, 1-9** (doi:10.1038/363315a0)')).toBe('10.1038/363315a0');
+  });
+
+  it('re-checks a confirmed miss when only the DOI is corrected', async () => {
+    const md = (doi) => `## Books\n\n- **Smith, A. (2000). "A Long Testing Title." Nature 3, 1-9** doi:${doi}\n`;
+    const good = (url) => url.includes('crossref') && url.includes('10.1234%2Fright')
+      ? crossref('A Long Testing Title', 'Smith', 2000) : empty(url);
+    vi.stubGlobal('fetch', async (url) => good(url));
+    const checked = new Map();
+    expect(await verifyBibliography('', md('10.1234/wrong'), checked)).toHaveLength(1);
+    expect(await verifyBibliography('', md('10.1234/right'), checked)).toEqual([]);
+    vi.unstubAllGlobals();
   });
 });
