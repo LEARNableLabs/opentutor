@@ -98,11 +98,12 @@ it('appends and erases #299 events through scoped Supabase requests', async () =
         events.push(row);
         return Response.json([{ id: row.id }]);
       }
-      expect(searchParams.get('select')).toBe('occurred_at,event,data');
+      const fields = searchParams.get('select').split(',');
+      expect(fields.filter((field) => field !== 'id')).toEqual(['occurred_at', 'event', 'data']);
       expect(searchParams.get('user_id')).toMatch(/^eq\.(alice|bob)$/);
       if (searchParams.get('offset') !== '0') return Response.json([]);
       return Response.json(events.filter((row) => `eq.${row.user_id}` === searchParams.get('user_id'))
-        .map(({ occurred_at, event, data }) => ({ occurred_at, event, data })));
+        .map((row) => Object.fromEntries(fields.map((field) => [field, row[field]]))));
     } },
   });
   const root = new SupabaseStore(process.cwd(), { client });
@@ -113,6 +114,7 @@ it('appends and erases #299 events through scoped Supabase requests', async () =
   expect(await alice.recordLearningEvents([event])).toBe(false);
   expect(await bob.recordLearningEvents([event])).toBe(true);
   expect(await alice.readLearningEvents()).toEqual([{ occurred_at: event.occurred_at, event: event.event, data: event.data }]);
+  expect(await alice.readLearningEvents(undefined, { includeId: true })).toEqual([event]);
   await alice.deleteAllStudentState();
   expect(await alice.readLearningEvents()).toEqual([]);
   expect(await bob.readLearningEvents()).toHaveLength(1);

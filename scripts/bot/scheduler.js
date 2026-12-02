@@ -9,12 +9,16 @@ import { deliverFlashcards } from './flashcard.js';
 import { getDueReviews } from './spaced-repetition.js';
 import { SCHEDULE, TELEGRAM } from './config.js';
 import { logger } from './logger.js';
-import { getSharedReviewState } from './shared-lesson-state.js';
+import { getSharedReviewState, usesSharedGroup } from './shared-lesson-state.js';
+import { stopGroupSchedulers } from './shared-group.js';
+
+export { startGroupSchedulers } from './shared-group.js';
 
 let jobs = [];
 
 export function startScheduler(schedule, channel, skills) {
-  stopScheduler();
+  stopOwnerScheduler();
+  if (usesSharedGroup(TELEGRAM.chatId)) return;
 
   const times = schedule?.times || SCHEDULE.times;
   const tz = schedule?.timezone || SCHEDULE.timezone;
@@ -32,7 +36,7 @@ export function startScheduler(schedule, channel, skills) {
       if (progress.schedule?.paused) return;
 
       const chatId = TELEGRAM.chatId;
-      if (!chatId) return;
+      if (!chatId || usesSharedGroup(chatId)) return;
 
       try {
         // Keep the filesystem's default topic first, as /next does.
@@ -66,7 +70,12 @@ export function startScheduler(schedule, channel, skills) {
   logger.info({ job_count: jobs.length, times, timezone: tz }, 'scheduler started');
 }
 
-export function stopScheduler() {
+export function stopOwnerScheduler() {
   for (const job of jobs) job.stop();
   jobs = [];
+}
+
+export function stopScheduler() {
+  stopOwnerScheduler();
+  stopGroupSchedulers();
 }
