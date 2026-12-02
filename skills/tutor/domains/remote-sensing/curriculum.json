@@ -157,9 +157,7 @@
       ],
       "difficulty": 4,
       "type": "real-world",
-      "resources": [
-        "https://earth.esa.int/eogateway/missions/sentinel-1"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {

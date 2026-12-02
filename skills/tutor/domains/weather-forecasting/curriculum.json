@@ -34,7 +34,7 @@
       "concepts": ["stratus", "stratocumulus", "cumulus", "fog"],
       "difficulty": 2,
       "type": "mini-lesson",
-      "resources": ["https://cloudatlas.wmo.int/en/clouds-low-etage.html"],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -44,7 +44,7 @@
       "concepts": ["altocumulus", "altostratus", "mid-level moisture"],
       "difficulty": 2,
       "type": "question",
-      "resources": ["https://cloudatlas.wmo.int/en/clouds-middle-etage.html", "https://www.metoffice.gov.uk/weather/learn-about/weather/types-of-weather/clouds"],
+      "resources": ["https://www.metoffice.gov.uk/weather/learn-about/weather/types-of-weather/clouds"],
       "status": "pending"
     },
     {
@@ -54,7 +54,7 @@
       "concepts": ["cirrus", "cirrostratus", "cirrocumulus", "ice crystals"],
       "difficulty": 2,
       "type": "mini-lesson",
-      "resources": ["https://cloudatlas.wmo.int/en/clouds-high-etage.html", "https://www.weather.gov/jetstream/cirrus"],
+      "resources": ["https://www.weather.gov/jetstream/cirrus"],
       "status": "pending"
     },
     {
@@ -74,7 +74,7 @@
       "concepts": ["cloud genera review", "pattern recognition"],
       "difficulty": 1,
       "type": "review",
-      "resources": ["https://cloudatlas.wmo.int/en/observation-guidelines.html"],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -164,7 +164,7 @@
       "concepts": ["cloud progression", "warm front sequence", "cold front sequence", "timing estimates"],
       "difficulty": 3,
       "type": "mini-lesson",
-      "resources": ["https://www.weather.gov/jetstream/forecasting", "https://cloudatlas.wmo.int/en/forecasting-cloud-observations.html"],
+      "resources": ["https://www.weather.gov/jetstream/forecasting"],
       "status": "pending"
     },
     {

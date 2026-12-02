@@ -73,8 +73,7 @@
       "difficulty": 2,
       "type": "resource-drop",
       "resources": [
-        "https://www.tres.gov.tw/breeding-programs",
-        "https://link.springer.com/tea-cultivar-development"
+        "https://www.tres.gov.tw/breeding-programs"
       ],
       "status": "pending"
     },

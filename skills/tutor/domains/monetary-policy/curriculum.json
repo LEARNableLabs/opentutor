@@ -152,9 +152,7 @@
       "concepts": ["policy instruments review", "conventional vs unconventional", "effectiveness assessment"],
       "difficulty": 1,
       "type": "review",
-      "resources": [
-        "https://www.imf.org/en/Publications/WP/Issues/2019/04/26/Monetary-Policy-Toolbox-Past-Present-and-Future-46813"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -240,9 +238,7 @@
       "concepts": ["policy synthesis", "causal chains", "framework coherence"],
       "difficulty": 1,
       "type": "review",
-      "resources": [
-        "https://www.imf.org/en/Publications/WP/Issues/2018/03/23/Evolution-of-Monetary-Policy-Frameworks-in-the-Post-Crisis-Environment-45720"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -338,7 +334,6 @@
       "difficulty": 2,
       "type": "review",
       "resources": [
-        "https://www.imf.org/en/Publications/WP/Issues/2016/12/31/Monetary-Policy-Frameworks-for-Emerging-Markets-43808",
         "https://www.bis.org/publ/bppdf/bispap24.htm"
       ],
       "status": "pending"

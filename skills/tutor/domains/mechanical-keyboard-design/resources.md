@@ -15,17 +15,17 @@
 
 ### PCB Design & Electronics
 - **[KiCad Documentation](https://www.kicad.org/discover/pcb-design/)** — official KiCad tutorials for schematic design and PCB layout. General PCB knowledge applicable to keyboards.
-- **[Ai03's USB-C Guide](https://github.com/ai03-2725/another-keyboard-builder/blob/master/USB-C.md)** — explains USB-C implementation for keyboard PCBs, including CC pins, resistor values, and ESD protection.
+- **Ai03's USB-C Guide** — explains USB-C implementation for keyboard PCBs, including CC pins, resistor values, and ESD protection.
 - **[How a Matrix Works (QMK Docs)](https://docs.qmk.fm/#/how_a_matrix_works)** — QMK's official explanation of matrix scanning, ghosting, anti-ghosting, and diode placement. Critical for understanding keyboard electronics.
 
 ### Firmware & Software
 - **[QMK Newbs Guide](https://docs.qmk.fm/#/newbs)** — beginner-friendly introduction to QMK setup, building firmware, and flashing. Start here for students new to QMK.
 - **[QMK Feature Documentation](https://docs.qmk.fm/#/features)** — comprehensive reference for layers, tap dance, combos, macros, and advanced features.
-- **[VIA Documentation](https://github.com/the-via/via)** — explains VIA's runtime configuration system and how it layers on top of QMK.
+- **VIA Documentation** — explains VIA's runtime configuration system and how it layers on top of QMK.
 
 ### Mechanical Design
-- **[Keyboard Mounting Styles (Keyboard University)](https://www.keyboard.university/200-courses/keyboard-mounting-styles-4lpp7)** — explains tray mount, top mount, gasket mount, and other mounting styles with diagrams and acoustic analysis.
-- **[Stabilizer Guide (Keyboard University)](https://keyboard.university/guides/build-guides/keyboard-stabilizers-rxnRr)** — comprehensive guide to stabilizer types, installation, and tuning.
+- **Keyboard Mounting Styles (Keyboard University)** — explains tray mount, top mount, gasket mount, and other mounting styles with diagrams and acoustic analysis.
+- **Stabilizer Guide (Keyboard University)** — comprehensive guide to stabilizer types, installation, and tuning.
 
 ## Supplementary (for engagement)
 
@@ -60,14 +60,14 @@
 - **[r/MechanicalKeyboards](https://www.reddit.com/r/MechanicalKeyboards/)** — 1.5M+ member subreddit. Daily discussion, build showcases, Q&A. Most active general keyboard community.
 - **[Geekhack Forums](https://geekhack.org/)** — long-running enthusiast forum. Group buys, interest checks, vendor announcements, technical discussions.
 - **[Deskthority Forums](https://deskthority.net/viewforum.php?f=7)** — technical forum focused on vintage keyboards and switch analysis.
-- **[Keyboard Atelier Discord](https://keyboardatelier.com/discord)** — active Discord server for keyboard design discussions and help.
+- **Keyboard Atelier Discord** — active Discord server for keyboard design discussions and help.
 - **[40% Keyboards Discord](https://discord.gg/40percent)** — focused on small-form-factor keyboards and custom firmware.
 
 ## Unexpected Connections (for wild cards)
 
 ### Acoustics & Audio Engineering
 Keyboard sound tuning shares principles with musical instrument design and room acoustics. Concepts like resonance, dampening, harmonic overtones, and material selection apply directly. Students interested in audio can explore:
-- **[Switch sound frequency analysis](https://www.youtube.com/watch?v=WaLNXPVr2J4)** — analyzing switch sounds with spectrograms
+- **Switch sound frequency analysis** — analyzing switch sounds with spectrograms
 - **Case materials and acoustic properties** — aluminum vs brass vs polycarbonate resonance
 - **Room acoustics** — how recording environment affects perceived keyboard sound
 

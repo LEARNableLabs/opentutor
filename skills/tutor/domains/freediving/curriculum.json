@@ -52,8 +52,7 @@
       "difficulty": 3,
       "type": "mini-lesson",
       "resources": [
-        "https://pubmed.ncbi.nlm.nih.gov/11316498/",
-        "https://www.aida-international.org/Education/Medical"
+        "https://pubmed.ncbi.nlm.nih.gov/11316498/"
       ],
       "status": "pending"
     },
@@ -310,9 +309,7 @@
       "concepts": ["detraining", "reversibility", "maintenance training"],
       "difficulty": 3,
       "type": "question",
-      "resources": [
-        "https://www.aida-international.org/Education/Medical"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -334,9 +331,7 @@
       "concepts": ["contraindications", "risk assessment", "medical screening", "safety protocols"],
       "difficulty": 3,
       "type": "teach-back",
-      "resources": [
-        "https://www.aida-international.org/Education/Medical"
-      ],
+      "resources": [],
       "status": "pending"
     }
   ]

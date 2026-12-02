@@ -44,7 +44,7 @@
   - Download: https://www.earthbyte.org/gplates-2-3-software-and-data-sets/
 
 - **EarthByte Portal** — Web-based viewer for plate reconstructions, seafloor age grids, topography evolution
-  - https://portal.earthbyte.org/
+
 
 ### Real-time data
 - **UNAVCO GPS Velocity Viewer** — Visualize real-time and campaign GPS velocities globally

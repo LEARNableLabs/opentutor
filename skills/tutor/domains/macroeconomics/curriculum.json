@@ -77,7 +77,6 @@
       "difficulty": 3,
       "type": "mini-lesson",
       "resources": [
-        "https://ocw.mit.edu/courses/14-05-intermediate-macroeconomics-spring-2013/resources/mit14_05s13_chp2_solow/",
         "https://fred.stlouisfed.org/series/GPDIC1"
       ],
       "status": "pending"
@@ -127,7 +126,6 @@
       "difficulty": 2,
       "type": "review",
       "resources": [
-        "https://ocw.mit.edu/courses/14-05-intermediate-macroeconomics-spring-2013/",
         "https://www.khanacademy.org/economics-finance-domain/macroeconomics/macro-economic-growth"
       ],
       "status": "pending"
@@ -166,7 +164,6 @@
       "difficulty": 3,
       "type": "question",
       "resources": [
-        "https://ocw.mit.edu/courses/14-05-intermediate-macroeconomics-spring-2013/",
         "https://fred.stlouisfed.org/series/GPDI"
       ],
       "status": "pending"
@@ -192,8 +189,7 @@
       "difficulty": 4,
       "type": "real-world",
       "resources": [
-        "https://www.khanacademy.org/economics-finance-domain/macroeconomics/aggregate-supply-demand-topic/macro-aggregate-supply/v/aggregate-supply",
-        "https://research.stlouisfed.org/publications/page1-econ/2018/09/04/the-mystery-of-sticky-inflation"
+        "https://www.khanacademy.org/economics-finance-domain/macroeconomics/aggregate-supply-demand-topic/macro-aggregate-supply/v/aggregate-supply"
       ],
       "status": "pending"
     },
@@ -374,7 +370,6 @@
       "difficulty": 4,
       "type": "question",
       "resources": [
-        "https://www.imf.org/en/About/Factsheets/Sheets/2023/exchange-rate-regimes",
         "https://www.core-econ.org/the-economy/book/text/10.html"
       ],
       "status": "pending"

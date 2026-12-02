@@ -7,7 +7,7 @@
   - Comprehensive treatment of physical environment, adaptations, zonation, community dynamics
   - Classic reference, though some climate content is dated
   - Best for: Mechanism-focused explanations, experimental ecology examples
-  - https://www.springer.com/gp/book/9780412298608
+
 
 - **Marine Biology** by Peter Castro & Michael Huber (11th ed., 2019, McGraw-Hill)
   - Chapters 11-12 cover intertidal ecology with excellent visuals

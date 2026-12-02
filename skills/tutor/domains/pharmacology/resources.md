@@ -17,7 +17,7 @@
   - **Level match:** Perfect for intermediate students
 
 - **Rang & Dale's Pharmacology** (9th ed.)
-  - https://www.elsevier.com/books/rang-and-dales-pharmacology/ritter/978-0-7020-7448-6
+
   - Strong mechanistic explanations, excellent diagrams, physiology integration
   - **Best for:** Understanding mechanisms, visual learners
   - **Level match:** Ideal for intermediate; mechanistic depth without overwhelming
@@ -98,7 +98,7 @@
   - **Essential for:** Lesson 16 (binding affinity)
 
 - **FDA Drug Database**
-  - https://www.accessdata.fda.gov/scripts/cder/daf/
+
   - Official drug approvals, labels, clinical trial info
   - **How to use:** Find FDA-approved indications, dosing, warnings
   - **Essential for:** Lesson 28 (drug development), understanding regulatory process

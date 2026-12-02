@@ -197,7 +197,7 @@ Found by web search; links were checked at that time. Papers and textbooks for e
 
 ### Lesson 14: How can one station see the crust and the 410 and 660 km boundaries beneath it?
 - ▶ [Introduction to Seismic Receiver Functions](https://www.youtube.com/watch?v=rDtEsjiIkCA) — It draws the ray paths so you can see how one P wave from a distant earthquake gives off a small S wave at each boundary below the station\.
-- 📄 [A brief history of the Wide Receiver Functions \(WHOI blog\)](https://web.whoi.edu/big/a-brief-history-of-the-wide-receiver-functions) — A light, jokey blog post with a real point: the converted waves are so faint that seismologists have to stack many earthquakes before the Moho shows up\.
+- 📄 A brief history of the Wide Receiver Functions \(WHOI blog\) — A light, jokey blog post with a real point: the converted waves are so faint that seismologists have to stack many earthquakes before the Moho shows up\.
 - 📄 [Transition zone \(Earth\)](https://en.wikipedia.org/wiki/Transition_zone_(Earth)) — It explains that the 410 and 660 are olivine changing into denser crystal forms, and that each moves up or down with temperature, which is why they work as a thermometer for the mantle\.
 - 🕹 [Receiver Function Processing tutorial \(Saint Louis University, Herrmann\)](https://www.eas.slu.edu/eqc/eqc_cps/TUTORIAL/RFTN1/rftntut.html) — A step-by-step walkthrough that takes you from raw three-component recordings to a deconvolved receiver function, the same processing researchers run\.
 

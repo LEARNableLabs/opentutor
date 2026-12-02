@@ -26,7 +26,7 @@
 - **"Measure, Integration & Real Analysis" by Sheldon Axler** — open access, modern approach, excellent for self-study at intermediate level
   - https://open.umn.edu/opentextbooks/textbooks/measure-integration-real-analysis
 - **"Measure and Integration" by Dietmar A. Salamon** — concise, rigorous, good for graduate students
-  - https://people.math.ethz.ch/~salamon/PREPRINTS/measure.pdf
+
 - **"Measure Theory, Integration, and Hilbert Spaces" by Stein and Shakarchi** — Princeton Lectures in Analysis vol. III, excellent balance of rigor and intuition
   - https://www.cmat.edu.uy/~mordecki/courses/medida2013/book.pdf
 

@@ -12,7 +12,7 @@
 - **Operations Research: Applications and Algorithms** (Wayne Winston)
   - Practical, code-oriented, many real-world examples
   - Strong on formulation patterns and Excel solver examples (can translate to Python/Julia)
-  - https://www.cengage.com/c/operations-research-applications-and-algorithms-4e-winston/
+
 
 - **Introduction to Linear Optimization** (Bertsimas & Tsitsiklis)
   - Rigorous but accessible, excellent on duality and geometry
