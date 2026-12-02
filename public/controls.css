@@ -8,7 +8,7 @@
 }
 
 :root {
-  color-scheme: light;
+  color-scheme: light dark; /* #459: the device's choice, until theme.js sets data-theme */
   --bg: light-dark(#f5f1e8, #1d1916);
   --surface: light-dark(#fbf9f4, #26211d);
   --surface-2: light-dark(#fff, #2f2924);
@@ -27,13 +27,12 @@
   --radius-sm: 6px;
 }
 
-:root[data-theme='dark'] {
-  color-scheme: dark;
+:root[data-theme='light'] {
+  color-scheme: light;
 }
 
-/* The public pages have no theme toggle. Follow the device preference there. */
-:root.system-theme {
-  color-scheme: light dark;
+:root[data-theme='dark'] {
+  color-scheme: dark;
 }
 
 :where(button) {

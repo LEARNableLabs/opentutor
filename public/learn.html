@@ -2,6 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <script src="/theme.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Your learning · OpenTutor</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
@@ -24,6 +25,7 @@
           <button class="nav-btn" data-view="topics">Topics</button>
           <button class="nav-btn" data-view="chat">Chat</button>
         </nav>
+        <button id="theme-toggle" type="button">Theme: System</button>
         <!-- #292: the streak and this week's lessons, once there is something to count. -->
         <p id="stats-line" class="hidden"></p>
       </header>
@@ -215,7 +217,6 @@
           <button id="btn-disconnect" type="button" class="hidden">Remove key</button>
           <button id="btn-signout" type="button">Log out</button>
           <button id="btn-delete-account" type="button" class="hidden">Delete account</button>
-          <button id="theme-toggle" type="button">Dark theme</button>
         </div>
       </footer>
     </div>

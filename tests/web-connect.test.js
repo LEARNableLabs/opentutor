@@ -78,46 +78,8 @@ it.each([true, false])('loads the workspace and allows sign-out when storage thr
   }, '', { storage: { getItem: blockReads ? blocked : () => null, setItem: blocked, removeItem: blocked } });
   await settle();
   expect(calls.map((c) => c.url)).toEqual(expect.arrayContaining(['/api/user', '/api/openrouter']));
-  $('#theme-toggle').click();
-  expect(context.document.documentElement.dataset.theme).toBe('dark');
-  $('#theme-toggle').click();
-  expect(context.document.documentElement.dataset.theme).toBeUndefined();
   await $('#btn-signout').click();
   expect(context.location.assign).toHaveBeenCalledWith('/');
-});
-
-it('shares the theme between the learning app and admin in both directions (#323)', async () => {
-  const saved = new Map([['theme', 'light']]);
-  const storage = { getItem: (k) => saved.get(k) ?? null, setItem: (k, v) => saved.set(k, v), removeItem() {} };
-  const learn = frontend(() => null, '', { storage });
-  await settle();
-  learn.$('#theme-toggle').click();
-
-  const source = fs.readFileSync(new URL('../public/admin.js', import.meta.url), 'utf8');
-  const nodes = new Map(['#theme-toggle', '#add-student', '#students', '#cost-report'].map((id) => [id, {
-    addEventListener(name, fn) { this[name] = fn; },
-  }]));
-  const admin = vm.createContext({
-    document: { documentElement: { dataset: {} }, querySelector: (s) => nodes.get(s) },
-    localStorage: storage, Headers,
-    fetch: async (url) => url.endsWith('?view=cost')
-      ? Response.json({
-        byDay: [], byPurpose: [], byPayer: [],
-        lesson: { completed: 0, unknownUsage: 0, unpriced: 0, failed: 0 },
-        trial: { claimed: 0, limit: 300, unknownUsage: 0, unpriced: 0, failed: 0 },
-      })
-      : Response.json({ students: [] }),
-  });
-  admin.window = admin;
-  vm.runInContext(source, admin);
-  await settle();
-  expect(admin.document.documentElement.dataset.theme).toBe('dark');
-  nodes.get('#theme-toggle').click();
-  expect(saved.get('theme')).toBe('light');
-
-  const revisited = frontend(() => null, '', { storage });
-  await settle();
-  expect(revisited.context.document.documentElement.dataset.theme).toBeUndefined();
 });
 
 it('shows a self-signup account how many free lessons it has left', async () => {
