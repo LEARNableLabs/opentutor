@@ -64,7 +64,7 @@
    - **Best for**: Lessons 7-20
 
 7. **MIT 16.412J: Cognitive Robotics**
-   - **URL**: https://ocw.mit.edu/courses/aeronautics-and-astronautics/16-412j-cognitive-robotics-spring-2016/videos-for-advanced-lectures/
+   - **URL**:
    - **Coverage**: Advanced lectures on motion planning
    - **Best for**: Lessons 9, 26 (incremental planning, replanning)
 

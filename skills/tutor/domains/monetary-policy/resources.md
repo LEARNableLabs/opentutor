@@ -34,7 +34,7 @@
   - Why it's good: Visual explanations, bite-sized videos, good for review or struggling students
 
 - **Federal Reserve Online Courses**
-  - URL: https://www.federalreserveeducation.org/resources/
+  - URL:
   - Interactive modules on Fed structure, monetary policy tools, economic indicators
   - Especially useful: "The Fed Explained" video series
 
@@ -48,7 +48,7 @@
 ### Videos and Lectures
 
 - **Federal Reserve Educational Videos**
-  - "The Fed Explained" series: https://www.federalreserveeducation.org/resources/the-fed-explains
+  - "The Fed Explained" series:
   - Short (3-5 min) explainers on specific topics: QE, inflation targeting, FOMC, etc.
 
 - **Bank of England — Explainers**

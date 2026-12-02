@@ -119,9 +119,7 @@
       "concepts": ["reflux ratio", "purity vs flavor", "separation efficiency"],
       "difficulty": 3,
       "type": "mini-lesson",
-      "resources": [
-        "https://chem.libretexts.org/Bookshelves/Analytical_Chemistry/Supplemental_Modules_(Analytical_Chemistry)/Analytical_Chemiluminescence/Distillation_I_-_Fractional_Distillation"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {

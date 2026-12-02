@@ -1,6 +1,6 @@
 /**
  * Message router — inspects incoming updates and dispatches to the right handler.
- * Order: onboarding → commands → callbacks → poll answers → general chat
+ * Owner dev messages take priority over tutor input.
  */
 
 import { handleCommand, isCommand } from './commands.js';
@@ -16,10 +16,10 @@ import { readVoice } from './voice.js';
 import { getSharedReviewState, isScopedLessonChat, LegacyLessonStateError, sharedGroupChatAllowed, usesSharedGroup, usesSharedLessons } from './shared-lesson-state.js';
 import { handleSharedGroupCommand } from './shared-group.js';
 
-export async function route(update, channel, skills) {
+export async function route(update, channel, skills, devMode) {
   return runWithReqId(async () => {
     try {
-      return await dispatch(update, channel, skills);
+      return await dispatch(update, channel, skills, devMode);
     } catch (err) {
       // A handler blew up mid-conversation. Tell the student something rather than
       // going silent, but never surface the error itself.
@@ -40,7 +40,7 @@ export async function route(update, channel, skills) {
   });
 }
 
-async function dispatch(update, channel, skills) {
+async function dispatch(update, channel, skills, devMode) {
   const message = update.message;
   const chat = (message || update.callback_query?.message)?.chat;
   if (usesSharedGroup(chat?.id)) {
@@ -54,6 +54,9 @@ async function dispatch(update, channel, skills) {
     if (text && isCommand(text)) return handleSharedGroupCommand(text, chat.id, config, channel, skills);
     return;
   }
+
+  // #479: Authorized dev instructions must never enter tutor logs, sessions or calls.
+  if (!update.callback_query && devMode && await devMode.handle(message, { scoped: isScopedLessonChat(chat?.id) })) return;
 
   // A voice message is logged as such: its transcript never is (#25).
   // #295: A private answer can come from a group lesson, so keep shared DM text out of logs.

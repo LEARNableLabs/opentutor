@@ -15,8 +15,8 @@ vi.mock('../../scripts/bot/state.js', () => ({
 }));
 vi.mock('../../scripts/bot/shared-lesson-state.js', () => ({
   getSharedReviewState: vi.fn(), isScopedLessonChat: vi.fn(() => false),
-  usesSharedGroup: vi.fn(() => false), usesSharedLessons: vi.fn(() => false),
-  LegacyLessonStateError: class extends Error {},
+  // #479: The router checks shared groups first, even in a fixture for legacy chats.
+  usesSharedGroup: vi.fn(() => false), usesSharedLessons: vi.fn(() => false), LegacyLessonStateError: class extends Error {},
 }));
 vi.mock('../../scripts/bot/recall.js', () => ({ recordCardAnswer: vi.fn() }));
 vi.mock('../../scripts/bot/voice.js', () => ({ readVoice: vi.fn() }));
@@ -171,4 +171,21 @@ describe('lesson, voice and groups (#457)', () => {
     expect(sent()[0].body.reply_parameters).toBeUndefined();
     expect(reactions()).toHaveLength(0);
   });
+});
+
+it('sends a dev summary as plain text and omits a Telegram error that echoes the summary (#479)', async () => {
+  vi.useFakeTimers();
+  try {
+    globalThis.fetch.mockResolvedValueOnce({
+      json: async () => ({ ok: false, error_code: 500, description: 'Raw agent output: sensitive text' }),
+    });
+    const result = channel().sendMessage(7, '<a>literal & **text**', { plainText: true });
+    await vi.advanceTimersByTimeAsync(3000);
+    await result;
+    expect(sent().at(-1).body.text).toBe('<a>literal & **text**');
+    expect(sent().at(-1).body.parse_mode).toBeUndefined();
+    expect(JSON.stringify(log.warn.mock.calls)).not.toContain('sensitive text');
+  } finally {
+    vi.useRealTimers();
+  }
 });

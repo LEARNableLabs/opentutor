@@ -126,8 +126,7 @@
       "difficulty": 2,
       "type": "question",
       "resources": [
-        "https://plato.stanford.edu/entries/memory-episprob/",
-        "https://www.wi-phi.com/video/memory-and-testimony"
+        "https://plato.stanford.edu/entries/memory-episprob/"
       ],
       "status": "pending"
     },
@@ -240,8 +239,7 @@
       "difficulty": 3,
       "type": "question",
       "resources": [
-        "https://plato.stanford.edu/entries/descartes-epistemology/",
-        "https://www.wi-phi.com/video/descartes-evil-demon"
+        "https://plato.stanford.edu/entries/descartes-epistemology/"
       ],
       "status": "pending"
     },

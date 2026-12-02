@@ -48,7 +48,7 @@
 - **Freer|Sackler (Smithsonian) — Asian Calligraphy** — [https://asia.si.edu/learn/for-educators/teaching-china-with-the-smithsonian/explore-by-topic/calligraphy/](https://asia.si.edu/learn/for-educators/teaching-china-with-the-smithsonian/explore-by-topic/calligraphy/)  
   Chinese and Japanese calligraphy. Educator resources include lesson plans and object analysis guides.
 
-- **Library of Congress — Islamic Manuscript Collection** — [https://www.loc.gov/exhibits/world/islamic.html](https://www.loc.gov/exhibits/world/islamic.html)  
+- **Library of Congress — Islamic Manuscript Collection**
   Quranic manuscripts, poetry, scientific texts. High-resolution scans.
 
 ## Supplementary (for engagement)

@@ -26,8 +26,7 @@
       "difficulty": 2,
       "type": "mini-lesson",
       "resources": [
-        "https://www.embedded.com/introduction-to-microcontrollers/",
-        "https://web.eecs.umich.edu/~prabal/teaching/eecs373-f10/readings/ARM_v7M_ARM.pdf"
+        "https://www.embedded.com/introduction-to-microcontrollers/"
       ],
       "status": "pending"
     },
@@ -86,9 +85,7 @@
       "concepts": ["GPIO", "output configuration", "push-pull vs open-drain"],
       "difficulty": 2,
       "type": "real-world",
-      "resources": [
-        "https://www.allaboutcircuits.com/technical-articles/what-is-a-push-pull-output/"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {

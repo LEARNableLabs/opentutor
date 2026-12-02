@@ -21,6 +21,7 @@ import { buildLessonPlanPrompt, buildSocraticResponsePrompt } from '../lib/core/
 import { buildStudentModel, formatStudentModel, isConfidence } from '../lib/core/student-model.js';
 import { completeLesson } from '../lib/core/lesson-completion.js';
 import { readLearnerRecord } from '../lib/core/learner-record.js';
+import { withoutForgottenChat } from '../lib/core/chat-signals.js';
 import { assessSuggestedAnswer, suggestedAnswers, settleOptions } from '../lib/core/answer-options.js';
 import { parseDirectives, parseRetested, reviewLesson, namesConcept } from '../lib/core/deliberate-practice.js';
 import { parseAssessment, assessmentFilter, stripGrades } from '../lib/core/assessment.js';
@@ -138,7 +139,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     let completionPersisted = false;
     const saved = await safely(() => completeLesson({
       state, topicSlug, lesson: { ...session.lesson, lesson: session.lessonDay }, session, skipped,
-      onCompletionPersisted: () => { completionPersisted = true; },
+      onCompletionPersisted: () => { completionPersisted = true; }, getAdapter,
     }), FAILED, 'completeLesson');
     if (saved === FAILED && session.isReview) return { saved };
     if (saved === FAILED) result.warning = SAVE_WARNING;
@@ -665,7 +666,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
 
   // Not safely(): an unreadable feedback file is not "no BLOCK", and reading it as one
   // would let the student past the BLOCK. The error reaches the route's generic 500.
-  const feedback = await state.readDomainFile(topicSlug, 'practice-feedback.md');
+  const feedback = await withoutForgottenChat(state, await state.readDomainFile(topicSlug, 'practice-feedback.md'));
   const directives = parseDirectives(feedback);
   const block = directives.find((d) => d.type === 'BLOCK');
   let note;

@@ -64,7 +64,7 @@
 
 ### Interactive Tools and Simulators
 
-- **Slackline Tension Calculator** — https://slacklinetools.com/tension-calculator
+- **Slackline Tension Calculator**
   Input line specs and body weight; outputs anchor forces and safety margins. Essential for lessons 2, 5, 9.
 
 - **Catenary Curve Visualizer** — Multiple available (search "catenary curve calculator")

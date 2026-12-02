@@ -329,8 +329,7 @@
       "difficulty": 3,
       "type": "resource-drop",
       "resources": [
-        "https://www.rp-photonics.com/multi_core_fibers.html",
-        "https://opg.optica.org/jlt/abstract.cfm?uri=jlt-31-4-565"
+        "https://www.rp-photonics.com/multi_core_fibers.html"
       ],
       "status": "pending"
     }

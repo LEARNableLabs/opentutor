@@ -80,9 +80,7 @@
       "concepts": ["tensor properties", "symmetry constraints", "piezoelectricity"],
       "difficulty": 3,
       "type": "teach-back",
-      "resources": [
-        "https://ocw.mit.edu/courses/8-231-physics-of-solids-i-fall-2006/pages/lecture-notes/"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {

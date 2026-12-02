@@ -205,7 +205,7 @@
 - **Metamaterials and Music**
   - Acoustic metamaterials for concert hall design, noise-canceling architecture
   - "Sonic crystals" as public art installations
-  - Example: https://www.dezeen.com/2019/07/15/acoustic-metamaterial-wall-hong-kong/
+  - Example:
 
 - **Origami Mathematics**
   - Rigorous mathematical theory (Maekawa's theorem, Kawasaki's theorem) underpins origami metamaterials

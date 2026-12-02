@@ -25,8 +25,8 @@ const CONTROL_PHRASE = /^(skip|move on|next|go deeper|explain more)[.!]+$/i;
 
 const toldUnavailable = new Set(); // chats already told, since this process started
 
-/** The words in a voice message, shown to the student; null when there is nothing to handle. */
-export async function readVoice(voice, chatId, channel) {
+/** The words in a voice message, or null when there is nothing to handle. */
+export async function readVoice(voice, chatId, channel, { echo = true } = {}) {
   const backend = transcriberFromEnv();
   if (!backend) {
     if (!toldUnavailable.has(chatId)) {
@@ -68,7 +68,7 @@ export async function readVoice(voice, chatId, channel) {
 
   log.info({ backend: backend.name, duration: voice.duration }, 'voice transcribed');
   if (!text) return refuse("I couldn't hear any words in that. Try again, or type it.");
-  await showTranscript(text, chatId, channel);
+  if (echo) await showTranscript(text, chatId, channel);
   return text.replace(CONTROL_PHRASE, '$1');
 }
 

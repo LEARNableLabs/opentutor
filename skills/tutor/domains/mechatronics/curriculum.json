@@ -24,9 +24,7 @@
       "concepts": ["system integration", "interdisciplinary design", "feedback loops"],
       "difficulty": 1,
       "type": "mini-lesson",
-      "resources": [
-        "https://www.allaboutcircuits.com/textbook/alternating-current/chpt-13/what-is-mechatronics/"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -37,8 +35,7 @@
       "difficulty": 2,
       "type": "mini-lesson",
       "resources": [
-        "https://learn.sparkfun.com/tutorials/analog-to-digital-conversion",
-        "https://www.allaboutcircuits.com/textbook/direct-current/chpt-9/voltage-signal-sources/"
+        "https://learn.sparkfun.com/tutorials/analog-to-digital-conversion"
       ],
       "status": "pending"
     },
@@ -89,8 +86,7 @@
       "difficulty": 1,
       "type": "review",
       "resources": [
-        "https://learn.sparkfun.com/tutorials/sparkfun-inventors-kit-experiment-guide---v40",
-        "https://www.allaboutcircuits.com/textbook/direct-current/chpt-9/voltage-signal-sources/"
+        "https://learn.sparkfun.com/tutorials/sparkfun-inventors-kit-experiment-guide---v40"
       ],
       "status": "pending"
     },
@@ -102,8 +98,7 @@
       "difficulty": 2,
       "type": "mini-lesson",
       "resources": [
-        "https://www.jameco.com/Jameco/workshop/howitworks/how-servo-motors-work.html",
-        "https://www.allaboutcircuits.com/textbook/alternating-current/chpt-13/brushless-dc-motors/"
+        "https://www.jameco.com/Jameco/workshop/howitworks/how-servo-motors-work.html"
       ],
       "status": "pending"
     },
@@ -187,8 +182,7 @@
       "difficulty": 2,
       "type": "question",
       "resources": [
-        "https://www.youtube.com/watch?v=UR0hOmjaHp0",
-        "https://www.allaboutcircuits.com/technical-articles/introduction-to-control-systems/"
+        "https://www.youtube.com/watch?v=UR0hOmjaHp0"
       ],
       "status": "pending"
     },
@@ -237,9 +231,7 @@
       "concepts": ["stability", "oscillation", "gain margins", "damping"],
       "difficulty": 4,
       "type": "real-world",
-      "resources": [
-        "https://www.allaboutcircuits.com/textbook/alternating-current/chpt-16/system-stability/"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {

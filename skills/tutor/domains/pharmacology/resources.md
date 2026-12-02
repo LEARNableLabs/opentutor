@@ -17,7 +17,7 @@
   - **Level match:** Perfect for intermediate students
 
 - **Rang & Dale's Pharmacology** (9th ed.)
-  - https://www.elsevier.com/books/rang-and-dales-pharmacology/ritter/978-0-7020-7448-6
+
   - Strong mechanistic explanations, excellent diagrams, physiology integration
   - **Best for:** Understanding mechanisms, visual learners
   - **Level match:** Ideal for intermediate; mechanistic depth without overwhelming

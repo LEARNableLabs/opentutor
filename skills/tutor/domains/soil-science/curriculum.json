@@ -27,8 +27,7 @@
       "difficulty": 1,
       "type": "mini-lesson",
       "resources": [
-        "https://www.nrcs.usda.gov/conservation-basics/natural-resource-concerns/soils",
-        "https://www.fao.org/soils-portal/about/en/"
+        "https://www.nrcs.usda.gov/conservation-basics/natural-resource-concerns/soils"
       ],
       "status": "pending"
     },
@@ -94,9 +93,7 @@
       "concepts": ["climate effects", "temperature", "precipitation", "pedogenic regimes"],
       "difficulty": 3,
       "type": "real-world",
-      "resources": [
-        "https://www.fao.org/soils-portal/soil-survey/soil-classification/en/"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -251,8 +248,7 @@
       "difficulty": 2,
       "type": "mini-lesson",
       "resources": [
-        "https://www.nrcs.usda.gov/resources/guides-and-instructions/keys-to-soil-taxonomy",
-        "https://www.fao.org/soils-portal/data-hub/soil-classification/world-reference-base/en/"
+        "https://www.nrcs.usda.gov/resources/guides-and-instructions/keys-to-soil-taxonomy"
       ],
       "status": "pending"
     },

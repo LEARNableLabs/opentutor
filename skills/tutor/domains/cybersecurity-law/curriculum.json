@@ -208,9 +208,7 @@
       "concepts": ["Foreign Intelligence Surveillance Act", "Section 702", "incidental collection", "FISA Court"],
       "difficulty": 4,
       "type": "question",
-      "resources": [
-        "https://www.eff.org/issues/fisa"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {

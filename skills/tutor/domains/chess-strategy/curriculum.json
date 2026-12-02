@@ -137,7 +137,7 @@
       "concepts": ["piece imbalances", "good vs bad bishops", "minor piece endgames"],
       "difficulty": 3,
       "type": "question",
-      "resources": ["https://www.chess.com/article/view/bishop-vs-knight"],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -147,7 +147,7 @@
       "concepts": ["rook activity", "open files", "prophylaxis"],
       "difficulty": 2,
       "type": "mini-lesson",
-      "resources": ["https://www.chess.com/lessons/rook-activity"],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -167,7 +167,7 @@
       "concepts": ["exchanges", "simplification", "material vs. activity"],
       "difficulty": 3,
       "type": "question",
-      "resources": ["https://www.chess.com/article/view/when-to-trade-pieces"],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -187,7 +187,7 @@
       "concepts": ["initiative", "threats", "tempo"],
       "difficulty": 3,
       "type": "mini-lesson",
-      "resources": ["https://www.chess.com/article/view/the-initiative-in-chess"],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -207,7 +207,7 @@
       "concepts": ["imbalances", "positional evaluation", "creating plans from imbalances"],
       "difficulty": 3,
       "type": "question",
-      "resources": ["https://www.chess.com/article/view/elements-of-positional-evaluation", "https://lichess.org/practice"],
+      "resources": ["https://lichess.org/practice"],
       "status": "pending"
     },
     {
@@ -237,7 +237,7 @@
       "concepts": ["opposition", "key squares", "pawn endgames"],
       "difficulty": 3,
       "type": "mini-lesson",
-      "resources": ["https://www.chess.com/article/view/the-opposition-in-chess"],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -257,7 +257,7 @@
       "concepts": ["practical endgame play", "conversion technique", "pattern recognition"],
       "difficulty": 2,
       "type": "question",
-      "resources": ["https://www.chess.com/article/view/practical-endgame-tips"],
+      "resources": [],
       "status": "pending"
     },
     {

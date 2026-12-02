@@ -7,7 +7,7 @@
   - Chapters 1-5 for measure theory and Lebesgue integration; Chapters 6-10 for function spaces
 
 - **"Measure and Integration" by Dietmar A. Salamon (2020)** — Concise, rigorous, graduate-level notes. Excellent for students who want minimal fluff and maximal precision. Covers construction of Lebesgue measure, integration, product measures, Lp spaces.
-  - https://people.math.ethz.ch/~salamon/PREPRINTS/measure.pdf
+
 
 - **"Real Analysis: Measure Theory, Integration, and Hilbert Spaces" by Stein and Shakarchi (2005)** — Volume III of Princeton Lectures in Analysis. Beautiful balance of rigor, intuition, and applications. Classic graduate textbook.
   - https://www.cmat.edu.uy/~mordecki/courses/medida2013/book.pdf

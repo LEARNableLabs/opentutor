@@ -1,0 +1,569 @@
+{
+  "topic": "Extreme Ownership: leadership by taking responsibility",
+  "slug": "extreme-ownership",
+  "created": "2026-12-02",
+  "student_level": "beginner",
+  "exit_criteria": [
+    "Turn a blaming statement or explanation into an ownership statement that names your own part and a concrete next action",
+    "Explain 'no bad teams, only bad leaders' and 'it's not what you preach, it's what you tolerate', and say where these ideas stop applying",
+    "Explain each of the Four Laws of Combat (Cover and Move, Simple, Prioritize and Execute, Decentralized Command) in plain words and apply each to an everyday scenario",
+    "Write a short commander's intent (the purpose and the desired end state) for a task so that a teammate could improvise correctly without you",
+    "Pick the highest-priority problem from a messy list of simultaneous problems and justify the choice",
+    "Lead up the chain: get a decision, resources or clarity from someone with more authority, using ownership language instead of complaint",
+    "Identify when a leader has gone too far toward one side of a dichotomy (too controlling or too hands-off, too aggressive or too passive) and propose a rebalance",
+    "Tell healthy ownership apart from self-blame, and explain how psychological safety and Just Culture limit or sharpen the ownership idea",
+    "Run a simple debrief (after-action review) on a real event from your own life and turn it into one concrete change"
+  ],
+  "lessons": [
+    {
+      "lesson": 1,
+      "module": "The Ownership Mindset",
+      "title": "When your team fails, whose fault is it — and why is that the wrong question?",
+      "concepts": [
+        "extreme ownership",
+        "blame response vs ownership response",
+        "leadership as influence, not title"
+      ],
+      "difficulty": 1,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=ljqra3BcqWM",
+        "https://www.artofmanliness.com/character/leadership/podcast-206-extreme-ownership/",
+        "https://www.inc.com/peter-economy/the-secret-of-a-living-legend-the-1-thing-this-nav.html",
+        "https://echelonfront.com/",
+        "https://en.wikipedia.org/wiki/Jocko_Willink"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 2,
+      "module": "The Ownership Mindset",
+      "title": "Can there really be no bad teams, only bad leaders?",
+      "concepts": [
+        "no bad teams, only bad leaders",
+        "standards",
+        "it's not what you preach, it's what you tolerate"
+      ],
+      "difficulty": 2,
+      "type": "real-world",
+      "resources": [
+        "https://finance.yahoo.com/news/former-navy-seal-commanders-explain-183000767.html",
+        "https://www.goodreads.com/author_blog_posts/18371049-leaders-are-what-they-tolerate",
+        "https://www.shortform.com/blog/no-bad-teams-only-bad-leaders/",
+        "https://echelonfront.com/",
+        "https://en.wikipedia.org/wiki/Leif_Babin"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 3,
+      "module": "The Ownership Mindset",
+      "title": "How can you lead people toward a goal you don't believe in?",
+      "concepts": [
+        "believe in the mission",
+        "asking 'why' up the chain",
+        "explaining the why down the chain"
+      ],
+      "difficulty": 2,
+      "type": "question",
+      "resources": [
+        "https://www.ted.com/talks/simon_sinek_how_great_leaders_inspire_action",
+        "https://www.youtube.com/watch?v=gbJ7Um_tblM",
+        "https://shortform.com/blog/?p=2600",
+        "https://echelonfront.com/",
+        "https://jockopodcast.com/"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 4,
+      "module": "The Ownership Mindset",
+      "title": "Why is your brain so good at blaming everyone but you?",
+      "concepts": [
+        "check the ego",
+        "self-serving bias",
+        "locus of control"
+      ],
+      "difficulty": 2,
+      "type": "mini-lesson",
+      "resources": [
+        "https://ethicsunwrapped.utexas.edu/video/self-serving-bias/",
+        "https://www.youtube.com/watch?v=46gkmZ7_5qg",
+        "https://www.simplypsychology.org/locus-of-control.html",
+        "https://www.youtube.com/watch?v=tIkGIlICd0E",
+        "https://en.wikipedia.org/wiki/Self-serving_bias"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 5,
+      "module": "The Ownership Mindset",
+      "title": "Can you spot the owner in the room?",
+      "concepts": [
+        "extreme ownership",
+        "no bad teams, only bad leaders",
+        "believe in the mission",
+        "check the ego"
+      ],
+      "difficulty": 2,
+      "type": "review",
+      "resources": [
+        "https://www.youtube.com/watch?v=OBgWz_kssE0",
+        "https://www.youtube.com/watch?v=fmdCz35Ij1k",
+        "https://www.weforum.org/stories/leadership/a-retired-navy-seal-commander-s-12-rules-for-being-an-effective-leader/",
+        "https://echelonfront.com/"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 6,
+      "module": "The Four Laws of Combat",
+      "title": "Why does a team that wins in pieces lose as a whole?",
+      "concepts": [
+        "Cover and Move",
+        "mutual support",
+        "silo mentality"
+      ],
+      "difficulty": 2,
+      "type": "real-world",
+      "resources": [
+        "https://www.youtube.com/watch?v=3fTE0jQDKvQ",
+        "https://www.shortform.com/blog/cover-and-move-extreme-ownership/",
+        "https://www.kenan-flagler.unc.edu/perspectives/breaking-barriers-how-to-free-your-organization-from-the-silo-mentality/",
+        "https://en.wikipedia.org/wiki/Fire_and_movement",
+        "https://en.wikipedia.org/wiki/Silo_mentality"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 7,
+      "module": "The Four Laws of Combat",
+      "title": "Why do clever plans fall apart the moment things go wrong?",
+      "concepts": [
+        "Simple",
+        "clear and concise communication",
+        "checking for understanding"
+      ],
+      "difficulty": 2,
+      "type": "question",
+      "resources": [
+        "https://www.youtube.com/watch?v=TdsRcNQJPls",
+        "https://www.youtube.com/watch?v=-hrtnDGLFe0",
+        "https://echelonfront.com/how-to-motivate-your-team-to-ask-questions/",
+        "https://en.wikipedia.org/wiki/KISS_principle",
+        "https://echelonfront.com/"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 8,
+      "module": "The Four Laws of Combat",
+      "title": "What do you do first when everything breaks at once?",
+      "concepts": [
+        "Prioritize and Execute",
+        "relax, look around, make a call",
+        "staying one step back from the details"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=tflR5kouaYo",
+        "https://www.youtube.com/watch?v=_pvgUWFRfnk",
+        "https://www.youtube.com/watch?v=SogmlN4NUEI",
+        "https://echelonfront.com/"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 9,
+      "module": "The Four Laws of Combat",
+      "title": "Could your teammate do the right thing if you weren't there to tell them?",
+      "concepts": [
+        "commander's intent",
+        "purpose vs instructions",
+        "desired end state"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=hB-0HcCZ4Gw",
+        "https://en.wikipedia.org/wiki/Intent_(military)",
+        "https://www.strategy-business.com/article/11312a",
+        "https://en.wikipedia.org/wiki/Mission-type_tactics",
+        "https://echelonfront.com/"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 10,
+      "module": "The Four Laws of Combat",
+      "title": "Why can't one person run everything?",
+      "concepts": [
+        "Decentralized Command",
+        "span of control",
+        "empowering junior leaders",
+        "micromanagement"
+      ],
+      "difficulty": 3,
+      "type": "real-world",
+      "resources": [
+        "https://www.youtube.com/watch?v=mIM8Bbz8wUc",
+        "https://echelonfront.com/where-to-start-with-decentralized-command/",
+        "https://echelonfront.com/what-is-micromanagement/",
+        "https://www.gallup.com/workplace/700718/span-control-optimal-team-size-managers.aspx",
+        "https://en.wikipedia.org/wiki/Mission-type_tactics"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 11,
+      "module": "The Four Laws of Combat",
+      "title": "Which law would save this group project?",
+      "concepts": [
+        "Cover and Move",
+        "Simple",
+        "Prioritize and Execute",
+        "Decentralized Command"
+      ],
+      "difficulty": 2,
+      "type": "review",
+      "resources": [
+        "https://www.youtube.com/watch?v=K33cecDdNFQ",
+        "https://www.youtube.com/watch?v=5YAyb4eVKnM",
+        "https://www.youtube.com/watch?v=N1XgS4lPHro",
+        "https://www.youtube.com/watch?v=3fTE0jQDKvQ",
+        "https://echelonfront.com/"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 12,
+      "module": "Leading in Every Direction",
+      "title": "What separates a plan from a wish?",
+      "concepts": [
+        "planning",
+        "mission analysis",
+        "contingencies",
+        "the brief"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=z5lHjclT1mM",
+        "https://www.youtube.com/watch?v=rwJPBDBHXOo",
+        "https://en.wikipedia.org/wiki/Pre-mortem",
+        "https://echelonfront.com/"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 13,
+      "module": "Leading in Every Direction",
+      "title": "What does your team need from you that you aren't giving?",
+      "concepts": [
+        "leading down the chain",
+        "sharing the bigger picture",
+        "going to see the front line"
+      ],
+      "difficulty": 3,
+      "type": "question",
+      "resources": [
+        "https://www.youtube.com/watch?v=D_y8EOsC50s",
+        "https://www.mckinsey.com/capabilities/operations/our-insights/are-you-scared-of-your-employees",
+        "https://www.weforum.org/stories/leadership/leadership-lessons-undercover-boss-earl-valencia/",
+        "https://echelonfront.com/"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 14,
+      "module": "Leading in Every Direction",
+      "title": "How do you lead the person who's in charge of you?",
+      "concepts": [
+        "leading up the chain",
+        "owning communication with your boss",
+        "replacing complaints with information"
+      ],
+      "difficulty": 4,
+      "type": "real-world",
+      "resources": [
+        "https://www.youtube.com/watch?v=0qfP4vyhrU4",
+        "https://www.youtube.com/watch?v=gqcNTGRdA6k",
+        "https://www.artofmanliness.com/articles/podcast-206-extreme-ownership/",
+        "https://echelonfront.com/",
+        "https://jockopodcast.com/"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 15,
+      "module": "Leading in Every Direction",
+      "title": "How can rules and routines make you freer?",
+      "concepts": [
+        "discipline equals freedom",
+        "decisiveness amid uncertainty",
+        "standard procedures"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=7NZaOvWNrrs",
+        "https://calnewport.com/jocko-willink-on-the-power-of-discipline/",
+        "https://www.npr.org/122225714",
+        "https://en.wikipedia.org/wiki/Self-discipline",
+        "https://jockopodcast.com/"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 16,
+      "module": "Leading in Every Direction",
+      "title": "Up, down or sideways: who needs your leadership this week?",
+      "concepts": [
+        "planning",
+        "leading down the chain",
+        "leading up the chain",
+        "discipline equals freedom"
+      ],
+      "difficulty": 3,
+      "type": "review",
+      "resources": [
+        "https://www.youtube.com/watch?v=Rt_4mHto2Ns",
+        "https://www.youtube.com/watch?v=Ebk8d1GOEnk",
+        "https://www.weforum.org/stories/leadership/these-navy-seals-say-most-managers-need-to-rethink-how-they-lead/",
+        "https://echelonfront.com/"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 17,
+      "module": "The Dichotomy of Leadership",
+      "title": "Can a leader care too much about the team?",
+      "concepts": [
+        "the dichotomy of leadership",
+        "caring for people vs accomplishing the mission",
+        "balance as a skill"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=MBjl99oUnfw",
+        "https://review.firstround.com/radical-candor-the-surprising-secret-to-being-a-good-boss",
+        "https://www.inc.com/peter-economy/want-to-lead-like-a-navy-seal-these-former-navy-seals-reveal-surprising-secret.html",
+        "https://echelonfront.com/",
+        "https://en.wikipedia.org/wiki/Leif_Babin"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 18,
+      "module": "The Dichotomy of Leadership",
+      "title": "When should a leader stop leading and follow?",
+      "concepts": [
+        "lead and follow",
+        "aggressive, not reckless",
+        "supporting someone else's plan"
+      ],
+      "difficulty": 3,
+      "type": "question",
+      "resources": [
+        "https://sive.rs/ff",
+        "https://www.youtube.com/watch?v=zPSKEhlEoxM",
+        "https://www.seymourjohnson.af.mil/News/Commentaries/Display/Article/308489/lead-follow-or-step-aside/",
+        "https://echelonfront.com/"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 19,
+      "module": "The Dichotomy of Leadership",
+      "title": "How much control is too much — and how little is too little?",
+      "concepts": [
+        "micromanaging vs hands-off",
+        "train hard but train smart",
+        "holding people accountable without hovering"
+      ],
+      "difficulty": 4,
+      "type": "real-world",
+      "resources": [
+        "https://www.youtube.com/watch?v=ARVz9uOZ9pI",
+        "https://www.youtube.com/watch?v=sNkRxA0UXEs",
+        "https://www.jockopodcast.com/the-myth-of-being-in-control-marine-corps-doctrine-on-command-and-control/",
+        "https://www.weforum.org/stories/leadership/these-navy-seals-say-most-managers-need-to-rethink-how-they-lead/",
+        "https://en.wikipedia.org/wiki/Micromanagement"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 20,
+      "module": "The Dichotomy of Leadership",
+      "title": "Should a leader be confident or humble?",
+      "concepts": [
+        "confident, not cocky",
+        "humble, not passive",
+        "disciplined, not rigid",
+        "spot-the-imbalance"
+      ],
+      "difficulty": 4,
+      "type": "teach-back",
+      "resources": [
+        "https://www.youtube.com/shorts/LfDZuOTSplY",
+        "https://www.youtube.com/watch?v=8qd5vIZJaH8",
+        "https://simonsinek.com/podcast/episodes/humble-leaders-lead-better-teams-with-retired-navy-seal-jocko-willink",
+        "https://www.leadershipnow.com/leadingblog/2018/10/the_dichotomy_of_leadership.html",
+        "https://en.wikipedia.org/wiki/Hubris"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 21,
+      "module": "Limits, Critiques and Context",
+      "title": "Does owning a failure mean beating yourself up?",
+      "concepts": [
+        "ownership vs self-blame",
+        "responsibility vs guilt",
+        "circle of influence"
+      ],
+      "difficulty": 3,
+      "type": "question",
+      "resources": [
+        "https://www.youtube.com/watch?v=IvtZBUSplr4",
+        "https://static1.squarespace.com/static/50f6f441e4b08191027c661d/t/51663d46e4b060cd9194ed75/1365654854068/Breines+&+Chen+2012+PSPB.pdf",
+        "https://greatergood.berkeley.edu/article/item/how_to_bring_self_compassion_to_work_with_you",
+        "https://www.youtube.com/watch?v=T_EK17Zph04",
+        "https://en.wikipedia.org/wiki/Locus_of_control"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 22,
+      "module": "Limits, Critiques and Context",
+      "title": "What happens to a team when people are afraid to speak up?",
+      "concepts": [
+        "psychological safety",
+        "leader ownership as permission for others",
+        "speaking up"
+      ],
+      "difficulty": 3,
+      "type": "resource-drop",
+      "resources": [
+        "https://www.youtube.com/watch?v=LhoLuui9gX8",
+        "https://rework.withgoogle.com/en/guides/understanding-team-effectiveness",
+        "https://aerocorner.com/blog/tenerife-1977/",
+        "https://web.mit.edu/curhan/www/docs/Articles/15341_Readings/Group_Performance/Edmondson%20Psychological%20safety.pdf",
+        "https://en.wikipedia.org/wiki/Psychological_safety"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 23,
+      "module": "Limits, Critiques and Context",
+      "title": "Is it fair to own a failure caused by a broken system?",
+      "concepts": [
+        "Just Culture",
+        "systems thinking",
+        "Swiss cheese model",
+        "ownership used as a weapon"
+      ],
+      "difficulty": 4,
+      "type": "question",
+      "resources": [
+        "https://www.youtube.com/watch?v=KND5py-z8yI",
+        "https://psnet.ahrq.gov/perspective/conversation-withdavid-marx-jd",
+        "https://psnet.ahrq.gov/glossary/swiss-cheese-model",
+        "https://en.wikipedia.org/wiki/Just_culture",
+        "https://en.wikipedia.org/wiki/Sidney_Dekker"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 24,
+      "module": "Limits, Critiques and Context",
+      "title": "Where does ownership end and unfairness begin?",
+      "concepts": [
+        "the dichotomies",
+        "ownership vs self-blame",
+        "psychological safety",
+        "Just Culture"
+      ],
+      "difficulty": 3,
+      "type": "review",
+      "resources": [
+        "https://www.youtube.com/watch?v=duQDW0usSpA",
+        "https://www.youtube.com/shorts/6kxg0q3z1w8",
+        "https://psnet.ahrq.gov/perspective/conversation-sidney-dekker-ma-msc-phd",
+        "https://www.london.edu/think/the-blame-game-whose-fault-is-it",
+        "https://en.wikipedia.org/wiki/Psychological_safety"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 25,
+      "module": "Putting It Into Practice",
+      "title": "Where in your own life are you explaining instead of owning?",
+      "concepts": [
+        "personal ownership audit",
+        "circle of influence",
+        "one concrete action"
+      ],
+      "difficulty": 2,
+      "type": "real-world",
+      "resources": [
+        "https://www.youtube.com/watch?v=5SMxQ18ojs4",
+        "https://youtube.com/watch?amp=&pp=0gcJCdgAo7VqN5tD&v=IdTMDpizis8",
+        "https://echelonfront.com/extreme-ownership-its-about-you/",
+        "https://en.wikipedia.org/wiki/Locus_of_control",
+        "https://en.wikipedia.org/wiki/Authenticity_(philosophy)"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 26,
+      "module": "Putting It Into Practice",
+      "title": "How do the best teams learn from every mistake?",
+      "concepts": [
+        "debrief",
+        "after-action review",
+        "blameless questions",
+        "turning lessons into changes"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=arrKOYD5J3Y",
+        "https://executiveeducation.wharton.upenn.edu/thought-leadership/wharton-at-work/2013/05/after-action-reviews/",
+        "https://sre.google/sre-book/postmortem-culture/",
+        "https://fs-prod-nwcg.s3.us-gov-west-1.amazonaws.com/s3fs-public/2023-06/army-leaders-guide-to-aar.pdf",
+        "https://en.wikipedia.org/wiki/After-action_review"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 27,
+      "module": "Putting It Into Practice",
+      "title": "Could you teach extreme ownership to a teammate in two minutes?",
+      "concepts": [
+        "extreme ownership",
+        "the Four Laws of Combat",
+        "the dichotomy of leadership",
+        "limits of ownership"
+      ],
+      "difficulty": 3,
+      "type": "teach-back",
+      "resources": [
+        "https://www.youtube.com/watch?v=ljqra3BcqWM",
+        "https://www.youtube.com/watch?v=K33cecDdNFQ",
+        "https://www.youtube.com/watch?v=MBjl99oUnfw",
+        "https://echelonfront.com/"
+      ],
+      "status": "pending"
+    }
+  ],
+  "level": "beginner",
+  "prerequisites": [
+    "No formal prerequisites: general experience of working with other people (school group projects, a job, a sports team, family or volunteering) is enough",
+    "Willingness to reflect honestly on your own choices"
+  ],
+  "requestedTopic": "Extreme Ownership: leadership by taking responsibility",
+  "preliminary": false
+}
