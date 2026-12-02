@@ -65,6 +65,13 @@ export async function startProvider() {
           application: 'How would you apply that idea?',
           commonMisconceptions: [],
         });
+      } else if (message === 'What should I focus on next?') {
+        // #296: a canned reply alone would hide a broken or unscoped personalization prompt.
+        if (!prompt.includes('My name is Alice') || !prompt.includes('"activeTopics":["game-theory"]')) {
+          throw new Error('Chat did not receive Alice’s profile and active course');
+        }
+        kind = 'chat';
+        reply = 'Alice, continue with Game Theory.';
       } else if (prompt.endsWith('Return only polished text.')) {
         kind = 'answer';
         reply = '<assessment>{"score":0.9,"quality":"correct"}</assessment>\nThat is a useful observation.';
