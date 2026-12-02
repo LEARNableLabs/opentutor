@@ -28,7 +28,6 @@
       "difficulty": 1,
       "type": "question",
       "resources": [
-        "https://people.math.ethz.ch/~salamon/PREPRINTS/measure.pdf",
         "https://open.umn.edu/opentextbooks/textbooks/measure-integration-real-analysis"
       ],
       "status": "pending"
@@ -41,8 +40,7 @@
       "difficulty": 2,
       "type": "mini-lesson",
       "resources": [
-        "https://ocw.mit.edu/courses/18-125-measure-and-integration-fall-2003/pages/lecture-notes/",
-        "https://people.math.ethz.ch/~salamon/PREPRINTS/measure.pdf"
+        "https://ocw.mit.edu/courses/18-125-measure-and-integration-fall-2003/pages/lecture-notes/"
       ],
       "status": "pending"
     },
@@ -67,7 +65,6 @@
       "difficulty": 3,
       "type": "mini-lesson",
       "resources": [
-        "https://people.math.ethz.ch/~salamon/PREPRINTS/measure.pdf",
         "https://www.cmat.edu.uy/~mordecki/courses/medida2013/book.pdf"
       ],
       "status": "pending"
@@ -106,7 +103,6 @@
       "difficulty": 2,
       "type": "mini-lesson",
       "resources": [
-        "https://people.math.ethz.ch/~salamon/PREPRINTS/measure.pdf",
         "https://ocw.mit.edu/courses/18-125-measure-and-integration-fall-2003/pages/lecture-notes/"
       ],
       "status": "pending"
@@ -132,8 +128,7 @@
       "difficulty": 2,
       "type": "real-world",
       "resources": [
-        "https://www.celsiuselements.com/math/measure-theory-video-lectures/",
-        "https://people.math.ethz.ch/~salamon/PREPRINTS/measure.pdf"
+        "https://www.celsiuselements.com/math/measure-theory-video-lectures/"
       ],
       "status": "pending"
     },
@@ -158,7 +153,6 @@
       "difficulty": 4,
       "type": "mini-lesson",
       "resources": [
-        "https://people.math.ethz.ch/~salamon/PREPRINTS/measure.pdf",
         "https://www.cmat.edu.uy/~mordecki/courses/medida2013/book.pdf"
       ],
       "status": "pending"
@@ -197,7 +191,6 @@
       "difficulty": 3,
       "type": "mini-lesson",
       "resources": [
-        "https://people.math.ethz.ch/~salamon/PREPRINTS/measure.pdf",
         "https://www.cmat.edu.uy/~mordecki/courses/medida2013/book.pdf"
       ],
       "status": "pending"
@@ -223,7 +216,6 @@
       "difficulty": 3,
       "type": "question",
       "resources": [
-        "https://people.math.ethz.ch/~salamon/PREPRINTS/measure.pdf",
         "https://e.math.cornell.edu/people/belk/measuretheory/"
       ],
       "status": "pending"
@@ -249,7 +241,6 @@
       "difficulty": 3,
       "type": "mini-lesson",
       "resources": [
-        "https://people.math.ethz.ch/~salamon/PREPRINTS/measure.pdf",
         "https://www.cmat.edu.uy/~mordecki/courses/medida2013/book.pdf"
       ],
       "status": "pending"
@@ -275,7 +266,6 @@
       "difficulty": 4,
       "type": "mini-lesson",
       "resources": [
-        "https://people.math.ethz.ch/~salamon/PREPRINTS/measure.pdf",
         "https://www.math.cmu.edu/~gautam/sj/teaching/2020-21/720-measure/"
       ],
       "status": "pending"
@@ -288,7 +278,6 @@
       "difficulty": 3,
       "type": "question",
       "resources": [
-        "https://people.math.ethz.ch/~salamon/PREPRINTS/measure.pdf",
         "https://open.umn.edu/opentextbooks/textbooks/measure-integration-real-analysis"
       ],
       "status": "pending"
@@ -314,7 +303,6 @@
       "difficulty": 4,
       "type": "mini-lesson",
       "resources": [
-        "https://people.math.ethz.ch/~salamon/PREPRINTS/measure.pdf",
         "https://ocw.mit.edu/courses/18-125-measure-and-integration-fall-2003/"
       ],
       "status": "pending"
@@ -327,7 +315,6 @@
       "difficulty": 4,
       "type": "mini-lesson",
       "resources": [
-        "https://people.math.ethz.ch/~salamon/PREPRINTS/measure.pdf",
         "https://www.math.cmu.edu/~gautam/sj/teaching/2020-21/720-measure/"
       ],
       "status": "pending"

@@ -27,7 +27,6 @@
       "difficulty": 1,
       "type": "mini-lesson",
       "resources": [
-        "https://ocw.mit.edu/courses/2-25-advanced-fluid-mechanics-fall-2013/pages/lecture-notes/",
         "https://www.khanacademy.org/science/physics/fluids"
       ],
       "status": "pending"

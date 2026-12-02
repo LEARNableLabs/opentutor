@@ -77,7 +77,6 @@
       "difficulty": 3,
       "type": "mini-lesson",
       "resources": [
-        "https://ocw.mit.edu/courses/14-05-intermediate-macroeconomics-spring-2013/resources/mit14_05s13_chp2_solow/",
         "https://fred.stlouisfed.org/series/GPDIC1"
       ],
       "status": "pending"
@@ -127,7 +126,6 @@
       "difficulty": 2,
       "type": "review",
       "resources": [
-        "https://ocw.mit.edu/courses/14-05-intermediate-macroeconomics-spring-2013/",
         "https://www.khanacademy.org/economics-finance-domain/macroeconomics/macro-economic-growth"
       ],
       "status": "pending"
@@ -166,7 +164,6 @@
       "difficulty": 3,
       "type": "question",
       "resources": [
-        "https://ocw.mit.edu/courses/14-05-intermediate-macroeconomics-spring-2013/",
         "https://fred.stlouisfed.org/series/GPDI"
       ],
       "status": "pending"

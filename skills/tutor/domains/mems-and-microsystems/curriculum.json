@@ -63,9 +63,7 @@
       ],
       "difficulty": 3,
       "type": "real-world",
-      "resources": [
-        "https://ocw.mit.edu/courses/6-777j-design-and-fabrication-of-microelectromechanical-devices-spring-2007/resources/lecture-2/"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -284,9 +282,7 @@
       ],
       "difficulty": 4,
       "type": "question",
-      "resources": [
-        "https://ocw.mit.edu/courses/6-777j-design-and-fabrication-of-microelectromechanical-devices-spring-2007/resources/lecture-7/"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {

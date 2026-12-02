@@ -79,9 +79,7 @@
       "concepts": ["Franck-Condon principle", "vertical excitation", "vibrational relaxation"],
       "difficulty": 2,
       "type": "mini-lesson",
-      "resources": [
-        "https://chem.libretexts.org/Bookshelves/Physical_and_Theoretical_Chemistry_Textbook_Maps/Supplemental_Modules_(Physical_and_Theoretical_Chemistry)/Spectroscopy/Vibrational_Spectroscopy/Vibronic_Coupling/Franck-Condon_Principle"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -91,9 +89,7 @@
       "concepts": ["spin multiplicity", "singlet states", "triplet states", "exchange energy"],
       "difficulty": 3,
       "type": "mini-lesson",
-      "resources": [
-        "https://chem.libretexts.org/Bookshelves/Physical_and_Theoretical_Chemistry_Textbook_Maps/Supplemental_Modules_(Physical_and_Theoretical_Chemistry)/Quantum_Mechanics/10%3A_Multi-electron_Atoms/Singlet_and_Triplet_Excited_States"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -115,9 +111,7 @@
       "concepts": ["Jablonski diagram", "radiative processes", "non-radiative processes"],
       "difficulty": 2,
       "type": "mini-lesson",
-      "resources": [
-        "https://chem.libretexts.org/Bookshelves/Analytical_Chemistry/Supplemental_Modules_(Analytical_Chemistry)/Instrumentation_and_Analysis/Luminescence/Jablonski_Diagram"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -189,7 +183,6 @@
       "difficulty": 4,
       "type": "mini-lesson",
       "resources": [
-        "https://chem.libretexts.org/Bookshelves/Inorganic_Chemistry/Supplemental_Modules_and_Websites_(Inorganic_Chemistry)/Descriptive_Chemistry/Elements_Organized_by_Block/2_p-Block_Elements/Group_17%3A_The_Halogens/1Group_17%3A_General_Properties_of_Halogens/Heavy_Atom_Effect",
         "https://pubs.rsc.org/en/content/articlelanding/2019/cp/c8cp07591e"
       ],
       "status": "pending"
@@ -213,9 +206,7 @@
       "concepts": ["energy transfer", "donor-acceptor pairs", "spectral overlap"],
       "difficulty": 3,
       "type": "mini-lesson",
-      "resources": [
-        "https://chem.libretexts.org/Bookshelves/Physical_and_Theoretical_Chemistry_Textbook_Maps/Supplemental_Modules_(Physical_and_Theoretical_Chemistry)/Spectroscopy/Electronic_Spectroscopy/Electronic_Energy_Transfer"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -238,7 +229,6 @@
       "difficulty": 4,
       "type": "question",
       "resources": [
-        "https://chem.libretexts.org/Bookshelves/Physical_and_Theoretical_Chemistry_Textbook_Maps/Supplemental_Modules_(Physical_and_Theoretical_Chemistry)/Kinetics/06%3A_Modeling_Reaction_Kinetics/6.02%3A_Temperature_Dependence_of_Reaction_Rates/6.2.03%3A_The_Arrhenius_Law/6.2.3.05%3A_Quantitative_Treatment_of_Energy_Transfer",
         "https://pubs.acs.org/doi/10.1021/acs.jpca.9b00813"
       ],
       "status": "pending"
@@ -262,9 +252,7 @@
       "concepts": ["photofragmentation", "Norrish Type I", "radical formation"],
       "difficulty": 3,
       "type": "mini-lesson",
-      "resources": [
-        "https://chem.libretexts.org/Bookshelves/Organic_Chemistry/Supplemental_Modules_(Organic_Chemistry)/Reactions/Photochemical_Reactions/Norrish_Type_I_Reaction"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -285,7 +273,6 @@
       "difficulty": 3,
       "type": "mini-lesson",
       "resources": [
-        "https://chem.libretexts.org/Bookshelves/Organic_Chemistry/Supplemental_Modules_(Organic_Chemistry)/Reactions/Photochemical_Reactions/Norrish_Type_II_Reaction",
         "https://pubs.acs.org/doi/10.1021/jo00292a001"
       ],
       "status": "pending"
@@ -309,9 +296,7 @@
       "concepts": ["photocycloaddition", "[2+2] cycloaddition", "Woodward-Hoffmann rules"],
       "difficulty": 4,
       "type": "mini-lesson",
-      "resources": [
-        "https://chem.libretexts.org/Bookshelves/Organic_Chemistry/Supplemental_Modules_(Organic_Chemistry)/Reactions/Cycloaddition_Reactions/Photochemical_Cycloaddition"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {

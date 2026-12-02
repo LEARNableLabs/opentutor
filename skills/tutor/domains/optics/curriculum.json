@@ -61,9 +61,7 @@
       "concepts": ["thin film interference", "optical path length", "phase shift"],
       "difficulty": 2,
       "type": "real-world",
-      "resources": [
-        "https://ocw.mit.edu/courses/8-03sc-physics-iii-vibrations-and-waves-fall-2016/resources/interference-of-electromagnetic-waves/"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -120,9 +118,7 @@
       "concepts": ["Huygens-Fresnel principle", "wavefronts", "secondary sources"],
       "difficulty": 3,
       "type": "question",
-      "resources": [
-        "https://ocw.mit.edu/courses/8-03sc-physics-iii-vibrations-and-waves-fall-2016/resources/diffraction/"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {

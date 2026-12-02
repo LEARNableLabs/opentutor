@@ -61,8 +61,7 @@
       "difficulty": 2,
       "type": "real-world",
       "resources": [
-        "https://ocean.si.edu/ecosystems/deep-sea/deep-sea-oases",
-        "https://www.noaa.gov/education/resource-collections/ocean-coasts/ocean-exploration"
+        "https://ocean.si.edu/ecosystems/deep-sea/deep-sea-oases"
       ],
       "status": "pending"
     },

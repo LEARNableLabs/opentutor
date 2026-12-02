@@ -323,7 +323,6 @@
       "difficulty": 3,
       "type": "question",
       "resources": [
-        "https://www.eff.org/issues/content-moderation",
         "https://digitalservicesact.cc/"
       ],
       "status": "pending"

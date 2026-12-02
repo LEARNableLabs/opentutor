@@ -44,7 +44,7 @@
   - https://www.youtube.com/c/howtodrink
 
 - **MIT OCW 10.213J Chemical and Biological Reaction Engineering** — Lectures on thermodynamics and phase equilibria. Rigorous but clear. Best for: lesson 7 (phase diagrams).
-  - https://ocw.mit.edu/courses/10-213j-chemical-and-biological-reaction-engineering-spring-2006/video_galleries/video-lectures/
+
 
 - **Master Distiller (Discovery Channel)** — Reality competition show; less educational but good for showing real-world distillation challenges and sensory evaluation. Best for: engagement, not theory.
   - https://www.discovery.com/shows/master-distiller

@@ -22,7 +22,7 @@
 ### Open Courseware
 
 - **MIT OpenCourseWare 14.05 Intermediate Macroeconomics** — Full course materials (lecture notes, problem sets, exams) from Ricardo Caballero. Rigorous but accessible.
-  - https://ocw.mit.edu/courses/14-05-intermediate-macroeconomics-spring-2013/
+
 
 - **MIT OpenCourseWare 14.06 Macroeconomic Theory IV** — Advanced undergraduate/early graduate. For students who want to go deeper.
 
@@ -41,7 +41,7 @@
   - https://mru.org/
 
 - **Federal Reserve Educational Videos** — Short, high-quality explainers on monetary policy, inflation, financial crises.
-  - https://www.federalreserveeducation.org/resources/video
+
 
 - **EconplusDal** — YouTube channel with whiteboard-style macro lessons, exam prep.
 
@@ -248,7 +248,7 @@
 ## Assessment and Problem Sets
 
 - **MIT OCW Problem Sets with Solutions** — Intermediate macro exercises
-  - https://ocw.mit.edu/courses/14-05-intermediate-macroeconomics-spring-2013/pages/assignments/
+
 
 - **CORE-Econ Practice Exercises** — Auto-graded problems linked to textbook chapters
   - https://www.core-econ.org/the-economy/
@@ -257,4 +257,3 @@
 
 
 - **Federal Reserve Educational Lesson Plans** — Classroom activities and problem sets
-  - https://www.federalreserveeducation.org/resources/

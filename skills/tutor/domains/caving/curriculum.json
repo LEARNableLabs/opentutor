@@ -36,7 +36,7 @@
       "concepts": ["natural anchors", "bolt placement", "load distribution", "redundancy"],
       "difficulty": 2,
       "type": "real-world",
-      "resources": ["https://caves.org/section/vertical/", "https://www.petzl.com/US/en/Professional/Anchors-and-textile-anchors"],
+      "resources": ["https://caves.org/section/vertical/"],
       "status": "pending"
     },
     {
@@ -136,7 +136,7 @@
       "concepts": ["rack mechanics", "bar configuration", "heat dissipation", "friction control"],
       "difficulty": 2,
       "type": "mini-lesson",
-      "resources": ["https://www.petzl.com/US/en/Sport/Descenders"],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -146,7 +146,7 @@
       "concepts": ["rope heating", "glove failure", "speed management", "locked-off descent"],
       "difficulty": 3,
       "type": "real-world",
-      "resources": ["https://www.petzl.com/US/en/Sport/Descenders"],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -156,7 +156,7 @@
       "concepts": ["descender comparison", "auto-locking devices", "simplicity vs control", "backup considerations"],
       "difficulty": 3,
       "type": "question",
-      "resources": ["https://www.petzl.com/US/en/Sport/Descenders", "https://caves.org/section/vertical/"],
+      "resources": ["https://caves.org/section/vertical/"],
       "status": "pending"
     },
     {
@@ -166,7 +166,7 @@
       "concepts": ["edge geometry", "rope protectors", "deviation rigging", "abrasion prevention"],
       "difficulty": 3,
       "type": "mini-lesson",
-      "resources": ["https://www.petzl.com/US/en/Professional/Edge-rollers"],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -196,7 +196,7 @@
       "concepts": ["descender trade-offs", "edge protection", "speed control"],
       "difficulty": 1,
       "type": "review",
-      "resources": ["https://caves.org/section/vertical/", "https://www.petzl.com/US/en/Sport/Descenders"],
+      "resources": ["https://caves.org/section/vertical/"],
       "status": "pending"
     },
     {

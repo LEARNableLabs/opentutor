@@ -136,7 +136,7 @@
 
 - **SIMBAD Astronomical Database**
   - Reference database for astronomical objects
-  - [simbad.u-strasbg.fr](http://simbad.u-strasbg.fr/simbad/)
+  - simbad.u-strasbg.fr
 
 - **NASA's Astrophysics Data System (ADS)**
   - Search engine for astronomy research papers

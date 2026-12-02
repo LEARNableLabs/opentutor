@@ -154,7 +154,7 @@
 
 ### Start Here (accessible entry points)
 1. Watch Numberphile's "Hexaflexagons" video
-2. Make a physical hexaflexagon (templates available at https://www.cutoutfoldup.com/hexaflexagons.php)
+2. Make a physical hexaflexagon (templates available at )
 3. Read Gardner's "Hexaflexagons and Other Mathematical Diversions" (first collection)
 4. Explore Cut-the-Knot's interactive puzzles
 5. Play with Conway's Game of Life (https://playgameoflife.com/)
