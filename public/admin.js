@@ -48,6 +48,19 @@ const escape = (s) => String(s ?? '').replace(/[&<>"']/g, (c) =>
 const day = (iso) => (iso ? new Date(iso).toLocaleDateString() : '—');
 
 function studentRow(s) {
+  if (s.status === 'disabled') {
+    const id = escape(s.id);
+    // #131: A tombstone keeps only the account id, and a failed wipe must finish before restoration.
+    let action = `<button class="admin-reenable" data-id="${id}">Re-enable</button>`;
+    if (s.wipe === 'pending' || s.wipe === 'failed') action = `<button class="admin-remove" data-id="${id}">Retry removal</button>`;
+    else if (s.selfDeleted) action = '<span>Deleted by account owner</span>';
+    else if (!s.wipe) action = '<span>Removed before re-enable existed</span>';
+
+    return `<article class="admin-card" data-id="${id}"><header>
+      <div><strong>Disabled account</strong> <code>${id}</code></div>${action}
+    </header></article>`;
+  }
+
   const topics = (s.topics || []).map((t) =>
     `<li><span>${escape(t.topic || t.slug)}</span>
        <span class="admin-bar"><i style="width:${t.percent}%"></i></span>
@@ -59,7 +72,7 @@ function studentRow(s) {
         <strong>${escape(s.name || s.id)}</strong>
         <code>${escape(s.id)}</code>
       </div>
-      <button class="admin-token" data-id="${escape(s.id)}">Reset access token</button>
+      ${s.id.startsWith('acct-') ? '' : `<button class="admin-token" data-id="${escape(s.id)}">Reset access token</button>`}
       <button class="admin-remove" data-id="${escape(s.id)}" title="Remove this student">Remove</button>
     </header>
     <dl>
@@ -93,6 +106,7 @@ async function refresh() {
   // per student. Fine for the tens of students this is built for — batch it
   // server-side if that ever stops being true.
   const detailed = await Promise.all(students.map(async (s) => {
+    if (s.status === 'disabled') return s;
     const r = await api(`/api/admin/students?id=${encodeURIComponent(s.id)}`);
     return r.ok ? r.json() : s;
   }));
@@ -192,6 +206,15 @@ $('#add-student').addEventListener('submit', async (e) => {
 });
 
 $('#students').addEventListener('click', async (e) => {
+  const restore = e.target.closest('.admin-reenable');
+  if (restore) {
+    const id = restore.dataset.id;
+    if (!window.confirm(`Re-enable ${id}? They will start with a fresh learning workspace.`)) return;
+    const res = await api(`/api/admin/students?id=${encodeURIComponent(id)}&action=reenable`, { method: 'PATCH' });
+    if (!res.ok) alert((await res.json().catch(() => ({}))).error || `Failed (${res.status})`);
+    refresh();
+    return;
+  }
   const reset = e.target.closest('.admin-token');
   if (reset) {
     if (!window.confirm(`Reset ${reset.dataset.id}'s access token? Their previous token will stop working.`)) return;

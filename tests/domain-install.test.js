@@ -55,7 +55,7 @@ it.each(['write', 'publish'])('preserves all previous files after a %s failure',
 
 it('stages within the destination filesystem without exposing temporary courses to catalogs', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ot-install-mount-'));
-  const source = path.join(root, 'source'), parent = path.join(root, 'skills', 'tutor', 'domains'), destination = path.join(parent, 'course');
+  const source = path.join(root, 'source'), parent = path.join(root, 'skills', 'tutor', 'domains'), destination = path.join(parent, 'game-theory');
   let renameSpy, writeSpy;
   try {
     fs.mkdirSync(source); fs.mkdirSync(destination, { recursive: true });
@@ -71,11 +71,11 @@ it('stages within the destination filesystem without exposing temporary courses 
     });
     writeSpy = vi.spyOn(fs, 'writeFileSync').mockImplementation((filename, ...args) => {
       write(filename, ...args);
-      expect(publicCatalog(root).map((c) => c.slug)).toEqual(['course']);
+      expect(publicCatalog(root).map((c) => c.slug)).toEqual(['game-theory']);
       expect(publicCatalog(root)[0].topic).toBe('Old');
     });
     installDomain(source, destination);
-    expect(publicCatalog(root).map((c) => [c.slug, c.topic])).toEqual([['course', 'New']]);
+    expect(publicCatalog(root).map((c) => [c.slug, c.topic])).toEqual([['game-theory', 'New']]);
   } finally { renameSpy?.mockRestore(); writeSpy?.mockRestore(); fs.rmSync(root, { recursive: true, force: true }); }
 });
 

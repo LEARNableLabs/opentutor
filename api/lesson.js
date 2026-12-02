@@ -59,7 +59,7 @@ async function handler(req, res) {
   }
 
   try {
-    const state = await getState(auth.userId);
+    const state = await getState(auth.userId, auth.account?.generation);
     const body = req.body || {};
     if (body.answer !== null && body.answer !== undefined) {
       const text = turnText(body.answer);
