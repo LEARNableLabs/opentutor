@@ -2,7 +2,7 @@
 
 OpenTutor is a universal agent skill that turns any compatible AI agent into a personalized daily tutor. It uses a multi-agent pipeline (Tutor, Researcher, CurriculumBuilder, Critic, Teacher) with scoped contexts — each agent only sees files relevant to its role. 293 pre-built topic domains ship ready to use.
 
-Requires **Node >= 22** (`better-sqlite3` and `@supabase/supabase-js` both require it; CI runs 22).
+Requires **Node >= 22.9** (`npm run web` loads `.env` with `--env-file-if-exists`) (`better-sqlite3` and `@supabase/supabase-js` both require it; CI runs 22).
 
 ## Structure
 

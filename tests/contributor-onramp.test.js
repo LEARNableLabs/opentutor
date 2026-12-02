@@ -1,14 +1,26 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import { heavyTests } from '../vitest.shared.js';
+import { findChromium } from './helpers/chromium.js';
 
 // #470: what a new contributor meets first has to match how the repo really works.
 const read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 const pkg = JSON.parse(read('package.json'));
 
 describe('contributor on-ramp (#470)', () => {
-  it('accepts Node 22 and later, as the README says', () => {
-    expect(pkg.engines.node).toBe('>=22');
+  it('requires Node 22.9, where --env-file-if-exists exists, and the docs say so', () => {
+    expect(pkg.engines.node).toBe('>=22.9');
+    for (const f of ['README.md', 'CLAUDE.md', 'CONTRIBUTING.md']) expect(read(f)).toContain('22.9');
+  });
+
+  it('every browser test finds Chromium through one helper, from either variable', () => {
+    const only = (k) => findChromium({ [k]: '/custom/chrome' }, (p) => p === '/custom/chrome');
+    expect(only('OPENTUTOR_CHROMIUM')).toBe('/custom/chrome');
+    expect(only('CHROME_PATH')).toBe('/custom/chrome');
+    for (const t of ['web-theme-browser', 'web-mobile', 'resource-preview']) {
+      expect(read(`tests/${t}.test.js`)).toContain('findChromium');
+      expect(read(`tests/${t}.test.js`)).not.toMatch(/process\.env\.(CHROME_PATH|OPENTUTOR_CHROMIUM)/);
+    }
   });
 
   it('npm run web loads .env when present, and does not fail without one', () => {

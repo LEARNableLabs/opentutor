@@ -82,7 +82,7 @@ it('is scheduled daily in vercel.json, with its rewrite ahead of the generic one
 it('declares, as its minimum, the major CI tests', () => {
   const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
   const ci = fs.readFileSync('.github/workflows/ci.yml', 'utf8');
-  const major = pkg.engines.node.match(/^(?:>=\s*)?(\d+)(?:\.x)?$/)?.[1]; // #470: '>=22', so Node 24 installs without warnings
+  const major = pkg.engines.node.match(/^(?:>=\s*)?(\d+)(?:\.\d+)?(?:\.x)?$/)?.[1]; // #470: '>=22.9', so Node 24 installs without warnings
   expect(major).toBeTruthy();
   // #296: every Node setup must pin the supported major, including the browser job.
   const versions = [...ci.matchAll(/node-version: '(\d+)'/g)].map((m) => m[1]);

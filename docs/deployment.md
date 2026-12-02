@@ -89,7 +89,7 @@ Recognition belongs to the browser, and many browsers send the audio to a vendor
 
 ## Telegram on a separate host
 
-Use an always-on machine with Node 22 or newer:
+Use an always-on machine with Node 22.9 or newer:
 
 ```bash
 npm ci

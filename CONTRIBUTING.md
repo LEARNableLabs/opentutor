@@ -6,7 +6,7 @@ touches more than a typo. This file is the short path through them.
 
 ## Set up
 
-You need Node 22 or later.
+You need Node 22.9 or later.
 
 ```bash
 git clone https://github.com/LEARNableLabs/opentutor
@@ -52,7 +52,7 @@ npm run test:all     # both in one run
 ```
 
 CI runs lint, `npm test` and `npm run test:heavy`. Browser tests skip when no Chromium is
-found; set `OPENTUTOR_CHROMIUM` or `CHROME_PATH` to point at one. A new test that needs a browser,
+found; set `OPENTUTOR_CHROMIUM` or `CHROME_PATH` (either one works for every browser test) to point at one. A new test that needs a browser,
 git, `npm pack` or a child process belongs in `heavyTests` in `vitest.shared.js`.
 
 A regression test should fail without your fix. **Passing tests are not enough for a server,

@@ -3,14 +3,14 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { findChromium } from './helpers/chromium.js';
 
 // #459: what only a browser can show. Skipped where no Chromium is installed
-// (set OPENTUTOR_CHROMIUM to one; CI's Playwright browser is found by playwright-core).
+// (set OPENTUTOR_CHROMIUM or CHROME_PATH to one; CI's Playwright browser is found by playwright-core).
 const pub = fileURLToPath(new URL('../public/', import.meta.url));
 let playwright;
 try { playwright = await import('playwright-core'); } catch { /* not installed */ }
-const executablePath = [process.env.OPENTUTOR_CHROMIUM, '/snap/bin/chromium', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/google-chrome']
-  .find((p) => p && fs.existsSync(p)) ?? (() => { try { const p = playwright?.chromium.executablePath(); return p && fs.existsSync(p) ? p : undefined; } catch { return undefined; } })();
+const executablePath = findChromium() ?? (() => { try { const p = playwright?.chromium.executablePath(); return p && fs.existsSync(p) ? p : undefined; } catch { return undefined; } })();
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png' };
 
 describe.skipIf(!executablePath)('in a browser (#459)', () => {

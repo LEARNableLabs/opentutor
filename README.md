@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
-  <img src="https://img.shields.io/badge/node-%3E%3D22-brightgreen.svg" alt="Node >= 22">
+  <img src="https://img.shields.io/badge/node-%3E%3D22.9-brightgreen.svg" alt="Node >= 22.9">
 </p>
 
 ---
@@ -38,7 +38,7 @@ directly for what you use. You can delete your account and data at any time
 
 ## Run it on your computer
 
-You need Node 22 or later and a model to teach with: an API key for an AI provider,
+You need Node 22.9 or later and a model to teach with: an API key for an AI provider,
 a local model through Ollama, or Claude Code.
 
 ```bash

@@ -5,14 +5,14 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { findChromium } from './helpers/chromium.js';
 
 // #193: the learner's pages at phone sizes. Layout, scrolling, history and touch need a real
 // browser, so this runs the shipped public/ files in headless Chrome with mobile emulation,
 // against canned API answers. Skipped where Chrome isn't installed. Not a real phone: the
 // keyboard is only a shorter viewport.
 const PUBLIC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../public');
-const CHROME = [process.env.CHROME_PATH, '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser',
-  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find((p) => p && fs.existsSync(p));
+const CHROME = findChromium();
 
 const LONG = Array.from({ length: 14 }, (_, i) => `Paragraph ${i + 1}: what you should do depends on what the other player does.`).join('\n\n');
 const LESSON = { module: 'Basics', day: 1, title: 'What is a game?' };
