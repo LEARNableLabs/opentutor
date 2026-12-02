@@ -942,7 +942,24 @@ html:has(.learner-panel:modal) {
   margin-bottom: 8px;
 }
 
-/* An index, not a grid of cards: a title and its progress on one ruled line. */
+#topic-search {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#topic-search > * {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+#topic-category-description:empty,
+#topic-results-status:empty {
+  display: none;
+}
+#topic-show-more {
+  margin-bottom: 20px;
+}
+
+/* Course titles, audience, and progress stay on the same card (#471). */
 #topic-list {
   margin-bottom: 24px;
 }
@@ -994,12 +1011,19 @@ html:has(.learner-panel:modal) {
   text-align: right;
 }
 
+.topic-audience,
 .topic-before {
   display: block;
   margin-top: 4px;
   font-size: 15px;
   line-height: 1.4;
   color: var(--text-dim);
+}
+
+.topic-starter {
+  display: block;
+  font-weight: 600;
+  color: var(--accent);
 }
 
 .topic-accuracy,

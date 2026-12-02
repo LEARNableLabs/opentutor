@@ -2,6 +2,7 @@ import { isTrustedMarkdownLink } from './markdown-links.js';
 import { attachPreview } from './resource-preview.js';
 import { lessonMarkdown } from './lesson-markdown.js';
 import { attachVoiceInput } from './voice-input.js';
+import { courseBrowser } from './course-browser.js';
 
 const $ = (s) => document.querySelector(s);
 
@@ -1401,46 +1402,65 @@ function showLearner({ lessons, courses, findings, note }, replaceNote) {
 
 // ── Topics view ─────────────────────────────────────────────
 
+const TOPICS_PAGE_SIZE = 50;
+let topicLimit = TOPICS_PAGE_SIZE;
 $('#btn-add').addEventListener('click', addTopic);
-$('#search-topics').addEventListener('input', filterTopics);
+$('#search-topics').addEventListener('input', resetTopicFilter);
+$('#topic-category').addEventListener('change', resetTopicFilter);
+$('#topic-show-more').addEventListener('click', () => {
+  topicLimit += TOPICS_PAGE_SIZE;
+  filterTopics();
+});
 
 async function loadTopics() {
   const res = await fetch('/api/topics');
   if (!res.ok) throw new Error('Could not load topics.');
   allTopics = await res.json();
+  courseBrowser.populateCategories($('#topic-category'), allTopics);
   takeProgress();
   filterTopics();
 }
 
-function filterTopics() {
-  const q = $('#search-topics').value.toLowerCase();
-  if (!q) return renderTopics(allTopics);
-  renderTopics(allTopics.filter((t) =>
-    t.topic?.toLowerCase().includes(q) || t.slug?.toLowerCase().includes(q)
-  ));
+function resetTopicFilter() {
+  topicLimit = TOPICS_PAGE_SIZE;
+  filterTopics();
 }
 
-function renderTopics(topics) {
+function filterTopics() {
+  const query = $('#search-topics').value;
+  const category = $('#topic-category').value;
+  $('#topic-category-description').textContent = courseBrowser.categoryDescription(allTopics, category);
+  renderTopics(courseBrowser.matches(allTopics, query, category), !query.trim() && !category);
+}
+
+function renderTopics(topics, browsing) {
   const list = $('#topic-list');
   const focused = document.activeElement?.closest?.('.topic-card')?.dataset.slug; // a redraw keeps a keyboard student's place
   const progress = topics.filter((t) => t.completed > 0);
   const available = topics.filter((t) => t.completed === 0);
+  const featured = browsing ? courseBrowser.firstCourses(available) : [];
+  const rest = available.filter((t) => !featured.includes(t));
 
   let html = '';
 
   if (progress.length) {
-    html += `<p class="topic-group">In progress (${progress.length})</p>`;
+    html += `<h3 class="topic-group">In progress (${progress.length})</h3>`;
     html += progress.map(topicCard).join('');
   }
 
-  if (available.length) html += `<p class="topic-group">Not started (${available.length})</p>`;
-  html += available.slice(0, 50).map(topicCard).join('');
-
-  if (available.length > 50) {
-    html += `<p class="topic-group">Showing 50 of ${available.length}. Search to find the rest.</p>`;
+  if (featured.length) {
+    html += '<h3 class="topic-group">Good first courses</h3>';
+    html += featured.map(topicCard).join('');
   }
 
-  list.innerHTML = html || '<p class="topic-group">No topics found.</p>';
+  if (rest.length) html += `<h3 class="topic-group">Not started (${rest.length})</h3>`;
+  html += rest.slice(0, topicLimit).map(topicCard).join('');
+
+  $('#topic-show-more').hidden = topicLimit >= rest.length;
+  $('#topic-results-status').textContent = topics.length
+    ? browsing ? '' : plural(topics.length, 'course')
+    : courseBrowser.noMatches;
+  list.innerHTML = html;
 
   list.querySelectorAll('.topic-card').forEach((card) => {
     card.addEventListener('click', () => selectTopic(card.dataset.slug));
@@ -1470,10 +1490,11 @@ function topicCard(t) {
   return `<button type="button" class="topic-card" data-slug="${escapeHTML(t.slug)}">
     <span class="topic-main">
       <span class="topic-name">${escapeHTML(t.topic || formatSlug(t.slug))}</span>
+      <span class="topic-audience">${escapeHTML(courseBrowser.audience(t.level))}</span>
       ${before ? `<span class="topic-before">${escapeHTML(before)}</span>` : ''}
       ${started ? `<span class="progress-bar"><span class="progress-fill" style="width:${Number(t.percent) || 0}%"></span></span>` : ''}
     </span>
-    <span class="topic-progress">${started ? `${Number(t.completed)} of ${Number(t.total)} lessons` : `${Number(t.total)} lessons`}${Number.isInteger(accuracy) ? `<span class="topic-accuracy">${accuracy}% accuracy</span>` : ''}${calibration}${level ? `<span class="topic-level">${escapeHTML(level)}</span>` : ''}</span>
+    <span class="topic-progress">${started ? `${Number(t.completed)} of ${Number(t.total)} lessons` : `${Number(t.total)} lessons`}${Number.isInteger(accuracy) ? `<span class="topic-accuracy">${accuracy}% accuracy</span>` : ''}${calibration}${t.starter ? '<span class="topic-starter">Starter course</span>' : ''}${level ? `<span class="topic-level">${escapeHTML(level)}</span>` : ''}</span>
   </button>`;
 }
 

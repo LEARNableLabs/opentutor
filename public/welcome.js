@@ -1,3 +1,5 @@
+import { courseBrowser } from './course-browser.js';
+
 // #160: where the learn page sends a student who deleted their account. First, so it needs
 // nothing else on the page; the flag leaves the address so a reload doesn't repeat it.
 const query = new URLSearchParams(location.search);
@@ -100,64 +102,93 @@ function twinkleMessages() {
 }
 twinkleMessages();
 const search = document.querySelector('#catalog-search'),
+  category = document.querySelector('#catalog-category'),
+  categoryDescription = document.querySelector('#catalog-category-description'),
+  recommendations = document.querySelector('#catalog-recommendations'),
+  first = document.querySelector('#catalog-first'),
   list = document.querySelector('#catalog-list'),
   status = document.querySelector('#catalog-status'),
   more = document.querySelector('#show-more');
 let topics = [],
   limit = 24,
+  loaded = false,
   signedIn = false; // a signed-in visitor goes to their lessons, not to signup
 const learnLink = (topic) => '/learn.html' + (topic ? `?topic=${encodeURIComponent(topic)}` : '');
-function render() {
-  const term = search.value.trim().toLowerCase(),
-    matches = topics.filter((t) => `${t.topic} ${t.slug}`.toLowerCase().includes(term));
-  list.replaceChildren();
-  for (const topic of matches.slice(0, limit)) {
-    const card = document.createElement('details');
-    card.className = 'catalog-card';
-    const summary = document.createElement('summary'),
-      title = document.createElement('h3'),
-      meta = document.createElement('span');
-    title.textContent = topic.topic;
-    meta.className = 'catalog-meta';
-    const count = document.createElement('span');
-    count.textContent = `${topic.total} lessons`;
-    meta.append(count);
-    // #251: how hard it is, and what to know first.
-    if (topic.level) {
-      const level = document.createElement('span');
-      level.textContent = topic.level[0].toUpperCase() + topic.level.slice(1);
-      meta.append(level);
-    }
-    summary.append(title, meta);
-    card.append(summary);
-    if (topic.prerequisites?.length) {
-      const before = document.createElement('p');
-      before.className = 'catalog-before';
-      before.textContent = `Before you start: ${topic.prerequisites.join(', ')}. Rusty on any of these? Ask the tutor as you go.`; // it prepares, never gates (#260)
-      card.append(before);
-    }
-    const lessons = document.createElement('ol');
-    for (const name of topic.preview) {
-      const li = document.createElement('li');
-      li.textContent = name;
-      lessons.append(li);
-    }
-    const link = document.createElement('a');
-    link.className = 'text-link';
-    link.href = signedIn ? learnLink(topic.slug) : `/login.html?mode=signup&topic=${encodeURIComponent(topic.slug)}`;
-    link.textContent = 'Start this topic';
-    card.append(lessons, link);
-    list.append(card);
+
+function catalogCard(topic) {
+  const card = document.createElement('details');
+  card.className = 'catalog-card';
+  const summary = document.createElement('summary'),
+    title = document.createElement('h3'),
+    meta = document.createElement('span'),
+    audience = document.createElement('span');
+  title.textContent = topic.topic;
+  meta.className = 'catalog-meta';
+  audience.className = 'catalog-audience';
+  audience.textContent = courseBrowser.audience(topic.level);
+  const count = document.createElement('span');
+  count.textContent = `${topic.total} lessons`;
+  meta.append(count);
+  if (topic.level) {
+    const level = document.createElement('span');
+    level.textContent = topic.level[0].toUpperCase() + topic.level.slice(1);
+    meta.append(level);
   }
-  status.textContent = matches.length
-    ? `${Math.min(limit, matches.length)} of ${matches.length} topics`
-    : 'No matches yet. Try a broader search.';
-  more.hidden = limit >= matches.length;
+  if (topic.starter) {
+    const starter = document.createElement('span');
+    starter.className = 'catalog-starter';
+    starter.textContent = 'Starter course';
+    meta.append(starter);
+  }
+  summary.append(title, meta, audience);
+  card.append(summary);
+  if (topic.description) {
+    const description = document.createElement('p');
+    description.className = 'catalog-before';
+    description.textContent = topic.description;
+    card.append(description);
+  }
+  if (topic.prerequisites?.length) {
+    const before = document.createElement('p');
+    before.className = 'catalog-before';
+    before.textContent = `Before you start: ${topic.prerequisites.join(', ')}. Rusty on any of these? Ask the tutor as you go.`; // it prepares, never gates (#260)
+    card.append(before);
+  }
+  const lessons = document.createElement('ol');
+  for (const name of topic.preview) {
+    const li = document.createElement('li');
+    li.textContent = name;
+    lessons.append(li);
+  }
+  const link = document.createElement('a');
+  link.className = 'text-link';
+  link.href = signedIn ? learnLink(topic.slug) : `/login.html?mode=signup&topic=${encodeURIComponent(topic.slug)}`;
+  link.textContent = 'Start this topic';
+  card.append(lessons, link);
+  return card;
 }
-search.addEventListener('input', () => {
+
+function render() {
+  if (!loaded) return;
+  const matches = courseBrowser.matches(topics, search.value, category.value);
+  const featured = !search.value.trim() && !category.value ? courseBrowser.firstCourses(matches) : [];
+  const browse = matches.filter((topic) => !featured.includes(topic));
+  categoryDescription.textContent = courseBrowser.categoryDescription(topics, category.value);
+  recommendations.hidden = !featured.length;
+  first.replaceChildren(...featured.map(catalogCard));
+  list.replaceChildren(...browse.slice(0, limit).map(catalogCard));
+  status.textContent = matches.length
+    ? `${Math.min(limit, browse.length) + featured.length} of ${matches.length} courses`
+    : courseBrowser.noMatches;
+  more.hidden = limit >= browse.length;
+}
+
+function filterCatalog() {
   limit = 24;
   render();
-});
+}
+search.addEventListener('input', filterCatalog);
+category.addEventListener('change', filterCatalog);
 more.addEventListener('click', () => {
   limit += 24;
   render();
@@ -168,7 +199,9 @@ fetch('/api/catalog')
     return r.json();
   })
   .then((data) => {
+    courseBrowser.populateCategories(category, data);
     topics = data;
+    loaded = true;
     document.querySelector('#topic-count').textContent = data.length;
     render();
   })

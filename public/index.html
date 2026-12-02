@@ -156,15 +156,24 @@
               <span id="topic-count">Our</span> topics, each a short daily course. Open one to see its first lessons.
             </p>
           </div>
-          <label class="search-label" for="catalog-search"
-            ><span>Find your topic</span
-            ><input
-              id="catalog-search"
-              type="search"
-              placeholder="Try physics, bread, philosophy…"
-              autocomplete="off"
-          /></label>
+          <div class="catalog-controls">
+            <label class="search-label" for="catalog-search">
+              <span>Find your topic</span>
+              <input id="catalog-search" type="search" placeholder="Try fractions or physics…" autocomplete="off" />
+            </label>
+            <label class="search-label" for="catalog-category">
+              <span>Category</span>
+              <select id="catalog-category" aria-describedby="catalog-category-description">
+                <option value="">All categories</option>
+              </select>
+            </label>
+          </div>
         </div>
+        <p id="catalog-category-description" class="catalog-category-description" role="status"></p>
+        <section id="catalog-recommendations" class="catalog-recommendations" hidden>
+          <h3>Good first courses</h3>
+          <div id="catalog-first" class="catalog-grid"></div>
+        </section>
         <p id="catalog-status" role="status">Loading the library…</p>
         <div id="catalog-list" class="catalog-grid"></div>
         <button id="show-more" class="button secondary" hidden>Show more topics</button
@@ -180,6 +189,6 @@
       <a class="brand" href="/">Open<span>Tutor</span></a><span>Made by <a href="https://learnablelabs.github.io/learnable-labs/">LEARNable Labs</a></span
       ><span class="footer-links"><a href="/privacy.html">Privacy</a><a href="https://github.com/LEARNableLabs/opentutor">Source on GitHub</a></span>
     </footer>
-    <script src="/welcome.js" defer></script>
+    <script type="module" src="/welcome.js"></script>
   </body>
 </html>

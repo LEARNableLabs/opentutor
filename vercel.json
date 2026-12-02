@@ -16,7 +16,12 @@
       "excludeFiles": "{node_modules/better-sqlite3/**,skills/tutor/domains/**}",
       "includeFiles": "skills/tutor/domains/*/{curriculum.json,teacher.md,teaching-notes.md,concept-map.md,resources.md}"
     },
-    "api/{account,add-topic,admin/students,catalog,chat,onboard,progress,topics,user}.js": {
+    "api/{catalog,topics}.js": {
+      "maxDuration": 60,
+      "excludeFiles": "{node_modules/better-sqlite3/**,skills/tutor/domains/**}",
+      "includeFiles": "skills/tutor/domains/*/{curriculum.json,concept-map.md}"
+    },
+    "api/{account,add-topic,admin/students,chat,onboard,progress,user}.js": {
       "maxDuration": 60,
       "excludeFiles": "{node_modules/better-sqlite3/**,skills/tutor/domains/**}",
       "includeFiles": "skills/tutor/domains/*/curriculum.json"

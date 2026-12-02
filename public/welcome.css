@@ -340,8 +340,14 @@ h1 {
   gap: 30px;
   align-items: end;
 }
+.catalog-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
 .search-label {
-  width: 340px;
+  flex: 1 1 175px;
+  width: 240px;
   max-width: 100%;
   font-family: var(--sans);
   font-size: 12px;
@@ -355,18 +361,32 @@ h1 {
 input {
   width: 100%;
 }
+.catalog-controls select {
+  width: 100%;
+}
+.catalog-category-description,
 #catalog-status {
   font-family: var(--sans);
   font-size: 13px;
   color: var(--text-dim);
   margin: 28px 0 14px;
 }
+.catalog-category-description:empty {
+  display: none;
+}
+.catalog-recommendations {
+  margin-top: 28px;
+}
+.catalog-recommendations > h3 {
+  margin: 0 0 10px;
+  font-size: 24px;
+}
 .catalog-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   column-gap: 44px;
 }
-/* The library reads as an index: a title and its length on one line, the first lessons on demand. */
+/* Keep the audience visible while the lesson preview stays in the disclosure (#471). */
 .catalog-card {
   border-top: 1px solid var(--border);
   padding: 14px 0 16px;
@@ -375,10 +395,10 @@ input {
 .catalog-card summary {
   cursor: pointer;
   list-style: none;
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
-  gap: 16px;
+  gap: 4px 12px;
 }
 .catalog-card summary:hover h3,
 .catalog-card[open] h3 {
@@ -393,14 +413,21 @@ input {
   line-height: 1.25;
 }
 .catalog-card summary span {
-  flex-shrink: 0;
   color: var(--text-dim);
-  font-size: 16px;
+  font-size: 15px;
+}
+.catalog-card .catalog-audience {
+  grid-column: 1 / -1;
+  line-height: 1.35;
 }
 .catalog-meta {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
+}
+.catalog-meta .catalog-starter {
+  font-weight: 600;
+  color: var(--accent);
 }
 .catalog-before {
   font-size: 17px;
@@ -660,10 +687,11 @@ footer .brand {
   .catalog-heading {
     display: block;
   }
+  .catalog-controls {
+    margin-top: 20px;
+  }
   .search-label {
-    display: block;
     width: 100%;
-    margin-top: 24px;
   }
   .catalog-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -747,8 +775,7 @@ footer .brand {
 }
 @media (max-width: 320px) {
   .catalog-card summary {
-    flex-wrap: wrap;
-    gap: 4px 12px;
+    grid-template-columns: 1fr;
   }
   .catalog-meta {
     align-items: flex-start;

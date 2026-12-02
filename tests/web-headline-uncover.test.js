@@ -1,3 +1,4 @@
+import { addCourseBrowser, browserSource } from './helpers/browser-scripts.js';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -49,7 +50,8 @@ function headline({ motion = true, hover = true } = {}) {
     URLSearchParams, setTimeout, clearTimeout,
   });
   context.window = context;
-  vm.runInContext(read('welcome.js'), context);
+  addCourseBrowser(context);
+  vm.runInContext(browserSource(read('welcome.js')), context);
   const move = (x, y, pointerType = 'mouse') => phrase.dispatch('pointermove', { clientX: x, clientY: y, pointerType });
   return {
     hero, phrase, words, observers, move,

@@ -1,3 +1,4 @@
+import { addCourseBrowser, browserSource } from './helpers/browser-scripts.js';
 import { describe, it, expect, vi } from 'vitest';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -106,7 +107,8 @@ it('each sample message gets its twinkle class once, when it scrolls into view',
     URLSearchParams,
   });
   context.window = context;
-  vm.runInContext(read('welcome.js'), context);
+  addCourseBrowser(context);
+  vm.runInContext(browserSource(read('welcome.js')), context);
 
   expect(observers).toHaveLength(1);
   const [observer] = observers;

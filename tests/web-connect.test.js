@@ -2541,3 +2541,26 @@ it('offers neither Save key nor Remove key while an OpenRouter connection is bei
   await settle();
   expect([$('#btn-save-key').disabled, $('#btn-disconnect').disabled]).toEqual([false, false]);
 });
+
+it('keeps progress while making unstarted courses discoverable by category and concept (#471)', async () => {
+  const math = { id: 'math', name: 'Math & logic', description: 'Numbers and reasoning.' };
+  const topics = [
+    { slug: 'logic', topic: 'Logic', completed: 1, total: 10, category: math },
+    { slug: 'counting', topic: 'Counting', completed: 0, total: 8, level: 'beginner', category: math, concepts: ['combinations'] },
+    { slug: 'knots', topic: 'Knots', completed: 0, total: 7, level: 'advanced', starter: true },
+  ];
+  const { $ } = frontend((url) => url === '/api/topics' ? [200, topics] : null);
+  await $('#btn-topics').click();
+  await settle();
+  const list = $('#topic-list');
+  expect(list.innerHTML).toMatch(/In progress.*Good first courses/s);
+  expect(list.innerHTML).toContain('Starter course');
+  $('#topic-category').value = 'math';
+  $('#topic-category').dispatch('change');
+  expect($('#topic-category-description').textContent).toBe(math.description);
+  expect(list.innerHTML).not.toContain('Knots');
+  $('#search-topics').value = 'combinations';
+  $('#search-topics').dispatch('input');
+  expect(list.innerHTML).toContain('Counting');
+  expect(list.innerHTML).not.toContain('Logic');
+});
