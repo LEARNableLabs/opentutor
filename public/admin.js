@@ -154,7 +154,7 @@ function costTable(title, rows) {
 async function refreshCosts() {
   const panel = $('#cost-report');
   try {
-    const res = await nativeFetch('/api/admin/students?view=cost', withSecret({}, secret.get()));
+    const res = await api('/api/admin/students?view=cost');
     if (!res.ok) throw new Error('Cost report unavailable');
     const { byDay, byPurpose, byPayer, lesson, trial } = await res.json();
     panel.innerHTML = `<dl>
@@ -176,7 +176,7 @@ async function refreshLearning() {
   const panel = $('#learning-report');
   if (!panel) return;
   try {
-    const res = await nativeFetch('/api/admin/students?view=learning', withSecret({}, secret.get()));
+    const res = await api('/api/admin/students?view=learning');
     if (!res.ok) throw new Error('Learning report unavailable');
     const { funnel, answers, topics, retention, recall } = await res.json();
     const stepLabels = { retrieval: 'Retrieval', diagnostic: 'Diagnostic', followUp: 'Follow-up', application: 'Application' };

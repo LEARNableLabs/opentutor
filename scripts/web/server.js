@@ -139,7 +139,7 @@ server.requestTimeout = 60_000;
 async function handleAdmin(req, res, url) {
   const action = url.searchParams.get('action');
   if (url.pathname === '/api/admin/students' && adminSessionAction(action)) {
-    return mountHandler(req, res, (request, response) => handleAdminSession(request, response, action));
+    return mountHandler(req, res, (request, response) => handleAdminSession(request, response, action), { readBody: action !== 'logout' });
   }
   const auth = checkAdmin(req);
   if (!auth.ok) {
@@ -456,8 +456,8 @@ function json(res, data) {
 }
 
 // The Vercel-style handlers expect req.body and res.status().json().
-async function mountHandler(req, res, handler) {
-  try { req.body = req.method === 'POST' ? await readJson(req, res) : {}; }
+async function mountHandler(req, res, handler, { readBody: parse = true } = {}) {
+  try { req.body = parse && req.method === 'POST' ? await readJson(req, res) : {}; }
   catch (err) { return fail(res, 400, err instanceof RequestError ? err.message : 'Invalid request body'); }
   res.status = (code) => { res.statusCode = code; return res; };
   res.json = (body) => { res.end(JSON.stringify(body)); return res; };

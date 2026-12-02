@@ -89,6 +89,8 @@ describe('local server', () => {
     expect((await fetch(endpoint, { headers: { cookie } })).status).toBe(200);
     expect((await fetch(endpoint, { method: 'DELETE', headers: { cookie, Origin: 'https://other.example' } })).status).toBe(403);
     expect((await fetch(endpoint, { headers: { cookie: cookie + '.invalid', Authorization: 'Bearer fixture-admin' } })).status).toBe(401);
+    const bodyless = await fetch(`${endpoint}?action=logout`, { method: 'POST', headers: { Origin: base } });
+    expect(bodyless.status).toBe(200);
     const logout = await post('logout', {});
     expect(logout.status).toBe(200);
     expect(logout.headers.get('set-cookie')).toMatch(/^ot_admin=; .*Max-Age=0/);
