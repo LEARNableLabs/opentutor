@@ -29,12 +29,14 @@ function indexFor(course) {
 
 function relevance(index, query, words) {
   const hasWords = (field) => words.every((word) => field.has(word));
-  if (index.title === query) return 6;
-  if (words.every((word) => index.titleWords.includes(word))) return 5;
-  if (hasWords(index.aliases)) return 4;
-  if (hasWords(index.description) || hasWords(index.concepts)) return 3;
-  if (words.every((word) => index.titleWords.some((token) => token.startsWith(word)))) return 2;
-  return hasWords(index.slug) ? 1 : 0;
+  if (index.title === query) return 7;
+  if (words.every((word) => index.titleWords.includes(word))) return 6;
+  if (hasWords(index.aliases)) return 5;
+  if (hasWords(index.description) || hasWords(index.concepts)) return 4;
+  if (words.every((word) => index.titleWords.some((token) => token.startsWith(word)))) return 3;
+  if (hasWords(index.slug)) return 2;
+  const fields = [index.description, index.concepts, index.aliases, index.slug];
+  return words.every((word) => index.titleWords.includes(word) || fields.some((field) => field.has(word))) ? 1 : 0;
 }
 
 function matches(courses, input, category) {
