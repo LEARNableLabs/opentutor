@@ -59,6 +59,22 @@ it('seals a student key, binds it to that student, and forgets it on tampering, 
   await deleteKey(state);
   expect(await readKey(state)).toBeNull();
 });
+
+it('uses the dedicated secret for new seals and reads legacy rows in place (#468)', async () => {
+  const state = account();
+  const legacy = sealKey(state.userId, 'legacy-key');
+  state.writeKV('openrouter_key', legacy);
+  vi.stubEnv('OPENTUTOR_KEY_SECRET', 'dedicated-secret');
+  expect(await readKey(state)).toEqual({ provider: 'openrouter', apiKey: 'legacy-key' });
+  expect(state.readKV('openrouter_key')).toBe(legacy);
+  await saveKey(state, 'new-key', 'openai');
+  expect(state.readKV('openrouter_key')).toMatch(/^openai:v2\./);
+  vi.stubEnv('SUPABASE_SECRET_KEY', '');
+  expect(await readKey(state)).toEqual({ provider: 'openai', apiKey: 'new-key' });
+  vi.stubEnv('SUPABASE_SECRET_KEY', 'server-secret');
+  vi.stubEnv('OPENTUTOR_KEY_SECRET', 'different-dedicated-secret');
+  expect(await readKey(state)).toEqual({ provider: 'openai', apiKey: null });
+});
 it.each(['openrouter', 'anthropic', 'openai'])('deletes the saved %s key with the account', async (provider) => {
   const { ensureAccount, accountId } = await import('../lib/core/accounts.js');
   const { decommissionStudent } = await import('../lib/core/students.js');

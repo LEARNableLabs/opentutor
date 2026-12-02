@@ -49,6 +49,7 @@ export const testEnv = {
       OPENTUTOR_ADMIN_PASSWORD: '',
       OPENTUTOR_DATA_DIR: '',
       OPENTUTOR_HOST: '',
+      OPENTUTOR_KEY_SECRET: '',
       OPENTUTOR_LLM: '',
       OPENTUTOR_PASSWORD: '',
       OPENTUTOR_PIPELINE_LLM: '',

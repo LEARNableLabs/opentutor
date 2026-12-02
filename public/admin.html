@@ -18,35 +18,44 @@
       <div class="header-right">
         <a class="nav-btn" href="/learn.html">Back to lessons</a>
         <button id="theme-toggle" type="button">Theme: System</button>
+        <button id="admin-logout" type="button" hidden>Sign out</button>
       </div>
     </header>
 
     <main>
-      <section class="view active">
-        <form id="add-student" class="admin-add">
-          <input id="new-id" type="text" placeholder="student id (e.g. alice)" autocomplete="off" required>
-          <input id="new-name" type="text" placeholder="display name (optional)" autocomplete="off">
-          <button type="submit" class="primary">Add student</button>
-        </form>
-        <p id="add-error" class="admin-error" hidden></p>
+      <form id="admin-login" method="post" hidden>
+        <label for="admin-password">Admin password</label>
+        <input id="admin-password" type="password" autocomplete="current-password" required>
+        <button type="submit" class="primary">Sign in</button>
+      </form>
+      <p id="admin-auth-error" role="status"></p>
+      <div id="admin-workspace" hidden>
+        <section class="view active">
+          <form id="add-student" class="admin-add">
+            <input id="new-id" type="text" placeholder="student id (e.g. alice)" autocomplete="off" required>
+            <input id="new-name" type="text" placeholder="display name (optional)" autocomplete="off">
+            <button type="submit" class="primary">Add student</button>
+          </form>
+          <p id="add-error" class="admin-error" hidden></p>
 
-        <div id="student-token" hidden role="status">
-          <p>Give this access token to the student. It is shown only once; resetting it revokes the previous token.</p>
-          <input id="student-token-value" type="text" readonly aria-label="Student access token">
-        </div>
+          <div id="student-token" hidden role="status">
+            <p>Give this access token to the student. It is shown only once; resetting it revokes the previous token.</p>
+            <input id="student-token-value" type="text" readonly aria-label="Student access token">
+          </div>
 
-        <div id="students" class="admin-list" aria-live="polite">
-          <p class="admin-empty">Loading…</p>
-        </div>
-      </section>
-      <section id="model-costs" class="view active admin-cost" aria-labelledby="model-costs-title">
-        <h2 id="model-costs-title">Model call costs</h2>
-        <div id="cost-report" aria-live="polite">Loading…</div>
-      </section>
-      <section id="learning-activity" class="view active admin-cost" aria-labelledby="learning-activity-title">
-        <h2 id="learning-activity-title">Learning activity</h2>
-        <div id="learning-report" aria-live="polite">Loading…</div>
-      </section>
+          <div id="students" class="admin-list" aria-live="polite">
+            <p class="admin-empty">Loading…</p>
+          </div>
+        </section>
+        <section id="model-costs" class="view active admin-cost" aria-labelledby="model-costs-title">
+          <h2 id="model-costs-title">Model call costs</h2>
+          <div id="cost-report" aria-live="polite">Loading…</div>
+        </section>
+        <section id="learning-activity" class="view active admin-cost" aria-labelledby="learning-activity-title">
+          <h2 id="learning-activity-title">Learning activity</h2>
+          <div id="learning-report" aria-live="polite">Loading…</div>
+        </section>
+      </div>
     </main>
   </div>
 

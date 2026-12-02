@@ -14,7 +14,7 @@
 import { issueStudentToken } from '../../lib/core/student-auth.js';
 import { getState } from '../_lib/init.js';
 import { readsJson } from '../_lib/body.js';
-import { checkAdmin, adminFailure } from '../_lib/admin-auth.js';
+import { checkAdmin, adminFailure, adminSessionAction, handleAdminSession } from '../_lib/admin-auth.js';
 import { listStudents, findStudent, provisionStudent, decommissionStudent, reenableAccount } from '../../lib/core/students.js';
 import { readCostReport } from '../../lib/core/cost-report.js';
 import { readLearningReport } from '../../lib/core/learning-report.js';
@@ -26,6 +26,8 @@ const actionFrom = (req) => req.query?.action ?? new URL(req.url || '/', 'http:/
 const reportFrom = (req) => req.query?.view ?? new URL(req.url || '/', 'http://x').searchParams.get('view');
 const studentHandler = readsJson(handler);
 export default (req, res) => {
+  const action = actionFrom(req);
+  if (adminSessionAction(action)) return handleAdminSession(req, res, action);
   const report = reportFrom(req);
   return ['cost', 'learning'].includes(report) ? handler(req, res, report) : studentHandler(req, res);
 };
