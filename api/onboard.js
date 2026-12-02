@@ -20,7 +20,7 @@ async function handler(req, res) {
   }
 
   try {
-    const state = await getState(auth.userId);
+    const state = await getState(auth.userId, auth.account?.generation);
     const ctx = { state, skills: getSkills(), getAdapter: () => adapterFor({ state, use: 'onboarding', host: getAdapter }) };
     const { status, body } = await onboardTurn(ctx, req.body || {});
     res.status(status).json(body);

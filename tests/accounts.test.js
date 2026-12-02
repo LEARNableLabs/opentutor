@@ -14,9 +14,12 @@ import {
   createAccountClient,
   cookies,
 } from '../lib/core/accounts.js';
-import { listStudents, decommissionStudent, provisionStudent } from '../lib/core/students.js';
+import { listStudents, decommissionStudent, provisionStudent, reenableAccount } from '../lib/core/students.js';
 import { authenticateRequest, authFailure } from '../api/_lib/auth.js';
 import { accountHandler } from '../api/account.js';
+import { onboardTurn } from '../api/onboard.js';
+import { parentHandler } from '../api/_lib/parent.js';
+import { learningEvent } from '../lib/core/learning-events.js';
 import { publicCatalog } from '../lib/core/catalog.js';
 let root, store, client, user;
 const response = () => ({
@@ -43,7 +46,7 @@ const req = (body, headers = {}) => ({
 });
 beforeEach(() => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), 'ot-accounts-'));
-  store = new TutorStore(root);
+  store = new TutorStore(root, { domains: path.resolve('skills/tutor/domains') });
   vi.stubEnv('SUPABASE_URL', 'http://supabase.test');
   vi.stubEnv('SUPABASE_SECRET_KEY', 'server-secret');
   vi.stubEnv('OPENTUTOR_PASSWORD', 'shared');
@@ -241,6 +244,95 @@ it('keeps deletion tombstones and blocks both old sessions and fresh login', asy
     (await call(req({ action: 'login', email: user.email, password: 'long-password' }))).statusCode,
   ).toBe(403);
 });
+it('uses the verified identity after an admin re-enables an account with no saved name (#131)', async () => {
+  await ensureAccount(store, user);
+  const id = accountId(user);
+  await decommissionStudent(store, id);
+  vi.spyOn(console, 'info').mockImplementation(() => {});
+  await reenableAccount(store, id);
+  const restored = { id, name: user.user_metadata.name };
+  expect(await verifyAccountRequest(req({}, { cookie: 'ot_access=valid' }), store, client)).toMatchObject(restored);
+  expect(await ensureAccount(store, user)).toMatchObject(restored);
+  expect(JSON.parse(store.readKV(accountKey(id)))).toEqual({
+    id, status: 'active', provisioned_at: expect.any(String), workspace_generation: expect.any(String),
+  });
+});
+it('refuses to re-enable a tombstone written before the wipe marker existed (#131)', async () => {
+  await ensureAccount(store, user);
+  const id = accountId(user);
+  const legacyTombstone = JSON.stringify({ id, status: 'disabled' });
+  store.writeKV(accountKey(id), legacyTombstone);
+  await expect(reenableAccount(store, id)).rejects.toMatchObject({ status: 409 });
+  expect(store.readKV(accountKey(id))).toBe(legacyTombstone);
+});
+it('keeps a no-marker tombstone permanent when an admin decommissions it, then refuses re-enable (#131)', async () => {
+  await ensureAccount(store, user);
+  const id = accountId(user);
+  store.writeKV(accountKey(id), JSON.stringify({ id, status: 'disabled' }));
+  await decommissionStudent(store, id);
+  expect(JSON.parse(store.readKV(accountKey(id)))).toMatchObject({ status: 'disabled', wipe: 'complete', selfDeleted: true });
+  await expect(reenableAccount(store, id)).rejects.toMatchObject({ status: 409 });
+  expect(JSON.parse(store.readKV(accountKey(id))).status).toBe('disabled');
+});
+it.each([false, true])('fences pending onboarding when its model returns after restore=%s', async (restoreFirst) => {
+  const student = await ensureAccount(store, user);
+  const authReq = req({}, { cookie: 'ot_access=valid' });
+  const account = await verifyAccountRequest(authReq, store, client);
+  const oldState = store.forStudent(student.id, account.generation);
+  const started = Promise.withResolvers();
+  const result = Promise.withResolvers();
+  const pending = onboardTurn({
+    state: oldState, skills: new Map([['onboarding', 'Onboarding fixture']]), getAdapter: () => ({
+      generate() { started.resolve(); return result.promise; },
+    }),
+  }, { message: 'Game Theory', history: [{ role: 'user', content: 'Private onboarding history' }] });
+
+  await started.promise;
+  await decommissionStudent(store, student.id);
+  if (restoreFirst) await reenableAccount(store, student.id);
+  result.resolve({ text: '<TOPIC>game-theory</TOPIC>' });
+  await pending;
+  if (!restoreFirst) await reenableAccount(store, student.id);
+
+  expect(store.forStudent(student.id).readKV('user_profile')).toBeNull();
+});
+
+it('records learning events again after restoration and rejects late events from the old generation', async () => {
+  const login = req({ action: 'login', email: user.email, password: 'long-password' });
+  await call(login);
+  const id = accountId(user);
+  const auth = await verifyAccountRequest(req({}, { cookie: 'ot_access=valid' }), store, client);
+  const oldState = store.forStudent(id, auth.generation);
+  expect(store.readLearningEventsForReport()).toHaveLength(1);
+
+  await decommissionStudent(store, id);
+  await reenableAccount(store, id);
+  expect(oldState.recordLearningEvents([learningEvent('session_started', 'old', {})])).toBe(false);
+  await call(login);
+  expect(store.readLearningEventsForReport()).toHaveLength(1);
+  expect(store.readLearningEventsForReport()[0].data).toMatchObject({ first_of_day: true });
+});
+
+it('allows new parent consent after restoration without carrying over old links', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  const previous = await ensureAccount(store, user);
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json(user)));
+  const handler = parentHandler({ getStore: async () => store });
+  const parent = async (method) => {
+    const res = response();
+    await handler({ ...req({ action: 'invite' }, { cookie: 'ot_access=valid' }), method }, res, { view: 'sharing' });
+    return res;
+  };
+  expect((await parent('POST')).statusCode).toBe(201);
+  expect((await parent('GET')).body.links).toHaveLength(1);
+
+  await decommissionStudent(store, previous.id);
+  await reenableAccount(store, previous.id);
+  expect(await parent('GET')).toMatchObject({ statusCode: 200, body: { links: [] } });
+  expect((await parent('POST')).statusCode).toBe(201);
+  expect((await parent('GET')).body.links).toHaveLength(1);
+});
+
 it('rejects an invalid account cookie even when the shared password header is correct', async () => {
   vi.stubGlobal(
     'fetch',
@@ -357,8 +449,8 @@ it('never mints a legacy bearer token for an account, which only Supabase sessio
   await ensureAccount(store, user);
   await expect(issueStudentToken(store, accountId(user))).rejects.toThrow('reserved');
 });
-it('public catalog reads only shipped curricula without runtime progress', () => {
-  const dir = path.join(root, 'skills/tutor/domains/math');
+it('public catalog hides bot starter and full builds without relying on markers (#131)', () => {
+  const dir = path.join(root, 'skills/tutor/domains/game-theory');
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(
     path.join(dir, 'curriculum.json'),
@@ -368,8 +460,19 @@ it('public catalog reads only shipped curricula without runtime progress', () =>
     'generated_topic:private',
     JSON.stringify({ curriculum: { topic: 'Private', lessons: [{}] } }),
   );
+  for (const [slug, marker] of [
+    ['bot-starter', { preliminary: true }],
+    ['bot-full', { preliminary: false }],
+    ['bot-legacy', {}],
+  ]) {
+    const bot = path.join(root, 'skills/tutor/domains', slug);
+    fs.mkdirSync(bot, { recursive: true });
+    fs.writeFileSync(path.join(bot, 'curriculum.json'), JSON.stringify({
+      topic: 'Private bot topic', lessons: [{ title: 'Private lesson' }], ...marker,
+    }));
+  }
   expect(publicCatalog(root)).toEqual([
-    { slug: 'math', topic: 'Math', total: 1, level: null, prerequisites: [], preview: ['Numbers'] },
+    { slug: 'game-theory', topic: 'Math', total: 1, level: null, prerequisites: [], preview: ['Numbers'] },
   ]);
 });
 it('requires a verified recovery grant rather than an ordinary login for password reset', async () => {
@@ -456,7 +559,8 @@ it('deletes a self-signup account, its data and then its Auth user, and nobody e
   expect(atDelete).toEqual([{ status: 'disabled', workspace: false }]);
   expect(wiped(alice)).toBe(true);
   // The tombstone keeps the account out without keeping who it was.
-  expect(JSON.parse(store.readKV(accountKey(alice)))).toEqual({ id: alice, status: 'disabled' });
+  expect(JSON.parse(store.readKV(accountKey(alice)))).toEqual({ id: alice, status: 'disabled', selfDeleted: true, wipe: 'complete' });
+  await expect(reenableAccount(store, alice)).rejects.toMatchObject({ status: 409 });
   for (const name of ['ot_access', 'ot_refresh', 'ot_legacy']) expect(cleared(res, name), name).toBe(true);
   expect({ bob: kept(bob), owner: kept(null) }).toEqual(before);
   expect(before.bob.profile).toBe('Bob private');

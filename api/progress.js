@@ -13,7 +13,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const state = await getState(auth.userId);
+    const state = await getState(auth.userId, auth.account?.generation);
     // The streak and each topic's numbers, as the local server answers too (#292),
     // counted in the days of the time zone the page names (#310).
     res.status(200).json(await progressView(state, req.headers['x-time-zone']));

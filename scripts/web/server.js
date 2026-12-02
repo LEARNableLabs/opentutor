@@ -33,7 +33,7 @@ import { userView } from '../../lib/core/welcome.js';
 import { learnerRequest } from '../../lib/core/learner-record.js';
 import { dailyGreeting } from '../../lib/core/greeting.js';
 import { checkAdmin, adminFailure } from '../../api/_lib/admin-auth.js';
-import { listStudents, findStudent, provisionStudent, decommissionStudent } from '../../lib/core/students.js';
+import { listStudents, findStudent, provisionStudent, decommissionStudent, reenableAccount } from '../../lib/core/students.js';
 import { createAdapterFromEnv, createPipelineAdapterFromEnv } from '../../lib/adapters/index.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -168,11 +168,12 @@ async function handleAdmin(req, res, url) {
   const id = url.searchParams.get('id');
 
   try {
-    if (req.method === 'GET' && !id) return json(res, { students: await listStudents(state) });
+    if (req.method === 'GET' && !id) return json(res, { students: await listStudents(state, { includeDisabled: true }) });
 
     if (req.method === 'GET') {
       const student = await findStudent(state, id);
       if (!student) return fail(res, 404, `Student ${id} not found`);
+      if (student.status === 'disabled') return json(res, student);
       return json(res, await studentStats(student));
     }
 
@@ -190,6 +191,7 @@ async function handleAdmin(req, res, url) {
 
     if (req.method === 'PATCH') {
       if (!id) return fail(res, 400, 'id is required');
+      if (url.searchParams.get('action') === 'reenable') return json(res, await reenableAccount(state, id));
       return json(res, { id, token: await issueStudentToken(state, id) });
     }
 
@@ -252,7 +254,7 @@ async function handleAPI(req, res, url) {
   if (url.pathname === '/api/account') return mountHandler(req, res, accountHandler({ getStore: async () => state }));
   if (url.pathname === '/api/parent')
     return mountHandler(req, res, (request, response) => parent(request, response, Object.fromEntries(url.searchParams)));
-  if (url.pathname === '/api/openrouter') return mountHandler(req, res, openrouterHandler({ getStore: async (id) => (id == null ? state : state.forStudent(id)) }));
+  if (url.pathname === '/api/openrouter') return mountHandler(req, res, openrouterHandler({ getStore: async (id, generation) => (id == null ? state : state.forStudent(id, generation)) }));
   if (url.pathname === '/api/demo') return mountHandler(req, res, demoHandler({ getStore: async () => state, host: () => chatAdapter }));
   // Admin routes are checked first and against their own secret. Falling
   // through the student gate would mean an admin needed both passwords, and
@@ -268,7 +270,7 @@ async function handleAPI(req, res, url) {
 
   try {
     const rootState = state;
-    return await handleStudentAPI(req, res, url, auth.userId == null ? rootState : rootState.forStudent(auth.userId), auth.account);
+    return await handleStudentAPI(req, res, url, auth.userId == null ? rootState : rootState.forStudent(auth.userId, auth.account?.generation), auth.account);
   } catch (err) {
     console.error('[api]', err.message);
     return fail(res, 500, 'The tutor is unavailable right now. Please try again.');
