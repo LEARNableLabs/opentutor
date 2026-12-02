@@ -36,11 +36,17 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
     await new Promise((resolve) => server?.close(resolve));
   });
 
-  async function open({ fresh = false, selected = !fresh, path = '/learn.html', routes = {} } = {}) {
+  async function open({ fresh = false, selected = !fresh, path = '/learn.html', routes = {}, speech = false } = {}) {
     let active = selected;
     page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     page.on('dialog', (dialog) => dialog.dismiss());
     page.setDefaultTimeout(5000);
+    if (speech) await page.addInitScript(() => {
+      window.SpeechRecognition = class {
+        start() { this.onstart(); window.recognition = this; }
+        abort() {}
+      };
+    });
     const defaults = {
       '/api/account': { available: true, user: path.includes('login') ? null : { id: 'acct-a', name: 'Aisha' } },
       '/api/progress': () => ({ active_topics: active ? [slug] : [] }),
@@ -61,7 +67,7 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
       const body = typeof response === 'function' ? await response(route.request()) : response;
       await route.fulfill({ json: body });
     });
-    await page.goto(origin + path);
+    await page.goto(origin + path, { waitUntil: 'domcontentloaded' });
   }
 
   async function shown(selector) {
@@ -78,6 +84,132 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
     await page.locator(selector).fill(text);
     await page.locator(selector).press('Enter');
   }
+  const focused = () => page.evaluate(() => document.activeElement.id || document.activeElement.tagName);
+
+  it('keeps focus while onboarding and announces the tutor reply (#469)', async () => {
+    const pending = Promise.withResolvers();
+    try {
+      await open({ fresh: true, routes: { '/api/onboard': () => pending.promise } });
+      await page.getByRole('button', { name: 'School', exact: true }).click();
+      expect.soft(await focused()).toBe('onboarding-input');
+      pending.resolve({ reply: 'Which course?', options: ['Game Theory'] });
+      await page.getByRole('button', { name: 'Game Theory', exact: true }).waitFor();
+      expect(await focused()).toBe('onboarding-input');
+      expect(await page.getByRole('log', { name: 'Onboarding conversation' }).textContent()).toContain('Which course?');
+    } finally {
+      pending.resolve({ reply: 'Which course?' });
+    }
+  });
+
+  it('keeps Ask focus when the final allowed reply arrives (#469)', async () => {
+    let remaining = 1;
+    const pending = Promise.withResolvers();
+    try {
+      await open({ routes: {
+        '/api/openrouter': () => ({ chat: remaining ? { remaining } : { reason: 'chat_limit' } }),
+        '/api/chat': () => pending.promise,
+      } });
+      await page.getByRole('button', { name: 'Ask', exact: true }).click();
+      await page.getByRole('textbox', { name: 'Your message' }).fill('A question');
+      await page.locator('#chat-input-area').getByRole('button', { name: 'Send' }).click();
+      expect.soft(await focused()).toBe('chat-input');
+      remaining = 0;
+      pending.resolve({ reply: 'Here is the explanation.' });
+      const action = await shown('#btn-chat-key');
+      expect.soft(await focused()).toBe('btn-chat-key');
+      expect(await action.textContent()).toBe('Add a provider key');
+      expect(await page.getByRole('log', { name: 'Conversation' }).textContent()).toContain('Here is the explanation.');
+      expect(await page.locator('#chat-status[role="status"]').textContent()).toMatch(/run out/);
+    } finally {
+      pending.resolve({ reply: 'Here is the explanation.' });
+    }
+  });
+
+  it('ties invalid signup input to a persistent field error (#469)', async () => {
+    await open({ path: '/login.html?mode=signup' });
+    await page.getByRole('textbox', { name: 'Email address' }).fill('bad-address');
+    await page.getByLabel('Password', { exact: true }).fill('too short');
+    await page.getByRole('button', { name: 'Create account' }).click();
+    expect.soft(await focused()).toBe('email');
+    expect.soft(await page.locator('#email').getAttribute('aria-invalid')).toBe('true');
+    expect.soft(await page.locator('#email').getAttribute('aria-describedby')).toBe('email-error');
+    expect.soft(await page.locator('#password').getAttribute('aria-describedby')).toContain('password-error');
+    expect(await page.locator('#email-error').textContent({ timeout: 1000 })).toMatch(/email/i);
+    expect(await page.locator('#password-error').textContent()).toMatch(/12 characters/);
+    await page.locator('#email').fill('learner@example.test');
+    expect(await page.locator('#email').getAttribute('aria-invalid')).toBeNull();
+    expect(await page.locator('#email-error').textContent()).toBe('');
+  });
+
+  it('focuses the demo reply, then the first newly shown catalog result (#469)', async () => {
+    const topics = Array.from({ length: 30 }, (_, index) => ({ ...course, preview: [], slug: `sample-${index}`, topic: `Course ${index + 1}` }));
+    await open({ path: '/', routes: { '/api/demo': { reply: 'Think about both players.' }, '/api/catalog': topics } });
+    await page.getByRole('textbox', { name: 'Your answer' }).fill('My strategy');
+    await page.locator('#demo-form').getByRole('button', { name: 'Send' }).click();
+    const log = page.getByRole('log', { name: 'Demo conversation' });
+    const reply = log.getByText('Think about both players.', { exact: true });
+    await reply.waitFor();
+    expect.soft(await reply.evaluate((el) => el === document.activeElement)).toBe(true);
+    expect(await log.getAttribute('aria-live')).toBe('polite');
+    const more = page.getByRole('button', { name: 'Show more topics' });
+    const firstHidden = await page.locator('#catalog-list > details').count();
+    await more.click();
+    const firstNew = page.locator('#catalog-list summary').nth(firstHidden);
+    expect.soft(await firstNew.evaluate((el) => el === document.activeElement)).toBe(true);
+    expect(await page.locator('#catalog-status[role="status"]').textContent()).toBe('30 of 30 courses');
+  });
+
+  it('returns dictation to the named input with keyboard guidance (#469)', async () => {
+    await open({ speech: true });
+    await start();
+    await page.getByRole('button', { name: 'Dictate your answer' }).click();
+    await page.evaluate(() => {
+      window.recognition.onresult({ results: [[{ transcript: 'A spoken answer' }]] });
+      window.recognition.onend();
+    });
+    expect.soft(await focused()).toBe('lesson-input');
+    expect(await page.getByRole('textbox', { name: 'Your answer' }).inputValue()).toBe('A spoken answer');
+    expect(await page.locator('#lesson-voice-status[role="status"]').textContent()).toMatch(/press Enter/i);
+  });
+
+  it.each(['light', 'dark'])('meets text contrast in the %s theme during lesson preparation and signup (#469)', async (scheme) => {
+    const ratio = (selector) => page.locator(selector).evaluate((el) => {
+      const channels = (color) => color.match(/[\d.]+/g).map(Number);
+      const luminance = (rgb) => rgb.slice(0, 3).map((channel) => {
+        const value = channel / 255;
+        return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+      }).reduce((sum, value, i) => sum + value * [0.2126, 0.7152, 0.0722][i], 0);
+      const foreground = channels(getComputedStyle(el).color);
+      let background;
+      for (let node = el; node; node = node.parentElement) {
+        const color = channels(getComputedStyle(node).backgroundColor);
+        if (color[3] !== 0) { background = color; break; }
+      }
+      const [lighter, darker] = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
+      return (lighter + 0.05) / (darker + 0.05);
+    });
+    const pending = Promise.withResolvers();
+    try {
+      await open({ routes: { '/api/lesson': () => pending.promise } });
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+      await startButton().click();
+      await shown('#lesson-loading');
+      expect(await page.locator('html').evaluate((el) => getComputedStyle(el).colorScheme)).toBe('light dark');
+      expect(await ratio('#lesson-loading-detail')).toBeGreaterThanOrEqual(4.5);
+      pending.resolve(question('First question?', 0, 1));
+      await shown('#lesson-input');
+      expect(await ratio('#lesson-prompt .lesson-msg')).toBeGreaterThanOrEqual(4.5);
+      expect(await ratio('#btn-lesson-answer')).toBeGreaterThanOrEqual(4.5);
+      await page.route('**/api/account', (route) => route.fulfill({ json: { available: true, user: null } }));
+      await page.goto(origin + '/login.html?mode=signup');
+      await page.getByRole('button', { name: 'Create account' }).click();
+      await shown('#email-error');
+      expect(await ratio('#email-error')).toBeGreaterThanOrEqual(4.5);
+      expect(await ratio('#auth-submit')).toBeGreaterThanOrEqual(4.5);
+    } finally {
+      pending.resolve(question('First question?', 0, 1));
+    }
+  });
 
   it('uses the signup name in the first onboarding question', async () => {
     await open({ fresh: true });
@@ -105,15 +237,19 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
       return question('First question?', 0, 3);
     } } });
     await start();
+    expect(await focused()).toBe('lesson-prompt');
     const first = await page.textContent('#lesson-progress');
     await submit('#lesson-input', 'My answer');
     await page.getByText('Second question?', { exact: true }).waitFor();
+    expect(await focused()).toBe('lesson-prompt');
     const second = await page.textContent('#lesson-progress');
     await page.click('#btn-lesson-deeper');
     await page.getByText('Deeper question?', { exact: true }).waitFor();
+    expect(await focused()).toBe('lesson-prompt');
     const deeper = await page.textContent('#lesson-progress');
     await submit('#lesson-input', 'Try this');
     await page.getByText('Try again with this clue.', { exact: true }).waitFor();
+    expect(await focused()).toBe('lesson-prompt');
     const retry = await page.textContent('#lesson-progress');
     expect([first, second, deeper, retry]).toEqual(['Step 1', 'Step 2', 'Step 2', 'Step 2']);
   });
@@ -125,10 +261,39 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
         ? pending.promise : question('First question?', 0, 3) } });
       await start();
       await page.click('#btn-lesson-deeper');
+      expect.soft(await focused()).toBe('lesson-status');
       expect.soft(await page.textContent('#lesson-status')).toBe('Opening a deeper question…');
       expect(await page.textContent('#companion-says')).toMatch(/deeper/i);
     } finally {
       pending.resolve(question('Deeper question?', 0, 4));
+    }
+  });
+
+  it('keeps the recovery instructions and action together after a failed lesson answer (#469)', async () => {
+    const recovery = Promise.withResolvers();
+    try {
+      await open();
+      await page.route('**/api/lesson', (route) => {
+        const body = route.request().postDataJSON();
+        if (body.recover) return recovery.promise.then((data) => route.fulfill({ json: data }));
+        if (body.answer) return route.fulfill({ status: 503, json: { error: 'Try again when connected.' } });
+        return route.fallback();
+      });
+      await start();
+      await submit('#lesson-input', 'My answer');
+      const action = page.getByRole('button', { name: 'Check answer' });
+      await action.waitFor();
+      expect.soft(await focused()).toBe('btn-lesson-recover');
+      expect(await action.getAttribute('aria-describedby')).toBe('lesson-status');
+      await action.click();
+      expect.soft(await focused()).toBe('lesson-status');
+      expect(await page.locator('#lesson-status[role="status"]').textContent()).toBe('Checking saved lesson…');
+      recovery.resolve({ recovery: 'ready' });
+      await page.waitForFunction(() => document.querySelector('#lesson-status').textContent.includes('send it again'));
+      expect(await focused()).toBe('lesson-input');
+      expect(await page.locator('#lesson-input').inputValue()).toBe('My answer');
+    } finally {
+      recovery.resolve({ recovery: 'ready' });
     }
   });
 
@@ -139,6 +304,8 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
     await start();
     await page.click('#btn-lesson-skip');
     await page.getByText('All questions were skipped.', { exact: true }).waitFor();
+    expect(await focused()).toBe('lesson-prompt');
+    expect(await page.locator('#lesson-prompt').getAttribute('aria-atomic')).toBe('true');
     expect(await page.locator('.lesson-celebration').count()).toBe(0);
     expect(await page.locator('#stats-line').isVisible()).toBe(false);
   });
@@ -183,9 +350,10 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
       await startButton().click({ timeout: 3000 });
       await shown('#lesson-loading');
       const message = await page.locator('#lesson-loading').innerText();
+      expect.soft(await focused()).toBe('lesson-loading');
       expect(message).toMatch(/Preparing your lesson.*can take a few seconds/s);
       await page.clock.runFor(5000);
-      expect(await page.textContent('#lesson-loading-detail')).toMatch(/Still planning/);
+      expect(await page.locator('#lesson-loading-detail[role="status"]').textContent()).toMatch(/Still planning/);
     } finally {
       pending.resolve(question('First question?', 0, 3));
     }

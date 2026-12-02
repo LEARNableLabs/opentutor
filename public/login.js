@@ -57,6 +57,13 @@ function configure() {
   $('#password').minLength = signup || reset ? 12 : 1;
   $('#password').autocomplete = signup || reset ? 'new-password' : 'current-password';
   $('#password-help').hidden = !signup && !reset;
+  // #469: keep signup validation visible and tied to the field after submit.
+  $('#account-form').noValidate = signup;
+  if (signup) {
+    $('#email').pattern = String.raw`\S+@\S+\.\S+`;
+    $('#email').setAttribute('aria-describedby', 'email-error');
+    $('#password').setAttribute('aria-describedby', 'password-help password-error');
+  }
   $('#credential-field').hidden = !legacy;
   $('#credential').required = legacy;
   $('#auth-submit').textContent = signup
@@ -84,10 +91,32 @@ async function action(body) {
   if (!res.ok) throw Error(data.error || 'Please try again.');
   return data;
 }
+function signupFieldError(field, message) {
+  const error = $(`#${field.id}-error`);
+  error.textContent = message;
+  if (message) field.setAttribute('aria-invalid', 'true');
+  else field.removeAttribute('aria-invalid');
+}
+for (const id of ['#email', '#password']) {
+  const field = $(id);
+  field.addEventListener('input', () => {
+    if (mode === 'signup' && field.validity.valid) signupFieldError(field, '');
+  });
+}
 $('#account-form').addEventListener('submit', async (event) => {
   event.preventDefault();
-  $('#auth-submit').disabled = true;
   $('#auth-status').textContent = '';
+  if (mode === 'signup') {
+    const fields = [$('#email'), $('#password')];
+    for (const field of fields) {
+      signupFieldError(field, field.validity.patternMismatch ? 'Enter a valid email address.' : field.validationMessage);
+    }
+    const invalid = fields.find((field) => !field.validity.valid);
+    if (invalid) return invalid.focus();
+  }
+  const submit = $('#auth-submit');
+  const focused = mode === 'signup' && document.activeElement === submit;
+  submit.disabled = true;
   try {
     const data = await action({
       action: mode,
@@ -107,7 +136,8 @@ $('#account-form').addEventListener('submit', async (event) => {
   } catch (error) {
     $('#auth-status').textContent = error.message;
   } finally {
-    $('#auth-submit').disabled = false;
+    submit.disabled = false;
+    if (focused && document.activeElement === document.body) submit.focus();
   }
 });
 configure();

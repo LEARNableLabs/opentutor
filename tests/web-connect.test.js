@@ -47,7 +47,11 @@ function frontend(route, search = '', options = {}) {
     '/api/openrouter': [200, { connected: false, trialLessons: 3, trialLessonsLeft: 3, limitRemaining: null, chat: { remaining: 10 } }],
   };
   const context = vm.createContext({
-    document: { documentElement: root, querySelector: $, createElement: () => element(), querySelectorAll: () => [] },
+    document: {
+      documentElement: root, querySelector: $, createElement: () => element(), querySelectorAll: () => [],
+      get activeElement() { return focused; },
+      set activeElement(element) { focused = element; },
+    },
     localStorage: options.storage ?? { getItem: () => null, removeItem() {} }, sessionStorage: { removeItem() {} },
     location: { search, hash: options.hash ?? '', pathname: '/learn.html', assign: vi.fn(), replace: vi.fn() },
     history: { replaceState: vi.fn() },

@@ -130,7 +130,7 @@ describe('voice input on the web (#25)', () => {
     mic.onend();
     await settle();
     expect($(button).getAttribute('aria-pressed')).toBe('false');
-    expect($(status).textContent).toBe('Stopped listening. Check the text, then send it.');
+    expect($(status).textContent).toBe('Check the dictated text, then press Enter to send.');
     expect(page.sent(url)).toHaveLength(before);
   });
 

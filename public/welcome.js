@@ -162,21 +162,29 @@ function catalogCard(topic) {
   }
   const link = document.createElement('a');
   link.className = 'text-link';
+  link.dataset.slug = topic.slug;
   link.href = signedIn ? learnLink(topic.slug) : `/login.html?mode=signup&topic=${encodeURIComponent(topic.slug)}`;
   link.textContent = 'Start this topic';
   card.append(lessons, link);
   return card;
 }
 
-function render() {
+function render({ append = false } = {}) {
   if (!loaded) return;
   const matches = courseBrowser.matches(topics, search.value, category.value);
   const featured = !search.value.trim() && !category.value ? courseBrowser.firstCourses(matches) : [];
   const browse = matches.filter((topic) => !featured.includes(topic));
   categoryDescription.textContent = courseBrowser.categoryDescription(topics, category.value);
   recommendations.hidden = !featured.length;
-  first.replaceChildren(...featured.map(catalogCard));
-  list.replaceChildren(...browse.slice(0, limit).map(catalogCard));
+  if (append) {
+    // #469: keep open cards intact, and put the next result in the tab sequence.
+    const next = browse.slice(list.childElementCount, limit).map(catalogCard);
+    list.append(...next);
+    next[0]?.querySelector('summary').focus();
+  } else {
+    first.replaceChildren(...featured.map(catalogCard));
+    list.replaceChildren(...browse.slice(0, limit).map(catalogCard));
+  }
   status.textContent = matches.length
     ? `${Math.min(limit, browse.length) + featured.length} of ${matches.length} courses`
     : courseBrowser.noMatches;
@@ -191,7 +199,7 @@ search.addEventListener('input', filterCatalog);
 category.addEventListener('change', filterCatalog);
 more.addEventListener('click', () => {
   limit += 24;
-  render();
+  render({ append: true });
 });
 fetch('/api/catalog')
   .then((r) => {
@@ -222,7 +230,10 @@ fetch('/api/account')
       demo.href = `${learnLink('game-theory')}&demo=1`;
       demo.textContent = 'Continue this lesson';
       document.querySelector('#login-link').hidden = true;
-      if (topics.length) render();
+      // #469: account status changes destinations without closing cards or dropping focus.
+      for (const link of document.querySelectorAll('.catalog-card > a')) {
+        link.href = learnLink(link.dataset.slug);
+      }
     }
   })
   .catch(() => {});
@@ -268,12 +279,15 @@ demoForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   const answer = demoAnswer.value.trim();
   if (!answer) return;
-  demoForm.hidden = true;
   const mine = document.createElement('div');
   mine.className = 'sample-answer';
   mine.textContent = answer;
   demoThread.append(mine);
-  const reply = tutorSays('…');
+  const reply = tutorSays('Waiting for the tutor’s reply…');
+  // #469: the form goes away after one send. Focus the live reply in its place.
+  reply.tabIndex = -1;
+  reply.focus();
+  demoForm.hidden = true;
   let text = 'The tutor could not reply just now.',
     live = false;
   try {

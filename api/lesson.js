@@ -28,7 +28,7 @@ import { parseAssessment, assessmentFilter, stripGrades } from '../lib/core/asse
 import { parseFirstJson } from '../lib/core/json.js';
 import { dueConcepts } from '../lib/core/spaced-repetition.js';
 import { moonPhases } from '../public/lessons/moon-phases-script.js';
-import { lessonVideoResources, videoIsAvailable } from '../lib/core/lesson-video.js';
+import { isVideoResourcePage, lessonVideoResources, videoIsAvailable } from '../lib/core/lesson-video.js';
 import { selectLessonVisual } from '../lib/core/lesson-visual.js';
 import { scenePilotEnabled } from '../lib/core/lesson-scene.js';
 import { learningEvent, recordLearningEvents } from '../lib/core/learning-events.js';
@@ -131,7 +131,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   const kvKey = `web_lesson:${topicSlug}`;
   const readRecord = () => readLessonRecord(state, topicSlug);
   let record = await readRecord();
-  let active = activeLesson(record);
+  let active = activeLesson(record, openRecall);
   if (active) active.openRecall = openRecall;
   // A lesson saved before #148 has no step list of its own.
   let steps = active?.steps || STEPS;
@@ -265,7 +265,8 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       return { status: 409, body: STALE };
     }
 
-    if (((at != null || active.retry) && questionRevision(active) !== revision) || turnInFlight(active)) {
+    if (((at != null || active.retry || textAlternativePending(active)) && questionRevision(active) !== revision)
+      || turnInFlight(active)) {
       return { status: 409, body: STALE };
     }
 
@@ -604,7 +605,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     if (receipt?.topicSlug === topicSlug) {
       await state.compareAndSetLesson(kvKey, active.turnVersion ?? null, closedLesson(active));
       record = await readRecord();
-      active = activeLesson(record);
+      active = activeLesson(record, openRecall);
     }
   }
   const resumed = resumeLesson(active);
@@ -638,7 +639,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     if (telegramGroupId != null) started.telegramGroupId = telegramGroupId;
     const version = record == null ? undefined : record.turnVersion ?? null;
     if (!await state.compareAndSetLesson(kvKey, version, started)) {
-      const winner = activeLesson(await readRecord());
+      const winner = activeLesson(await readRecord(), openRecall);
       if (differentGroup(winner)) return otherConversation;
       if (review === true && winner && !winner.scheduledReview) return unfinished;
       return resumeLesson(winner) ?? { status: 409, body: STALE };
@@ -769,7 +770,8 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   const lessonResources = lessonLinks(lesson.resources);
   const videoResources = lessonVideoResources(lessonResources);
   const sceneVisual = scenePilotEnabled(topicSlug);
-  const planning = lessonPlanningOptions(scene ? {} : lesson, curriculum, mode, lessonResources);
+  // #469: A video can illustrate the web lesson, but availability alone doesn't establish captions or a transcript.
+  const planning = lessonPlanningOptions(scene ? {} : lesson, curriculum, mode, lessonResources, { allowVideo: !openRecall });
   // Practice retests and scheduled concepts both precede cross-course retrieval (#213).
   const directedRetest = directives.find((d) => d.type === 'REVISIT') || block;
   const progress = directedRetest ? null : await safely(() => state.readProgress?.(), null, 'read progress');
@@ -945,7 +947,7 @@ function closedLesson(active) {
 
 const scheduledReviewReason = (concept) => `You're due to revisit ${concept}. Recalling it after a break helps you remember it longer.`;
 
-function activeLesson(record) {
+function activeLesson(record, textOnly = false) {
   if (!record?.plan) return null;
   const active = { ...record };
   // Reviews saved on either side of the merge can carry just one of these fields.
@@ -953,6 +955,33 @@ function activeLesson(record) {
   if (active.scheduledReview) active.scheduledReviewNote ||= scheduledReviewReason(active.reviewConcept);
   // A lesson saved before explainer prompt validation can still be resumed.
   if (active.explainer && explainerHasPrompt(active.explainer)) delete active.explainer;
+  if (textOnly && active.deliveryType === 'resource-drop' && Array.isArray(active.steps) && active.lesson
+    && (active.visual?.kind === 'video' || isVideoResourcePage(active.article))) {
+    // #469: Existing video-dependent questions also need a text route. Keep saved progress
+    // and give the replacement prompt a revision so a draft for the clip can't grade against it.
+    const replacements = { resourceQuestion: 'diagnostic', resourceFollowUp: 'application' };
+    const step = replacements[active.steps?.[active.step]];
+    const concept = active.lesson.concepts?.[0] || active.lesson.title;
+    active.steps = active.steps.map((name) => replacements[name] || name);
+    active.plan = {
+      ...active.plan,
+      diagnostic: scaffoldPrompt(active.lesson),
+      application: `How would you use ${concept} in an example of your own?`,
+    };
+    delete active.plan.resourceUrl;
+    delete active.plan.diagnosticOptions;
+    delete active.plan.mcOptions;
+    delete active.visual;
+    delete active.article;
+    active.deliveryType = 'mini-lesson';
+    if (step) {
+      active.reply = active.plan[step];
+      active.textAlternativeStep = active.step;
+      delete active.retry;
+      delete active.deeper;
+      delete active.hintUsed;
+    }
+  }
   // A lesson saved before #293 may hold an invented resource. A reply verified against it
   // loses that verification so its old sources footer won't be shown on resume.
   if (active.resources) {
@@ -1039,7 +1068,9 @@ function lessonStepView(active, step) {
 
 // #291: fixed review and scene questions cannot grow, and each lesson can expand once.
 const canGoDeeper = (active) => !active.retry && !active.deeper && !active.isReview && active.lesson?.scene !== moonPhases.id;
-const questionRevision = (active) => active.retry?.revision ?? (active.deeper?.step === active.step ? active.deeper.revision : undefined);
+const textAlternativePending = ({ textAlternativeStep, step }) => textAlternativeStep != null && textAlternativeStep === step;
+const questionRevision = (active) => active.retry?.revision ?? (active.deeper?.step === active.step ? active.deeper.revision : undefined)
+  ?? (textAlternativePending(active) ? 'text-alternative' : undefined);
 const answerSlot = (step, revision) => `${step}:${revision || ''}`;
 const offeredAnswers = (active, step) =>
   (!active.openRecall || active.hintUsed || active.retry) ? suggestedAnswers(active.plan, step) : null;

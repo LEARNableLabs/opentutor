@@ -78,6 +78,7 @@ async function signIn(student) {
 }
 
 const visible = (page, selector) => page.locator(selector).waitFor({ state: 'visible' });
+const focused = (page) => page.evaluate(() => document.activeElement.id);
 const lesson = (page, text) => page.locator('#lesson-meta').filter({ hasText: text }).waitFor();
 const welcome = (page, course) => page.locator('#welcome-courses li').filter({ hasText: course });
 const continueButton = (page) => welcome(page, 'Game Theory').getByRole('button', { name: /Continue/ });
@@ -89,12 +90,23 @@ const profile = (page) => page.request.get(`${origin}/api/user`).then(async (res
 
 async function onboard(page, name) {
   await visible(page, '#onboarding-overlay');
-  await page.locator('#onboarding-input').fill(`My name is ${name}. I want to learn about strategy.`);
+  // #469: the log announces the question while focus stays on the named composer.
+  assert.equal(await focused(page), 'onboarding-input');
+  assert.match(await page.locator('#onboarding-opening').innerText(), /What brings you here/);
+  await page.getByRole('dialog', { name: 'Getting started' }).getByRole('textbox', { name: 'Your answer' })
+    .fill(`My name is ${name}. I want to learn about strategy.`);
   await page.locator('#btn-onboard-send').click();
-  await page.locator('#onboarding-options').getByRole('button', { name: 'Game Theory' }).click();
+  const option = page.locator('#onboarding-options').getByRole('button', { name: 'Game Theory' });
+  await option.waitFor();
+  assert.equal(await focused(page), 'onboarding-input');
+  assert.match(await page.getByRole('log', { name: 'Onboarding conversation' }).innerText(), /Which course would you like to start/);
+  await option.click();
+  await visible(page, '#btn-tour-start');
+  assert.equal(await focused(page), 'btn-tour-start');
   await page.locator('#btn-tour-start').click();
   await lesson(page, /What makes a situation a 'game'\?/);
   await visible(page, '#lesson-input');
+  assert.equal(await focused(page), 'lesson-prompt');
   assert.equal(await page.locator('#active-topic').inputValue(), game);
   assert.match(await page.locator('#lesson-prompt').innerText(), /What is the first thing/);
 }
@@ -142,6 +154,8 @@ async function switchQuickly(page) {
   try {
     await switchCourse(page, radio);
     await page.locator('#btn-next').click();
+    assert.equal(await focused(page), 'lesson-loading');
+    assert.match(await page.getByRole('status').and(page.locator('#lesson-loading-detail')).innerText(), /planning your questions/i);
     assert.equal(await Promise.race([
       olderReady.promise, page.waitForTimeout(actionTimeout).then(() => 'older response timed out'),
     ]), 200);
@@ -170,6 +184,8 @@ async function journey() {
   await alice.locator('#btn-lesson-answer').click();
   const feedback = alice.locator('#lesson-prompt').filter({ hasText: 'That is a useful observation.' });
   await feedback.waitFor();
+  assert.equal(await focused(alice), 'lesson-prompt');
+  assert.equal(await feedback.getAttribute('aria-live'), 'polite');
   const reply = await feedback.innerText();
   assert.match(reply, /How would you apply that idea/);
   assert.equal(modelCalls('answer'), 1);
