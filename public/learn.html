@@ -55,9 +55,12 @@
 
           <div id="topic-build-status" role="status"></div>
           <button id="btn-retry-build" type="button" class="secondary hidden">Retry curriculum build</button>
-          <div id="lesson-loading" class="hidden">
-            <div class="spinner"></div>
-            <span>Preparing your lesson…</span>
+          <div id="lesson-loading" class="hidden" role="status">
+            <div class="spinner" aria-hidden="true"></div>
+            <div>
+              <p>Preparing your lesson…</p>
+              <p id="lesson-loading-detail"></p>
+            </div>
           </div>
 
           <div id="lesson-area" class="hidden">
@@ -70,8 +73,9 @@
               <div id="lesson-activity"></div>
               <div id="lesson-input-area" class="hidden">
                 <!-- #210: rated before the feedback. A control, not a second question from the tutor (#352). -->
-                <div id="confidence" class="hidden" role="group" aria-labelledby="confidence-label">
+                <div id="confidence" class="hidden" role="group" aria-labelledby="confidence-label" aria-describedby="confidence-purpose">
                   <span id="confidence-label">Rate how sure you are of this answer (optional): 1 is a guess, 5 is certain.</span>
+                  <p id="confidence-purpose">Your learner record compares your confidence with how well you answered.</p>
                   <div id="confidence-choices"></div>
                 </div>
                 <div class="lesson-answer-row">
@@ -83,7 +87,7 @@
                 <p id="lesson-voice-status" class="voice-status" role="status"></p>
                 <div id="answer-options" class="hidden" role="group" aria-label="Suggested answers"></div>
                 <button type="button" id="btn-lesson-hint" class="secondary">Get a hint</button>
-                <button type="button" id="btn-lesson-skip" class="secondary">Skip</button>
+                <button type="button" id="btn-lesson-skip" class="secondary">Skip question</button>
                 <button type="button" id="btn-lesson-deeper" class="secondary">Go deeper</button>
                 <details id="lesson-help">
                   <summary>Answering tips</summary>
@@ -231,7 +235,7 @@
             <button id="theme-toggle" type="button">Theme: System</button>
             <button id="btn-manage-key" type="button" class="hidden" aria-controls="connect-banner" aria-expanded="false">Manage key</button>
             <button id="btn-disconnect" type="button" class="hidden">Remove key</button>
-            <a id="parent-sharing-link" class="button secondary hidden" href="/parent.html?view=sharing">Share progress</a>
+            <a id="parent-sharing-link" class="nav-btn hidden" href="/parent.html?view=sharing">Share progress</a>
             <button id="btn-signout" type="button">Log out</button>
             <button id="btn-delete-account" type="button" class="hidden">Delete account</button>
           </div>
@@ -252,6 +256,21 @@
             </form>
           </div>
         </div>
+      </dialog>
+      <dialog id="delete-account-confirmation" class="learner-panel" aria-labelledby="delete-account-title" aria-describedby="delete-account-description">
+        <div class="panel-heading">
+          <h2 id="delete-account-title">Delete your account?</h2>
+        </div>
+        <form id="delete-account-form" class="panel-body">
+          <p id="delete-account-description">This permanently deletes your account and all your learning data.</p>
+          <label for="delete-account-text">Type DELETE to confirm</label>
+          <input id="delete-account-text" type="text" autocomplete="off" spellcheck="false" required />
+          <div class="account-actions">
+            <button id="delete-account-cancel" type="button" class="secondary" autofocus>Cancel</button>
+            <button id="delete-account-submit" type="submit" class="primary" disabled>Delete my account</button>
+          </div>
+          <p id="delete-account-status" role="status"></p>
+        </form>
       </dialog>
     </div>
 

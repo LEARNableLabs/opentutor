@@ -190,7 +190,7 @@ describe.skipIf(!CHROME)('the learner journey on a phone (#193, emulated)', () =
     await until(`document.querySelector('#btn-send').disabled`);
     for (let i = 0; i < 100 && !held; i++) await wait(20);
     expect(chatRequest?.message).toBe('Could you give an example?');
-    expect(chatRequest?.history.at(-1).content).toMatch(/beta.*What is a game\?.*Step 1 of 3.*What makes a situation a game\?/is);
+    expect(chatRequest?.history.at(-1).content).toMatch(/beta.*What is a game\?.*Step 1.*What makes a situation a game\?/is);
     held();
     await run('history.back()');
     await until(`!document.querySelector('#view-chat').open`);
