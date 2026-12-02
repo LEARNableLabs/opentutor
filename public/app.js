@@ -1,4 +1,5 @@
 import { isTrustedMarkdownLink } from './markdown-links.js';
+import { attachPreview } from './resource-preview.js';
 import { lessonMarkdown } from './lesson-markdown.js';
 import { attachVoiceInput } from './voice-input.js';
 
@@ -843,6 +844,7 @@ function appendLessonResources(container, resources) {
     link.textContent = `${video ? 'Video' : 'Read'} · ${resource}`;
     const item = document.createElement('li');
     item.appendChild(link);
+    attachPreview(item, link); // #461
     list.appendChild(item);
   }
   if (!list.children.length) return;
