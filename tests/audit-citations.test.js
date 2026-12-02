@@ -538,4 +538,15 @@ describe('journal articles in resources (#478)', () => {
     expect(doi('- **Smith, A. (1981). "Some Title Here." Brain 3, 1-9** doi:10.1016/0031-9201(81)90046-7.')).toBe('10.1016/0031-9201(81)90046-7');
     expect(doi('- **Smith, A. (1981). "Some Title Here." Brain 3, 1-9** (doi:10.1038/363315a0)')).toBe('10.1038/363315a0');
   });
+
+  it('re-checks a confirmed miss when only the DOI is corrected', async () => {
+    const md = (doi) => `## Books\n\n- **Smith, A. (2000). "A Long Testing Title." Nature 3, 1-9** doi:${doi}\n`;
+    const good = (url) => url.includes('crossref') && url.includes('10.1234%2Fright')
+      ? crossref('A Long Testing Title', 'Smith', 2000) : empty(url);
+    vi.stubGlobal('fetch', async (url) => good(url));
+    const checked = new Map();
+    expect(await verifyBibliography('', md('10.1234/wrong'), checked)).toHaveLength(1);
+    expect(await verifyBibliography('', md('10.1234/right'), checked)).toEqual([]);
+    vi.unstubAllGlobals();
+  });
 });
