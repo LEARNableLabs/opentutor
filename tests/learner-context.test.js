@@ -92,6 +92,50 @@ describe('extractLifeContext', () => {
   });
 });
 
+describe('review findings (#456)', () => {
+  const pending = () => {
+    let release;
+    const gate = new Promise((r) => { release = r; });
+    return { release, adapter: { generate: async () => { await gate; return reply('Works as a data analyst'); } } };
+  };
+
+  it('does not restore context when the record is deleted while the call is pending', async () => {
+    const { release, adapter } = pending();
+    const run = extractLifeContext({ state, topicSlug: 'stats', session: session(), getAdapter: async () => adapter });
+    await new Promise((r) => setTimeout(r, 20));
+    await learnerRequest(state, { method: 'DELETE' });
+    release();
+    await run;
+    const record = await readLearnerRecord(state);
+    expect(record?.context ?? []).toEqual([]);
+  });
+
+  it('does not restore context the student removed while the call is pending', async () => {
+    const { release, adapter } = pending();
+    const run = extractLifeContext({ state, topicSlug: 'stats', session: session(), getAdapter: async () => adapter });
+    await new Promise((r) => setTimeout(r, 20));
+    await learnerRequest(state, { method: 'POST', body: { forget: 'context' } });
+    release();
+    await run;
+    expect((await readLearnerRecord(state)).context ?? []).toEqual([]);
+  });
+
+  it('drops common health and religion disclosures the model let through', () => {
+    expect(cleanStatements(['Has HIV', 'Has asthma', 'Practices Shinto', 'Is a Sikh', 'Has epilepsy', 'Likes building small robots']))
+      .toEqual(['Likes building small robots']);
+  });
+
+  it('keeps the lesson\'s words when onboarding fills its whole profile', async () => {
+    state.writeUser(`# Student Profile\n\n## In their own words (from onboarding)\n- ${'x'.repeat(2990)}`);
+    const adapter = { generate: vi.fn(async () => reply('Works as a data analyst')) };
+    await extractLifeContext({
+      state, topicSlug: 'stats', getAdapter: async () => adapter,
+      session: session({ history: [{ role: 'user', content: 'I want statistics for my new job as a data analyst' }] }),
+    });
+    expect(adapter.generate.mock.calls[0][1][0].content).toContain('new job as a data analyst');
+  });
+});
+
 describe('cleanStatements', () => {
   it('drops sensitive categories, contact details, instructions, and over-long or non-text items', () => {
     const out = cleanStatements([
