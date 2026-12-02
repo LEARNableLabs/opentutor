@@ -9,6 +9,9 @@ import { sleep, retry } from '../helpers.js';
 import { normalizeTelegramText, stripTelegramHtml } from '../message.js';
 import { markdownToTelegramHTML } from '../markdown.js';
 
+// #457: The bot only ever uses these, all in Telegram's free reaction set.
+const REACTIONS = new Set(['👀', '💯', '👍', '🤔', '🔥', '🎉']);
+
 export class TelegramChannel extends BaseChannel {
   constructor({ token, chatId, mode = 'polling', onUpdate, acceptPrivateChat }) {
     super('telegram');
@@ -69,7 +72,7 @@ export class TelegramChannel extends BaseChannel {
 
   // ── Send methods ──────────────────────────────────────────
 
-  async sendMessage(chatId, text, { markdown = false, ...options } = {}) {
+  async sendMessage(chatId, text, { markdown = false, replyTo, ...options } = {}) {
     // #290: The caller opts in per message; current bot replies already contain Telegram HTML.
     const normalizedText = markdown ? markdownToTelegramHTML(text) : normalizeTelegramText(text);
     const body = {
@@ -78,6 +81,8 @@ export class TelegramChannel extends BaseChannel {
       parse_mode: 'HTML',
       ...options,
     };
+    // #457: Quote the student's message. allow_sending_without_reply keeps a deleted original from failing the send.
+    if (replyTo) body.reply_parameters = { message_id: replyTo, allow_sending_without_reply: true };
     if (options.buttons) {
       body.reply_markup = { inline_keyboard: options.buttons };
       delete body.buttons;
@@ -88,13 +93,45 @@ export class TelegramChannel extends BaseChannel {
       body.disable_web_page_preview = true;
     }
     try {
-      return await this._call('sendMessage', body);
+      return await this._send(body);
     } catch (err) {
       if (!String(err.message).includes("can't parse entities")) throw err;
       log.warn({ err }, 'telegram: invalid HTML, retrying as plain text');
       const fallback = { ...body, text: stripTelegramHtml(normalizedText) };
       delete fallback.parse_mode;
-      return this._call('sendMessage', fallback);
+      return this._send(fallback);
+    }
+  }
+
+  // #457: A refused quote must never cost the reply. The quoted attempt is tried once; any failure
+  // resends the message plain, with the usual retries. A parse error fails both and reaches the caller's fallback.
+  async _send(body) {
+    if (!body.reply_parameters) return this._call('sendMessage', body);
+    try {
+      return await this._call('sendMessage', body, { attempts: 1 });
+    } catch (err) {
+      if (String(err.message).includes("can't parse entities")) throw err;
+      log.warn({ chat_id: body.chat_id }, 'telegram: quoted send failed, sending without the quote');
+      const plain = { ...body };
+      delete plain.reply_parameters;
+      return this._call('sendMessage', plain);
+    }
+  }
+
+  /**
+   * #457: Mark a student's message with one emoji from Telegram's reaction set. Best effort:
+   * one attempt, never throws, logs the failure without the message or the emoji's context.
+   */
+  async react(chatId, messageId, emoji) {
+    if (!REACTIONS.has(emoji) || !messageId) return false;
+    try {
+      await this._call('setMessageReaction', {
+        chat_id: chatId, message_id: messageId, reaction: [{ type: 'emoji', emoji }],
+      }, { attempts: 1, timeoutMs: 5_000 });
+      return true;
+    } catch (err) {
+      log.warn({ chat_id: chatId, reason: err.name }, 'telegram: reaction failed');
+      return false;
     }
   }
 
@@ -167,7 +204,7 @@ export class TelegramChannel extends BaseChannel {
 
   // ── Internal ──────────────────────────────────────────────
 
-  async _call(method, body = {}, { timeoutMs } = {}) {
+  async _call(method, body = {}, { timeoutMs, attempts = 3 } = {}) {
     return retry(async () => {
       const res = await fetch(`${this.api}/${method}`, {
         method: 'POST',
@@ -184,6 +221,6 @@ export class TelegramChannel extends BaseChannel {
         throw new Error(`Telegram rate limited (retry_after: ${retryAfter}s)`);
       }
       throw new Error(`Telegram ${method}: ${data.description}`);
-    }, { maxAttempts: 3, baseDelay: 1000, label: `telegram:${method}` });
+    }, { maxAttempts: attempts, baseDelay: 1000, label: `telegram:${method}` });
   }
 }

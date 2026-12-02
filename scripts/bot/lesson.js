@@ -34,6 +34,7 @@ import { escapeHtml, sendConceptPhoto, formatLessonGlossary, sendLessonGlossary 
 import { usesSharedLessons } from './shared-lesson-state.js';
 import { deliverSharedLesson, answerSharedLesson } from './shared-lesson.js';
 import { recordBotRecall } from './recall.js';
+import { reactToResult } from './ack.js';
 
 // Lazy SQLite connection for lesson state persistence
 let _db;
@@ -438,6 +439,7 @@ export async function handleLessonAnswer(text, chatId, channel, choice) {
       step: stepName, ...assessment, confidence, ...(reviewConcept && { concept: reviewConcept }),
     }];
     log.info({ step: stepName, score: assessment.score, understanding: assessment.understanding }, 'step assessment');
+    void reactToResult(channel, assessment.score); // #457: best effort, never awaited into the reply
   }
   activeLessons[chatId] = delivered;
   persistActiveLesson(chatId);

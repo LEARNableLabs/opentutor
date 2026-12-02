@@ -11,6 +11,7 @@ import { getActiveLesson, handleLessonAnswer } from './lesson.js';
 import { isGroupChat, addGroupMember, appendMemory, findReviewCard, findSharedReviewCard } from './state.js';
 import { recordCardAnswer } from './recall.js';
 import { runWithReqId, log } from './logger.js';
+import { replyingTo, markSeen } from './ack.js';
 import { readVoice } from './voice.js';
 import { getSharedReviewState, isScopedLessonChat, LegacyLessonStateError, usesSharedLessons } from './shared-lesson-state.js';
 
@@ -73,8 +74,13 @@ async function dispatch(update, channel, skills) {
   const userId = message.from?.id;
   const sharedLessons = usesSharedLessons(chatId);
   if (sharedLessons && userId !== chatId) return;
+  // #457: React to the message at once (a voice message too), and let the first reply quote it.
+  // Voice notices and the transcript echo go out on the plain channel, so the answer is what quotes.
+  const rawChannel = channel;
+  channel = replyingTo(rawChannel, message);
+  markSeen(channel);
   // A voice message becomes its transcript, then goes where typed text goes (#25).
-  const text = message.text?.trim() ?? await readVoice(message.voice, chatId, channel);
+  const text = message.text?.trim() ?? await readVoice(message.voice, chatId, rawChannel);
   if (!text) return;
 
   // Track group members
