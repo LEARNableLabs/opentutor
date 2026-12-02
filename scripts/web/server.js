@@ -284,7 +284,7 @@ async function handleStudentAPI(req, res, url, state, account) {
       const topics = await state.listTopics();
       const data = [];
       for (const slug of topics) {
-        const progress = await state.getTopicProgress(slug);
+        const progress = await state.getTopicProgress(slug, { discovery: true });
         if (progress?.topic) data.push({ slug, ...progress });
       }
       return json(res, data);

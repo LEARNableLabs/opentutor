@@ -1,7 +1,7 @@
 import { it, expect, vi } from 'vitest';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { browserSource, learnScripts, trackLearnerPanels } from './helpers/browser-scripts.js';
+import { addCourseBrowser, browserSource, learnScripts, trackLearnerPanels } from './helpers/browser-scripts.js';
 
 // Runs the landing page's real script against a DOM double built from index.html's
 // ids (#153). `stored` seeds localStorage; null makes the browser refuse storage.
@@ -57,6 +57,7 @@ function browserPage(file, script, { respond, stored = {}, draft = new Map(), se
     else Object.defineProperty(context, area, { get() { throw new Error('SecurityError: storage is disabled'); } });
   }
   context.window = context;
+  if (file === 'index.html') addCourseBrowser(context);
   if (file === 'learn.html') {
     trackLearnerPanels((id) => nodes.get(id));
     learnScripts(html, context);
@@ -326,4 +327,27 @@ it('marks a new chat reply until its star has twinkled (#303)', async () => {
   expect(page.created.filter((n) => n.classList.contains('is-new'))).toEqual([reply]);
   reply.dispatch('animationend'); // or reopening the tab would play it again
   expect(reply.classList.contains('is-new')).toBe(false);
+});
+
+it('features full beginner courses and finds descriptions, concepts, and alternate terms (#471)', async () => {
+  const math = { id: 'math', name: 'Math & logic', description: 'Numbers and reasoning.' };
+  const catalog = [
+    { slug: 'advanced', topic: 'Advanced topic', level: 'advanced', total: 12, preview: [] },
+    { slug: 'mars-terraforming', topic: 'Terraforming Mars', level: 'intermediate', total: 12,
+      preview: [], description: 'Work with playful puzzles.', concepts: ['prime numbers'], aliases: ['fermi estimate'], category: math },
+    { slug: 'color', topic: 'Color theory', level: 'beginner', total: 20, preview: [] },
+    { slug: 'short', topic: 'Short course', level: 'beginner', total: 5, starter: true, preview: [] },
+  ];
+  const page = landing(() => Response.json({}), {}, '', { catalog });
+  await settle();
+  expect(page.$('#catalog-first').children.map((card) => card.children[0].children[0].textContent)).toEqual(['Color theory']);
+  expect(page.created.map((node) => node.textContent)).toContain('Starter course');
+  for (const term of ['playful puzzles', 'prime numbers', 'fermi']) {
+    page.$('#catalog-search').value = term;
+    page.$('#catalog-search').dispatch('input');
+    expect(page.$('#catalog-list').children.map((card) => card.children[0].children[0].textContent)).toEqual(['Terraforming Mars']);
+  }
+  page.$('#catalog-search').value = 'zzzz';
+  page.$('#catalog-search').dispatch('input');
+  expect(page.$('#catalog-status').textContent).toMatch(/No courses match.*Try/);
 });

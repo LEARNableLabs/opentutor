@@ -257,3 +257,25 @@ it('carries the latest valid level and prerequisites across builder revisions', 
   await new CurriculumPipeline({ adapter, state, skills: { get: () => '' } }).run('Knots', 'knots', 'intermediate', 'sources');
   expect(written.at(-1)).toMatchObject({ level: 'advanced', prerequisites: ['calculus'] });
 });
+
+it('derives discovery metadata from shipped data and marks a five-lesson course as a starter (#471)', () => {
+  const catalog = publicCatalog();
+  expect(catalog.find((t) => t.slug === 'behavioral-economics')).toMatchObject({
+    category: { name: 'Business & economics', description: expect.any(String) },
+    concepts: expect.arrayContaining(['Bounded rationality']),
+    starter: true,
+  });
+  expect(catalog.find((t) => t.slug === 'cardiology')).toMatchObject({
+    category: { name: 'Health & medicine' }, level: 'advanced', starter: false,
+  });
+  expect(catalog.find((t) => t.slug === 'mars-terraforming').aliases).toContain('back of the envelope');
+  expect(catalog.find((t) => t.slug === 'historical-metrology').concepts).toContain('Fractions and ratios');
+});
+
+it('indexes descriptions and concepts that only appear in a concept map (#471)', () => {
+  const dir = domain({ description: 'A practical introduction to wagers.' }, 'game-theory');
+  fs.writeFileSync(path.join(dir, DOMAINS, 'game-theory', 'concept-map.md'), '- **Mixed strategies**');
+  expect(publicCatalog(dir)[0]).toMatchObject({
+    description: 'A practical introduction to wagers.', concepts: ['Mixed strategies'],
+  });
+});
