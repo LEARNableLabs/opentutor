@@ -79,7 +79,7 @@ claimed call slots and configured cap.
 - A topic with no curriculum returns a missing-curriculum message, not a completion message.
 - The retired Telegram endpoint must not process updates.
 
-The 293 shipped curricula are read-only content included in the deployment. Runtime state belongs in Supabase. Pushes to `main` trigger Vercel deployments; run newly added database migrations before deploying code that needs them.
+The 300 shipped curricula are read-only content included in the deployment. Runtime state belongs in Supabase. Pushes to `main` trigger Vercel deployments; run newly added database migrations before deploying code that needs them.
 
 ### Web voice input
 

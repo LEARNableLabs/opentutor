@@ -23,7 +23,7 @@ https://github.com/user-attachments/assets/721a646c-04e7-4618-a527-b43dde64d088
 OpenTutor teaches one short lesson at a time. It asks before it explains, works on
 what you keep getting wrong, and brings ideas back days later in a new form.
 
-It ships with 293 courses, from game theory to bread chemistry, and can build a new
+It ships with 300 courses, from game theory to bread chemistry, and can build a new
 one for any topic you name.
 
 ## Try it
@@ -127,7 +127,7 @@ behind it, and where the implementation falls short.
 
 ## Where the courses come from
 
-The 293 shipped courses live in [`skills/tutor/domains/`](skills/tutor/domains/),
+The 300 shipped courses live in [`skills/tutor/domains/`](skills/tutor/domains/),
 5 to 78 lessons each (median 27); the website lists them all. They are AI-generated and have
 not all been rebuilt or approved by the current pipeline. Their citations and
 resource lists have not been systematically verified and can contain invented

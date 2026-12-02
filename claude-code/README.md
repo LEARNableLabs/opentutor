@@ -54,7 +54,7 @@ Or just ask naturally — Claude Code will discover the skill:
 ## How it works
 
 - Claude Code reads `SKILL.md` from `.claude/skills/tutor/` and follows its teaching methodology
-- The 293 pre-built curricula in `skills/tutor/domains/` are available immediately
+- The 300 pre-built curricula in `skills/tutor/domains/` are available immediately
 - For new topics, Claude Code runs the curriculum generation pipeline in `lib/core/pipeline.js` (Researcher → Builder → Critic, up to 3 iterations)
 - Progress is stored in `<workspace>/tutor/progress.json`; `learning.md` and `practice-feedback.md` live in `<workspace>/tutor/domains/<topic>/`. All four are runtime state, seeded from `workspace/templates/` and gitignored.
 - State is shared with the Telegram bot and web interface if they point to the same repo

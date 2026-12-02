@@ -14,7 +14,7 @@ pedagogy, tone and lesson structure.
 
 ## Add your topic
 
-OpenTutor ships 293 pre-built curricula. Pick one from
+OpenTutor ships 300 pre-built curricula. Pick one from
 [`skills/tutor/domains/`](../skills/tutor/domains/) and upload its files to the same
 project:
 
@@ -25,7 +25,7 @@ project:
 | `concept-map.md` | Recommended — what depends on what |
 | `resources.md`, `research.md` | Optional — real books, papers and courses to cite |
 
-Not in the 293? Ask the tutor to build one. It follows the same schema and researches the
+Not in the 300? Ask the tutor to build one. It follows the same schema and researches the
 topic before writing it.
 
 ## Continuity between sessions

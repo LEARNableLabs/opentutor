@@ -79,7 +79,7 @@ after it. The two that steer the teaching are below; the skill's
 | `learning.md` | `workspace/tutor/domains/<slug>/` | The last lesson: step scores, engagement, position, recent confidence ratings |
 | `practice-feedback.md` | `workspace/tutor/domains/<slug>/` | Enforceable directives for the next session — BLOCK, BUMP, DROP, VARY, REVISIT, GOAL |
 
-Both live under `workspace/`, **not** under `skills/tutor/domains/`. The 293 shipped
+Both live under `workspace/`, **not** under `skills/tutor/domains/`. The 300 shipped
 curricula are read-only reference data; anything a student generates is runtime state and
 is gitignored. `lib/core/progress.js` routes these two filenames automatically — call
 `domainFilePath()` rather than joining paths by hand and you will land in the right place.
@@ -104,7 +104,7 @@ weak spot is being handled when it isn't.
 
 - `.codex/skills/tutor/SKILL.md` defines the teaching methodology; Codex follows it for
   lesson delivery, curriculum generation and student interaction.
-- The 293 pre-built curricula are available immediately, with no pipeline run.
+- The 300 pre-built curricula are available immediately, with no pipeline run.
 - For a new topic, the Builder/Critic pipeline runs through the configured model and
   researches the topic first — `CurriculumPipeline` fetches sources itself and writes
   `research.md`, which later lessons cite.

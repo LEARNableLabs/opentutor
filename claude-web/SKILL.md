@@ -96,11 +96,11 @@ Rules for writing them:
 ## The curriculum
 
 Ask the student to add their topic's `curriculum.json` to the project knowledge — the
-OpenTutor repo ships 293 of them under `skills/tutor/domains/<topic-slug>/`, along with
+OpenTutor repo ships 300 of them under `skills/tutor/domains/<topic-slug>/`, along with
 `concept-map.md`, `teaching-notes.md`, `resources.md` and `research.md`. All five are
 worth uploading; `curriculum.json` alone is enough to start.
 
-If their topic is not in the 293, build one: follow `templates/domain-template.md` and
+If their topic is not in the 300, build one: follow `templates/domain-template.md` and
 the schema in `references/curriculum-format.md`, produce it as a file, and have them add
 it to the project knowledge. Research it properly first — real papers, real books, real
 courses, cited per `references/source-verification.md`. A curriculum invented from
