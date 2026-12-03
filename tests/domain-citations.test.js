@@ -44,3 +44,48 @@ describe('shipped citations confirmed wrong by the audit (#301)', () => {
     for (const file of files) expect(read(domain, file)).toMatch(pattern);
   });
 });
+
+// Keep the independently verified metadata and the removals from batch 1 (#481) offline.
+const BATCH_ONE_CORRECTED = [
+  ['acoustics-and-the-physics-of-music', ['resources.md'], /Rossing.*Moore.*Wheeler.*The Science of Sound/],
+  ['algebraic-topology', ['research.md', 'resources.md'], /Ghrist.*Homological Algebra and Data/],
+  ['ancient-roman-engineering', ['resources.md'], /The Roman Engineers.*Hamey/],
+  ['ancient-roman-engineering', ['resources.md'], /Roman Aqueducts and Water Supply.*A\. Trevor Hodge/],
+  ['ancient-roman-engineering', ['resources.md'], /Opus Caementicium: Bautechnik der Römer.*Lamprecht/],
+  ['animation', ['research.md'], /Disney Animation: The Illusion of Life.*1981/],
+  ['archaeoastronomy', ['research.md', 'resources.md'], /Skywatchers.*University of Texas Press/],
+  ['archaeoastronomy', ['resources.md'], /utpress\.utexas\.edu\/9780292705029\//],
+  ['astrobiology', ['research.md'], /An Introduction to Astrobiology.*Rothery.*Gilmour.*Sephton/],
+  ['bonsai', ['research.md', 'resources.md'], /Modern Bonsai Practice.*Larry W\. Morton/],
+  ['braille', ['resources.md'], /Tactile Graphics Guidebook.*John L\. Barth/],
+  ['cardiology', ['resources.md'], /Guyton and Hall Textbook of Medical Physiology.*John E\. Hall.*Michael E\. Hall/],
+  ['cardiology', ['resources.md'], /Berne & Levy Physiology.*Koeppen.*Stanton/],
+  ['causal-inference', ['research.md'], /Double\/Debiased Machine Learning for Treatment and Structural Parameters/],
+  ['causal-inference', ['research.md'], /Metalearners for Estimating Heterogeneous Treatment Effects Using Machine Learning/],
+  ['cellular-automata', ['research.md', 'resources.md'], /Winning Ways for Your Mathematical Plays/],
+  ['ceramics-glazing', ['research.md'], /Glazes: Materials, Recipes and Techniques.*Anderson Turner/],
+  ['cheese-science', ['resources.md'], /Food Microbiology: Fundamentals and Frontiers.*Doyle.*Diez-Gonzalez.*Hill/],
+  ['circus-arts', ['research.md'], /Backstage Handbook.*Paul Carter/],
+  ['citizen-science', ['research.md', 'resources.md'], /Participatory Action Research Approaches and Methods: Connecting People, Participation and Place/],
+];
+
+const BATCH_ONE_REMOVED = {
+  'ancient-roman-engineering': [/Building in the Roman World/],
+  aquaculture: [/Ecology of Fishes.*Murphy/],
+  braille: [/Exceptional Teaching: A Comprehensive Guide/, /What Do Blind People See\?/],
+  calligraphy: [/Calligraphy: The Rhythm of Writing/, /Structure of Regular Script Characters/],
+  'ceramics-glazing': [/Cone 6 Glaze Tests/],
+  'circus-arts': [/Flying Apparatus Manual/],
+  'cnc-machining': [/CAM Express.*Krar/, /0831134011/],
+};
+
+describe('batch 1 shipped citations (#481)', () => {
+  it.each(BATCH_ONE_CORRECTED)('%s cites the verified work in %j', (domain, files, pattern) => {
+    for (const file of files) expect(read(domain, file)).toMatch(pattern);
+  });
+
+  it.each(Object.entries(BATCH_ONE_REMOVED))('%s omits references that could not be identified', (domain, patterns) => {
+    const text = everyFile(domain);
+    for (const pattern of patterns) expect(text).not.toMatch(pattern);
+  });
+});

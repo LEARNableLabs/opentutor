@@ -53,7 +53,6 @@
 - **"CNC Programming Handbook" by Peter Smid** — Industry standard for G-code and CNC programming
 - **"Fundamentals of Modern Manufacturing" by Mikell Groover** — Comprehensive manufacturing engineering text including machining theory
 - **"Metal Cutting Theory and Practice" by David A. Stephenson & John S. Agapiou** — Deep dive into cutting mechanics and material science
-- **"CAM Express" by Stephen F. Krar** — Practical CAM software training
 
 ### Online Resources
 - **Autodesk Fusion 360 CAM tutorials** — Free CAM software with extensive learning materials

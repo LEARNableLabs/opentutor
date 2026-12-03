@@ -201,17 +201,9 @@
   - Comprehensive clinical and educational reference
   - Good for: literacy pedagogy (lessons 11-15)
 
-- **"Exceptional Teaching: A Comprehensive Guide for Including Students with Disabilities"** by Jim Ysseldyke et al.
-  - Inclusive education strategies, Braille instruction chapter
-  - Good for: teaching methods (lesson 15)
-
-- **"The Tactile Graphics Guidebook"** by Elizabeth Aldrich
+- **"Tactile Graphics Guidebook"** by John L. Barth (American Printing House for the Blind, 1982)
   - Practical guide to designing raised-line images
   - Good for: lesson 21 (tactile graphics)
-
-- **"What Do Blind People See?"** by Judy Greenfeld
-  - Accessible introduction to blindness, perception, Braille
-  - Good for: conceptual foundations
 
 ### Articles and White Papers
 

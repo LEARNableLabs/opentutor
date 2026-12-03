@@ -10,7 +10,7 @@
 - **"The Art of Bonsai"** by Yuji Yoshimura & Giovanni M. Halford  
   Classic introduction to Japanese aesthetics and traditional styles. Beautiful photography. Less technical than Naka, more philosophical. Good complement for Module 3 (aesthetic principles).
 
-- **"Modern Bonsai Practice"** by Larry W. Jackel  
+- **"Modern Bonsai Practice: 501 Principles of Good Bonsai Horticulture"** by Larry W. Morton\
   Science-based approach with detailed soil science, root physiology, and fertilization research. Challenges some traditional "rules" with experimental data. Excellent for students who want to understand mechanisms, not just follow procedures.
 
 - **"Bonsai: The Art of Growing and Keeping Miniature Trees"** by Peter Chan  
@@ -146,7 +146,7 @@ Not directly applicable to bonsai, but related plant science tools:
 
 - **Nigel Saunders** (YouTube) — relatable hobbyist, cold-climate focus
 - **Bonsai Empire team** (Oscar Jonker, et al.) — international educational platform
-- **Larry Jackel** (author, "Modern Bonsai Practice") — science-based skepticism of tradition
+- **Larry W. Morton** (author, "Modern Bonsai Practice") — science-based skepticism of tradition
 
 ### Historical Figures (for context)
 
@@ -212,7 +212,7 @@ For an intermediate student using this curriculum:
 
 **Tier 3 (Advanced):**  
 - Bonsai Mirai subscription  
-- "Modern Bonsai Practice" by Jackel  
+- "Modern Bonsai Practice" by Morton
 - Workshop with a professional (Ryan Neil, Bjorn Bjorholm, regional professionals)  
 - Yamadori collecting with experienced mentor  
 
