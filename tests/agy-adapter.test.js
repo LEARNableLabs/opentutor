@@ -63,9 +63,9 @@ describe('local backend selection', () => {
     execFileSync.mockReturnValue('');
     vi.stubEnv('OPENTUTOR_CLI_STRONG_MODEL', 'opus');
     const { createAdapterFromEnv } = await factories();
-    expect(createAdapterFromEnv().models).toEqual({ strong: 'opus', cheap: 'sonnet' });
+    expect(createAdapterFromEnv().models).toEqual({ strong: 'opus', cheap: 'sonnet', visual: 'fable' });
     vi.stubEnv('OPENTUTOR_LLM', 'cli');
-    expect(createAdapterFromEnv().models).toEqual({ strong: 'opus', cheap: undefined });
+    expect(createAdapterFromEnv().models).toEqual({ strong: 'opus', cheap: undefined, visual: 'fable' });
   });
 
   it.each(['STRONG', 'CHEAP'])('uses an explicit Agy %s model for both tiers when only that tier is configured', async (tier) => {
@@ -87,7 +87,7 @@ describe('local backend selection', () => {
     vi.stubEnv('ANTHROPIC_API_KEY', 'test');
     expect(createAdapterFromEnv().name).toBe('claude-sdk');
     vi.stubEnv('CLAUDE_BACKEND', 'cli');
-    expect(createAdapterFromEnv().models).toEqual({ strong: undefined, cheap: undefined });
+    expect(createAdapterFromEnv().models).toEqual({ strong: undefined, cheap: undefined, visual: 'fable' });
     vi.stubEnv('OPENTUTOR_LLM', 'agy');
     vi.stubEnv('OPENTUTOR_PIPELINE_LLM', 'ollama');
     expect(createAdapterFromEnv().name).toBe('agy');
@@ -97,12 +97,12 @@ describe('local backend selection', () => {
 });
 
 describe('Agy CLI generation', () => {
-  it.each(['strong', 'cheap'])('sends the %s tier and prompt as arguments with -p last', async (tier) => {
+  it.each(['strong', 'cheap', 'visual'])('sends the %s tier and prompt as arguments with -p last', async (tier) => {
     vi.stubEnv('OPENTUTOR_AGY_STRONG_MODEL', 'neon-high');
     vi.stubEnv('OPENTUTOR_AGY_CHEAP_MODEL', 'neon-low');
     const { createAdapter } = await factories();
     const child = mockChild();
-    const model = tier === 'strong' ? 'neon-high' : 'neon-low';
+    const model = tier === 'cheap' ? 'neon-low' : 'neon-high'; // #533: visual uses the strong tier
     const beforeSend = vi.fn(() => expect(spawn).not.toHaveBeenCalled());
     const reply = createAdapter('agy').generate('system instructions', messages, { model: tier, beforeSend });
     await Promise.resolve();
