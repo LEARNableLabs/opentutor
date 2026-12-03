@@ -1,4 +1,4 @@
-import { beforeEach, afterEach, it, expect, vi } from 'vitest';
+import { describe, beforeEach, afterEach, it, expect, vi } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -10,6 +10,7 @@ import {
   accountId,
   accountKey,
   ensureAccount,
+  ensureObserver,
   verifyAccountRequest,
   createAccountClient,
   cookies,
@@ -55,7 +56,7 @@ beforeEach(() => {
     id: '11111111-1111-4111-8111-111111111111',
     email: 'alice@example.test',
     email_confirmed_at: '2026-01-01',
-    user_metadata: { name: 'Alice' },
+    user_metadata: { name: 'Alice', age_statement_accepted_at: '2026-01-01T00:00:00Z' },
   };
   const session = { access_token: 'valid', refresh_token: 'refresh', expires_in: 3600 };
   client = {
@@ -69,7 +70,10 @@ beforeEach(() => {
       signUp: vi.fn(async () => ({ data: { user, session: null } })),
       refreshSession: vi.fn(async () => ({ data: { session, user } })),
       exchangeCodeForSession: vi.fn(async () => ({ data: { session, user } })),
-      admin: { deleteUser: vi.fn(async () => ({ data: { user: null }, error: null })) },
+      admin: {
+        deleteUser: vi.fn(async () => ({ data: { user: null }, error: null })),
+        updateUserById: vi.fn(async () => ({ data: { user }, error: null })),
+      },
     },
   };
 });
@@ -95,7 +99,7 @@ it('returns only public session data while setting HttpOnly cookies', async () =
   expect((await listStudents(store)).map((s) => s.id)).toEqual([accountId(user)]);
 });
 it('waits for email confirmation before creating any student data', async () => {
-  const res = await call(req({ action: 'signup', email: user.email, password: 'long-password' }));
+  const res = await call(req({ action: 'signup', ageStatement: true, email: user.email, password: 'long-password' }));
   expect(res.body.message).toContain('Check your email');
   expect(await listStudents(store)).toEqual([]);
 });
@@ -518,7 +522,7 @@ const cleared = (res, name) =>
 async function seed() {
   const alice = (await ensureAccount(store, user)).id;
   const bob = (
-    await ensureAccount(store, { ...user, id: '22222222-2222-4222-8222-222222222222', user_metadata: { name: 'Bob' } })
+    await ensureAccount(store, { ...user, id: '22222222-2222-4222-8222-222222222222', user_metadata: { name: 'Bob', age_statement_accepted_at: '2026-01-01T00:00:00Z' } })
   ).id;
   for (const [state, who] of [[store.forStudent(alice), 'Alice'], [store.forStudent(bob), 'Bob'], [store, 'Owner']]) {
     state.writeUser(`${who} private`);
@@ -653,7 +657,7 @@ it.each(['signup', 'login'])('logs why Supabase refused a %s, without the email'
   client.auth.signUp.mockResolvedValueOnce(refusal);
   client.auth.signInWithPassword.mockResolvedValueOnce(refusal);
   const log = vi.spyOn(console, 'error').mockImplementation(() => {});
-  const res = await call(req({ action, email: user.email, password: 'long-password' }));
+  const res = await call(req({ action, ageStatement: true, email: user.email, password: 'long-password' }));
   expect(res.statusCode).toBe(400);
   expect(res.body.error).toMatch(action === 'signup' ? /Could not create the account/ : /Could not sign in/);
   const logged = log.mock.calls.map((args) => args.join(' ')).join('\n');
@@ -666,7 +670,121 @@ it.each(['signup', 'login'])('tells a rate-limited %s to wait, instead of blamin
   client.auth.signUp.mockResolvedValueOnce(limited);
   client.auth.signInWithPassword.mockResolvedValueOnce(limited);
   vi.spyOn(console, 'error').mockImplementation(() => {});
-  const res = await call(req({ action, email: user.email, password: 'long-password' }));
+  const res = await call(req({ action, ageStatement: true, email: user.email, password: 'long-password' }));
   expect(res.statusCode).toBe(429);
   expect(res.body.error).toBe('Too many sign-in attempts right now. Please wait a few minutes and try again.');
+});
+
+// #467: signup needs a self-declared age statement; only its acceptance and time are kept.
+describe('age statement at signup (#467)', () => {
+  it.each([undefined, false, 'true', 1, null])('refuses signup without the statement (%s) before any account is made', async (ageStatement) => {
+    const res = await call(req({ action: 'signup', email: user.email, password: 'long-password', ageStatement }));
+    expect(res.statusCode).toBe(400);
+    expect(res.body.error).toMatch(/13 or older/);
+    expect(client.auth.signUp).not.toHaveBeenCalled();
+  });
+
+  it('answers the same for a known and an unknown email', async () => {
+    const a = await call(req({ action: 'signup', email: 'a@example.test', password: 'long-password' }));
+    const b = await call(req({ action: 'signup', email: user.email, password: 'long-password' }));
+    expect([a.statusCode, a.body]).toEqual([b.statusCode, b.body]);
+  });
+
+  it('keeps only that the statement was accepted, and when, and logging in needs none', async () => {
+    await call(req({ action: 'signup', ageStatement: true, birthDate: '2010-01-01', email: user.email, password: 'long-password', name: 'Ada' }));
+    const [{ options }] = client.auth.signUp.mock.calls[0];
+    expect(Object.keys(options.data).sort()).toEqual(['age_statement_accepted_at', 'name']);
+    expect(Date.parse(options.data.age_statement_accepted_at)).not.toBeNaN();
+    const login = await call(req({ action: 'login', email: user.email, password: 'long-password' }));
+    expect(login.statusCode).toBe(200);
+  });
+});
+
+describe('new students need the age statement (#493)', () => {
+  it('refuses to provision an identity with no acceptance, e.g. one made by parent signup', async () => {
+    const parentMade = { ...user, id: '33333333-3333-4333-8333-333333333333', user_metadata: { name: 'Pat' } };
+    await expect(ensureAccount(store, parentMade)).rejects.toMatchObject({ code: 'AGE_STATEMENT_REQUIRED' });
+    expect(await store.readKV(accountKey(accountId(parentMade)))).toBeFalsy();
+  });
+
+  it('lets an account that already exists sign in without it', async () => {
+    await ensureAccount(store, user);
+    const later = { ...user, user_metadata: { name: 'Alice' } };
+    await expect(ensureAccount(store, later)).resolves.toMatchObject({ status: 'active' });
+  });
+});
+
+describe('accepting the age statement at login (#493)', () => {
+  const old = () => { user = { ...user, user_metadata: { name: 'Old' } }; };
+  const login = (extra = {}) => call(req({ action: 'login', email: user.email, password: 'long-password', ...extra }));
+
+  it('answers a clear confirm-your-age state and creates nothing, until it is accepted', async () => {
+    old();
+    const res = await login();
+    expect(res.statusCode).toBe(403);
+    expect(res.body.code).toBe('age_statement_required');
+    expect(await listStudents(store)).toEqual([]);
+    expect(client.auth.admin.updateUserById).not.toHaveBeenCalled();
+    expect(JSON.stringify(res.headers)).not.toContain('ot_access=valid');
+  });
+
+  it('tells a parent identity to use the parent page, with or without the statement', async () => {
+    user = { ...user, user_metadata: { name: 'Pat', signup_role: 'parent' } };
+    for (const extra of [{}, { ageStatement: true }]) {
+      const res = await login(extra);
+      expect(res.statusCode).toBe(403);
+      expect(res.body.code).toBe('parent_account');
+      expect(res.body.error).toContain('/parent.html');
+    }
+    expect(client.auth.admin.updateUserById).not.toHaveBeenCalled();
+    expect(await listStudents(store)).toEqual([]);
+  });
+
+  it('records acceptance on the verified Auth user and provisions', async () => {
+    old();
+    const res = await login({ ageStatement: true });
+    expect(res.statusCode).toBe(200);
+    const [id, patch] = client.auth.admin.updateUserById.mock.calls[0];
+    expect(id).toBe(user.id);
+    expect(Date.parse(patch.user_metadata.age_statement_accepted_at)).not.toBeNaN();
+    expect(patch.user_metadata.name).toBe('Old');
+    expect((await listStudents(store)).map((s) => s.id)).toEqual([accountId(user)]);
+  });
+
+  it('never lets a parent identity become a student', async () => {
+    user = { ...user, user_metadata: { signup_role: 'parent' } };
+    const res = await login({ ageStatement: true });
+    expect(res.statusCode).toBe(403);
+    expect(client.auth.admin.updateUserById).not.toHaveBeenCalled();
+    expect(await listStudents(store)).toEqual([]);
+  });
+
+  it('treats a pre-marker parent (observer record, no signup_role) as a parent', async () => {
+    user = { ...user, user_metadata: { name: 'Pat' } };
+    await store.insertParentObserver({ id: `obs-${accountId(user).slice(5)}`, name: 'Pat', email: user.email });
+    for (const extra of [{}, { ageStatement: true }]) {
+      const res = await login(extra);
+      expect(res.statusCode).toBe(403);
+      expect(res.body.code).toBe('parent_account');
+    }
+    expect(client.auth.admin.updateUserById).not.toHaveBeenCalled();
+    expect(await listStudents(store)).toEqual([]);
+  });
+
+  it('still refuses a parent who already holds the reserved registry row', async () => {
+    user = { ...user, user_metadata: { name: 'Pat' } };
+    await ensureObserver(store, user);
+    const res = await login({ ageStatement: true });
+    expect(res.statusCode).toBe(403);
+    expect(await listStudents(store)).toEqual([]);
+    expect(client.auth.admin.updateUserById).not.toHaveBeenCalled();
+  });
+
+  it('does not provision when recording acceptance fails', async () => {
+    old();
+    client.auth.admin.updateUserById.mockResolvedValue({ data: null, error: { message: 'x' } });
+    const res = await login({ ageStatement: true });
+    expect(res.statusCode).toBe(503);
+    expect(await listStudents(store)).toEqual([]);
+  });
 });

@@ -60,7 +60,7 @@ async function observerSession(req, res, root, action) {
       ? await client.auth.signUp({
         email, password,
         options: {
-          data: { name: typeof body.name === 'string' ? body.name.trim().slice(0, 80) : '' },
+          data: { name: typeof body.name === 'string' ? body.name.trim().slice(0, 80) : '', signup_role: 'parent' },
           emailRedirectTo: `${originFor(req)}/parent.html`,
         },
       })

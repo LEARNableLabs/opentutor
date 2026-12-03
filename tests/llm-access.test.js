@@ -78,7 +78,7 @@ it('uses the dedicated secret for new seals and reads legacy rows in place (#468
 it.each(['openrouter', 'anthropic', 'openai'])('deletes the saved %s key with the account', async (provider) => {
   const { ensureAccount, accountId } = await import('../lib/core/accounts.js');
   const { decommissionStudent } = await import('../lib/core/students.js');
-  const user = { id: '11111111-1111-4111-8111-111111111111', email: 'a@example.test', email_confirmed_at: '2026-01-01' };
+  const user = { id: '11111111-1111-4111-8111-111111111111', email: 'a@example.test', email_confirmed_at: '2026-01-01', user_metadata: { age_statement_accepted_at: '2026-01-01T00:00:00Z' } };
   await ensureAccount(store, user);
   await saveKey(store.forStudent(accountId(user)), 'fixture-student-key', provider);
   await decommissionStudent(store, accountId(user));

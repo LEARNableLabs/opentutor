@@ -131,3 +131,15 @@ it('records a trial hint under its own purpose, inside the trial cap (#356, #298
     { user_id: 'acct-hint-fixture', purpose: 'lesson-hint', payer: 'deployment', trial: 1, input_tokens: 40, output_tokens: 10 },
   ]);
 });
+
+it('passes the consent check through to the provider adapter unchanged (#467)', async () => {
+  const seen = [];
+  const check = vi.fn(async () => {});
+  const host = { name: 'fake', generate: async (_s, _m, opts) => { seen.push(opts.beforeSend); return { text: 'x', model: 'm', usage: null }; } };
+  const adapter = await adapterFor({ state: store.forStudent('alice'), use: 'lesson-start', host: () => host });
+  await adapter.generate('s', [], { beforeSend: check });
+  expect(seen).toEqual([check]);
+  const refusing = vi.fn(async () => { throw new Error('consent withdrawn'); });
+  await expect(adapter.generate('s', [], { beforeSend: refusing })).rejects.toThrow('consent withdrawn');
+  expect(seen).toHaveLength(1);
+});
