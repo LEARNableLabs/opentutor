@@ -14,9 +14,9 @@
 - **Index Fungorum** (http://www.indexfungorum.org) — authoritative taxonomic database for checking current scientific names
 
 ### Regional Guides (examples)
-- **Mushrooms of the Northeastern United States and Eastern Canada** by Barron
+- **Mushrooms of Northeast North America: Midwest to New England** by George Barron
 - **Mushrooms of the Rocky Mountain Region** by Denver Botanic Gardens / Cripps
-- **Mushrooms of the Upper Midwest** by KUO and Methven
+- **Mushrooms of the Midwest** by Michael Kuo and Andrew Methven
 - **All That the Rain Promises and More** by David Arora — quirky Pacific Northwest pocket guide with foraging focus
 
 ## Supplementary Resources
@@ -102,7 +102,7 @@
 Always prioritize regional guides over continental ones for your area — they'll cover local species in more depth and with better ecological context.
 
 - **Pacific Northwest:** Mushrooms of the Redwood Coast (Siegel & Schwarz), All That the Rain Promises (Arora)
-- **Northeast:** Mushrooms of Northeastern North America (Barron)
+- **Northeast:** Mushrooms of Northeast North America: Midwest to New England (Barron)
 - **Rocky Mountains:** Mushrooms of the Rocky Mountain Region (Cripps et al.)
 - **Midwest:** Mushrooms of the Upper Midwest (Kuo & Methven)
 - **Southeast:** Mushrooms of the Southeastern United States (Bessette et al.)

@@ -19,7 +19,7 @@
   - Also: *Black* (2008), *Green* (2014), *Red* (2017), *Yellow* (2019).
   - Light on chemistry, heavy on semiotics and social history.
 
-- **Kassia St. Clair** — *The Secret Lives of Color* (2016)
+- **Kassia St. Clair** — *The Secret Lives of Colour* (2016)
   - 75 short essays on specific colors and pigments — great for bite-sized stories.
   - Accessible, narrative-driven, good for engagement hooks.
   - Example: "Mummy Brown," "Baker-Miller Pink," "Scheele's Green."

@@ -4,7 +4,7 @@
 
 ### Textbooks
 
-- **Weeks, John R.** — *Population: An Introduction to Concepts and Issues* (13th ed., 2023)
+- **Weeks, John R.** — *Population: An Introduction to Concepts and Issues* (13th ed., 2021)
   - Standard intermediate textbook, accessible, strong real-world examples
   - Covers all core topics with policy focus
   - Good for this level

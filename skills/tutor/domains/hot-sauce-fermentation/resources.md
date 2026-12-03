@@ -20,8 +20,6 @@
 
 - **Food Microbiology (journal)** — Deep dives into LAB species, succession dynamics, and safety. More advanced but critical for understanding the microbiology. [https://www.journals.elsevier.com/food-microbiology](https://www.journals.elsevier.com/food-microbiology)
 
-- **"Practical Fermentation Guide" by NCHFP** — National Center for Home Food Preservation's guide to safe acidified foods. Essential for understanding FDA/USDA standards. Free online.
-
 ### Online Courses & Educational Resources
 
 - **Sandor Katz's "Wild Fermentation Workshops"** — Recorded workshops and tutorials. Excellent for visual learners.

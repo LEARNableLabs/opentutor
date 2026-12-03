@@ -10,7 +10,7 @@
 
 - **"Fundamentals of Microfabrication and Nanotechnology" by Marc Madou** (CRC Press, 3rd edition 2011) — Encyclopedic coverage of fabrication. Goes deep into chemistry and process details. Use as reference for specific processes (wet etching, LIGA, electroplating). More process-focused than device-focused.
 
-- **"MEMS and Microsystems: Design, Manufacture, and Nanoscale Engineering" by Tai-Ran Hsu** (Wiley, 3rd edition 2022) — Design-oriented with case studies. Good for seeing complete design workflows from specification to fabrication. Includes chapters on MEMS CAD tools.
+- **"MEMS and Microsystems: Design, Manufacture, and Nanoscale Engineering" by Tai-Ran Hsu** (Wiley, 2nd edition, 2020) — Design-oriented with case studies. Good for seeing complete design workflows from specification to fabrication. Includes chapters on MEMS CAD tools.
 
 ### Online Courses
 

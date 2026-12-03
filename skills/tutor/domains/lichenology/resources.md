@@ -10,8 +10,8 @@
 - **Lichen Biology** (Thomas H. Nash III, ed., 2008) — Comprehensive academic treatment covering symbiosis physiology, ecology, secondary chemistry, and molecular methods. Advanced but essential reference for mechanistic understanding.
   - Cambridge University Press, ISBN 978-0521871624
 
-- **Introduction to Lichenology** (Mason E. Hale, 1983) — Classic beginner text with clear diagrams, readable prose, and foundational concepts. Dated on molecular taxonomy but still useful for morphology and ecology.
-  - Smithsonian Institution Press
+- **The Biology of Lichens** (Mason E. Hale, 3rd ed., 1983) — Classic beginner text with clear diagrams, readable prose, and foundational concepts. Dated on molecular taxonomy but still useful for morphology and ecology.
+  - Edward Arnold
 
 ### Online Courses and Syllabi
 
@@ -75,11 +75,11 @@
 ### Field Guides (Regional)
 
 - **Lichens of the North Woods** (Joe Walewski, 2007) — Field guide for Great Lakes region with excellent macrophotography and dichotomous keys.
-  - Kollath+Stensaas Publishing, ISBN 978-0967011486
+  - Kollath+Stensaas Publishing, ISBN 978-0979200601
 
-- **California Lichens** (Sharnoff, Sharnoff, 2017) — Regional flora with habitat notes and conservation status.
+- **A Field Guide to California Lichens** (Stephen Sharnoff, 2014) — Regional flora with habitat notes and conservation status.
 
-- **Common Lichens of Northeastern North America** (Hinds & Hinds, 2007) — Pocket guide format, beginner-friendly.
+- **The Macrolichens of New England** (James W. Hinds & Patricia L. Hinds, 2007) — Illustrated guide with identification keys.
   - New York Botanical Garden Press
 
 ### People (Researchers and Practitioners to Follow)

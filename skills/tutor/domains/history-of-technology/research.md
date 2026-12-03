@@ -36,7 +36,7 @@
 
 ### Textbooks and Primary Sources
 - **"Philosophy of Technology: The Technological Condition"** (Scharff & Dusek anthology) — comprehensive reader
-- **"Technology and the Good Life?"** (Kaplan) — accessible introduction
+- **"Technology and the Good Life?"** (Eric Higgs, Andrew Light, and David Strong, eds.) — accessible introduction
 - **Stanford Encyclopedia of Philosophy** — excellent entries on philosophy of technology
 - **Internet Archive** — historical texts on technology history
 

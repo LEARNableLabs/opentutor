@@ -12,7 +12,7 @@
 
 - **A. Mitchell Polinsky, "An Introduction to Law and Economics" (4th ed., 2011)** — Concise, accessible primer. Good for quick overviews or students without strong math backgrounds. [Stanford link](https://law.stanford.edu/directory/a-mitchell-polinsky/)
 
-- **Ejan Mackaay & Stéphane Rousseau, "Analysis of Law Through an Economic Lens"** — European perspective, integrates civil law examples. Good for comparative context. [Publisher link](https://www.e-elgar.com/)
+- **Ejan Mackaay, "Law and Economics for Civil Law Systems" (Edward Elgar, 2013)** — European perspective, integrates civil law examples. Good for comparative context.
 
 ### Academic Journals
 

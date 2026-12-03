@@ -244,15 +244,15 @@
 - **"The Art of Strategy"** by Avinash Dixit and Barry Nalebuff (2008) — Game theory for general audience, includes voting examples
   - https://wwnorton.com/books/The-Art-of-Strategy/
 
-- **"Divided We Stand"** by Nolan McCarty, Keith Poole, Howard Rosenthal (2006) — Political polarization and voting
-  - https://mitpress.mit.edu/9780262633611/
+- **"Polarized America: The Dance of Ideology and Unequal Riches"** by Nolan McCarty, Keith T. Poole, and Howard Rosenthal (2006) — Political polarization and voting
+  - https://mitpress.mit.edu/9780262134644/polarized-america/
 
 ## Recent Research Directions (for rabbit holes)
 
 ### Approximate Fairness
 - When exact fairness is impossible, how close can we get?
-- "Fair Allocation of Indivisible Goods" by Procaccia & Wang (2014)
-  - https://arxiv.org/abs/1402.0075
+- "Fair Enough: Guaranteeing Approximate Maximin Shares" by Procaccia & Wang (2014)
+  - https://www.cs.cmu.edu/~arielpro/15896s16/docs/paper12b.pdf
 
 ### Online Fair Division
 - Fair division when items arrive sequentially
@@ -266,13 +266,13 @@
 
 ### Participatory Budgeting
 - Fair division applied to municipal budget allocation
-- "Participatory Budgeting: A Computational Perspective" by Aziz & Shah (2021)
+- "Participatory Budgeting: Models and Approaches" by Aziz & Shah (2021)
   - https://arxiv.org/abs/2003.00606
 
 ### Liquid Democracy
 - Delegation-based voting systems, hybrid representative/direct democracy
-- "Liquid Democracy: An Analysis in Binary Aggregation and Diffusion" by Brill (2018)
-  - https://arxiv.org/abs/1801.01548
+- "Liquid Democracy: An Analysis in Binary Aggregation and Diffusion" by Zoé Christoff & Davide Grossi (2016 preprint)
+  - https://arxiv.org/abs/1612.08048
 
 ## Unexpected Connections (wild cards)
 

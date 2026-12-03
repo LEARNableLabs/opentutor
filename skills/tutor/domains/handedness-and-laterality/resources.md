@@ -185,7 +185,7 @@ For an intermediate student working through the curriculum:
 - **Geschwind, N. & Galaburda, A.M. (1987)** — *Cerebral Lateralization: Biological Mechanisms, Associations, and Pathology*. MIT Press. Classic (though debated) theory.
 - **Hellige, J.B. (1993)** — *Hemispheric Asymmetry: What's Right and What's Left*. Harvard University Press. Cognitive neuroscience approach.
 - **McManus, I.C. (2002)** — *Right Hand, Left Hand*. Already mentioned, worth emphasizing — most comprehensive and readable.
-- **Vallortigara, G. & Rogers, L.J. (2020)** — *Lateralized Brain Functions: Methods in Human and Non-Human Species*. Springer. Comparative and methodological focus.
+- **Rogers, L. J. & Vallortigara, G. (eds., 2017)** — *Lateralized Brain Functions: Methods in Human and Non-Human Species*. Springer. Comparative and methodological focus.
 
 ## Final Note
 

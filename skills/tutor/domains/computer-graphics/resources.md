@@ -4,7 +4,7 @@
 
 ### Textbooks
 
-**Ray Tracing in One Weekend Series** (Peter Shirley)
+**Ray Tracing in One Weekend Series** (Peter Shirley, Trevor David Black, and Steve Hollasch)
 - https://raytracing.github.io/
 - **What it covers**: Practical ray tracer implementation from scratch (C++)
 - **Why it's good for intermediate**: Code-first approach, builds incrementally, no prerequisites beyond basic programming

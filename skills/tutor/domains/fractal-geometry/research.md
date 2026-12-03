@@ -31,7 +31,7 @@
 ### Primary Textbooks
 - **"Fractal Geometry: Mathematical Foundations and Applications" by Kenneth Falconer** (Wiley, 3rd edition) — comprehensive undergraduate/graduate treatment, widely used in university courses
 - **"Lectures on Fractal Geometry and Dynamical Systems" by Yakov Pesin & Vaughn Climenhaga** (AMS, MASS course textbook) — focuses on connection between fractals and dynamics
-- **"Elements of Fractal Geometry and Dynamics" by Pesin & Climenhaga** — covers Cantor sets, Hausdorff dimension, symbolic dynamics, Markov maps
+- **"Lectures on Fractal Geometry and Dynamical Systems" by Pesin & Climenhaga** — covers Cantor sets, Hausdorff dimension, symbolic dynamics, Markov maps
 
 ### University Course Materials
 - University of Maryland MATH 498P: Introduction to Fractal Geometry and Dynamical Systems

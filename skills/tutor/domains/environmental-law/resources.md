@@ -5,7 +5,7 @@
 ### Textbooks and Casebooks
 - **Percival, Schroeder, Miller & Leape**, *Environmental Regulation: Law, Science, and Policy* (9th ed., Aspen) — comprehensive casebook, excellent for intermediate learners. Strong on CAA, CWA, ESA, CERCLA. Integrates science and policy.
 - **Farber, Freeman, Carlson & Leiter**, *Cases and Materials on Environmental Law* (West Academic) — classic casebook, more doctrinal focus. Good for statutory interpretation and case analysis.
-- **Lazarus & Houck**, *Environmental Law, Policy, and Economics* (Foundation Press) — emphasizes policy trade-offs and economic analysis. Good complement to doctrinal materials.
+- **Ashford & Caldart**, *Environmental Law, Policy, and Economics: Reclaiming the Environmental Agenda* (MIT Press, 2008) — emphasizes policy trade-offs and economic analysis. Good complement to doctrinal materials.
 - **Plater, Abrams, Goldfarb, Graham, Heinzerling & Wirth**, *Environmental Law and Policy: Nature, Law, and Society* (Aspen) — interdisciplinary approach, strong on environmental justice and international law.
 
 ### Online Courses and Syllabi

@@ -7,7 +7,7 @@
 - **"Poor Economics" by Abhijit Banerjee and Esther Duflo** (2011) — Accessible, narrative-driven, evidence-based. Perfect for intermediate learners. Covers microfinance, health, education, entrepreneurship. https://www.pooreconomics.com/
 - **"Development Economics" by Debraj Ray** (1998) — Comprehensive textbook with theory and evidence. More formal, good for reference. Covers growth, inequality, credit markets, institutions.
 - **"Economic Development" by Michael Todaro and Stephen Smith** (12th ed, 2015) — Policy-oriented, covers macro and micro. Good for context on growth, trade, and development strategies.
-- **"Randomized Evaluations in Development Economics" by Duflo, Glennerster, Kremer** (2007) — Methods chapter for understanding RCT design.
+- **"Using Randomization in Development Economics Research: A Toolkit" by Duflo, Glennerster, and Kremer** (2007) — Methods chapter for understanding RCT design.
 
 ### Academic Papers (landmark studies)
 

@@ -41,7 +41,7 @@
 - **Kodak Professional Photographic Chemicals** — comprehensive technical documentation
 - **The Film Developing Cookbook** by Bill Troop & Steve Anchell — formulations and theory
 - **Way Beyond Monochrome** by Lambrecht & Woodhouse — advanced chemistry and zone system
-- **Alternative Photographic Processes** by Christopherson — historical processes
+- **The Book of Alternative Photographic Processes** by Christopher James (Cengage, 3rd ed.) — historical processes
 - **Journal of Photographic Science** — peer-reviewed research
 
 ### Online Resources

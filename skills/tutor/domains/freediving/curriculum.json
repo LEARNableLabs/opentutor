@@ -76,7 +76,7 @@
       "difficulty": 3,
       "type": "teach-back",
       "resources": [
-        "https://pubmed.ncbi.nlm.nih.gov/19092328/"
+        "https://pubmed.ncbi.nlm.nih.gov/22753202/"
       ],
       "status": "pending"
     },
@@ -182,7 +182,7 @@
       "difficulty": 3,
       "type": "question",
       "resources": [
-        "https://pubmed.ncbi.nlm.nih.gov/19092328/"
+        "https://pubmed.ncbi.nlm.nih.gov/22753202/"
       ],
       "status": "pending"
     },
@@ -297,7 +297,7 @@
       "difficulty": 4,
       "type": "resource-drop",
       "resources": [
-        "https://pubmed.ncbi.nlm.nih.gov/19092328/",
+        "https://pubmed.ncbi.nlm.nih.gov/22753202/",
         "https://pubmed.ncbi.nlm.nih.gov/19211942/"
       ],
       "status": "pending"

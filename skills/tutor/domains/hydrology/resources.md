@@ -9,7 +9,7 @@
   - *Why it's good:* Industry standard reference, balances theory and practice, excellent worked examples, appropriate mathematical level for intermediate students
   - *Best for:* Surface water hydrology modules (lessons 11-16, 23-26)
 
-- **Hydrology and Floodplain Analysis** by Philip B. Bedient, Wayne C. Huber, and Baxter E. Vieux (Pearson, 6th edition 2024)
+- **Hydrology and Floodplain Analysis** by Philip B. Bedient, Wayne C. Huber, and Baxter E. Vieux (Pearson, 6th edition, 2022)
   - *What it covers:* Modern treatment with GIS integration, urban hydrology, modeling software (HEC-HMS, HEC-RAS), climate change impacts
   - *Why it's good:* Updated with current tools and methods, strong on computational approaches, real case studies
   - *Best for:* Modeling modules (lessons 23-26), urban impacts (lesson 28)

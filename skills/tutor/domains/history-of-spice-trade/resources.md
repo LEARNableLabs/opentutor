@@ -52,13 +52,13 @@
   - https://www.ucpress.edu/book/9780520243996/the-spice-route
 
 ### Academic Works
-- **"The World of the Indian Ocean, 1500-1800" by Om Prakash** (2014)
+- **"The Trading World of the Indian Ocean, 1500-1800", edited by Om Prakash** (2012)
   - Scholarly but readable; non-Eurocentric perspective
   - Shows Asian agency and networks predating European arrival
 
-- **"The European Spice Trade in the Middle Ages" by Paul Freedman** (2008)
-  - Detailed economic history; quantitative data on prices and volumes
-  - https://eh.net/encyclopedia/the-european-spice-trade-in-the-middle-ages/
+- **"Out of the East: Spices and the Medieval Imagination" by Paul Freedman** (2008)
+  - Historical study of the spice trade and the roles spices played in medieval Europe
+  - https://yalebooks.yale.edu/book/9780300151350/out-of-the-east/
 
 ## Videos and Documentaries
 

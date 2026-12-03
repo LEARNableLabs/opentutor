@@ -37,7 +37,7 @@
 ### Academic Textbooks
 - **Lichens of North America** (Brodo, Sharnoff, Sharnoff 2001) — comprehensive field guide with photography
 - **Lichen Biology** (Nash, ed. 2008) — authoritative academic treatment
-- **Introduction to Lichenology** (Hale 1983) — classic beginner text
+- **The Biology of Lichens** (Mason E. Hale, 3rd ed., 1983) — classic beginner text
 
 ### Educational Resources
 - British Lichen Society educational materials and field guides

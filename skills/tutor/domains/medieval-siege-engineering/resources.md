@@ -7,7 +7,7 @@
 
 - **Jim Bradbury, *The Medieval Siege*** (1992) — Comprehensive overview of siege warfare including engines, tactics, and historical case studies. Good for contextualizing the engineering within military history. Available through most libraries.
 
-- **Donald R. Hill, *The Book of Knowledge of Ingenious Mechanical Devices*** (1973) — Translation of al-Jazari's 12th-century treatise. Includes siege engine designs showing Islamic engineering.
+- **Al-Jazari, *The Book of Knowledge of Ingenious Mechanical Devices*** (translated and annotated by Donald R. Hill, 1974) — Illustrated treatise on mechanical devices.
 
 - **Christopher Gravett, *Medieval Siege Warfare*** (1990) — Well-illustrated Osprey series book; excellent diagrams of engine construction. Good for visual learners at intermediate level.
 

@@ -102,6 +102,115 @@ describe('calligraphy Rhythm of Writing guard (#481)', () => {
   });
 });
 
+// Batch 2 matched real titles to the wrong authors and editions. Keep each guard
+// scoped to the course, file, and attribution confirmed wrong in #481.
+const BATCH_TWO_WRONG = [
+  ['competitive-rock-climbing', 'resources.md', /\*\*Climbing Technique\*\* by John Kettle/iu],
+  ['competitive-rock-climbing', 'resources.md', /Climbing Injuries Solved\*\* by Jared Vagy/iu],
+  ['computer-graphics', 'resources.md', /Ray Tracing in One Weekend Series\*\* \(Peter Shirley\)/iu],
+  ['constitutional-law', 'resources.md', /Vicki Jackson & Mark Tushnet, \*Comparative Constitutional Law\*\*\* \(Foundation Press, 4th ed\. 2022\)/iu],
+  ['constitutional-law', 'resources.md', /Tom Ginsburg & Rosalind Dixon, \*Comparative Constitutional Law\*\*\* \(Edward Elgar, 2nd ed\. 2023\)/iu],
+  ['constitutional-law', 'resources.md', /Rosalind Dixon & Tom Ginsburg, "The South African Constitutional Court and Socio-Economic Rights"\*\* \(2011\)/iu],
+  ['constitutional-law', 'resources.md', /Amal Sethi, \*Transformative Equality: Making the Indian Constitution Work\*/iu],
+  ['demography', 'resources.md', /Weeks, John R\.\*\* — \*Population: An Introduction to Concepts and Issues\* \(13th ed\., 2023\)/iu],
+  ['dendrochronology', 'research.md', /"Dendroecology" by Speer/iu],
+  ['dendrochronology', 'resources.md', /"Dendroecology: Principles and Practice" by James H\. Speer/iu],
+  ['dendrochronology', 'resources.md', /"Principles of Dendrochronology" by Susan L\. Nash/iu],
+  ['dendrochronology', 'resources.md', /"Dendrochronology in North America" edited by M\.K\. Hughes/iu],
+  ['development-economics', 'resources.md', /"Randomized Evaluations in Development Economics" by Duflo, Glennerster, Kremer/iu],
+  ['ecology', 'resources.md', /"Ecology: Concepts and Applications" by Manuel Molles & Anna Sher\*\* \(9th edition, 2023\)/iu],
+  ['entomology', 'resources.md', /Peterson Field Guide to Insects of North America\*\* by Donald J\. Borror, Richard E\. White/iu],
+  ['environmental-law', 'research.md', /Lazarus & Houck\*\*, \*Environmental Law, Policy, and Economics\*/iu],
+  ['environmental-law', 'resources.md', /Lazarus & Houck\*\*, \*Environmental Law, Policy, and Economics\*/iu],
+  ['epigenetics', 'resources.md', /Carey, _Epigenetics_ \(Academic Cell, 2021\)/iu],
+  ['ethnoastronomy', 'resources.md', /"The Star Atlas Companion" by Philip Simpson/iu],
+  ['ethnoastronomy', 'research.md', /"The Star Atlas Companion" \(cultural star lore\)/iu],
+  ['ethnoastronomy', 'resources.md', /"Polynesian Navigation and Settlement of the Pacific" by Ben Finney/iu],
+  ['film-photography-chemistry', 'research.md', /Alternative Photographic Processes\*\* by Christopherson/iu],
+  ['film-photography-chemistry', 'resources.md', /The Chemistry of Photography\*\* by Derek McQuarrie/iu],
+  ['food-chemistry', 'resources.md', /LUMAT Journal: "Introduction to Molecular Gastronomy and Its Applications"/iu],
+  ['formal-verification', 'resources.md', /MIT 6\.826 Principles of Computer Systems \(Adam Chlipala\)/iu],
+  ['fountain-pen-engineering', 'research.md', /"Fountain Pens: A Collector's Guide" by Stuart Schneider/iu],
+  ['fountain-pen-engineering', 'resources.md', /"Fountain Pens: A Collector's Guide" by Stuart Schneider/iu],
+  ['fractal-geometry', 'research.md', /"Elements of Fractal Geometry and Dynamics" by Pesin & Climenhaga/iu],
+  ['fractal-geometry', 'resources.md', /"Elements of Fractal Geometry and Dynamics" by Yakov Pesin & Vaughn Climenhaga/iu],
+  ['freediving', 'research.md', /Schagatay E\. \(2009\)\. "Predicting performance in competitive apnoea diving" - Undersea & Hyperbaric Medicine/iu],
+  ['freediving', 'research.md', /Lindholm P & Pollock N\. "The Science of Breath-Hold Diving and Surfacing"/iu],
+  ['freediving', 'resources.md', /Lindholm P & Pollock N\. "The Science of Breath-Hold Diving and Surfacing"/iu],
+  ['freediving', 'resources.md', /West JB\. "Respiratory Physiology: The Essentials" \(10th ed\., 2020\)/iu],
+  ['freediving', 'resources.md', /Schagatay E\. "Predicting performance in competitive apnoea diving\." Undersea & Hyperbaric Medicine \(2009\)/iu],
+  ['freediving', 'curriculum.json', /"https:\/\/pubmed\.ncbi\.nlm\.nih\.gov\/19092328\/"/iu],
+  ['handedness-and-laterality', 'resources.md', /Vallortigara, G\. & Rogers, L\.J\. \(2020\)\*\* — \*Lateralized Brain Functions: Methods in Human and Non-Human Species\*/iu],
+  ['hema', 'research.md', /"The Art of Longsword Fighting" by Christian Tobler/iu],
+  ['hema', 'research.md', /"Joachim Meyer Frei Fechter" by Jeffrey Forgeng/iu],
+  ['hema', 'resources.md', /"Joachim Meyer Frei Fechter" translated by Jeffrey Forgeng/iu],
+  ['hema', 'resources.md', /"The Art of Longsword Fighting" by Christian Tobler/iu],
+  ['history-of-anesthesia', 'resources.md', /"Sixteen Thousand Anesthesias" by Alice Magaw/iu],
+  ['history-of-anesthesia', 'resources.md', /"History of Anesthesia" by Bankston and Mackenzie/iu],
+  ['history-of-anesthesia', 'resources.md', /"The History of Anesthesiology" by Vandam and Eckenhoff/iu],
+  ['history-of-color', 'research.md', /Kassia St\. Clair\*\* — \*The Secret Lives of Color\* \(2016\)/iu],
+  ['history-of-color', 'resources.md', /Kassia St\. Clair\*\* — \*The Secret Lives of Color\* \(2016\)/iu],
+  ['history-of-photography', 'resources.md', /Naomi Rosenblum, "A World History of Photography"\*\* \(5th ed\., 2015\)/iu],
+  ['history-of-spice-trade', 'resources.md', /"The World of the Indian Ocean, 1500-1800" by Om Prakash\*\* \(2014\)/iu],
+  ['history-of-spice-trade', 'resources.md', /"The European Spice Trade in the Middle Ages" by Paul Freedman/iu],
+  ['history-of-spice-trade', 'curriculum.json', /"https:\/\/eh\.net\/encyclopedia\/the-european-spice-trade-in-the-middle-ages\/"/iu],
+  ['history-of-technology', 'research.md', /"Technology and the Good Life\?"\*\* \(Kaplan\)/iu],
+  ['hot-sauce-fermentation', 'resources.md', /"Practical Fermentation Guide" by NCHFP/iu],
+  ['hydrology', 'resources.md', /Hydrology and Floodplain Analysis\*\* by Philip B\. Bedient, Wayne C\. Huber, and Baxter E\. Vieux \(Pearson, 6th edition 2024\)/iu],
+  ['information-retrieval', 'research.md', /"Search Engines: Information Retrieval in Practice"\*\* by Croft, Metzler, and Strohman \(Pearson, 2015\)/iu],
+  ['information-retrieval', 'resources.md', /"Search Engines: Information Retrieval in Practice"\*\* by Bruce Croft, Donald Metzler, and Trevor Strohman \(Pearson, 2015\)/iu],
+  ['information-theory', 'resources.md', /Scientific American article\*\* by Shannon \(1949\)/iu],
+  ['international-law', 'resources.md', /Rhona Smith, "Textbook on International Human Rights" \(9th ed\., Oxford, 2022\)/iu],
+  ['law-and-economics', 'resources.md', /Ejan Mackaay & Stéphane Rousseau, "Analysis of Law Through an Economic Lens"/iu],
+  ['lichenology', 'research.md', /Introduction to Lichenology\*\* \(Hale 1983\)/iu],
+  ['lichenology', 'resources.md', /Introduction to Lichenology\*\* \(Mason E\. Hale, 1983\)/iu],
+  ['lichenology', 'resources.md', /Lichens of the North Woods[^\n]*Walewski[^\n]*\n[^\n]*978-0967011486/iu],
+  ['lichenology', 'resources.md', /California Lichens\*\* \(Sharnoff, Sharnoff, 2017\)/iu],
+  ['lichenology', 'resources.md', /Common Lichens of Northeastern North America\*\* \(Hinds & Hinds, 2007\)/iu],
+  ['lucid-dreaming', 'resources.md', /"The Neuroscience of Sleep and Dreams"\*\* edited by Patrick McNamara & Deirdre Barrett \(2012\)/iu],
+  ['mathematics-of-voting', 'resources.md', /"Divided We Stand"\*\* by Nolan McCarty, Keith Poole, Howard Rosenthal/iu],
+  ['mathematics-of-voting', 'resources.md', /"Fair Allocation of Indivisible Goods" by Procaccia & Wang/iu],
+  ['mathematics-of-voting', 'resources.md', /"Participatory Budgeting: A Computational Perspective" by Aziz & Shah/iu],
+  ['mathematics-of-voting', 'resources.md', /"Liquid Democracy: An Analysis in Binary Aggregation and Diffusion" by Brill \(2018\)/iu],
+  ['measure-theory', 'research.md', /"Measure Theory, Integration, and Hilbert Spaces" by Stein and Shakarchi/iu],
+  ['measure-theory', 'resources.md', /"Measure and Integration" by Dietmar A\. Salamon \(2020\)/iu],
+  ['medical-imaging', 'research.md', /"Physics of Radiology" by Hendee & Ritenour/iu],
+  ['medical-imaging', 'resources.md', /"Physics of Radiology" by Hendee & Ritenour/iu],
+  ['medieval-siege-engineering', 'resources.md', /Donald R\. Hill, \*The Book of Knowledge of Ingenious Mechanical Devices\*\*\* \(1973\)/iu],
+  ['memory-techniques', 'research.md', /Wozniak, P\.A\. \(1990\)\. "Optimization of learning" \(SuperMemo dissertation\)/iu],
+  ['mems-and-microsystems', 'resources.md', /"MEMS and Microsystems: Design, Manufacture, and Nanoscale Engineering" by Tai-Ran Hsu\*\* \(Wiley, 3rd edition 2022\)/iu],
+  ['mushroom-cultivation', 'research.md', /Kurtzman, R\.H\. \(1997\)\. "Mushroom Cultivation in the US" \(_Mycologia_\)/iu],
+  ['mushroom-identification', 'resources.md', /Mushrooms of the Northeastern United States and Eastern Canada\*\* by Barron/iu],
+  ['mushroom-identification', 'resources.md', /Mushrooms of the Upper Midwest\*\* by KUO and Methven/iu],
+  ['mushroom-identification', 'resources.md', /Mushrooms of Northeastern North America \(Barron\)/iu],
+];
+
+describe('batch 2 shipped citations (#481)', () => {
+  it.each(BATCH_TWO_WRONG)('%s %s omits the attribution %s', (domain, file, wrongCitation) => {
+    expect(read(domain, file)).not.toMatch(wrongCitation);
+  });
+});
+
+// Review of #507: a real work with a wrong author or title is corrected, not removed.
+const BATCH_TWO_RESTORED = [
+  ['environmental-law', 'research.md', /Ashford & Caldart\*\*, \*Environmental Law, Policy, and Economics: Reclaiming the Environmental Agenda\* \(MIT Press, 2008/u],
+  ['environmental-law', 'resources.md', /Ashford & Caldart\*\*, \*Environmental Law, Policy, and Economics: Reclaiming the Environmental Agenda\* \(MIT Press, 2008\)/u],
+  ['hema', 'resources.md', /The Art of Combat: A German Martial Arts Treatise of 1570[^\n]*Forgeng\*\* \(Palgrave Macmillan, 2006\)/u],
+  ['hema', 'research.md', /The Art of Combat: A German Martial Arts Treatise of 1570[^\n]*Forgeng\*\* \(Palgrave Macmillan, 2006\)/u],
+  ['information-theory', 'resources.md', /"The Mathematics of Communication" by Warren Weaver\*\*, Scientific American \(July 1949\)/u],
+  ['ethnoastronomy', 'resources.md', /Guidebook to the Constellations: Telescopic Sights, Tales, and Myths" by Phil Simpson\*\* \(Springer, 2012\)/u],
+  ['ethnoastronomy', 'resources.md', /Voyage of Rediscovery: A Cultural Odyssey through Polynesia" by Ben Finney\*\* \(University of California Press, 1994\)/u],
+  ['film-photography-chemistry', 'research.md', /The Book of Alternative Photographic Processes\*\* by Christopher James/u],
+  ['law-and-economics', 'resources.md', /Ejan Mackaay, "Law and Economics for Civil Law Systems" \(Edward Elgar, 2013\)/u],
+  ['freediving', 'resources.md', /Lindholm P, Pollock NW & Lundgren CEG \(eds\)\. "Breath-hold diving" \(Divers Alert Network, 2006\)/u],
+];
+
+describe('batch 2 corrected citations stay in the course (#481)', () => {
+  it.each(BATCH_TWO_RESTORED)('%s %s keeps the corrected entry %s', (domain, file, entry) => {
+    expect(read(domain, file)).toMatch(entry);
+  });
+});
+
 // Published records and verified removals from #481 are checked offline.
 describe('batch 3 (#481)', () => {
   it.each([

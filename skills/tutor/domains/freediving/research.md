@@ -46,7 +46,7 @@
 ## Key Sources
 
 ### Academic Literature
-- Schagatay E. (2009). "Predicting performance in competitive apnoea diving" - Undersea & Hyperbaric Medicine
+- Schagatay E. (2009). "Predicting performance in competitive apnoea diving. Part I: static apnoea." - Diving and Hyperbaric Medicine
 - Ferretti G. (2001). "Extreme human breath-hold diving" - European Journal of Applied Physiology
 - Lindholm P. & Lundgren C. (2009). "The physiology and pathophysiology of human breath-hold diving" - Journal of Applied Physiology
 - Foster GE & Sheel AW (2005). "The human diving response, its function, and its control" - Scandinavian Journal of Medicine & Science in Sports
@@ -59,7 +59,7 @@
 
 ### Textbooks
 - Brubakk AO & Neuman TS. "Bennett and Elliott's Physiology and Medicine of Diving" (standard reference)
-- Lindholm P & Pollock N. "The Science of Breath-Hold Diving and Surfacing"
+- Lindholm P, Pollock NW & Lundgren CEG (eds). "Breath-hold diving" (Divers Alert Network, 2006; UHMS/DAN workshop proceedings)
 - West JB. "Respiratory Physiology: The Essentials" (general respiratory background)
 
 ## Available Resources
