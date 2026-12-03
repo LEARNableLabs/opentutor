@@ -16,6 +16,7 @@ import {
   FORMAT,
   LINKS,
   SOURCES,
+  TELEGRAM_MARKDOWN,
 } from '../lib/core/prompts.js';
 
 // Mock skills map
@@ -324,7 +325,7 @@ describe('buildSocraticResponsePrompt', () => {
 
   // #177: the web shows tutor text as text and renders only markdown (#156), so a reply
   // following the bot's "use <b>, <i>" rule showed the student literal tags.
-  const TELEGRAM = '- Telegram format: use <b>, <i> for emphasis. No markdown.';
+  const TELEGRAM = `- Telegram format: ${TELEGRAM_MARKDOWN}`; // #290: markdown, converted by the bot
   const MARKDOWN = '- Markdown format: use **bold** and *italic* for emphasis. No HTML tags in the student-facing text.';
   const STEPS = ['retrieval', 'diagnostic', 'followUp', 'scaffolding', 'teachBack', 'application'];
 
@@ -351,19 +352,23 @@ describe('buildSocraticResponsePrompt', () => {
   // The Telegram bot passes no options. Its prompt is pinned byte for byte to the text
   // before #177: sha256 of the system prompt for each step, same inputs as above. The deliberate
   // changes since are the shared voice (#256), which every surface gets, and the
-  // confidence rating (#210): a field in the assessment, asked with the next answer after a follow-up.
+  // confidence rating (#210): a field in the assessment, asked with the next answer after a follow-up,
+  // and the one formatting line, which asks for markdown instead of Telegram HTML (#290).
   it('keeps the Telegram bot\'s prompt byte-identical, apart from the shared voice', () => {
     const sha = (text) => createHash('sha256').update(text).digest('hex');
     for (const step of STEPS) expect(system(step)).toContain(`${VOICE}\n\n---\n\n`);
     const withoutVoice = (step) => system(step).replace(`${VOICE}\n\n---\n\n`, '');
     expect(Object.fromEntries(STEPS.map((step) => [step, sha(withoutVoice(step))]))).toEqual({
-      retrieval: 'e91c9e3d4bfacab59a23b03f8524f6e0b9b01b2051e592ae7c59d76b9f22f88b',
-      diagnostic: 'e06f14aa8476ea26cfe070e5635c3d6af0ce4400ca64b1cc7aff848b8b42b42d',
-      followUp: 'f946a0c1754e8219ffeb0ac3b117fc093330d535dd634d697ff8a2be2389feb0',
-      scaffolding: '3028f0190a0bcb2acb2a4958cb62112f8db2a69a35cb895fc3ec03c54ff808d5',
-      teachBack: '538e652741f6654c405fd3d679a804b9e1e386dc8b97b27e66423c195a4b974f',
-      application: '528a87c0705cce3d42480ff1d25fd8a62e57d430b0d2a399dbc137e4d943e496',
+      retrieval: '491193c871d15589736064f47cd2ea4649cb4c2f62485919ba55074026e40e47',
+      diagnostic: '7aab6f709d2dd962cb7c557a666ad6758474c0b5ecee75ef7d24b75cc220d641',
+      followUp: '4c7dd9cb95472c26a1922b194ead397ed810d2fe529516255169cbd26d719bb2',
+      scaffolding: '7629ceb7e3a1df07da4f509ee18316ebf144fa71767a70f12103256457df616a',
+      teachBack: '802ddd6ad5e6c78f4ddc230a912009c53cf16bb3a0bd9fda49395f6d66f4343e',
+      application: 'ec362326bdbaa60b83b22540f5d2377335e6105250208c7c6c8d6edc9573fb05',
     });
-    for (const step of STEPS) expect(system(step)).toContain(TELEGRAM);
+    for (const step of STEPS) {
+      expect(system(step)).toContain(TELEGRAM);
+      expect(system(step)).not.toMatch(/use <b>|Telegram HTML/); // #290
+    }
   });
 });

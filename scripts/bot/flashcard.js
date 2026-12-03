@@ -60,6 +60,7 @@ export async function deliverFlashcards(chatId, channel, skills, limit = 1) {
       // Button-based card
       await rememberReviewCard(card.id, reviewed, state);
       await channel.sendMessage(chatId, card.question, {
+        markdown: true, // #290
         buttons: card.buttons,
       });
     }

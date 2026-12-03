@@ -28,7 +28,7 @@ export async function handleChat(text, chatId, channel, skills) {
     // Log assistant response
     appendMessage(chatId, 'assistant', response.text);
 
-    await sendStructuredMessage(channel, chatId, response.text);
+    await sendStructuredMessage(channel, chatId, response.text, { markdown: true }); // #290
   } catch (err) {
     log.error({ err, user_id: chatId }, 'chat generation failed');
     await channel.sendMessage(chatId, 'Something went wrong — try again in a moment.');

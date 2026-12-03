@@ -51,6 +51,7 @@ import { isCommand, handleCommand } from '../../scripts/bot/commands.js';
 import { readProgress, updateProgress, getTopicProgress, listTopics } from '../../scripts/bot/state.js';
 import { deliverNextLesson } from '../../scripts/bot/lesson.js';
 import { startScheduler } from '../../scripts/bot/scheduler.js';
+import { generateAndRegisterTopic } from '../../scripts/bot/curriculum.js';
 import { getRepetitionSummary } from '../../scripts/bot/spaced-repetition.js';
 
 describe('isCommand', () => {
@@ -89,6 +90,13 @@ describe('handleCommand', () => {
     expect(text).toContain('/quiz');
     expect(text).toContain('/progress');
     expect(text).toContain('/add');
+  });
+
+  // #290: the quick-start prompt asks for markdown, so the intro is sent as markdown for conversion.
+  it('sends the /add quick-start intro as model markdown', async () => {
+    generateAndRegisterTopic.mockResolvedValue({ slug: 'topology', intro: '**Topology** studies shape' });
+    await handleCommand('/add topology', 123, channel, new Map());
+    expect(channel.sendMessage).toHaveBeenCalledWith(123, '**Topology** studies shape', { markdown: true });
   });
 
   it('responds to unknown commands with guidance', async () => {

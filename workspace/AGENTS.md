@@ -127,7 +127,7 @@ You wake up fresh each session. These files are your continuity. Paths that star
 - **Message chunking** — deliver lessons as 3-4 short messages (~150 words each), not one giant message. See `skills/tutor/references/lesson-delivery.md` for chunking rules and per-format sequences.
 - **Emoji anchors** — use the 4 structural anchors (📖🧠💡✏️) at the start of each message. No decorative emoji. See lesson-delivery.md for the full anchor system.
 - **Slack** — full markdown works
-- **Telegram** — use HTML formatting (`<b>`, `<i>`, `<code>`, `<pre>`). See `openclaw/SOUL.md` for the Telegram HTML reference.
+- **Telegram** — write the same markdown as everywhere else; the OpenTutor bot converts it to Telegram HTML. A host that sends the text itself still needs HTML (`<b>`, `<i>`, `<code>`, `<pre>`): see `openclaw/SOUL.md`.
 - **WhatsApp** — plain text preferred, avoid markdown tables
 
 ## Safety

@@ -567,3 +567,60 @@ it('keeps a missed retrieval opener out of the new lesson grade (#214)', async (
   while (getActiveLesson(214)) await answer(214, 'Private lesson answer');
   expect(readCurriculum(TOPIC).lessons[1].engagement).toBe('correct');
 });
+
+// #290: the model writes markdown on Telegram too; the bot converts each reply once.
+describe('Telegram lesson replies from model markdown (#290)', () => {
+  it('converts the tutor reply, the planned goal and the planned question', async () => {
+    generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, goal: 'Why **alpha** matters', diagnostic: 'Is `alpha` *really* true under load?' }) });
+    writeCurriculum([lesson(1, ['alpha'])]);
+    await deliverNextLesson(TOPIC, 290, channel, new Map());
+    expect(channel.sendMessage.mock.lastCall[1]).toBe('<b>Goal:</b> Why <b>alpha</b> matters\n\nIs <code>alpha</code> <i>really</i> true under load?');
+
+    generate.mockImplementation(async (system) => (system.includes('## Current Step:')
+      ? { text: '<assessment>{"understanding":"full","score":0.9,"correct":[],"missing":[]}</assessment>\nYes, **exactly** <b>so</b> & more' }
+      : { text: JSON.stringify(PLAN) }));
+    await answer(290, 'a first answer');
+    expect(channel.sendMessage.mock.lastCall[1]).toContain('Yes, <b>exactly</b> &lt;b&gt;so&lt;/b&gt; &amp; more');
+    // History keeps the model's own words, not the converted HTML.
+    expect(getActiveLesson(290).history.some((m) => m.content?.includes('**exactly**'))).toBe(true);
+  });
+
+  it('shows a multiple-choice diagnostic hint as italics, converted', async () => {
+    generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, exerciseFormat: 'mc', mcOptions: [{ text: 'One' }, { text: 'Two <3' }] }) });
+    writeCurriculum([lesson(1, ['alpha'])]);
+    await deliverNextLesson(TOPIC, 291, channel, new Map());
+    const message = channel.sendMessage.mock.lastCall[1];
+    expect(message).toContain('1. One\n\n2. Two &lt;3');
+    expect(message).toContain('<i>Reply with a number, or answer in your own words.</i>');
+    expect(message).not.toContain('*');
+  });
+
+  it('delivers a reply past the limit as whole-tag parts, the question last', async () => {
+    generate.mockResolvedValueOnce({ text: JSON.stringify(PLAN) });
+    writeCurriculum([lesson(1, ['alpha'])]);
+    await deliverNextLesson(TOPIC, 292, channel, new Map());
+    generate.mockImplementation(async (system) => (system.includes('## Current Step:')
+      ? { text: `<assessment>{"understanding":"full","score":0.9,"correct":[],"missing":[]}</assessment>\n**${'word '.repeat(1_100).trim()}** [link](https://example.com/a)` }
+      : { text: JSON.stringify(PLAN) }));
+    channel.sendMessage.mockClear();
+    await answer(292, 'a first answer');
+    const parts = channel.sendMessage.mock.calls.map(([, text]) => text);
+    expect(parts.length).toBeGreaterThan(1);
+    for (const part of parts) {
+      expect(part.length).toBeLessThanOrEqual(4096);
+      expect((part.match(/<b>/g) ?? []).length).toBe((part.match(/<\/b>/g) ?? []).length);
+    }
+  });
+
+  it('asks the model for markdown when a student wants to go deeper', async () => {
+    generate.mockResolvedValueOnce({ text: JSON.stringify(PLAN) });
+    writeCurriculum([lesson(1, ['alpha'])]);
+    await deliverNextLesson(TOPIC, 293, channel, new Map());
+    generate.mockImplementationOnce(async () => ({ text: 'Think of **alpha** as a foundation.' }));
+    await answer(293, 'go deeper');
+    const prompt = generate.mock.lastCall[0];
+    expect(prompt).toContain('Write Markdown, never HTML');
+    expect(prompt).not.toContain('Telegram HTML');
+    expect(channel.sendMessage.mock.lastCall[1]).toBe('Think of <b>alpha</b> as a foundation.');
+  });
+});
