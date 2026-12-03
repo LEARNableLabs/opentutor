@@ -23,6 +23,7 @@ import { addTopic } from '../../lib/core/topic-service.js';
 import { readTopicBuild, buildSummary, listTopicBuilds } from '../../lib/core/topic-builds.js';
 import { startLocalBuildWorker } from '../../lib/core/local-build-worker.js';
 import { readCostReport } from '../../lib/core/cost-report.js';
+import { readChatReports, reportChatReply } from '../../lib/core/chat-reports.js';
 import { readLearningReport } from '../../lib/core/learning-report.js';
 import { progressView } from '../../lib/core/progress-stats.js';
 import { lessonTurn } from '../../api/lesson.js';
@@ -155,13 +156,18 @@ async function handleAdmin(req, res, url) {
   }
 
   const report = url.searchParams.get('view');
-  if (['cost', 'learning'].includes(report)) {
+  if (['cost', 'learning', 'reports'].includes(report)) {
     res.setHeader('Cache-Control', 'private, no-store');
     if (req.method !== 'GET') return fail(res, 405, 'Method not allowed');
     try {
+      if (report === 'reports') return json(res, await readChatReports(state));
       const readReport = report === 'learning' ? readLearningReport : readCostReport;
       return json(res, await readReport(state));
     } catch {
+      if (report === 'reports') {
+        console.error('[chat-report] Could not read reply reports.');
+        return fail(res, 500, 'Could not load reply reports.');
+      }
       if (report === 'learning') {
         console.error('[learning-events] Could not read learning report.');
         return fail(res, 500, 'Could not load learning activity.');
@@ -402,6 +408,19 @@ async function handleStudentAPI(req, res, url, state, account, requestStartedAt)
       const { status, body } = await onboardTurn(ctx, payload);
       res.writeHead(status);
       return res.end(JSON.stringify(body, null, 2));
+    }
+
+    if (url.pathname === '/api/chat' && url.searchParams.get('action') === 'report') {
+      if (req.method !== 'POST') return fail(res, 405, 'Method not allowed');
+      const payload = await readJson(req, res);
+      try {
+        const { status, body } = await reportChatReply(state, payload);
+        res.writeHead(status);
+        return res.end(JSON.stringify(body));
+      } catch {
+        console.error('[chat-report] Could not save reply report.');
+        return fail(res, 500, 'Could not send the report. Try again.');
+      }
     }
 
     // POST /api/chat — free-form chat (same implementation as the Vercel route).

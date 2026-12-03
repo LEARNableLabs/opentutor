@@ -213,6 +213,7 @@ it('records a skipped BLOCK review and keeps its review requirement', async () =
     lessons: Array.from({ length: 7 }, (_, i) => ({ day: i + 1, title: `Lesson ${i + 1}`, concepts: [i ? `concept ${i + 1}` : 'alpha'] })),
   });
   for (let day = 1; day < 7; day++) state.markLessonComplete(topicSlug, day, day === 1 ? 'incorrect' : 'correct');
+  state.writeDomainFile(topicSlug, 'learning.md', '## Concept scores\n- [1,[["alpha",0.2]]]');
   state.writeDomainFile(topicSlug, 'practice-feedback.md', '## Directives\n- **BLOCK** [critical]: alpha\n');
   const start = (await turn()).body;
   expect(start.lesson.review).toBe(true);
@@ -262,6 +263,7 @@ it('records topic completion only after the last lesson’s BLOCK review is sett
     lessons: Array.from({ length: 6 }, (_, i) => ({ day: i + 1, title: `Lesson ${i + 1}`, concepts: [i ? `concept ${i + 1}` : 'alpha'] })),
   });
   for (let day = 1; day < 6; day++) state.markLessonComplete(topicSlug, day, day === 1 ? 'incorrect' : 'correct');
+  state.writeDomainFile(topicSlug, 'learning.md', '## Concept scores\n- [1,[["alpha",0.2]]]');
 
   async function finish({ lessonId, totalSteps }) {
     let result;

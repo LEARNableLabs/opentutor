@@ -54,6 +54,8 @@ export function openrouterHandler({ getStore = getState, fetchImpl = fetch } = {
         url.searchParams.set('callback_url', `${originFor(req)}/learn.html`);
         url.searchParams.set('code_challenge', createHash('sha256').update(verifier).digest('base64url'));
         url.searchParams.set('code_challenge_method', 'S256');
+        // #515: OpenRouter prefills an editable USD limit on the consent page.
+        url.searchParams.set('limit', '1');
         return res.status(200).json({ url: url.toString() });
       }
       if (action === 'connect') {

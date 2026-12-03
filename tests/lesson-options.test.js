@@ -238,7 +238,7 @@ describe('grading a tapped answer (#255)', () => {
     expect(active.history.at(-1).content).toContain(`"score":${score}`);
     const calls = ctx.getAdapterCalls();
     expect(calls).toHaveLength(misconception ? 4 : 3);
-    expect(calls[2].includes('<assessment>')).toBe(!!misconception);
+    expect(calls[2].includes('<assessment>{"understanding"')).toBe(!!misconception);
     if (misconception) expect(calls[2]).toContain(misconception);
     if (!score && !misconception) expect(calls[2]).toContain('worked example');
     expect(ctx.state.recordLearningEvents.mock.calls.at(-1)[0][0].data).toMatchObject({

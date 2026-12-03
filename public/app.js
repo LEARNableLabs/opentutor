@@ -86,6 +86,34 @@ window.fetch = async (input, init = {}) => {
   }
   return res;
 };
+
+// Account POSTs bypass the fetch wrapper. Retry once for the workspace that initiated the action.
+async function postAccountAction(body) {
+  const send = () => nativeFetch('/api/account', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const owner = draftOwner;
+  const res = await send();
+  if (res.status !== 401) return res;
+
+  const renewed = await refreshSession().catch(() => null);
+  if (!renewed || renewed.status >= 500) {
+    return Response.json({ error: 'Sign-in is temporarily unavailable. Please try again.' }, { status: 503 });
+  }
+  if (!renewed.ok) {
+    window.location.assign('/login.html');
+    return null;
+  }
+  // A refreshed cookie may belong to another account after a sign-in in another tab.
+  if (workspaceId(await renewed.clone().json().catch(() => ({}))) !== owner) {
+    window.location.reload();
+    return null;
+  }
+  return send();
+}
+
 $('#btn-signout').addEventListener('click', async () => {
   const res=await nativeFetch('/api/account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'logout'})});
   if (res.ok) {
@@ -93,6 +121,28 @@ $('#btn-signout').addEventListener('click', async () => {
     clearLessonDrafts();
     storage.remove('opentutor-password');
     window.location.assign('/');
+  }
+});
+const exportButton = $('#btn-export-data');
+exportButton.addEventListener('click', async () => {
+  const status = $('#export-data-status');
+  exportButton.disabled = true;
+  status.textContent = 'Preparing your download…';
+  try {
+    const res = await postAccountAction({ action: 'export' });
+    if (!res) return;
+    if (!res.ok) throw new Error((await res.json().catch(() => null))?.error);
+    const url = URL.createObjectURL(await res.blob());
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'opentutor-data.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+    status.textContent = 'Your download is ready.';
+  } catch (err) {
+    status.textContent = err.message || 'Your data could not be downloaded. Please try again.';
+  } finally {
+    exportButton.disabled = false;
   }
 });
 // #464: keep confirmation and errors with the Account controls on a phone.
@@ -115,29 +165,20 @@ deleteInput.addEventListener('input', () => { deleteSubmit.disabled = deleteInpu
 $('#delete-account-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   if (deleteInput.disabled || deleteInput.value !== 'DELETE') return;
-  const owner = draftOwner;
   deleteInput.disabled = deleteSubmit.disabled = deleteCancel.disabled = true;
   deleteStatus.textContent = 'Deleting your account…';
-  const remove = () => nativeFetch('/api/account', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'delete', confirm: 'DELETE' }) }).catch(() => null);
+  const failure = 'Your account could not be deleted. Please try again.';
   try {
-    let res = await remove();
-    if (res?.status === 401) {
-      const renewed = await refreshSession().catch(() => null);
-      if (!renewed || renewed.status >= 500) {
-        deleteStatus.textContent = 'Sign-in is temporarily unavailable. Please try again.';
-        return;
-      }
-      if (!renewed.ok) return window.location.assign('/login.html');
-      // A refreshed cookie may belong to another account after a sign-in in another tab.
-      if (workspaceId(await renewed.clone().json().catch(() => ({}))) !== owner) return window.location.reload();
-      res = await remove();
-    }
-    if (res?.ok) {
+    const res = await postAccountAction({ action: 'delete', confirm: 'DELETE' });
+    if (!res) return;
+    if (res.ok) {
       clearDemoDraft();
       clearLessonDrafts();
       return window.location.assign('/?deleted=1');
     }
-    deleteStatus.textContent = (await res?.json().catch(() => null))?.error || 'Your account could not be deleted. Please try again.';
+    deleteStatus.textContent = (await res.json().catch(() => null))?.error || failure;
+  } catch {
+    deleteStatus.textContent = failure;
   } finally {
     deleteInput.disabled = deleteSubmit.disabled = deleteCancel.disabled = false;
   }
@@ -1049,6 +1090,7 @@ async function requestLessonHint() {
 
 function clearLessonPreview() {
   const preview = $('#lesson-preview');
+  preview.setAttribute('aria-hidden', 'true');
   preview.dataset.raw = '';
   preview.innerHTML = '';
   $('#lesson-preview-status').classList.add('hidden');
@@ -1226,13 +1268,26 @@ async function sendLessonAnswer(text, choice = null) {
     }, request.signal);
     if (!current()) return;
     if (data.done && !data.lessonId && draft.lessonId) throw new Error('Check the saved lesson to continue.');
+    if (data.safety) {
+      // #514: Keep the original question available without moving the disclosure into lesson history.
+      rememberLessonDraft(topic, null, draft);
+      input.value = '';
+      clearLessonPreview();
+      companion(null);
+      status.textContent = data.reply;
+      setLessonRequestPending(false);
+      return;
+    }
     applyLessonAnswer(topic, answer, data, draft);
     if (document.activeElement === status) focusLessonPrompt({ preventScroll: true });
   } catch (err) {
     if (current()) {
       companion(null);
       if (err.discard) clearLessonPreview(); // #54: the provider rejected what had streamed
-      const partial = $('#lesson-preview').textContent;
+      const preview = $('#lesson-preview');
+      const partial = preview.textContent;
+      // #517: expose the retained reply once recovery directs the learner to it.
+      if (partial) preview.setAttribute('aria-hidden', 'false');
       status.textContent = partial ? 'Tutor reply interrupted. The preview below is incomplete. Check your answer to continue.'
         : ['Answer interrupted.', err.message, 'Check your answer to continue.'].filter(Boolean).join(' ');
       showAnswerRecovery(draft);
@@ -1262,6 +1317,11 @@ function showOptions(options) {
   $('#lesson-tip').textContent = COMPANION_TIPS[options?.length ? 'options' : 'lesson'];
 }
 
+function speakerPrefix(speaker) {
+  // #517: the avatar and bubble alignment only identify speakers visually.
+  return `<span class="visually-hidden">${speaker}: </span>`;
+}
+
 function appendLessonMsg(classes, text, container, { visual, glossary, explainer, resourceFirst, resourceSummary, linkResources } = {}) {
   const div = document.createElement('div');
   div.className = `lesson-msg ${classes}`;
@@ -1269,7 +1329,7 @@ function appendLessonMsg(classes, text, container, { visual, glossary, explainer
     // #284: The verified Sources footer belongs at the bottom of the card when there is one.
     const sources = explainer && String(text ?? '').match(/(?:^|\n)(> 📚 Sources: [^\n]+)$/);
     const reply = sources ? text.slice(0, sources.index) : text;
-    div.innerHTML = '<span class="tutor-avatar" aria-hidden="true">✦</span><div>' + md(reply, { links: true, glossary, linkResources }) + '</div>';
+    div.innerHTML = speakerPrefix('Tutor') + '<span class="tutor-avatar" aria-hidden="true">✦</span><div>' + md(reply, { links: true, glossary, linkResources }) + '</div>';
     if (glossary?.length) bindGlossary(div);
     if (explainer || visual || resourceSummary) {
       const body = div.querySelector('div') || div;
@@ -1292,7 +1352,7 @@ function appendLessonMsg(classes, text, container, { visual, glossary, explainer
       } else appendLessonVisual(body, visual);
     }
   } else {
-    div.innerHTML = md(text);
+    div.innerHTML = speakerPrefix('You') + md(text);
   }
   container.appendChild(div);
   fitBubbles([div]);
@@ -1902,7 +1962,7 @@ async function sendChat() {
       throw new Error(data.error || `Request failed (${res.status})`);
     }
     appendChat('user', message, false);
-    appendChat('assistant', data.reply);
+    appendChat('assistant', data.reply, false, true);
     chatHistory = [...chatHistory, { role: 'user', content: message }, { role: 'assistant', content: data.reply.slice(0, 4000) }].slice(-12);
     if (data.course) offerCourse(data.course);
     if (data.lesson) offerLesson(data.lesson);
@@ -1989,14 +2049,15 @@ function offerLesson({ slug, topic }) {
   });
 }
 
-function appendChat(classes, text, follow = classes === 'user') {
+function appendChat(classes, text, follow = classes === 'user', reportable = false) {
   const div = document.createElement('div');
   div.className = `chat-msg ${classes}`;
   if (classes.includes('assistant') && !classes.includes('typing')) {
-    div.innerHTML = '<span class="tutor-avatar" aria-hidden="true">✦</span><div>' + md(text, { links: true }) + '</div>';
+    div.innerHTML = speakerPrefix('Tutor') + '<span class="tutor-avatar" aria-hidden="true">✦</span><div>' + md(text, { links: true }) + '</div>';
   } else {
-    div.innerHTML = md(text);
+    div.innerHTML = (classes === 'user' ? speakerPrefix('You') : '') + md(text);
   }
+  if (reportable) addReplyReport(div, text);
   // #303: a new reply's star twinkles once; see style.css.
   if (classes === 'assistant') {
     div.classList.add('is-new');
@@ -2004,6 +2065,45 @@ function appendChat(classes, text, follow = classes === 'user') {
   }
   addToChat(div, follow);
   return div;
+}
+
+// #514: Send only the reply the student selected, even after the chat allowance runs out.
+function addReplyReport(container, reply) {
+  const actions = document.createElement('div');
+  actions.className = 'chat-report-actions';
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'secondary chat-report';
+  button.textContent = 'Report this reply';
+  const status = document.createElement('span');
+  status.className = 'dim';
+  status.setAttribute('role', 'status');
+  button.addEventListener('click', async () => {
+    if (button.getAttribute('aria-disabled') === 'true') return;
+    button.setAttribute('aria-disabled', 'true');
+    status.textContent = 'Sending report…';
+    try {
+      const res = await fetch('/api/chat?action=report', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reply }),
+      });
+      if (res.status === 429) {
+        button.removeAttribute('aria-disabled');
+        status.textContent = 'You’ve reached today’s report limit.';
+        return;
+      }
+      if (!res.ok) throw new Error();
+      button.textContent = 'Reported';
+      status.textContent = 'Report sent privately.';
+    } catch {
+      button.removeAttribute('aria-disabled');
+      status.textContent = 'Could not send the report. Try again.';
+    }
+  });
+  actions.appendChild(button);
+  actions.appendChild(status);
+  container.appendChild(actions);
 }
 
 // ── Helpers ─────────────────────────────────────────────────
@@ -2017,7 +2117,10 @@ function fitBubbles(elements) {
   const widths = bubbles.map((el) => {
     let right = 0;
     const range = document.createRange();
-    const nodes = document.createTreeWalker(el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+    // #517: clipped speaker labels still have text rectangles but take no visible space.
+    const nodes = document.createTreeWalker(el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, (node) =>
+      node.nodeType === Node.ELEMENT_NODE && node.classList.contains('visually-hidden')
+        ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT);
     while (nodes.nextNode()) {
       const node = nodes.currentNode;
       let lines = [];
@@ -2256,9 +2359,9 @@ function appendOnboardMsg(classes, text, { plain = false } = {}) {
   const div = document.createElement('div');
   div.className = `chat-msg ${classes}`;
   if (classes.includes('assistant') && !classes.includes('typing')) {
-    div.innerHTML = '<span class="tutor-avatar" aria-hidden="true">✦</span><div>' + (plain ? escapeHTML(text) : md(text)) + '</div>';
+    div.innerHTML = speakerPrefix('Tutor') + '<span class="tutor-avatar" aria-hidden="true">✦</span><div>' + (plain ? escapeHTML(text) : md(text)) + '</div>';
   } else {
-    div.innerHTML = md(text);
+    div.innerHTML = (classes === 'user' ? speakerPrefix('You') : '') + md(text);
   }
   $('#onboarding-chat').appendChild(div);
   fitBubbles([div]);
@@ -2403,8 +2506,12 @@ async function loadKeyStatus() {
   trialLessonsLeft = s.connected ? undefined : s.trialLessonsLeft;
   showKeyNotice();
   const provider = { openrouter: 'OpenRouter', anthropic: 'Anthropic', openai: 'OpenAI' }[s.provider];
+  // #515: Zero means the key has exhausted its limit. An absent limit has no balance to show.
+  const remaining = s.provider === 'openrouter' && Number.isFinite(s.limitRemaining)
+    ? `. ${s.limitRemaining.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 4 })} remaining on your key’s credit limit.`
+    : '';
   // #464: the server spends a slot on planning the first question.
-  $('#key-status').textContent = s.connected ? (provider ? `${provider} key saved` : 'Key saved')
+  $('#key-status').textContent = s.connected ? `${provider ? `${provider} key saved` : 'Key saved'}${remaining}`
     : `${s.trialLessonsLeft} of ${s.trialLessons} free lessons left. Preparing a new lesson uses one free lesson before you answer.`;
   $('#key-status').classList.remove('hidden');
   $('#btn-manage-key').classList.remove('hidden');
@@ -2488,6 +2595,7 @@ async function initializeLearning() {
   const account = user?.id?.startsWith('acct-');
   if (account) $('#btn-delete-account').classList.remove('hidden');
   else setChatAccess({ remaining: null });
+  if (user?.id) exportButton.classList.remove('hidden');
   if (user?.id) $('#parent-sharing-link').classList.remove('hidden');
   await finishConnect();
   const params = new URLSearchParams(window.location.search);

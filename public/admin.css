@@ -118,3 +118,8 @@
 .admin-cost-table td { padding: 0.4rem 0.6rem; text-align: right; white-space: nowrap; }
 .admin-cost-table th:first-child { text-align: left; }
 .admin-cost-table td { font-variant-numeric: tabular-nums; }
+
+.reported-reply {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

@@ -19,12 +19,12 @@ import { authenticateRequest, authFailure } from './_lib/auth.js';
 import { adapterFor, turnText, KeyRequired } from '../lib/core/llm-access.js';
 import { buildLessonPlanPrompt, buildSocraticResponsePrompt } from '../lib/core/prompts.js';
 import { buildStudentModel, formatStudentModel, isConfidence } from '../lib/core/student-model.js';
-import { completeLesson } from '../lib/core/lesson-completion.js';
+import { assessedConcept, completeLesson } from '../lib/core/lesson-completion.js';
 import { readLearnerRecord } from '../lib/core/learner-record.js';
 import { withoutForgottenChat } from '../lib/core/chat-signals.js';
 import { assessSuggestedAnswer, suggestedAnswers, settleOptions } from '../lib/core/answer-options.js';
 import { parseDirectives, parseRetested, reviewLesson, namesConcept } from '../lib/core/deliberate-practice.js';
-import { parseAssessment, assessmentFilter, asksForExplanation, stripGrades, withoutRepeat } from '../lib/core/assessment.js';
+import { parseAssessment, readSafetyReply, assessmentFilter, asksForExplanation, stripGrades, withoutRepeat } from '../lib/core/assessment.js';
 import { parseFirstJson } from '../lib/core/json.js';
 import { dueConcepts, lessonRetestQuality, recordLessonRetest } from '../lib/core/spaced-repetition.js';
 import { moonPhases } from '../public/lessons/moon-phases-script.js';
@@ -482,6 +482,10 @@ export async function lessonTurn({ state, getAdapter, skills, timeZone }, { topi
         );
       } finally { sources?.flush(); } // ordinary source-like prefixes survive completion and errors
 
+      // #514: Let the existing finally release the lease with the original question and history.
+      const safetyReply = readSafetyReply(response.text);
+      if (safetyReply) return { status: 200, body: { reply: keepTrustedLinks(safetyReply), safety: true } };
+
       const { assessment: modelAssessment, visible } = parseAssessment(response.text);
       const grade = keyedAssessment ?? modelAssessment;
       const missed = !!retryBelow && grade?.score < retryBelow;
@@ -501,6 +505,7 @@ export async function lessonTurn({ state, getAdapter, skills, timeZone }, { topi
       const assessment = { ...grade };
       delete assessment.clue;
       delete assessment.assisted; // Only the saved question and request can establish assistance.
+      delete assessment.concept; // #512: Attribute the score to the question the student saw.
       if (canShorten && !assisted && assessment.score >= 0.85) {
         steps = steps.filter((_step, index) => index !== active.step + 1);
         active.steps = steps;
@@ -531,9 +536,11 @@ export async function lessonTurn({ state, getAdapter, skills, timeZone }, { topi
       // on it. A "confidence" the model put in its grade is not theirs, so it is replaced.
       if (grade || assisted) {
         const rated = stepName === 'application' ? confidence ?? undefined : undefined;
+        const concept = reviewConcept || (!wantsExplanation && stepName !== 'retrieval'
+          ? assessedConcept(active.lesson, active.plan[stepName], withoutSources(question)) : undefined);
         active.assessments = [...(active.assessments || []), {
           ...assessment, step: stepName, confidence: rated, ...(assisted && { assisted }),
-          ...(reviewConcept && { concept: reviewConcept }),
+          ...(concept && { concept }),
         }];
       }
       // The companion's moment (#263): a clearly right answer, or a second miss in a row. The grade itself

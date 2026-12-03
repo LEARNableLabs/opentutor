@@ -140,6 +140,37 @@ it('keeps taps bound to the saved question and uses the shared key, completion a
   expect(JSON.parse(fs.readFileSync(path.join(workspace, 'tutor/completions.json'))).alpha).toHaveProperty('1.engagement', 'correct');
 });
 
+it('sends a safety reply without buttons and keeps the current question for the next answer', async () => {
+  const chatId = 47;
+  const { getSharedLessonState } = await import('../../scripts/bot/shared-lesson-state.js');
+  const state = await getSharedLessonState(chatId);
+  const activeKey = `web_lesson:${slug}`;
+  await route(message(chatId, '/next alpha'), channel, skills);
+  expect(lastReply()[1]).toContain('Explain **alpha**?');
+  expect(buttons().length).toBeGreaterThan(0);
+  const current = JSON.parse(state.readKV(activeKey));
+
+  const reply = 'Please reach out to someone you trust for support.';
+  model.mockResolvedValueOnce(Response.json({ choices: [{ message: {
+    content: `<assessment>{"safety":true}</assessment>\n${reply}`,
+  } }] }));
+  await route(message(chatId, 'I am worried I might hurt myself.'), channel, skills);
+  expect(lastReply()).toEqual([chatId, reply, { markdown: true }]);
+  expect(JSON.parse(state.readKV(activeKey))).toEqual({
+    ...current, turnVersion: expect.any(String), turnExpires: null,
+  });
+
+  model.mockResolvedValueOnce(Response.json({ choices: [{ message: {
+    content: '<assessment>{"score":0.9}</assessment>\n**Feedback**',
+  } }] }));
+  await route(message(chatId, 'Alpha is the first letter.'), channel, skills);
+  const next = JSON.parse(state.readKV(activeKey));
+  expect(next.step).toBe(current.step + 1);
+  expect(next.assessments).toHaveLength(1);
+  expect(lastReply()[1]).toContain('**Feedback**');
+  expect(buttons().map(({ text }) => text)).toContain('Skip');
+});
+
 it('retries an interrupted import and keeps existing store data and the original file profile', async () => {
   const { migrateBotLessonFiles } = await import('../../scripts/bot/shared-lesson-state.js');
   const root = new TutorStore(process.cwd());

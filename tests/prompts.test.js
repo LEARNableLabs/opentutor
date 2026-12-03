@@ -13,6 +13,7 @@ import {
   clip,
   escapeXml,
   VOICE,
+  SAFETY,
   FORMAT,
   LINKS,
   SOURCES,
@@ -353,12 +354,20 @@ describe('buildSocraticResponsePrompt', () => {
   // before #177: sha256 of the system prompt for each step, same inputs as above. The deliberate
   // changes since are the shared voice (#256), which every surface gets, and the
   // confidence rating (#210): a field in the assessment, asked with the next answer after a follow-up,
-  // and the one formatting line, which asks for markdown instead of Telegram HTML (#290).
-  it('keeps the Telegram bot\'s prompt byte-identical, apart from the shared voice', () => {
+  // Markdown instead of Telegram HTML (#290), and the shared safety guidance and pause frame (#514).
+  it('preserves the Telegram lesson prompt outside the shared guidance', () => {
     const sha = (text) => createHash('sha256').update(text).digest('hex');
-    for (const step of STEPS) expect(system(step)).toContain(`${VOICE}\n\n---\n\n`);
-    const withoutVoice = (step) => system(step).replace(`${VOICE}\n\n---\n\n`, '');
-    expect(Object.fromEntries(STEPS.map((step) => [step, sha(withoutVoice(step))]))).toEqual({
+    const pauseFrame = /When the safety guidance applies to this turn,[^\n]+\n\n---\n\n/;
+    for (const step of STEPS) {
+      expect(system(step)).toContain(`${VOICE}\n\n---\n\n`);
+      expect(system(step)).toContain(`${SAFETY}\n\n---\n\n`);
+      expect(system(step)).toMatch(pauseFrame);
+    }
+    const original = (step) => system(step)
+      .replace(`${VOICE}\n\n---\n\n`, '')
+      .replace(`${SAFETY}\n\n---\n\n`, '')
+      .replace(pauseFrame, '');
+    expect(Object.fromEntries(STEPS.map((step) => [step, sha(original(step))]))).toEqual({
       retrieval: '491193c871d15589736064f47cd2ea4649cb4c2f62485919ba55074026e40e47',
       diagnostic: '7aab6f709d2dd962cb7c557a666ad6758474c0b5ecee75ef7d24b75cc220d641',
       followUp: '4c7dd9cb95472c26a1922b194ead397ed810d2fe529516255169cbd26d719bb2',
