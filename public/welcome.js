@@ -109,8 +109,9 @@ const search = document.querySelector('#catalog-search'),
   list = document.querySelector('#catalog-list'),
   status = document.querySelector('#catalog-status'),
   more = document.querySelector('#show-more');
+const catalogPageSize = 24;
 let topics = [],
-  limit = 24,
+  limit = catalogPageSize,
   loaded = false,
   signedIn = false; // a signed-in visitor goes to their lessons, not to signup
 const learnLink = (topic) => '/learn.html' + (topic ? `?topic=${encodeURIComponent(topic)}` : '');
@@ -118,6 +119,7 @@ const learnLink = (topic) => '/learn.html' + (topic ? `?topic=${encodeURICompone
 function catalogCard(topic) {
   const card = document.createElement('details');
   card.className = 'catalog-card';
+  card.id = `course-${topic.slug}`;
   const summary = document.createElement('summary'),
     title = document.createElement('h3'),
     meta = document.createElement('span'),
@@ -165,15 +167,36 @@ function catalogCard(topic) {
   link.dataset.slug = topic.slug;
   link.href = signedIn ? learnLink(topic.slug) : `/login.html?mode=signup&topic=${encodeURIComponent(topic.slug)}`;
   link.textContent = 'Start this topic';
-  card.append(lessons, link);
+  const copy = document.createElement('button'),
+    feedback = document.createElement('div');
+  copy.type = 'button';
+  copy.className = 'secondary catalog-copy';
+  copy.textContent = 'Copy link';
+  feedback.className = 'quiet catalog-copy-feedback';
+  feedback.setAttribute('role', 'status');
+  copy.addEventListener('click', async () => {
+    // #519: share the course without carrying over the visitor's query or fragment.
+    const url = `${location.origin}/?course=${encodeURIComponent(topic.slug)}`;
+    feedback.textContent = '';
+    try {
+      await navigator.clipboard.writeText(url);
+      feedback.textContent = 'Link copied.';
+    } catch {
+      feedback.textContent = `Could not copy. Share this link: ${url}`;
+    }
+  });
+  card.append(lessons, link, copy, feedback);
   return card;
 }
 
-function render({ append = false } = {}) {
+function render({ append = false, openCourse } = {}) {
   if (!loaded) return;
   const matches = courseBrowser.matches(topics, search.value, category.value);
   const featured = !search.value.trim() && !category.value ? courseBrowser.firstCourses(matches) : [];
   const browse = matches.filter((topic) => !featured.includes(topic));
+  const linkedIndex = browse.indexOf(openCourse);
+  // #519: keep complete pages in order so Show more can continue after the linked card.
+  if (linkedIndex >= limit) limit = Math.ceil((linkedIndex + 1) / catalogPageSize) * catalogPageSize;
   categoryDescription.textContent = courseBrowser.categoryDescription(topics, category.value);
   recommendations.hidden = !featured.length;
   if (append) {
@@ -189,16 +212,21 @@ function render({ append = false } = {}) {
     ? `${Math.min(limit, browse.length) + featured.length} of ${matches.length} courses`
     : courseBrowser.noMatches;
   more.hidden = limit >= browse.length;
+  const card = openCourse && document.getElementById(`course-${openCourse.slug}`);
+  if (card) {
+    card.open = true;
+    card.scrollIntoView({ behavior: 'instant' });
+  }
 }
 
 function filterCatalog() {
-  limit = 24;
+  limit = catalogPageSize;
   render();
 }
 search.addEventListener('input', filterCatalog);
 category.addEventListener('change', filterCatalog);
 more.addEventListener('click', () => {
-  limit += 24;
+  limit += catalogPageSize;
   render({ append: true });
 });
 fetch('/api/catalog')
@@ -211,7 +239,8 @@ fetch('/api/catalog')
     topics = data;
     loaded = true;
     document.querySelector('#topic-count').textContent = data.length;
-    render();
+    const slug = query.get('course');
+    render({ openCourse: data.find((topic) => topic.slug === slug) });
   })
   .catch(() => {
     status.textContent = 'The library could not load. Please refresh to try again.';

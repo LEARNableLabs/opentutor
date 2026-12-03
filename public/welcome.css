@@ -447,6 +447,12 @@ input {
 .catalog-card .text-link {
   font-size: 16px;
 }
+.catalog-copy {
+  margin-inline-start: 0.75rem;
+}
+.catalog-copy-feedback {
+  overflow-wrap: anywhere;
+}
 #show-more:not([hidden]) {
   display: flex;
 }
