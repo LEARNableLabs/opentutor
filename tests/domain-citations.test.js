@@ -69,11 +69,14 @@ const BATCH_ONE_CORRECTED = [
   ['citizen-science', ['research.md', 'resources.md'], /Participatory Action Research Approaches and Methods: Connecting People, Participation and Place/],
 ];
 
+// The title is a real book by Satwinder Sehmi (ATypI); only the Massoudy pairing was unsupported.
+const MASSOUDY_RHYTHM = /(Rhythm of Writing[^\n]*Massoudy|Massoudy[^\n]*Rhythm of Writing)/i;
+
 const BATCH_ONE_REMOVED = {
   'ancient-roman-engineering': [/Building in the Roman World/],
   aquaculture: [/Ecology of Fishes.*Murphy/],
   braille: [/Exceptional Teaching: A Comprehensive Guide/, /What Do Blind People See\?/],
-  calligraphy: [/Calligraphy: The Rhythm of Writing/, /Structure of Regular Script Characters/],
+  calligraphy: [MASSOUDY_RHYTHM, /Structure of Regular Script Characters/],
   'ceramics-glazing': [/Cone 6 Glaze Tests/],
   'circus-arts': [/Flying Apparatus Manual/],
   'cnc-machining': [/CAM Express.*Krar/, /0831134011/],
@@ -87,5 +90,14 @@ describe('batch 1 shipped citations (#481)', () => {
   it.each(Object.entries(BATCH_ONE_REMOVED))('%s omits references that could not be identified', (domain, patterns) => {
     const text = everyFile(domain);
     for (const pattern of patterns) expect(text).not.toMatch(pattern);
+  });
+});
+
+describe('calligraphy Rhythm of Writing guard (#481)', () => {
+  it('rejects the Massoudy attribution', () => {
+    expect('- Hassan Massoudy, Calligraphy: The Rhythm of Writing (Flammarion, 2010)').toMatch(MASSOUDY_RHYTHM);
+  });
+  it('allows the correctly attributed Sehmi book', () => {
+    expect('- Satwinder Sehmi, Calligraphy: The Rhythm of Writing').not.toMatch(MASSOUDY_RHYTHM);
   });
 });
