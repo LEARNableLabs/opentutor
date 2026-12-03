@@ -1,7 +1,9 @@
 import { execFile, spawn } from 'node:child_process';
+import { once } from 'node:events';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { openDevBroker } from './dev-broker.js';
@@ -10,6 +12,8 @@ const exec = promisify(execFile);
 const bridge = fileURLToPath(new URL('./dev-agent-bridge.js', import.meta.url));
 const DEFAULT_TIMEOUT = 45 * 60_000;
 const OUTPUT_LIMIT = 64 * 1024;
+const AUTH_HELP = 'Check the dev engine. Set its dedicated API key or log in to the CLI as the bot user.';
+const PLACEHOLDER = 'sandbox-placeholder';
 
 const claudeDenies = [
   'Bash(git push *)', 'Bash(gh pr merge *)', 'Bash(*--force*)',
@@ -23,7 +27,7 @@ const codexRules = [
 export function scrubDevOutput(text, secrets = []) {
   // #479: Strip terminal colors before matching credentials, including colors between token characters.
   text = text.replace(/\x1b\[[0-?]*[ -/]*[@-~]/g, '');
-  for (const secret of secrets.filter(Boolean).sort((a, b) => b.length - a.length)) {
+  for (const secret of secrets.filter((value) => typeof value === 'string' && value).sort((a, b) => b.length - a.length)) {
     text = text.replaceAll(secret, '[redacted]');
   }
   return text
@@ -35,7 +39,7 @@ export function scrubDevOutput(text, secrets = []) {
     .trim().slice(0, 3000).toWellFormed();
 }
 
-export function devGit(args, { cwd, signal, token } = {}) {
+export async function devGit(args, { cwd, signal, token, input, consume } = {}) {
   const env = {
     PATH: process.env.PATH, HOME: '/nonexistent', GIT_CONFIG_NOSYSTEM: '1',
     GIT_CONFIG_GLOBAL: '/dev/null', GIT_TERMINAL_PROMPT: '0', LANG: 'C.UTF-8',
@@ -44,8 +48,18 @@ export function devGit(args, { cwd, signal, token } = {}) {
       GIT_CONFIG_VALUE_0: 'Authorization: Basic ' + Buffer.from(`x-access-token:${token}`).toString('base64'),
     }),
   };
-  return exec('git', ['-c', 'core.hooksPath=/dev/null', '-c', 'http.followRedirects=false', ...args],
-    { cwd, env, signal, maxBuffer: 8 * 1024 * 1024 });
+  const argv = ['-c', 'core.hooksPath=/dev/null', '-c', 'http.followRedirects=false', ...args];
+  if (!consume) return exec('git', argv, { cwd, env, signal, maxBuffer: 8 * 1024 * 1024 });
+  // Packed objects can expand beyond execFile's output buffer. Scan them as a stream.
+  const child = spawn('git', argv, { cwd, env, signal, stdio: ['pipe', 'pipe', 'ignore'] });
+  const closed = once(child, 'close');
+  try {
+    const [[code]] = await Promise.all([closed, pipeline([input], child.stdin), consume(child.stdout)]);
+    if (code !== 0) throw new Error('Git object inspection failed');
+  } finally {
+    if (child.exitCode === null && child.signalCode === null) child.kill();
+    await closed.catch(() => {});
+  }
 }
 
 async function dependencyMounts(repo, cwd, scratch) {
@@ -81,6 +95,93 @@ async function findExecutable(name) {
   throw new Error('Missing dev executable');
 }
 
+async function readLogin(file) {
+  try {
+    return JSON.parse(await fs.readFile(file, 'utf8'));
+  } catch (err) {
+    if (!['ENOENT', 'ENOTDIR', 'EACCES'].includes(err.code) && !(err instanceof SyntaxError)) throw err;
+    return null;
+  }
+}
+
+function jwtExpiry(token) {
+  const parts = token.split('.');
+  if (parts.length !== 3) return undefined;
+  try {
+    return JSON.parse(Buffer.from(parts[1], 'base64url').toString())?.exp;
+  } catch {
+    return undefined;
+  }
+}
+
+async function cliLogin(engine) {
+  const home = os.homedir();
+  if (engine === 'claude') {
+    const config = process.env.CLAUDE_CONFIG_DIR || path.join(home, '.claude');
+    let expired = false;
+    for (const file of [path.join(config, '.credentials.json'), path.join(home, '.claude.json')]) {
+      const oauth = (await readLogin(file))?.claudeAiOauth;
+      if (typeof oauth?.accessToken !== 'string' || !oauth.accessToken ||
+          !Number.isFinite(oauth.expiresAt)) continue;
+      if (oauth.expiresAt <= Date.now()) {
+        expired = true;
+        continue;
+      }
+      return {
+        token: oauth.accessToken, refreshToken: oauth.refreshToken,
+      };
+    }
+    return expired ? { expired: true } : null;
+  }
+  const config = process.env.CODEX_HOME || path.join(home, '.codex');
+  const auth = await readLogin(path.join(config, 'auth.json'));
+  const token = auth?.OPENAI_API_KEY;
+  if ((!auth?.auth_mode || auth.auth_mode === 'apikey') && typeof token === 'string' && token) {
+    return { token };
+  }
+  const { access_token, id_token, account_id, refresh_token } = auth?.tokens ?? {};
+  if ((auth?.auth_mode && auth.auth_mode !== 'chatgpt') ||
+      typeof access_token !== 'string' || !access_token || typeof id_token !== 'string' || !id_token) return null;
+  const expiry = jwtExpiry(access_token);
+  if (Number.isFinite(expiry) && expiry <= Date.now() / 1000) return { expired: true };
+  return { token: access_token, idToken: id_token, accountId: account_id, refreshToken: refresh_token, chatgpt: true };
+}
+
+function syntheticLogin(engine, login) {
+  if (engine === 'claude') return {
+    claudeAiOauth: { accessToken: PLACEHOLDER, expiresAt: Date.UTC(2100, 0, 1), scopes: ['user:inference'] },
+  };
+  if (!login.chatgpt) return { auth_mode: 'apikey', OPENAI_API_KEY: PLACEHOLDER };
+  const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
+  const claims = { 'https://api.openai.com/auth': { chatgpt_account_id: login.accountId } };
+  const idToken = `${encode({ alg: 'none' })}.${encode(claims)}.`;
+  return {
+    auth_mode: 'chatgpt', last_refresh: new Date().toISOString(),
+    tokens: { access_token: PLACEHOLDER, id_token: idToken, account_id: login.accountId, refresh_token: '' },
+  };
+}
+
+async function loginMounts(engine, login, scratch, signal) {
+  if (!login) return [];
+  // #510: The CLI selects an auth mode from synthetic credentials. The broker
+  // supplies real authorization only to the selected provider.
+  const file = path.join(scratch, 'cli-auth.json');
+  await fs.writeFile(file, JSON.stringify(syntheticLogin(engine, login)), { mode: 0o600 });
+  const target = engine === 'claude' ? '.claude/.credentials.json' : '.codex/auth.json';
+  const mounts = ['--ro-bind', file, '/home/agent/' + target];
+  if (login.chatgpt) {
+    // #510: Codex requires HTTPS for ChatGPT workspace routing, even on loopback.
+    const key = path.join(scratch, 'loopback.key');
+    const cert = path.join(scratch, 'loopback.crt');
+    await exec('openssl', ['req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1',
+      '-nodes', '-days', '1', '-subj', '/CN=127.0.0.1', '-addext', 'subjectAltName=IP:127.0.0.1',
+      '-addext', 'basicConstraints=critical,CA:FALSE', '-keyout', key, '-out', cert],
+      { signal, env: { PATH: process.env.PATH } });
+    mounts.push('--ro-bind', key, '/run/loopback.key', '--ro-bind', cert, '/run/loopback.crt');
+  }
+  return mounts;
+}
+
 function agentArgs(engine) {
   if (engine === 'claude') {
     return ['-p', '--setting-sources', '', '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}',
@@ -109,10 +210,11 @@ Owner instruction:
 ${instruction}`;
 }
 
-function runChild(args, { cwd, prompt, signal }) {
+function runChild(bwrap, args, { cwd, prompt, signal }) {
   return new Promise((resolve) => {
     if (signal.aborted) return resolve({ code: null, output: '' });
-    const child = spawn('bwrap', args, { cwd, shell: false, detached: true, stdio: ['pipe', 'pipe', 'ignore'] });
+    // Bubblewrap's PID 1 can expose its initial environment through /proc.
+    const child = spawn(bwrap, args, { cwd, env: {}, shell: false, detached: true, stdio: ['pipe', 'pipe', 'ignore'] });
     const chunks = [];
     let size = 0;
     let truncated = false;
@@ -152,13 +254,19 @@ export async function runDevAgent({
   let scratch;
   let broker;
   try {
-    if (!['claude', 'codex'].includes(engine) || !modelKey || !/^\d{17}-[a-f\d]{8}$/.test(id)) {
-      return { status: 'failed', summary: 'Check the dev engine and its dedicated API key.' };
+    if (!['claude', 'codex'].includes(engine) || !/^\d{17}-[a-f\d]{8}$/.test(id)) {
+      return { status: 'failed', summary: AUTH_HELP };
     }
-    const executable = await findExecutable(engine);
+    const login = modelKey ? null : await cliLogin(engine);
+    if (login?.expired) {
+      return { status: 'failed', summary: `Your CLI login has expired. Run ${engine} on the host as the bot user to refresh it.` };
+    }
+    if (!modelKey && !login) return { status: 'failed', summary: AUTH_HELP };
+    const [executable, bwrap] = await Promise.all([findExecutable(engine), findExecutable('bwrap')]);
     await fs.mkdir(worktrees, { recursive: true, mode: 0o700 });
-    const runDir = await fs.mkdtemp(path.join(await fs.realpath(worktrees), id + '-'));
     scratch = await fs.mkdtemp(path.join(os.tmpdir(), 'ot-dev-'));
+    const authMounts = await loginMounts(engine, login, scratch, signal);
+    const runDir = await fs.mkdtemp(path.join(await fs.realpath(worktrees), id + '-'));
     const gitDir = path.join(runDir, 'git');
     const cwd = path.join(runDir, 'worktree');
     // #479: A linked worktree of the bot checkout would expose its Git config,
@@ -181,8 +289,8 @@ export async function runDevAgent({
     }
     const socketPath = path.join(scratch, 'broker.sock');
     broker = await openDevBroker({
-      engine, modelKey, githubToken, githubFork, githubPushToken, repo, branch, baseline, scratch,
-      socketPath, signal, trustedGit, git: devGit,
+      engine, modelKey, login, githubToken, githubFork, githubPushToken, repo, branch, baseline, scratch,
+      socketPath, signal, trustedGit, git: devGit, secrets,
     });
     const rulesFile = path.join(scratch, 'dev.rules');
     await fs.writeFile(rulesFile, codexRules, { mode: 0o600 });
@@ -199,6 +307,7 @@ export async function runDevAgent({
       '--ro-bind', bridge, '/opt/bridge.mjs',
       '--ro-bind', socketPath, '/run/opentutor-dev.sock',
       '--ro-bind', rulesFile, '/home/agent/.codex/rules/default.rules',
+      ...authMounts,
       '--setenv', 'PATH', '/opt/bin:/usr/bin:/bin',
       '--setenv', 'HOME', '/home/agent', '--setenv', 'CODEX_HOME', '/home/agent/.codex',
       '--setenv', 'SHELL', '/bin/bash', '--setenv', 'LANG', 'C.UTF-8',
@@ -206,12 +315,13 @@ export async function runDevAgent({
       '--setenv', 'GIT_AUTHOR_NAME', 'OpenTutor Dev', '--setenv', 'GIT_AUTHOR_EMAIL', 'opentutor-dev@users.noreply.github.com',
       '--setenv', 'GIT_COMMITTER_NAME', 'OpenTutor Dev', '--setenv', 'GIT_COMMITTER_EMAIL', 'opentutor-dev@users.noreply.github.com',
       '--setenv', 'DISABLE_TELEMETRY', '1', '--chdir', cwd,
-      '--', '/opt/bin/node', '/opt/bridge.mjs', `/opt/bin/${engine}`, '/run/opentutor-dev.sock', ...agentArgs(engine),
+      '--', '/opt/bin/node', '/opt/bridge.mjs', `/opt/bin/${engine}`, '/run/opentutor-dev.sock',
+      login?.chatgpt ? 'chatgpt' : login ? 'login' : 'key', ...agentArgs(engine),
     ];
-    const { code, output } = await runChild(sandboxArgs, { cwd, prompt: promptFor(branch, baseline, instruction), signal });
+    const { code, output } = await runChild(bwrap, sandboxArgs, { cwd, prompt: promptFor(branch, baseline, instruction), signal });
     if (!signal.aborted) {
       const status = code === 0 ? 'completed' : 'failed';
-      const clean = scrubDevOutput(output, [...secrets, modelKey, githubToken, githubPushToken]);
+      const clean = scrubDevOutput(output, [...secrets, modelKey, login?.token, login?.idToken, login?.refreshToken, githubToken, githubPushToken]);
       const prUrl = broker.prUrl;
       const summary = prUrl && !clean.includes(prUrl) ? `${clean}\n\nPR: ${prUrl}`.trim() : clean;
       return { status, summary: summary || (code === 0 ? '' : 'The isolated agent exited before providing a summary.') };
@@ -221,7 +331,7 @@ export async function runDevAgent({
   } finally {
     await broker?.close();
     if (scratch) {
-      // #479: Keep the worktree for inspection. The scratch directory holds only broker artifacts.
+      // #479, #510: Keep the worktree for inspection and discard broker and login artifacts.
       await fs.rm(scratch, { recursive: true, force: true }).catch(() => {});
     }
   }

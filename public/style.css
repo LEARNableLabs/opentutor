@@ -191,6 +191,15 @@ html:has(.learner-panel:modal) {
   display: none !important;
 }
 
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 #topic-select,
 .lesson-answer-row {
   display: flex;

@@ -17,7 +17,7 @@ function setup(text = 'Let us look at that.') {
     readKV: async (key) => key === 'web_lesson:custom-algebra'
       ? JSON.stringify({ plan: {}, lesson: { title: 'Review: factoring', concepts: ['common divisors'] } }) : null,
     readDomainFile: vi.fn(async (slug, file) => slug !== 'custom-algebra' ? null
-      : file === 'learning.md' ? 'Last covered: logarithms. ' + 'x'.repeat(9000) + 'outside the bound'
+      : file === 'learning.md' ? 'Last covered: logarithms. ' + 'x'.repeat(9000) + 'outside the bound\n## Concept scores\n- [1,[["factoring",0.2]]]'
         : '**BLOCK** [critical]: signs — try again\n\n## Retested\n- expansion — passed after 1 lesson'),
     writeKV: vi.fn(),
     writeDomainFile: vi.fn(),

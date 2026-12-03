@@ -99,6 +99,27 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
   }
   const focused = () => page.evaluate(() => document.activeElement.id || document.activeElement.tagName);
 
+  it('shows the weekly lesson estimate and suggested limit before connecting (#515)', async () => {
+    await open();
+    await page.getByRole('button', { name: 'Account', exact: true }).click();
+    await page.getByRole('button', { name: 'Manage key' }).click();
+    const form = await shown('#connect-banner');
+    expect.soft(await form.innerText()).toContain('seven daily lessons cost about $0.03');
+    expect(await form.innerText()).toContain('$1 credit limit');
+  });
+
+  it.each([
+    [0.42, 'OpenRouter key saved. $0.42 remaining on your key’s credit limit.'],
+    [0, 'OpenRouter key saved. $0.00 remaining on your key’s credit limit.'],
+    [null, 'OpenRouter key saved'],
+  ])('shows the reported OpenRouter balance of %s under Account (#515)', async (limitRemaining, expected) => {
+    await open({ routes: {
+      '/api/openrouter': { connected: true, provider: 'openrouter', limitRemaining, chat: { remaining: null } },
+    } });
+    await page.getByRole('button', { name: 'Account', exact: true }).click();
+    expect(await (await shown('#key-status')).innerText()).toBe(expected);
+  });
+
   it('keeps focus while onboarding and announces the tutor reply (#469)', async () => {
     const pending = Promise.withResolvers();
     try {
@@ -108,7 +129,10 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
       pending.resolve({ reply: 'Which course?', options: ['Game Theory'] });
       await page.getByRole('button', { name: 'Game Theory', exact: true }).waitFor();
       expect(await focused()).toBe('onboarding-input');
-      expect(await page.getByRole('log', { name: 'Onboarding conversation' }).textContent()).toContain('Which course?');
+      const log = page.getByRole('log', { name: 'Onboarding conversation' });
+      expect(await log.textContent()).toContain('Which course?');
+      // #517: both speakers need to be distinguishable in the live log.
+      expect(await log.ariaSnapshot()).toContain('Tutor: Hi, Aisha! What brings you here? You: School Tutor: Which course?');
     } finally {
       pending.resolve({ reply: 'Which course?' });
     }
@@ -131,8 +155,10 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
       const action = await shown('#btn-chat-key');
       expect.soft(await focused()).toBe('btn-chat-key');
       expect(await action.textContent()).toBe('Add a provider key');
-      expect(await page.getByRole('log', { name: 'Conversation' }).textContent()).toContain('Here is the explanation.');
+      const log = page.getByRole('log', { name: 'Conversation' });
+      expect(await log.textContent()).toContain('Here is the explanation.');
       expect(await page.locator('#chat-status[role="status"]').textContent()).toMatch(/run out/);
+      expect(await log.ariaSnapshot()).toContain('You: A question Tutor: Here is the explanation.'); // #517
     } finally {
       pending.resolve({ reply: 'Here is the explanation.' });
     }
@@ -170,6 +196,65 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
     const firstNew = page.locator('#catalog-list summary').nth(firstHidden);
     expect.soft(await firstNew.evaluate((el) => el === document.activeElement)).toBe(true);
     expect(await page.locator('#catalog-status[role="status"]').textContent()).toBe('30 of 30 courses');
+  });
+
+  const catalog = Array.from({ length: 55 }, (_, index) => ({
+    ...course, preview: [], slug: `sample-${index}`, topic: `Course ${index + 1}`,
+    level: index === 0 ? 'beginner' : 'intermediate',
+  }));
+
+  it.each([catalog[0], catalog[30]])('opens and scrolls to $slug from a course link (#519)', async (topic) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open({ path: `/?course=${topic.slug}`, routes: { '/api/catalog': catalog } });
+    await page.getByText('55 courses', { exact: false }).filter({ hasText: / of 55 courses/ }).waitFor();
+    const card = page.locator('.catalog-card').filter({
+      has: page.getByRole('heading', { name: topic.topic, exact: true }),
+    });
+    expect(await card.count()).toBe(1);
+    expect.soft(await card.getAttribute('open')).not.toBeNull();
+    const box = await card.locator('summary').boundingBox();
+    expect.soft(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize().height);
+    if (topic === catalog[30]) {
+      await page.getByRole('button', { name: 'Show more topics' }).click();
+      expect(await page.locator('.catalog-card').count()).toBe(catalog.length);
+      expect(await card.getAttribute('open')).not.toBeNull();
+    }
+  });
+
+  it('ignores unknown course slugs and keeps the normal catalog (#519)', async () => {
+    await open({ path: '/?course=%5Bunknown', routes: { '/api/catalog': catalog } });
+    await page.getByText('25 of 55 courses', { exact: true }).waitFor();
+    expect(await page.locator('.catalog-card[open]').count()).toBe(0);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+  });
+
+  it('copies a clean course URL using the keyboard (#519)', async () => {
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
+    try {
+      await open({ path: '/?campaign=example#topics', routes: { '/api/catalog': catalog } });
+      const card = page.locator('#catalog-first .catalog-card').first();
+      await card.locator('summary').focus();
+      await page.keyboard.press('Enter');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Tab');
+      const copy = card.getByRole('button', { name: 'Copy link', exact: true });
+      expect(await copy.count()).toBe(1);
+      expect(await copy.evaluate((el) => el === document.activeElement)).toBe(true);
+      await page.keyboard.press('Enter');
+      const feedback = card.getByRole('status');
+      await feedback.getByText('Link copied.', { exact: true }).waitFor();
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(origin + '/?course=sample-0');
+
+      await page.evaluate(() => {
+        navigator.clipboard.writeText = () => Promise.reject(new DOMException('Denied', 'NotAllowedError'));
+      });
+      await page.keyboard.press('Space');
+      await feedback.getByText(/Could not copy/).waitFor();
+      expect(await feedback.textContent()).toContain(origin + '/?course=sample-0');
+    } finally {
+      await page.context().clearPermissions();
+    }
   });
 
   it('returns dictation to the named input with keyboard guidance (#469)', async () => {
@@ -308,6 +393,42 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
     } finally {
       recovery.resolve({ recovery: 'ready' });
     }
+  });
+
+  it('exposes the interrupted tutor preview described by the recovery status (#517)', async () => {
+    await open();
+    await page.route('**/api/lesson', (route) => {
+      const { answer, recover } = route.request().postDataJSON();
+      if (recover) return route.fulfill({ json: { recovery: 'ready' } });
+      if (!answer) return route.fallback();
+      return route.fulfill({
+        contentType: 'text/event-stream',
+        body: 'event: token\ndata: "Here is the start of the reply."\n\n',
+      });
+    });
+    await start();
+    await submit('#lesson-input', 'My answer');
+    const recovery = page.getByRole('button', { name: 'Check answer' });
+    await recovery.waitFor();
+    expect(await page.locator('#lesson-status').textContent()).toContain('The preview below is incomplete.');
+    const preview = page.locator('#lesson-preview');
+    expect(await preview.isVisible()).toBe(true);
+    expect.soft(await preview.ariaSnapshot()).toContain('Here is the start of the reply.');
+    await recovery.click();
+    await preview.waitFor({ state: 'hidden' });
+    expect(await preview.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('identifies the speakers in the lesson prompt and expanded history (#517)', async () => {
+    await open({ routes: { '/api/lesson': (request) => request.postDataJSON().answer
+      ? question('Second question?', 1, 3)
+      : question('First question?', 0, 3) } });
+    await start();
+    expect.soft(await page.locator('#lesson-prompt').ariaSnapshot()).toContain('Tutor: First question?');
+    await submit('#lesson-input', 'My answer');
+    await page.getByText('Second question?', { exact: true }).waitFor();
+    await page.locator('#lesson-history summary').click();
+    expect(await page.locator('#lesson-conversation').ariaSnapshot()).toContain('Tutor: First question? You: My answer');
   });
 
   it('leaves an all-skip lesson without a completion celebration', async () => {

@@ -249,7 +249,9 @@
           <p id="export-data-status" role="status"></p>
           <div id="connect-banner" class="hidden">
             <p id="connect-message" role="status"></p>
-            <button id="btn-connect" type="button" class="primary">Connect OpenRouter</button>
+            <!-- #515: Seven lessons at the production cost of $0.0036–$0.0045 each (docs/deployment.md). -->
+            <p id="connect-cost">With the default OpenRouter model, seven daily lessons cost about $0.03. We suggest a $1 credit limit, which you can change when connecting.</p>
+            <button id="btn-connect" type="button" class="primary" aria-describedby="connect-cost">Connect OpenRouter</button>
             <button id="btn-connect-browse" type="button" class="secondary">Browse ready-made topics</button>
             <form id="key-form">
               <label for="key-provider">Or use an API key from</label>

@@ -73,7 +73,7 @@ Stochastic processes should feel like "probability with time" — start with dis
 
 ## Difficulty Progression
 
-- **Lessons 1-5** (Difficulty 2-3): Foundations. Reviewing and extending basic probability with measure-theoretic language. Students with strong probability background may find this accessible; those with gaps will struggle. Provide extra resources for review.
+- **Lessons 1-5** (Difficulty 2-3): Foundations. Conditional probability and independence come first, on events and intuition; σ-algebras follow in lesson 2 (#518), so beginners meet measure-theoretic language only after the ideas it formalises. Students with strong probability background may find this accessible; those with gaps will struggle. Provide extra resources for review.
 
 - **Lessons 6-10** (Difficulty 2-4): Distributions and transformations. Peak difficulty in lesson 9 (change of variables with Jacobian). This requires multivariable calculus comfort. Lesson 8 (normal distribution) is easier, providing a break.
 

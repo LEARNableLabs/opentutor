@@ -460,7 +460,7 @@ describe('progressView reads every active topic in a fixed number of queries', (
 
     const expected = await progressView(oneByOne(alice));
     expect(expected.topics.map((t) => t.slug)).toEqual(['algebra', 'game-theory', 'knots', 'old-topic']);
-    expect(expected.topics.find((t) => t.slug === 'algebra')).toMatchObject({ completed: 1, accuracy: 67, mastered: 1 });
+    expect(expected.topics.find((t) => t.slug === 'algebra')).toMatchObject({ completed: 1, accuracy: 67, mastered: 0 });
     expect(expected.topics.find((t) => t.slug === 'knots')).toMatchObject({ completed: 1, mastered: 1, reviewDue: 0 });
     expect(await progressView(alice)).toStrictEqual(expected);
   });

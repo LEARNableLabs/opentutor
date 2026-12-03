@@ -2405,7 +2405,8 @@ it.each([false, true])('appends the escaped explainer and its sources on the con
   expect(card.innerHTML).toContain('>&lt;i&gt;Article&lt;/i&gt;</a>');
   expect(card.children[0].className).toBe('lesson-video');
   expect(card.children[1].innerHTML).toContain('📚 Sources: <a');
-  if (!resumed) expect(f.$('#lesson-conversation').children.at(-1).innerHTML).toBe('&lt;img src=x&gt;');
+  if (!resumed) expect(f.$('#lesson-conversation').children.at(-1).innerHTML)
+    .toBe('<span class="visually-hidden">You: </span>&lt;img src=x&gt;'); // #517
 });
 
 it.each([false, true])('renders literal Wikimedia caption and credit text with the lesson (explainer %s, #285)', async (withExplainer) => {

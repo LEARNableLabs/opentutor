@@ -97,6 +97,9 @@ const SESSION = {
   plan: { goal: 'Predict where two rival shops will open' },
 };
 
+// #512: The worked example's earlier miss needs concept evidence to drive a retest.
+const PRIOR_SCORES = '## Concept scores\n- [3,[["Nash equilibrium",0.2]]]';
+
 describe('the worked example', () => {
   let root;
   afterEach(() => {
@@ -117,6 +120,7 @@ describe('the worked example', () => {
     LESSONS.forEach(([, , grade], i) => grade && state.markLessonComplete('game-theory', i + 1, grade));
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-03-02T12:00:00Z'));
+    state.writeDomainFile('game-theory', 'learning.md', PRIOR_SCORES);
     await completeLesson({ state, topicSlug: 'game-theory', lesson: lessons[6], session: structuredClone(SESSION) });
     return {
       state,
@@ -130,7 +134,7 @@ describe('the worked example', () => {
 
   it('shows learning.md exactly as lib/core writes it', async () => {
     const { learning } = await run();
-    expect(timeless(example('learning.md'))).toBe(timeless(learning));
+    expect(timeless(learning)).toBe(`${timeless(example('learning.md'))}\n${PRIOR_SCORES}`);
   });
 
   it('shows practice-feedback.md exactly as the practice rules write it', async () => {
