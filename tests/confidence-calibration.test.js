@@ -81,7 +81,7 @@ describe('the web lesson', () => {
     const learning = state.readDomainFile('demo', 'learning.md');
     expect(learning).toContain('**Step scores:** diagnostic=0.8, followUp=1, application=0.2 (confidence 5/5)');
     expect(learning).toContain('- 5/5 scored 0.2 on ["alpha"]');
-    // The lesson averages "correct", so only the rating says alpha needs another look.
+    // #210: A confident miss takes priority as a REVISIT.
     expect(parseDirectives(state.readDomainFile('demo', 'practice-feedback.md'))[0]).toMatchObject({ type: 'REVISIT', target: 'alpha' });
     await state.writeProgress({ active_topics: ['demo'], history: [] });
     expect((await progressView(state)).topics[0].calibration).toEqual({ count: 1, match: 20, tendency: 'over' });
@@ -168,9 +168,9 @@ describe('calibration', () => {
   });
 
   it('puts confidently wrong concepts ahead of stale shaky ones, three at most', () => {
-    const lessons = ['stale1', 'stale2', 'x', 'y', 'z'].map((c, i) => ({ status: 'completed', engagement: i < 2 ? 'incorrect' : 'correct', concepts: [c] }));
+    const lessons = ['stale1', 'stale2', 'x', 'y', 'z'].map((c, i) => ({ day: i + 1, status: 'completed', engagement: i < 2 ? 'incorrect' : 'correct', concepts: [c] }));
     const curriculum = { lessons };
-    const md = log([5, 0, ['y']], [4, 0, ['z']]);
+    const md = log([5, 0, ['y']], [4, 0, ['z']]) + '## Concept scores\n- [1,[["stale1",0.1]]]\n- [2,[["stale2",0.1]]]';
     const evaluation = evaluatePractice(md, curriculum, '');
     const parsed = parseDirectives(formatPracticeFeedback(evaluation, 'Demo'));
     expect(parsed.filter((d) => d.type === 'REVISIT').map((d) => d.target)).toEqual(['z', 'y', 'stale1']);
