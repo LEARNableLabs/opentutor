@@ -13,10 +13,8 @@
   - https://www.taxidermy.net/forum/
 
 ### Specialized Texts
-- **"Taxidermy: A Complete Manual" by Gerald J. Grantz** — Comprehensive technical manual covering mammals, birds, fish, and reptiles. Strong on traditional techniques and chemistry. Available through taxidermy suppliers and used bookstores.
+- **"Home Book of Taxidermy and Tanning" by Gerald J. Grantz** — Comprehensive technical manual covering mammals, birds, fish, and reptiles. Strong on traditional techniques and chemistry. Available through taxidermy suppliers and used bookstores.
 
-- **"The Complete Guide to Bird Taxidermy" by John Janelli** — Definitive text on avian taxidermy, covering anatomy, skinning, wiring, and feather management.
-  - https://www.amazon.com/Complete-Guide-Bird-Taxidermy-Janelli/dp/0811732002
 
 - **"Taxidermy and Museum Exhibition" by John Rowley** — Historical perspective on museum preparation and display. Out of print but findable used; excellent context for understanding museum vs. commercial practice.
 

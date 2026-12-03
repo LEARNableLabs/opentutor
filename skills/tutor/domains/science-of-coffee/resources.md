@@ -175,8 +175,7 @@ These connections work as "rabbit holes" for students who want to explore beyond
 ## Additional Reading (for deep dives)
 
 - **Papers**:
-  - "Volatile Compounds in Coffee: A Review" by Flament (Journal of Agricultural and Food Chemistry)
-  - "The Effect of Water Composition on Extraction and Sensory Analysis of Coffee" by Hendon et al.
+  - "The Role of Dissolved Cations in Coffee Extraction" by Hendon et al.
   - "Microbial Ecology of Coffee Fermentation" (Applied Microbiology journals)
 
 - **Books**:

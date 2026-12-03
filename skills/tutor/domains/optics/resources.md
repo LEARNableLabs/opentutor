@@ -20,7 +20,7 @@
   - [Oxford University Press](https://global.oup.com/academic/product/the-quantum-theory-of-light-9780198501770)
 
 ### Supporting Texts
-- **Griffiths, _Introduction to Quantum Mechanics_ (3rd edition, 2018)** — Chapters on time-dependent perturbation theory and light-matter interaction. Prerequisite reference.
+- **Griffiths & Schroeter, _Introduction to Quantum Mechanics_ (3rd edition, 2018)** — Chapters on time-dependent perturbation theory and light-matter interaction. Prerequisite reference.
   - [Cambridge University Press](https://www.cambridge.org/highereducation/books/introduction-to-quantum-mechanics/990799CA07A83FC5312402AF6860311E)
   
 - **Feynman Lectures, Volume II** — Chapters 18-20 on electromagnetism and light. Beautiful physical intuition.

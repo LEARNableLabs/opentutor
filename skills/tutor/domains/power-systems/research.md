@@ -19,7 +19,7 @@
 - **Power System Analysis and Design** by Glover, Sarma, and Overbye — industry standard, strong on fundamentals and practical examples
 - **Power System Analysis** by Grainger and Stevenson — classic reference, rigorous treatment
 - **Power System Stability and Control** by Kundur — definitive stability reference
-- **Electric Energy Systems** by Olle Elgerd — clear explanations, good for intermediate learners
+- **Electric Energy Systems Theory: An Introduction** by Olle Elgerd — clear explanations, good for intermediate learners
 
 ### University Courses
 - **MIT 6.061** (Introduction to Power Systems) — covers fundamentals through stability

@@ -4,7 +4,7 @@
 
 ### Books
 
-- **"Tea: Bioactivity and Therapeutic Potential"** (Victor R. Preedy, ed.) — comprehensive academic overview of tea chemistry, processing, and health effects. Intermediate to advanced level. Best for chemistry modules.
+- **"Tea: Bioactivity and Therapeutic Potential"** (Yong-Su Zhen, ed.) — comprehensive academic overview of tea chemistry, processing, and health effects. Intermediate to advanced level. Best for chemistry modules.
   - Publisher: Taylor & Francis
   - Covers: polyphenol chemistry, processing biochemistry, cultivar variation
 
@@ -15,9 +15,6 @@
 - **"The Book of Tea"** (Kakuzō Okakura) — cultural and philosophical foundations. Historical context for gongfu tradition.
   - Public domain: https://www.gutenberg.org/ebooks/769
   - Covers: tea aesthetics, Japanese tea ceremony, cultural significance
-
-- **"Tea Processing and Manufacture"** (Y.H. Hui & E.Ö. Evranuz, eds.) — technical processing manual. Industrial perspective on chemistry and engineering.
-  - Covers: large-scale processing, quality control, chemical analysis
 
 ### Academic Resources
 

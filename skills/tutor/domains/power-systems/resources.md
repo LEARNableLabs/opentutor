@@ -10,7 +10,7 @@
 - **Power System Analysis** by Grainger and Stevenson — Classic reference, more rigorous mathematical treatment. Good for students wanting deeper theory.
   - https://www.mheducation.com/
 
-- **Electric Energy Systems: Analysis and Operation** by Olle Elgerd — Excellent pedagogical approach, strong on physical intuition. Slightly dated (1982) but fundamentals remain relevant.
+- **Electric Energy Systems Theory: An Introduction** by Olle Elgerd — Excellent pedagogical approach, strong on physical intuition. Slightly dated (1982) but fundamentals remain relevant.
 
 - **Power System Stability and Control** by Kundur — The definitive reference on stability. Advanced, but essential for lessons 22-25.
   - https://www.mheducation.com/

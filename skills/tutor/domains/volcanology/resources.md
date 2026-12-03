@@ -20,9 +20,6 @@
   - Strong on magma genesis and eruption dynamics
   - European perspective complements US-focused resources
 
-- **Volcanic Processes** by Robin Gill (Oxford University Press)
-  - Concise primer on mechanisms
-  - Good for quick conceptual reviews
 
 ### Open Educational Resources
 

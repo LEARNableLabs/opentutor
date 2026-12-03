@@ -29,7 +29,7 @@
   - Detailed treatment of motion (MT/V5), color (V4), and form (ventral stream)
   - https://www.mheducation.com/
 
-- **"Purves Neuroscience" edited by Dale Purves et al.** (6th ed., Oxford, 2017)
+- **"Neuroscience" edited by Dale Purves et al.** (6th ed., Oxford, 2017)
   - Chapter 12 (Central Visual Pathways) and Chapter 24 (Vision) are essential
   - Covers retinal circuitry, LGN, V1 organization, higher visual areas
   - Authoritative, medical-school level

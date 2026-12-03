@@ -189,7 +189,7 @@
 ### Laboratory Studies
 - **Karin Knorr Cetina, *Epistemic Cultures* (Harvard, 1999)**
 - **Michael Lynch, *Art and Artifact in Laboratory Science* (Routledge, 1985)**
-- **Harry Collins, *Changing Order* (Chicago, 1985)**
+- **Harry Collins, *Changing Order* (Sage, 1985)**
 
 ## Organizations and Communities
 

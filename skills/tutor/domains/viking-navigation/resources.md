@@ -9,7 +9,7 @@
   - Level: Intermediate-accessible, some technical detail
   - Why: Comprehensive treatment of solar navigation methods
 
-- **Karlsen, Leif K.** (2003). *Secrets of the Viking Navigators: How the Vikings Used Their Amazing Sunstones and Other Techniques to Cross the Open Oceans*
+- **Karlsen, Leif K.** (2003). *Secrets of the Viking Navigators: How the Vikings Used Their Amazing Sunstones and Other Techniques to Cross the Open Ocean*
   - Covers: Practical navigation techniques, sunstone experiments, experimental voyages
   - Level: General audience, very readable
   - Why: Written by a navigator who's tested these methods at sea

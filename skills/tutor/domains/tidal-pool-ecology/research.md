@@ -53,7 +53,6 @@
 ### Field Guides
 - **Intertidal Invertebrates of California** (Morris et al., 1980) — classic identification guide
 - **National Audubon Society Field Guide to North American Seashore Creatures** (Meinkoth, 1981)
-- **Beachcomber's Guide to Seashore Life** (Thomas, 2013) — accessible, region-specific guides
 
 ### Research Papers & Reviews
 - Connell, J.H. (1961). "The influence of interspecific competition and other factors on the distribution of the barnacle *Chthamalus stellatus*." Ecology 42(4): 710-723. — foundational competition study
@@ -68,7 +67,6 @@
 
 ### Educational Resources
 - **NOAA Ocean Service Education** — tide pool guides, zonation diagrams
-- **Monterey Bay Aquarium** — "Between Pacific Tides" exhibit resources
 - **Smithsonian Environmental Research Center** — intertidal monitoring protocols
 - **iNaturalist** — citizen science platform for species identification and distribution mapping
 - **MarineBio.org** — accessible summaries of intertidal ecology concepts

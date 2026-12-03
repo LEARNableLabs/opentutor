@@ -42,7 +42,7 @@
 ## Key Sources
 
 ### Academic Textbooks and Courses
-- **Soil Biology and Ecology** — Paul (2014), comprehensive overview
+- **Soil Microbiology, Ecology and Biochemistry** — Paul (ed., 2014), comprehensive overview
 - **The Nature and Properties of Soils** — Brady & Weil, standard soil science text
 - **Regenerative Organic Agriculture and Climate Change** — Rodale Institute white paper
 - University courses: Cornell Soil Health, UC Davis Soil Ecology, Yale Regenerative Agriculture

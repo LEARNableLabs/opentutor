@@ -4,7 +4,7 @@
 
 ### Textbooks
 
-- **Algae (3rd Edition, 2016)** by Linda Graham, James Graham, and Lee Wilcox
+- **Algae (3rd Edition, 2016)** by Linda Graham, James Graham, Lee Wilcox, and Martha E. Cook
   - Comprehensive undergraduate/graduate treatment with modern phylogenetic framework
   - Excellent for intermediate level — clear explanations, beautiful illustrations, up-to-date taxonomy
   - Strong on evolution, cell biology, and ecology

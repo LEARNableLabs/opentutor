@@ -4,11 +4,11 @@
 
 ### Textbooks
 
-- **Gerd Keiser, "Optical Fiber Communications" (5th edition, McGraw-Hill, 2021)**
+- **Gerd Keiser, "Optical Fiber Communications" (5th edition, McGraw-Hill, 2013)**
   - Comprehensive coverage from fundamentals to advanced systems
   - Best for intermediate level: includes both theory and practical design
   - Excellent problem sets and worked examples
-  - https://www.mheducation.com/highered/product/optical-fiber-communications-keiser/M9781260571301.html
+  - https://lib.cst.edu.bt/cgi-bin/koha/opac-detail.pl?biblionumber=7099
 
 - **Govind P. Agrawal, "Fiber-Optic Communication Systems" (5th edition, Wiley, 2021)**
   - Deeper theoretical treatment, especially for nonlinear effects and coherent systems

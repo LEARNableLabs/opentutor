@@ -6,7 +6,7 @@
 
 - **Fulton & Harris, "Representation Theory: A First Course"** (Springer) — The gold standard for intermediate learners. Covers finite groups, Lie algebras, and applications with geometric intuition. Excellent balance of theory and examples. [Available at Springer](https://link.springer.com/book/10.1007/978-1-4612-0979-9) | [Free PDF excerpt](https://mat.uab.cat/~pitsch/ReadingSeminar/Fulton-Harris.pdf)
 
-- **Etingof et al., "Introduction to Representation Theory"** (AMS, 2016) — Based on MIT's 18.712 course. Free online. Comprehensive treatment from basic notions through quivers and finite-dimensional algebras. Ideal for self-study. [Free PDF](https://math.mit.edu/~etingof/representationtheorybook.pdf) | [Lecture notes version](https://math.mit.edu/~etingof/replect.pdf)
+- **Etingof et al., "Introduction to Representation Theory"** (AMS, 2011) — Based on MIT's 18.712 course. Free online. Comprehensive treatment from basic notions through quivers and finite-dimensional algebras. Ideal for self-study. [Free PDF](https://math.mit.edu/~etingof/representationtheorybook.pdf) | [Lecture notes version](https://math.mit.edu/~etingof/replect.pdf)
 
 - **Serre, "Linear Representations of Finite Groups"** (Springer) — Classic text focusing on finite groups. Compact, elegant, proof-heavy. Best for students who enjoy algebraic rigor. Referenced by many courses as the canonical finite group text.
 

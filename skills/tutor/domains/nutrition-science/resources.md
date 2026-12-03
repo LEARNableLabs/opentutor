@@ -10,7 +10,7 @@
   - Strong integration of physiology with molecular mechanisms
 
 
-- **Gibney, Lanham-New, Cassidy & Vorster, "Introduction to Human Nutrition" (3rd edition, 2019)**
+- **Lanham-New, Hill, Gallagher & Vorster (eds.), "Introduction to Human Nutrition" (3rd edition, 2019)**
   - Nutrition Society's official textbook
   - Balanced coverage of biochemistry, physiology, and public health perspectives
   - Intermediate level, accessible writing
@@ -33,10 +33,10 @@
   - Free lecture notes and assignments on metabolism modules
 
 
-- **NCBI Bookshelf — "Medical Biochemistry" (4th edition)**
+- **NCBI Bookshelf — "Biochemistry" (5th edition), by Jeremy M. Berg, John L. Tymoczko, and Lubert Stryer**
   - Free comprehensive biochemistry textbook
   - Chapters on carbohydrate, lipid, and amino acid metabolism
-  - https://www.ncbi.nlm.nih.gov/books/NBK22436/
+  - Metabolic profiles by organ: https://www.ncbi.nlm.nih.gov/books/NBK22436/
 
 - **NIH Office of Dietary Supplements**
   - Evidence-based fact sheets for every vitamin and mineral

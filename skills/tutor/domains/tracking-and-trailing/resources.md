@@ -9,7 +9,7 @@
   - Why it's good for intermediate level: Detailed species accounts with measurements, clear illustrations, includes behavioral ecology
   - URL: https://www.stackpolebooks.com/mammal-tracks-sign
 
-- **"A Field Guide to Mammal Tracking in North America" by James Halfpenny** (2008, Johnson Books)
+- **"A Field Guide to Mammal Tracking in North America" by James Halfpenny** (1986, Johnson Books)
   - Covers: Gait analysis, trailing methodology, substrate effects, aging techniques
   - Why it's good: Emphasizes interpretation over identification; strong on systematic tracking
   - URL: https://tracknature.com (author's site with field guide info)
@@ -179,10 +179,8 @@
 
 ### Desert Tracking
 - "Tracking and the Art of Seeing" by Paul Rezendes — includes sand and hard-ground techniques
-- "Desert Tracking" by David Diaz (out of print but available used)
 
 ### Snow Tracking
-- "Wildlife of the Rocky Mountains: Tracking and Tracking Ecology" by James Halfpenny
 - Advantages: High-fidelity substrate, reveals gaits clearly
 - Challenges: Rapid weathering (sun cups, wind), depth variation
 
