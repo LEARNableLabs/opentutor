@@ -305,3 +305,26 @@ describe('consent is rechecked before the text is sent (#493)', () => {
     expect(adapter.generate).not.toHaveBeenCalled();
   });
 });
+
+describe('consent is rechecked after the trial claim (#467)', () => {
+  it('sends nothing when the student opts out while the daily-budget claim is pending', async () => {
+    const acct = state.forStudent('acct-22222222-2222-4222-8222-222222222222');
+    await optIn(acct);
+    const root = await state.forStudent(null);
+    let release;
+    const gate = new Promise((r) => { release = r; });
+    const listKV = root.listKV.bind(root);
+    vi.spyOn(root, 'listKV').mockImplementation(async (...a) => { await gate; return listKV(...a); });
+    const forStudent = acct.forStudent.bind(acct);
+    vi.spyOn(acct, 'forStudent').mockImplementation((id) => (id === null ? root : forStudent(id)));
+    const host = { generate: vi.fn(async () => reply('Works as a data analyst')) };
+    const getAdapter = (use) => adapterFor({ state: acct, use, host: () => host });
+    const done = extractLifeContext({ state: acct, topicSlug: 'stats', session: session(), getAdapter });
+    await new Promise((r) => setTimeout(r, 50));
+    await optIn(acct, false); // opted out while the claim is pending
+    release();
+    await done;
+    expect(host.generate).not.toHaveBeenCalled();
+    expect((await readLearnerRecord(acct)).context || []).toEqual([]);
+  });
+});
