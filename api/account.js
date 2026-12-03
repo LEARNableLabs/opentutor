@@ -6,6 +6,7 @@ import { openrouterHandler } from './_lib/openrouter.js';
 import { parentHandler } from './_lib/parent.js';
 import {
   accountGeneration,
+  accountId,
   accountsConfigured,
   createAccountClient,
   accessToken,
@@ -154,7 +155,10 @@ export function accountHandler({ getStore = getState, clientFactory = createAcco
           // #493: an identity made before the statement existed (or whose provisioning failed) can
           // accept it here, once its credentials have been verified. Never for a parent identity,
           // and only on the caller's explicit statement; the time is the server's.
-          if (identity.user_metadata?.signup_role === 'parent')
+          // Parents made before the marker existed are known by their observer record (#300).
+          const store = await getStore();
+          if (identity.user_metadata?.signup_role === 'parent'
+            || await store.readParentObserver?.(`obs-${accountId(identity).slice(5)}`))
             return res.status(403).json({
               code: 'parent_account',
               error: 'This is a parent account. Sign in on the parent page (/parent.html) instead.',

@@ -10,6 +10,7 @@ import {
   accountId,
   accountKey,
   ensureAccount,
+  ensureObserver,
   verifyAccountRequest,
   createAccountClient,
   cookies,
@@ -756,6 +757,27 @@ describe('accepting the age statement at login (#493)', () => {
     expect(res.statusCode).toBe(403);
     expect(client.auth.admin.updateUserById).not.toHaveBeenCalled();
     expect(await listStudents(store)).toEqual([]);
+  });
+
+  it('treats a pre-marker parent (observer record, no signup_role) as a parent', async () => {
+    user = { ...user, user_metadata: { name: 'Pat' } };
+    await store.insertParentObserver({ id: `obs-${accountId(user).slice(5)}`, name: 'Pat', email: user.email });
+    for (const extra of [{}, { ageStatement: true }]) {
+      const res = await login(extra);
+      expect(res.statusCode).toBe(403);
+      expect(res.body.code).toBe('parent_account');
+    }
+    expect(client.auth.admin.updateUserById).not.toHaveBeenCalled();
+    expect(await listStudents(store)).toEqual([]);
+  });
+
+  it('still refuses a parent who already holds the reserved registry row', async () => {
+    user = { ...user, user_metadata: { name: 'Pat' } };
+    await ensureObserver(store, user);
+    const res = await login({ ageStatement: true });
+    expect(res.statusCode).toBe(403);
+    expect(await listStudents(store)).toEqual([]);
+    expect(client.auth.admin.updateUserById).not.toHaveBeenCalled();
   });
 
   it('does not provision when recording acceptance fails', async () => {
