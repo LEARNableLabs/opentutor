@@ -73,7 +73,15 @@ async function signIn(student) {
   await page.locator('#email').fill(student.email);
   await page.locator('#password').fill(password);
   await page.locator('#auth-submit').click();
-  await page.waitForURL('**/learn.html', { waitUntil: 'domcontentloaded' });
+  // #467: a fresh identity with no student record is asked to confirm the age statement first,
+  // as a real first sign-in would be; answer it and submit again.
+  const learn = page.waitForURL('**/learn.html', { waitUntil: 'domcontentloaded' }).then(() => 'learn');
+  const age = page.locator('#age-statement').waitFor({ state: 'visible' }).then(() => 'age');
+  if ((await Promise.race([learn, age])) === 'age') {
+    await page.locator('#age-statement').check();
+    await page.locator('#auth-submit').click();
+    await learn;
+  }
   return page;
 }
 

@@ -10,8 +10,8 @@ import { readKey, saveKey } from '../lib/core/llm-access.js';
 import { openrouterHandler } from '../api/_lib/openrouter.js';
 import accountRoute from '../api/account.js';
 
-const alice = { id: '11111111-1111-4111-8111-111111111111', email: 'alice@example.test', email_confirmed_at: '2026-01-01', user_metadata: { name: 'Alice' } };
-const bob = { id: '22222222-2222-4222-8222-222222222222', email: 'bob@example.test', email_confirmed_at: '2026-01-01', user_metadata: { name: 'Bob' } };
+const alice = { id: '11111111-1111-4111-8111-111111111111', email: 'alice@example.test', email_confirmed_at: '2026-01-01', user_metadata: { name: 'Alice', age_statement_accepted_at: '2026-01-01T00:00:00Z' } };
+const bob = { id: '22222222-2222-4222-8222-222222222222', email: 'bob@example.test', email_confirmed_at: '2026-01-01', user_metadata: { name: 'Bob', age_statement_accepted_at: '2026-01-01T00:00:00Z' } };
 let root, store, openrouter;
 const getStore = async (id) => (id == null ? store : store.forStudent(id));
 const aliceStore = () => store.forStudent(accountId(alice));

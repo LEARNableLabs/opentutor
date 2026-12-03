@@ -6,6 +6,7 @@ import { openrouterHandler } from './_lib/openrouter.js';
 import { parentHandler } from './_lib/parent.js';
 import {
   accountGeneration,
+  accountId,
   accountsConfigured,
   createAccountClient,
   accessToken,
@@ -145,7 +146,35 @@ export function accountHandler({ getStore = getState, clientFactory = createAcco
         }
         if (error || data.user?.id !== user.id)
           return res.status(401).json({ error: 'Could not verify the account.' });
-        const student = await ensureAccount(await getStore(), data.user);
+        let identity = data.user;
+        let student;
+        try {
+          student = await ensureAccount(await getStore(), identity);
+        } catch (err) {
+          if (err.code !== 'AGE_STATEMENT_REQUIRED') throw err;
+          // #493: an identity made before the statement existed (or whose provisioning failed) can
+          // accept it here, once its credentials have been verified. Never for a parent identity,
+          // and only on the caller's explicit statement; the time is the server's.
+          // Parents made before the marker existed are known by their observer record (#300).
+          const store = await getStore();
+          if (identity.user_metadata?.signup_role === 'parent'
+            || await store.readParentObserver?.(`obs-${accountId(identity).slice(5)}`))
+            return res.status(403).json({
+              code: 'parent_account',
+              error: 'This is a parent account. Sign in on the parent page (/parent.html) instead.',
+            });
+          if (body.ageStatement !== true)
+            return res.status(403).json({
+              code: 'age_statement_required',
+              error: 'Please confirm the age statement to finish creating your student account.',
+            });
+          const acceptedAt = new Date().toISOString();
+          const metadata = { ...identity.user_metadata, age_statement_accepted_at: acceptedAt };
+          const updated = await client.auth.admin.updateUserById(identity.id, { user_metadata: metadata });
+          if (updated?.error) throw new Error('Could not record the age statement.');
+          identity = { ...identity, user_metadata: metadata };
+          student = await ensureAccount(await getStore(), identity);
+        }
         setCookie(req, res, 'ot_legacy', '', 0);
         setSession(req, res, session);
         if (recovery) grantRecovery(req, res, data.user, session);
@@ -268,6 +297,12 @@ export function accountHandler({ getStore = getState, clientFactory = createAcco
             message: 'If an account exists for that email, a password reset link is on its way.',
           });
       }
+      // #467: signup needs the self-declared age statement; we keep only that it was accepted, and when.
+      // Checked before any account is created, and it says nothing about whether the email is known.
+      if (action === 'signup' && body.ageStatement !== true)
+        return res.status(400).json({
+          error: 'To create an account, confirm that you are 13 or older and, if you are under 18, that a parent or guardian has given permission.',
+        });
       if (
         typeof body.password !== 'string' ||
         body.password.length > 128 ||
@@ -291,6 +326,7 @@ export function accountHandler({ getStore = getState, clientFactory = createAcco
                   name: String(body.name || '')
                     .trim()
                     .slice(0, 80),
+                  age_statement_accepted_at: new Date().toISOString(), // #467
                 },
                 emailRedirectTo: `${originFor(req)}/login.html`,
               },
@@ -321,6 +357,10 @@ export function accountHandler({ getStore = getState, clientFactory = createAcco
       return await finish(result.data.session, result.data.user);
     } catch (err) {
       console.error('[account]', err.message);
+      if (err.code === 'AGE_STATEMENT_REQUIRED')
+        return res.status(403).json({
+          error: 'To use a student account, sign up for one and confirm the age statement.',
+        });
       return res
         .status(/disabled/.test(err.message) ? 403 : 503)
         .json({

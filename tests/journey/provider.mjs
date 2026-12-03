@@ -23,7 +23,8 @@ export async function startProvider() {
   const calls = [];
   const failures = [];
   const user = ({ id, email, name }) => ({
-    id, email, user_metadata: { name }, email_confirmed_at: '2026-01-01T00:00:00Z',
+    // #467: these students signed up with the age statement, as every new account does.
+    id, email, user_metadata: { name, age_statement_accepted_at: '2026-01-01T00:00:00Z' }, email_confirmed_at: '2026-01-01T00:00:00Z',
   });
   const access = ({ id }) => `journey-access-${id}`;
   const json = (res, data, status = 200) => res.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(data));
