@@ -162,6 +162,7 @@
           <details id="add-topic">
             <summary>Add a topic</summary>
             <p>Name your own topic. You start with five lessons while the full course is prepared.</p>
+            <p class="dim" id="add-topic-privacy">Custom topic names are sent to public research services and AI providers. <a href="/privacy.html#custom-topic-research" target="_blank" rel="noopener">Privacy details</a></p>
             <div id="add-topic-form">
               <input type="text" id="new-topic" placeholder="What do you want to learn?" aria-label="New topic" />
               <select id="new-level" aria-label="Level">
@@ -242,8 +243,10 @@
             <button id="btn-disconnect" type="button" class="hidden">Remove key</button>
             <a id="parent-sharing-link" class="nav-btn hidden" href="/parent.html?view=sharing">Share progress</a>
             <button id="btn-signout" type="button">Log out</button>
+            <button id="btn-export-data" type="button" class="hidden">Download my data</button>
             <button id="btn-delete-account" type="button" class="hidden">Delete account</button>
           </div>
+          <p id="export-data-status" role="status"></p>
           <div id="connect-banner" class="hidden">
             <p id="connect-message" role="status"></p>
             <!-- #515: Seven lessons at the production cost of $0.0036–$0.0045 each (docs/deployment.md). -->
