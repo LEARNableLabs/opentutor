@@ -550,6 +550,7 @@ $('#btn-review').addEventListener('click', () => {
 $('#active-topic').addEventListener('change', showLessonAction);
 $('#btn-lesson-answer').addEventListener('click', () => sendLessonAnswer());
 $('#btn-lesson-hint').addEventListener('click', requestLessonHint);
+$('#btn-lesson-visual').addEventListener('click', requestLessonVisual);
 $('#btn-lesson-skip').addEventListener('click', () => sendLessonAnswer('skip'));
 $('#btn-lesson-deeper').addEventListener('click', () => sendLessonAnswer('go deeper'));
 $('#btn-lesson-recover').addEventListener('click', () => {
@@ -853,6 +854,7 @@ async function startLesson({ reviewTopic } = {}) {
   $('#lesson-progress').textContent = '';
   $('#lesson-note').textContent = '';
   $('#lesson-prompt').replaceChildren();
+  $('#lesson-generated-visual').replaceChildren();
   showLessonActivity(null);
   $('#lesson-status').textContent = '';
   clearLessonPreview();
@@ -978,6 +980,7 @@ async function showLessonActivity(scene) {
 
 function showLessonPrompt(text, options) {
   lessonQuestion = text || '';
+  $('#lesson-generated-visual').replaceChildren();
   $('#lesson-area').classList.remove('hidden');
   const prompt = $('#lesson-prompt');
   // #469: on the closing turn, announce the completion message alongside the feedback.
@@ -1031,6 +1034,7 @@ function setLessonRequestPending(pending) {
   $('#lesson-input').disabled = pending;
   $('#btn-lesson-answer').disabled = pending;
   $('#btn-lesson-hint').disabled = pending;
+  $('#btn-lesson-visual').disabled = pending;
   $('#btn-lesson-skip').disabled = pending;
   $('#btn-lesson-deeper').disabled = pending;
   for (const option of $('#answer-options').children) option.disabled = pending;
@@ -1085,6 +1089,29 @@ async function requestLessonHint() {
     if (started === lessonStart) status.textContent = `Error: ${err.message}`;
   } finally {
     if (started === lessonStart) setLessonRequestPending(false);
+  }
+}
+
+async function requestLessonVisual() {
+  if (!lessonActive || $('#btn-lesson-visual').disabled) return;
+  const started = lessonStart;
+  const status = $('#lesson-status');
+  setLessonRequestPending(true);
+  status.textContent = 'Creating a visual…';
+  try {
+    const { svg, alt } = await streamLesson({ topicSlug: activeTopicSlug, ...lessonAt, visual: true });
+    if (started !== lessonStart) return;
+    // #533: SVG from the model stays in the browser's image context.
+    const image = document.createElement('img');
+    image.alt = alt;
+    image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    $('#lesson-generated-visual').replaceChildren(image);
+    status.textContent = 'Visual ready.';
+  } catch (err) {
+    if (started === lessonStart) status.textContent = `Error: ${err.message}`;
+  } finally {
+    if (started === lessonStart) setLessonRequestPending(false);
+    loadKeyStatus().catch(() => {});
   }
 }
 

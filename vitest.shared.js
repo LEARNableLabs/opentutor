@@ -68,6 +68,7 @@ export const testEnv = {
       OPENTUTOR_TRIAL_CALLS_PER_DAY: '',
       OPENTUTOR_TRIAL_CHAT_TURNS: '',
       OPENTUTOR_VISUALS: '',
+      OPENTUTOR_VISUAL_MODEL: '',
       SCHEDULE_TIMES: '',
       SCHEDULE_TZ: '',
       SUPABASE_SECRET_KEY: '',
