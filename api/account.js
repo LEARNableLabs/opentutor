@@ -154,7 +154,12 @@ export function accountHandler({ getStore = getState, clientFactory = createAcco
           // #493: an identity made before the statement existed (or whose provisioning failed) can
           // accept it here, once its credentials have been verified. Never for a parent identity,
           // and only on the caller's explicit statement; the time is the server's.
-          if (body.ageStatement !== true || identity.user_metadata?.signup_role === 'parent')
+          if (identity.user_metadata?.signup_role === 'parent')
+            return res.status(403).json({
+              code: 'parent_account',
+              error: 'This is a parent account. Sign in on the parent page (/parent.html) instead.',
+            });
+          if (body.ageStatement !== true)
             return res.status(403).json({
               code: 'age_statement_required',
               error: 'Please confirm the age statement to finish creating your student account.',

@@ -1387,7 +1387,7 @@ async function learnerRequest(method = 'GET', body, said = '') {
       ...(body && { body: JSON.stringify(body) }),
     });
     const data = await res.json();
-    answered = true;
+    answered = res.status < 500; // a 5xx can follow a write that already committed
     if (!res.ok) throw new Error(data.error);
     // Opening or removing a finding keeps a correction still being typed.
     showLearner(data, method === 'DELETE' || body?.note !== undefined || !$('#learner-note').value);

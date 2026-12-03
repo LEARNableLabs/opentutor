@@ -137,6 +137,7 @@ globalThis.addEventListener?.('pageshow', (event) => { if (event.persisted) loca
       $('#auth-status').textContent = 'Email verified. Enter your new password.';
     } catch (error) {
       $('#auth-status').textContent = error.message;
+      if (error.code === 'age_statement_required') { needsAge = true; configure(); }
     } finally {
       $('#auth-submit').disabled = false;
     }

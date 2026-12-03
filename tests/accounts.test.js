@@ -727,6 +727,18 @@ describe('accepting the age statement at login (#493)', () => {
     expect(JSON.stringify(res.headers)).not.toContain('ot_access=valid');
   });
 
+  it('tells a parent identity to use the parent page, with or without the statement', async () => {
+    user = { ...user, user_metadata: { name: 'Pat', signup_role: 'parent' } };
+    for (const extra of [{}, { ageStatement: true }]) {
+      const res = await login(extra);
+      expect(res.statusCode).toBe(403);
+      expect(res.body.code).toBe('parent_account');
+      expect(res.body.error).toContain('/parent.html');
+    }
+    expect(client.auth.admin.updateUserById).not.toHaveBeenCalled();
+    expect(await listStudents(store)).toEqual([]);
+  });
+
   it('records acceptance on the verified Auth user and provisions', async () => {
     old();
     const res = await login({ ageStatement: true });

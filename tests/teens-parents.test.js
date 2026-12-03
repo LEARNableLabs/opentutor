@@ -45,4 +45,20 @@ describe('teens and parents pages (#467)', () => {
     expect(page('learn.html')).toMatch(/<input type="checkbox" id="learner-context-optin" \/>/);
     expect(page('app.js')).toContain('contextOptIn');
   });
+
+  it('treats a 5xx consent response as unconfirmed and reads the value back (#493)', () => {
+    expect(page('app.js')).toContain('answered = res.status < 500;');
+  });
+
+  it('shows the age checkbox when an email link is refused for it (#493)', () => {
+    const js = page('login.js');
+    const callback = js.slice(js.indexOf("action: 'callback'"));
+    expect(callback).toMatch(/age_statement_required'\) \{ needsAge = true; configure\(\); \}/);
+  });
+
+  it('says the demo answer stays in this tab, and limits self-deletion to self-signup accounts (#493)', () => {
+    expect(page('index.html')).toMatch(/this tab keeps it until you close the tab/);
+    expect(page('privacy.html')).toMatch(/self-signup account can delete it themselves/);
+    expect(page('privacy.html')).not.toMatch(/A student can delete their account themselves/);
+  });
 });
