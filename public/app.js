@@ -86,6 +86,34 @@ window.fetch = async (input, init = {}) => {
   }
   return res;
 };
+
+// Account POSTs bypass the fetch wrapper. Retry once for the workspace that initiated the action.
+async function postAccountAction(body) {
+  const send = () => nativeFetch('/api/account', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const owner = draftOwner;
+  const res = await send();
+  if (res.status !== 401) return res;
+
+  const renewed = await refreshSession().catch(() => null);
+  if (!renewed || renewed.status >= 500) {
+    return Response.json({ error: 'Sign-in is temporarily unavailable. Please try again.' }, { status: 503 });
+  }
+  if (!renewed.ok) {
+    window.location.assign('/login.html');
+    return null;
+  }
+  // A refreshed cookie may belong to another account after a sign-in in another tab.
+  if (workspaceId(await renewed.clone().json().catch(() => ({}))) !== owner) {
+    window.location.reload();
+    return null;
+  }
+  return send();
+}
+
 $('#btn-signout').addEventListener('click', async () => {
   const res=await nativeFetch('/api/account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'logout'})});
   if (res.ok) {
@@ -101,11 +129,8 @@ exportButton.addEventListener('click', async () => {
   exportButton.disabled = true;
   status.textContent = 'Preparing your download…';
   try {
-    const res = await nativeFetch('/api/account', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'export' }),
-    });
+    const res = await postAccountAction({ action: 'export' });
+    if (!res) return;
     if (!res.ok) throw new Error((await res.json().catch(() => null))?.error);
     const url = URL.createObjectURL(await res.blob());
     const link = document.createElement('a');
@@ -140,29 +165,20 @@ deleteInput.addEventListener('input', () => { deleteSubmit.disabled = deleteInpu
 $('#delete-account-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   if (deleteInput.disabled || deleteInput.value !== 'DELETE') return;
-  const owner = draftOwner;
   deleteInput.disabled = deleteSubmit.disabled = deleteCancel.disabled = true;
   deleteStatus.textContent = 'Deleting your account…';
-  const remove = () => nativeFetch('/api/account', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'delete', confirm: 'DELETE' }) }).catch(() => null);
+  const failure = 'Your account could not be deleted. Please try again.';
   try {
-    let res = await remove();
-    if (res?.status === 401) {
-      const renewed = await refreshSession().catch(() => null);
-      if (!renewed || renewed.status >= 500) {
-        deleteStatus.textContent = 'Sign-in is temporarily unavailable. Please try again.';
-        return;
-      }
-      if (!renewed.ok) return window.location.assign('/login.html');
-      // A refreshed cookie may belong to another account after a sign-in in another tab.
-      if (workspaceId(await renewed.clone().json().catch(() => ({}))) !== owner) return window.location.reload();
-      res = await remove();
-    }
-    if (res?.ok) {
+    const res = await postAccountAction({ action: 'delete', confirm: 'DELETE' });
+    if (!res) return;
+    if (res.ok) {
       clearDemoDraft();
       clearLessonDrafts();
       return window.location.assign('/?deleted=1');
     }
-    deleteStatus.textContent = (await res?.json().catch(() => null))?.error || 'Your account could not be deleted. Please try again.';
+    deleteStatus.textContent = (await res.json().catch(() => null))?.error || failure;
+  } catch {
+    deleteStatus.textContent = failure;
   } finally {
     deleteInput.disabled = deleteSubmit.disabled = deleteCancel.disabled = false;
   }
