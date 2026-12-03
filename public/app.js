@@ -95,6 +95,31 @@ $('#btn-signout').addEventListener('click', async () => {
     window.location.assign('/');
   }
 });
+const exportButton = $('#btn-export-data');
+exportButton.addEventListener('click', async () => {
+  const status = $('#export-data-status');
+  exportButton.disabled = true;
+  status.textContent = 'Preparing your download…';
+  try {
+    const res = await nativeFetch('/api/account', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'export' }),
+    });
+    if (!res.ok) throw new Error((await res.json().catch(() => null))?.error);
+    const url = URL.createObjectURL(await res.blob());
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'opentutor-data.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+    status.textContent = 'Your download is ready.';
+  } catch (err) {
+    status.textContent = err.message || 'Your data could not be downloaded. Please try again.';
+  } finally {
+    exportButton.disabled = false;
+  }
+});
 // #464: keep confirmation and errors with the Account controls on a phone.
 const deleteDialog = $('#delete-account-confirmation');
 const deleteInput = $('#delete-account-text');
@@ -2477,6 +2502,7 @@ async function initializeLearning() {
   const account = user?.id?.startsWith('acct-');
   if (account) $('#btn-delete-account').classList.remove('hidden');
   else setChatAccess({ remaining: null });
+  if (user?.id) exportButton.classList.remove('hidden');
   if (user?.id) $('#parent-sharing-link').classList.remove('hidden');
   await finishConnect();
   const params = new URLSearchParams(window.location.search);

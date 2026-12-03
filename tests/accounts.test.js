@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { TutorStore } from '../lib/core/store.js';
-import { issueStudentToken, authenticateStudent } from '../lib/core/student-auth.js';
+import { issueStudentToken, authenticateStudent, revokeStudentToken } from '../lib/core/student-auth.js';
 import { workspaceDir, completionsFile } from '../lib/core/progress.js';
 import {
   accountId,
@@ -90,6 +90,104 @@ const call = async (request) => {
   await accountHandler({ getStore: async () => store, clientFactory: () => client })(request, res);
   return res;
 };
+
+describe('student data export (#520)', () => {
+  const exportData = { action: 'export' };
+  const session = 'ot_access=valid';
+
+  it('exports only the authenticated workspace for account and token students', async () => {
+    const alice = await ensureAccount(store, user);
+    await provisionStudent(store, 'bob');
+    const token = await issueStudentToken(store, 'bob');
+    const digest = store.readKV('student_credential:bob');
+    for (const [state, name] of [[store.forStudent(alice.id, alice.provisioned_at), 'Alice'], [store.forStudent('bob'), 'Bob'], [store, 'Owner']]) {
+      state.writeUser(`${name} profile`);
+      state.writeProgress({ active_topics: ['game-theory'], history: [] });
+      state.markLessonComplete('game-theory', 1, name);
+      state.writeDomainFile('game-theory', 'learning.md', `${name} learning notes`);
+      state.writeDomainFile('game-theory', 'practice-feedback.md', `${name} feedback`);
+      state.writeKV('learner_record', JSON.stringify({ observations: [], note: `${name} learner note` }));
+      state.writeKV('generated_topic:custom', JSON.stringify({ topic: `${name} topic`, level: 'beginner', curriculum: { topic: name }, files: {}, draft: { lease: 'internal checkpoint' } }));
+      state.writeKV('web_lesson:game-theory', JSON.stringify({ plan: {}, step: 1, history: [{ role: 'user', content: `${name} answer` }] }));
+      state.writeKV('web_lesson:damaged', '{');
+      state.recordLearningEvents([learningEvent('topic_added', 'custom', { topic: 'custom', name })]);
+      state.writeKV('openrouter_key', 'fixture sealed key');
+      state.writeKV('provider_key', 'fixture plaintext key');
+      if (state !== store) state.writeKV('student_credential:bob', 'fixture scoped digest');
+    }
+    for (const [headers, id, name, other] of [
+      [{ cookie: session, authorization: `Bearer ${token}` }, alice.id, 'Alice', 'Bob'],
+      [{ authorization: `Bearer ${token}` }, 'bob', 'Bob', 'Alice'],
+      [{ cookie: `ot_legacy=${token}` }, 'bob', 'Bob', 'Alice'],
+    ]) {
+      const res = await call(req({ ...exportData, userId: other === 'Bob' ? 'bob' : alice.id }, headers));
+      expect(res.statusCode).toBe(200);
+      expect(res.headers['Cache-Control']).toBe('private, no-store');
+      expect(res.body).toMatchObject({
+        student: { id },
+        profile: `${name} profile`,
+        progress: { active_topics: ['game-theory'] },
+        learnerRecord: { note: `${name} learner note` },
+        completions: { 'game-theory': { 1: { engagement: name } } },
+        topics: [{ slug: 'game-theory', learning: `${name} learning notes`, feedback: `${name} feedback` }],
+        generatedTopics: [{ slug: 'custom', topic: `${name} topic`, curriculum: { topic: name } }],
+        inFlightLessons: [{ slug: 'game-theory', lesson: { history: [{ role: 'user', content: `${name} answer` }] } }],
+        learningEvents: [{ event: 'topic_added', data: { name } }],
+      });
+      const json = JSON.stringify(res.body);
+      for (const marker of [other, 'Owner', 'fixture sealed key', 'fixture plaintext key', 'fixture scoped digest', 'internal checkpoint', token, digest]) {
+        expect(json).not.toContain(marker);
+      }
+    }
+  });
+
+  it('rejects anonymous, unnamed, invalid, observer and cross-origin requests', async () => {
+    await ensureAccount(store, user);
+    await provisionStudent(store, 'bob');
+    const token = await issueStudentToken(store, 'bob');
+    for (const [status, headers] of [
+      [401, {}],
+      [403, { authorization: 'Bearer shared' }],
+      [401, { cookie: 'ot_access=invalid', authorization: `Bearer ${token}` }],
+      [401, { cookie: 'ot_obs_access=observer', authorization: `Bearer ${token}` }],
+      [403, { cookie: session, origin: 'https://elsewhere.test' }],
+    ]) {
+      const res = await call(req(exportData, headers));
+      expect(res.statusCode).toBe(status);
+      expect(Object.keys(res.body)).toEqual(['error']);
+    }
+    vi.stubEnv('SUPABASE_URL', '');
+    vi.stubEnv('OPENTUTOR_PASSWORD', '');
+    expect((await call(req(exportData, { authorization: `Bearer ${token}` }))).statusCode).toBe(200);
+    expect((await call(req(exportData))).statusCode).toBe(403);
+  });
+
+  it('discards the export if the token is revoked during a read', async () => {
+    await provisionStudent(store, 'bob');
+    const token = await issueStudentToken(store, 'bob');
+    const read = vi.spyOn(TutorStore.prototype, 'readUser').mockImplementation(async () => {
+      await revokeStudentToken(store, 'bob');
+      return 'New occupant profile';
+    });
+    const res = await call(req(exportData, { authorization: `Bearer ${token}` }));
+    expect(read).toHaveBeenCalled();
+    expect(res.statusCode).toBe(401);
+    expect(res.body).toEqual({ error: 'Invalid or revoked student token.' });
+  });
+
+  it('returns a generic error when a scoped read fails', async () => {
+    await ensureAccount(store, user);
+    vi.spyOn(TutorStore.prototype, 'readUser').mockImplementation(() => {
+      throw new Error('private upstream detail');
+    });
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const res = await call(req(exportData, { cookie: session }));
+    expect(res.statusCode).toBe(500);
+    expect(res.body).toEqual({ error: 'Your data could not be downloaded. Please try again.' });
+    expect(log.mock.calls.flat().join(' ')).not.toContain('private upstream detail');
+  });
+});
+
 it('returns only public session data while setting HttpOnly cookies', async () => {
   const res = await call(req({ action: 'login', email: user.email, password: 'long-password' }));
   expect(res.statusCode).toBe(200);

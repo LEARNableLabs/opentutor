@@ -88,14 +88,14 @@ export function authFailure(result) {
 }
 
 /** Resolve a credential before choosing the student's store. Never trust a body/header userId. */
-export async function authenticateRequest(req, getRootStore) {
+export async function authenticateRequest(req, getRootStore, clientFactory = createAccountClient) {
   const accountCookie=accessToken(req)||refreshToken(req), legacyCookie=cookies(req).ot_legacy;
   if((accountCookie||legacyCookie) && !['GET','HEAD'].includes(req.method||'GET') && !sameOrigin(req))return {ok:false,forbidden:true,reason:'Request origin is not allowed.'};
   // Account cookies take precedence over stale legacy headers; invalid account
   // sessions never fall back to unnamed/root access.
   if(accountCookie) {
     try {
-      const account=await verifyAccountRequest(req,await getRootStore(),createAccountClient(req,{setHeader(){},getHeader(){}}));
+      const account=await verifyAccountRequest(req,await getRootStore(),clientFactory(req,{setHeader(){},getHeader(){}}));
       return account?{ok:true,userId:account.id,account}:{ok:false,reason:'Please sign in again.'};
     } catch {return {ok:false,misconfigured:true,reason:'Sign-in is temporarily unavailable.'};}
   }
