@@ -3,6 +3,7 @@ import { getAdapter } from '../../api/_lib/init.js';
 import { lessonTurn, readActiveLessonView } from '../../api/lesson.js';
 import { turnText } from '../../lib/core/llm-access.js';
 import { moonPhases, moonPosition, sequenceAngles } from '../../public/lessons/moon-phases-script.js';
+import { SCHEDULE } from './config.js';
 import { getSharedLessonState, getTelegramStudentState, isScopedLessonChat, validTopicSlug } from './shared-lesson-state.js';
 import { sendConceptPhoto, sendLessonGlossary, sendSceneCaptions, sendSceneAnimation } from './lesson-media.js';
 import { escapeMarkdown, markdownToTelegramHTML } from './markdown.js';
@@ -115,7 +116,8 @@ async function deliver(topicSlug, chatId, channel, skills, telegramGroupId) {
   const state = await getSharedLessonState(chatId, { group: telegramGroupId != null });
   const progress = await state.readProgress();
   await channel.sendTyping(chatId);
-  const result = await lessonTurn({ state, getAdapter, skills }, { topicSlug },
+  const timeZone = progress.schedule?.timezone || SCHEDULE.timezone;
+  const result = await lessonTurn({ state, getAdapter, skills, timeZone }, { topicSlug },
     { surface: 'telegram', telegramGroupId });
   await showTurn(chatId, channel, result);
   if (result.status === 200 && !result.body.done) {
@@ -174,7 +176,9 @@ async function answer(text, chatId, channel, { callbackData, messageId } = {}) {
   }
 
   await channel.sendTyping(chatId);
-  const result = await lessonTurn({ state, getAdapter }, {
+  const progress = await state.readProgress();
+  const timeZone = progress.schedule?.timezone || SCHEDULE.timezone;
+  const result = await lessonTurn({ state, getAdapter, timeZone }, {
     topicSlug, answer, choice, hint, lessonId: active.lessonId, step: active.step, revision: active.revision,
     confidence: !hint && active.askConfidence && choice == null ? statedConfidence(answer) : undefined,
   }, { surface: 'telegram' });

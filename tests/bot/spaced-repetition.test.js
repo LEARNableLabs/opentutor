@@ -8,6 +8,7 @@ const mockProgress = {
 
 vi.mock('../../scripts/bot/config.js', () => ({
   PATHS: { progress: '/tmp/opentutor-test-progress.json' },
+  SCHEDULE: { timezone: 'America/New_York' },
 }));
 
 vi.mock('../../scripts/bot/state.js', () => ({
@@ -33,6 +34,25 @@ import {
 describe('spaced repetition', () => {
   beforeEach(() => {
     mockProgress.spaced_repetition = {};
+  });
+
+  it('tracks the review calendar of the daily lesson schedule (#513)', () => {
+    mockProgress.schedule.timezone = 'America/Los_Angeles';
+    vi.setSystemTime(new Date('2026-01-02T00:05:00Z'));
+    try {
+      registerConcept('math', 'derivatives');
+      expect(mockProgress.spaced_repetition['math::derivatives'].next_review).toBe('2026-01-02');
+      expect(getDueReviews('math')).toEqual([]);
+      expect(getRepetitionSummary('math').due).toBe(0);
+      vi.setSystemTime(new Date('2026-01-02T08:00:00Z'));
+      expect(getDueReviews('math')).toHaveLength(1);
+      vi.setSystemTime(new Date('2026-01-03T00:05:00Z'));
+      recordReview('math', 'derivatives', 'easy');
+      expect(mockProgress.spaced_repetition['math::derivatives'].next_review).toBe('2026-01-03');
+    } finally {
+      delete mockProgress.schedule.timezone;
+      vi.useRealTimers();
+    }
   });
 
   it('registers a new concept', () => {
