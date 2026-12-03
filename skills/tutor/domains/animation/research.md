@@ -20,7 +20,7 @@ Specialized skills including effects animation (fire, water, smoke), camera work
 ## Key Sources
 
 ### Foundational Texts
-- **The Illusion of Life** by Frank Thomas and Ollie Johnston (Disney Animation, 1981) — the definitive work on animation principles
+- **Disney Animation: The Illusion of Life** by Frank Thomas and Ollie Johnston (Abbeville Press, 1981) — the definitive work on animation principles
 - **The Animator's Survival Kit** by Richard Williams (2001) — comprehensive practical guide covering timing, spacing, walks, runs, and performance
 - **Timing for Animation** by Harold Whitaker and John Halas (1981) — deep dive into frame-by-frame timing decisions
 

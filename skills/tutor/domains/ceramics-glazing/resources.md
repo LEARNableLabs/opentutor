@@ -105,10 +105,6 @@
 
 ### Testing Methodology
 
-- **Cone 6 Glaze Tests** by John Hesselberth
-  - **Coverage**: Systematic testing results for mid-range glazes
-  - **Best for**: Seeing methodology in action; understanding how testing reveals patterns
-
 - **The Glaze Book** by Stephen Murfitt — https://www.amazon.com/Glaze-Book-Stephen-Murfitt/dp/0713665653
   - **Coverage**: Testing protocols, triaxial blending, line blends
   - **Best for**: Visual guide to setting up tests

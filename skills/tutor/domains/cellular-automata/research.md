@@ -40,7 +40,7 @@
 - **John Conway's original work** — foundational papers on Game of Life (1970)
 - **Martin Gardner's Mathematical Games columns** — popularized Life in Scientific American
 - **Ilachinski, "Cellular Automata: A Discrete Universe"** — thorough textbook covering theory and applications
-- **Berlekamp, Conway, Guy, "Winning Ways for Your Mathematical Games"** — includes Game of Life analysis
+- **Berlekamp, Conway, Guy, "Winning Ways for Your Mathematical Plays"** — includes Game of Life analysis
 
 ### Online Resources
 - **LifeWiki** (conwaylife.com/wiki) — comprehensive pattern database, rule variations

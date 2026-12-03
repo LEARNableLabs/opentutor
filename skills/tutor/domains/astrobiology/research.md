@@ -47,7 +47,7 @@
 ## Key Sources
 
 ### Textbooks
-- **"An Introduction to Astrobiology"** (3rd ed.) by Gilmore et al. — comprehensive undergraduate text
+- **"An Introduction to Astrobiology"** (3rd ed., 2018), edited by David A. Rothery, Iain Gilmour, and Mark A. Sephton — comprehensive undergraduate text
 - **"Life in the Universe"** by Bennett & Shostak — accessible, NASA-aligned
 - **"Astrobiology: A Very Short Introduction"** by Catling — concise overview
 

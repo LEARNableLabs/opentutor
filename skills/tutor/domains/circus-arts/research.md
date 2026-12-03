@@ -41,7 +41,7 @@
 ### Academic and Technical
 - **Circus and Physical Theatre Standards** (NICA National Institute of Circus Arts)
 - **Entertainment Technician Certification Program (ETCP)** — Rigging standards
-- **Delbert Hall's "The Backstage Handbook"** — Technical theatre rigging fundamentals
+- **"Backstage Handbook: An Illustrated Almanac of Technical Information" by Paul Carter** — Technical theatre rigging fundamentals
 - **ESTA Technical Standards Program** — E1.43 Performer Flying Systems
 - **Physics of the Human Body** (Irving P. Herman) — Biomechanics chapters applicable to circus
 
@@ -73,7 +73,6 @@
 ### Textbooks and Manuals
 - **"Technical Brief: Rigging for Circus Arts"** (various authors, workshop materials)
 - **"Mechanical Design for the Stage"** (Alan Hendrickson) — Adjacent discipline with relevant physics
-- **"Flying Apparatus Manual"** (Delbert Hall) — Comprehensive rigging reference
 - Generic physics textbooks applied to circus context (Halliday & Resnick for force problems)
 
 ## Gaps in Literature

@@ -5,7 +5,7 @@
 
 ### Textbooks
 
-- **Guyton & Hall, *Textbook of Medical Physiology* (14th ed., 2020)**
+- **_Guyton and Hall Textbook of Medical Physiology_ by John E. Hall and Michael E. Hall (14th ed., 2020)**
   - Chapters 9-13 cover cardiac mechanics, hemodynamics, and regulation
   - Quantitative but accessible, excellent for intermediate learners
   - Gold standard medical physiology text
@@ -17,7 +17,7 @@
   - ~200 pages, focused entirely on cardiovascular system
   - [McGraw Hill](https://www.mhprofessional.com/cardiovascular-physiology-ninth-edition-9781259922879-usa)
 
-- **Berne & Levy, *Physiology* (7th ed., 2017)**
+- **_Berne & Levy Physiology_ edited by Bruce M. Koeppen and Bruce A. Stanton (7th ed., 2017)**
   - Chapters 12-18 cover cardiovascular system
   - More detailed than Guyton, includes cellular mechanisms
   - Elsevier
