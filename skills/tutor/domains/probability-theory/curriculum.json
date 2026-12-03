@@ -21,19 +21,6 @@
     {
       "lesson": 1,
       "module": "Probability Foundations",
-      "title": "Why do we need σ-algebras to talk about probability?",
-      "concepts": ["probability spaces", "σ-algebras", "measure theory intuition"],
-      "difficulty": 2,
-      "type": "mini-lesson",
-      "resources": [
-        "https://seeing-theory.brown.edu/",
-        "https://ocw.mit.edu/courses/18-445-introduction-to-stochastic-processes-spring-2015/pages/lecture-notes/"
-      ],
-      "status": "pending"
-    },
-    {
-      "lesson": 2,
-      "module": "Probability Foundations",
       "title": "When does conditional probability break our intuition?",
       "concepts": ["conditional probability", "independence", "Bayes' theorem"],
       "difficulty": 2,
@@ -41,6 +28,19 @@
       "resources": [
         "https://seeing-theory.brown.edu/",
         "https://www.esheets.io/probability-visualisation-tool/"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 2,
+      "module": "Probability Foundations",
+      "title": "Why do we need σ-algebras to talk about probability?",
+      "concepts": ["probability spaces", "σ-algebras", "measure theory intuition"],
+      "difficulty": 2,
+      "type": "mini-lesson",
+      "resources": [
+        "https://seeing-theory.brown.edu/",
+        "https://ocw.mit.edu/courses/18-445-introduction-to-stochastic-processes-spring-2015/pages/lecture-notes/"
       ],
       "status": "pending"
     },
