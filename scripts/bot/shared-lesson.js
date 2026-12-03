@@ -5,7 +5,7 @@ import { turnText } from '../../lib/core/llm-access.js';
 import { recordLessonRetest } from '../../lib/core/spaced-repetition.js';
 import { moonPhases, moonPosition, sequenceAngles } from '../../public/lessons/moon-phases-script.js';
 import { getSharedLessonState, getTelegramStudentState, isScopedLessonChat, validTopicSlug } from './shared-lesson-state.js';
-import { sendConceptPhoto, sendLessonGlossary } from './lesson-media.js';
+import { sendConceptPhoto, sendLessonGlossary, sendSceneCaptions, sendSceneAnimation } from './lesson-media.js';
 import { escapeMarkdown, markdownToTelegramHTML } from './markdown.js';
 import { stripTelegramHtml } from './message.js';
 
@@ -65,10 +65,7 @@ async function showTurn(chatId, channel, { status, body }) {
     body.message, body.warning].filter(Boolean).join('\n\n');
   const visual = () => sendConceptPhoto(channel, chatId, body.visual);
   if (body.resourceFirst) await visual();
-  if (body.visual?.kind === 'scene') {
-    const captions = body.visual.scene.timeline.map(({ caption }) => escapeMarkdown(caption)).join('\n');
-    await channel.sendMessage(chatId, captions, { markdown: true });
-  }
+  await sendSceneCaptions(channel, chatId, body.visual);
   const chunks = splitReply(reply);
   for (const [index, chunk] of chunks.entries()) {
     if (index === chunks.length - 1 && buttons.length) chunk.options.buttons = buttons;
@@ -76,6 +73,7 @@ async function showTurn(chatId, channel, { status, body }) {
   }
   if (!body.resourceFirst) await visual();
   await sendLessonGlossary(channel, chatId, body.glossary);
+  await sendSceneAnimation(channel, chatId, body.visual);
 }
 
 function explainerText(explainer) {

@@ -188,6 +188,26 @@ export class TelegramChannel extends BaseChannel {
     return data.result;
   }
 
+  async sendSceneAnimation(chatId, scene) {
+    const { captureSceneAnimation } = await import('../../scene-renderer.js');
+    const animation = await captureSceneAnimation(scene);
+    if (!animation) return false;
+    await this.sendAnimation(chatId, animation);
+    return true;
+  }
+
+  async sendAnimation(chatId, animation) {
+    const form = new FormData();
+    form.append('chat_id', String(chatId));
+    form.append('animation', new Blob([animation], { type: 'video/mp4' }), 'scene.mp4');
+    const response = await fetch(`${this.api}/sendAnimation`, {
+      method: 'POST', body: form, signal: AbortSignal.timeout(10_000),
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error('Telegram could not send the lesson animation.');
+    return result.result;
+  }
+
   async answerCallback(callbackId, text = '') {
     return this._call('answerCallbackQuery', {
       callback_query_id: callbackId,
