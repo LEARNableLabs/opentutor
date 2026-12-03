@@ -150,7 +150,7 @@ $('#delete-account-form').addEventListener('submit', async (event) => {
 async function streamLesson(body, onToken, signal) {
   const res = await fetch('/api/lesson', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+    headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream', 'X-Time-Zone': Intl.DateTimeFormat().resolvedOptions().timeZone },
     body: JSON.stringify(body),
     signal,
   });

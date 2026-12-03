@@ -328,7 +328,7 @@ async function handleStudentAPI(req, res, url, state, account, requestStartedAt)
       }
       const wantsStream = (req.headers.accept || '').includes('text/event-stream');
       // Resolved only when the turn needs the model: resuming a lesson never meets the trial check (#159).
-      const ctx = { state, skills, getAdapter: (use) => adapterFor({ state, use, host: () => chatAdapter }) };
+      const ctx = { state, skills, timeZone: req.headers['x-time-zone'], getAdapter: (use) => adapterFor({ state, use, host: () => chatAdapter }) };
 
       if (!wantsStream) {
         const { status, body } = await lessonTurn(ctx, payload, { requestStartedAt });

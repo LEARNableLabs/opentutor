@@ -7,6 +7,7 @@ import { lessonTurn } from '../api/lesson.js';
 import { completeLesson } from '../lib/core/lesson-completion.js';
 import { readLearnerRecord } from '../lib/core/learner-record.js';
 import { parseConfidence } from '../lib/core/student-model.js';
+import { progressView } from '../lib/core/progress-stats.js';
 import { registerConcepts, recordReviewResult, dueConcepts, summarize } from '../lib/core/spaced-repetition.js';
 
 // #327: one SM-2 for the web, the bot and agents.
@@ -14,6 +15,27 @@ import { registerConcepts, recordReviewResult, dueConcepts, summarize } from '..
 const day = (n) => new Date(Date.UTC(2026, 0, 1 + n));
 
 describe('SM-2 core', () => {
+  it('starts and reschedules intervals from the student’s calendar date (#513)', () => {
+    const timeZone = 'America/Los_Angeles';
+    const r = registerConcepts({}, 't', ['Alpha'], '2026-01-02T00:05:00Z', timeZone);
+    expect(r['t::alpha']).toMatchObject({ first_seen: '2026-01-01', next_review: '2026-01-02' });
+    recordReviewResult(r, 't', 'Alpha', 'wrong', '2026-03-08T07:30:00Z', timeZone);
+    expect(r['t::alpha'].next_review).toBe('2026-03-08');
+    // The fall-back day is 25 hours long and still counts as one calendar day.
+    recordReviewResult(r, 't', 'Alpha', 'wrong', '2026-11-01T07:30:00Z', timeZone);
+    expect(r['t::alpha'].next_review).toBe('2026-11-02');
+  });
+
+  it('opens a saved date at local midnight, with UTC fallback (#513)', () => {
+    const r = registerConcepts({}, 't', ['Alpha'], '2026-01-01');
+    const timeZone = 'America/Los_Angeles';
+    const now = new Date('2026-01-02T00:05:00Z');
+    expect(dueConcepts(r, { now, timeZone })).toEqual([]);
+    expect(summarize(r, 't', now, timeZone).due).toBe(0);
+    expect(dueConcepts(r, { now: '2026-01-02T08:00:00Z', timeZone })).toHaveLength(1);
+    expect(dueConcepts(r, { now, timeZone: 'Invalid/Zone' })).toHaveLength(1);
+    expect(dueConcepts(r, { now, timeZone: 'Asia/Tokyo' })).toHaveLength(1);
+  });
   it('schedules 1 day, then 3, then interval x ease; a miss resets', () => {
     const r = registerConcepts({}, 't', ['Alpha'], day(0));
     const rec = r['t::alpha'];
@@ -74,6 +96,29 @@ describe('spaced repetition in the web lesson', () => {
     for (let i = 0; i < 6; i++) if ((await lessonTurn(ctx, { topicSlug: 'demo', answer: `a${i}` })).body.done) return;
     throw new Error('never finished');
   }
+
+  it('uses the same local date for the progress count and an explicit lesson review (#513)', async () => {
+    ctx.timeZone = 'America/Los_Angeles';
+    const request = { topicSlug: 'demo', review: true };
+    store.updateProgress((p) => {
+      p.active_topics = ['demo'];
+      p.spaced_repetition = registerConcepts({}, 'demo', ['c1'], '2026-01-01');
+    });
+    const now = new Date('2026-01-02T00:05:00Z');
+    vi.setSystemTime(now);
+    try {
+      expect((await lessonTurn(ctx, request)).status).toBe(409);
+      expect((await progressView(store, ctx.timeZone, now)).topics[0].scheduledReviews).toBe(0);
+      vi.setSystemTime(new Date('2026-01-02T08:00:00Z'));
+      expect((await progressView(store, ctx.timeZone)).topics[0].scheduledReviews).toBe(1);
+      expect((await lessonTurn(ctx, request)).body.lesson).toMatchObject({ review: true, concepts: ['c1'] });
+      vi.setSystemTime(new Date('2026-01-03T00:05:00Z'));
+      await finish();
+      expect(store.readProgress().spaced_repetition['demo::c1'].next_review).toBe('2026-01-03');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 
   it('registers a finished lesson\'s concepts', async () => {
     await lessonTurn(ctx, { topicSlug: 'demo' });

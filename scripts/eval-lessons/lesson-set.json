@@ -3,7 +3,7 @@
   {"topic": "game-theory", "lesson": 7, "state": "mid", "type": "real-world", "subject": "maths", "priorConcept": "dominant strategy", "misconception": "In a second-price auction you should bid below your true value to save money."},
   {"topic": "number-theory-and-cryptography", "lesson": 6, "state": "mid", "type": "question", "subject": "maths", "priorConcept": "Euclidean algorithm application", "misconception": "Every linear congruence has exactly one solution."},
   {"topic": "number-theory-and-cryptography", "lesson": 13, "state": "block", "type": "review", "subject": "maths", "priorConcept": "substitution ciphers", "misconception": "Substitution ciphers are secure because there are far too many possible keys to try them all."},
-  {"topic": "probability-theory", "lesson": 1, "state": "first", "type": "mini-lesson", "subject": "maths", "misconception": "Every subset of the sample space can always be given a probability."},
+  {"topic": "probability-theory", "lesson": 1, "state": "first", "type": "question", "subject": "maths", "misconception": "P(A given B) is always the same as P(B given A)."},
   {"topic": "probability-theory", "lesson": 7, "state": "mid", "type": "review", "subject": "maths", "priorConcept": "independence", "misconception": "An event with probability zero can never happen."},
   {"topic": "topology", "lesson": 5, "state": "mid", "type": "teach-back", "subject": "maths", "priorConcept": "basis", "misconception": "A finer topology is one with fewer open sets."},
   {"topic": "graph-theory", "lesson": 4, "state": "mid", "type": "resource-drop", "subject": "maths", "priorConcept": "handshaking lemma", "misconception": "An adjacency matrix is always the better choice because lookups are fast."},

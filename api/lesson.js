@@ -74,7 +74,7 @@ async function handler(req, res, requestStartedAt) {
     }
     // Resolved only when the turn needs the model, so resuming a lesson never meets the
     // trial check (#159). A refusal is a 402 here, and an error event once streaming.
-    const ctx = { state, skills: getSkills(), getAdapter: (use) => adapterFor({ state, use, host: getAdapter }) };
+    const ctx = { state, skills: getSkills(), timeZone: req.headers?.['x-time-zone'], getAdapter: (use) => adapterFor({ state, use, host: getAdapter }) };
 
     if (!String(req.headers?.accept || '').includes('text/event-stream')) {
       const { status, body: out } = await lessonTurn(ctx, body, { requestStartedAt });
@@ -111,7 +111,7 @@ async function handler(req, res, requestStartedAt) {
  * (scripts/web/server.js) so the two cannot drift apart again.
  * `getAdapter` is called only for a model call, the way onboardTurn does it.
  */
-export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, answer, choice, lessonId, step: at, hint, confidence, recover, revision, review }, {
+export async function lessonTurn({ state, getAdapter, skills, timeZone }, { topicSlug, answer, choice, lessonId, step: at, hint, confidence, recover, revision, review }, {
   onToken, surface = 'web', telegramGroupId, requestStartedAt = performance.now(),
 } = {}) {
   if (typeof topicSlug !== 'string' || !/^[a-z0-9][a-z0-9-]{0,79}$/.test(topicSlug)) {
@@ -140,10 +140,10 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   // A lesson saved before #148 has no step list of its own.
   let steps = active?.steps || STEPS;
 
-  async function saveCompletion(session, result, rows, answeredAt, skipped) {
+  async function saveCompletion(session, result, rows, answeredAt, skipped, completionZone = timeZone) {
     let completionPersisted = false;
     const saved = await safely(() => completeLesson({
-      state, topicSlug, lesson: { ...session.lesson, lesson: session.lessonDay }, session, skipped,
+      state, topicSlug, lesson: { ...session.lesson, lesson: session.lessonDay }, session, skipped, answeredAt, timeZone: completionZone,
       onCompletionPersisted: () => { completionPersisted = true; }, getAdapter,
     }), FAILED, 'completeLesson');
     if (saved === FAILED && session.isReview) return { saved };
@@ -189,7 +189,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
 
     const { session, rows, answeredAt, skipped } = pending;
     const result = { ...pending.result };
-    const { saved, events } = await saveCompletion(session, result, rows, answeredAt, skipped);
+    const { saved, events } = await saveCompletion(session, result, rows, answeredAt, skipped, pending.timeZone);
     if (saved === FAILED) {
       await state.compareAndSetLesson(kvKey, finishing.turnVersion, {
         ...finishing, turnVersion: randomUUID(), turnExpires: null,
@@ -332,7 +332,10 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       if (active.isReview) {
         active.id ||= randomUUID(); // older saved reviews can lack an id
         result.lessonId = active.id;
-        return finishReview(claim, { session: active, result, rows, answeredAt: now, skipped, answerHash: answerHash(said) });
+        // A retry may arrive after midnight or from a different zone (#513).
+        return finishReview(claim, {
+          session: active, result, rows, answeredAt: now, skipped, answerHash: answerHash(said), timeZone: timeZone ?? null,
+        });
       }
       // Confirm ownership and renew the lease before saving across multiple records (#322).
       const finishing = { ...claimed, turnVersion: randomUUID(), turnExpires: Date.now() + TURN_LEASE_MS };
@@ -585,7 +588,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
         // #295: Both channels apply the same grade and timing to a course retest.
         const quality = lessonRetestQuality(assessment.score, now - (claimed.questionAt ?? now));
         // Completion uses the answer time to preserve any newer review of this concept.
-        active.retrievalReview = { concept: retestConcept, quality, answeredAt: now };
+        active.retrievalReview = { concept: retestConcept, quality, answeredAt: now, timeZone: timeZone ?? null };
       }
       const eventSlot = claimed.retry ? slot : claimed.step;
       const rows = [learningEvent('step_answered', `${eventId}:step:${eventSlot}`, {
@@ -612,7 +615,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       if (gradedRetest) {
         // #295: Record only after the turn commits. Completion can retry the same attempt.
         await safely(() => state.updateProgress((progress) => {
-          recordLessonRetest(progress.spaced_repetition ??= {}, topicSlug, retestConcept, active.retrievalReview.quality, eventId, now);
+          recordLessonRetest(progress.spaced_repetition ??= {}, topicSlug, retestConcept, active.retrievalReview.quality, eventId, now, timeZone);
         }), null, 'spaced review recall');
       }
       await recordLearningEvents(state, ...rows);
@@ -751,7 +754,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   };
   const startScheduledReview = async () => {
     const progress = await state.readProgress();
-    const due = dueConcepts(progress?.spaced_repetition ?? undefined, { topicSlug, limit: 1 })[0];
+    const due = dueConcepts(progress?.spaced_repetition ?? undefined, { topicSlug, limit: 1, timeZone })[0];
     if (due) {
       // #357: scheduled practice keeps any existing BLOCK counter for the next lesson.
       return startReview(due.concept, record?.reviews, scheduledReviewReason(due.concept), true);
@@ -807,7 +810,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   const directedRetest = directives.find((d) => d.type === 'REVISIT') || block;
   const progress = directedRetest ? null : await safely(() => state.readProgress?.(), null, 'read progress');
   const due = dueConcepts(progress?.spaced_repetition ?? undefined, {
-    topicSlug, limit: 1, exclude: lesson.concepts ?? [],
+    topicSlug, limit: 1, exclude: lesson.concepts ?? [], timeZone,
   })[0];
   const scheduledRetest = due && { type: 'REVISIT', target: due.concept };
   const retest = directedRetest || scheduledRetest;
