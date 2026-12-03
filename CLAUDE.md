@@ -32,6 +32,7 @@ opentutor/
 │   │   ├── base.js                   # BaseLLMAdapter interface
 │   │   ├── claude-sdk.js             # Anthropic API
 │   │   ├── claude-cli.js             # Claude Code CLI (claude -p)
+│   │   ├── agy.js                    # Antigravity CLI (agy --model … --output-format text -p …)
 │   │   ├── openai.js                 # OpenAI-compatible HTTP (native fetch, no SDK dependency)
 │   │   ├── openrouter.js             # OpenRouter (200+ models) — extends OpenAIAdapter
 │   │   ├── ollama.js                 # Local models
@@ -195,7 +196,12 @@ So `lesson.status` and `lesson.engagement` still exist on the object every reade
 
 ## LLM backends
 
-Set `OPENTUTOR_LLM`: `claude-sdk`, `cli`, `openai`, `openrouter`, `ollama`, `gemini`. With none set, the factory resolves from whichever API key is present (`ANTHROPIC_API_KEY` → claude-sdk, `OPENROUTER_API_KEY` → openrouter, `OPENAI_API_KEY` → openai), falling back to `cli`.
+Set `OPENTUTOR_LLM` to `claude-sdk`, `cli`, `agy`, `openai`, `openrouter`, `ollama`, or `gemini`. With neither `OPENTUTOR_LLM` nor `CLAUDE_BACKEND` set, the factory checks `ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY`, then `OPENAI_API_KEY`.
+
+The no-key fallback (#532) runs `agy models` at most once per process with a short timeout. If it lists a model ID containing `neon` (case-insensitive), Antigravity uses that ID for both tiers. Setting either `OPENTUTOR_AGY_STRONG_MODEL` or `OPENTUTOR_AGY_CHEAP_MODEL` selects Agy without discovery and supplies the default for the other tier. Agy needs to be installed on `PATH` and signed in. Explicit `OPENTUTOR_LLM=agy` uses `neon` when both overrides are unset.
+
+If Agy is unavailable or discovery finds no Neon ID, the automatic fallback uses Claude Code with `sonnet` for each tier unless `OPENTUTOR_CLI_STRONG_MODEL` or `OPENTUTOR_CLI_CHEAP_MODEL` sets that tier. Explicit `OPENTUTOR_LLM=cli` defers unset tiers to Claude Code.
+
 `gemini` (#54) is only used when named: it needs `GEMINI_API_KEY`, runs `gemini-3.5-flash-lite` (cheap) and `gemini-3.8-flash` (strong) unless `GEMINI_CHEAP_MODEL` / `GEMINI_STRONG_MODEL` say otherwise, and handles text only (no image input, image generation or web search).
 The pipeline can use a separate backend: `OPENTUTOR_PIPELINE_LLM=claude-sdk`. Without one it resolves exactly as lessons do, key included (#207).
 

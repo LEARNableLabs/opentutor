@@ -13,8 +13,12 @@ import {
   BaseLLMAdapter,
 } from '../lib/adapters/index.js';
 
-// The CLI adapter's `claude` process, faked; only the timeout test below starts one.
-vi.mock('child_process', async (importOriginal) => ({ ...(await importOriginal()), spawn: vi.fn() }));
+// Keep Claude calls and the automatic Agy probe offline (#532).
+vi.mock('child_process', async (importOriginal) => ({
+  ...(await importOriginal()),
+  spawn: vi.fn(),
+  execFileSync: vi.fn(() => ''),
+}));
 
 describe('createAdapter', () => {
   it('creates ClaudeCLIAdapter for "cli"', () => {
