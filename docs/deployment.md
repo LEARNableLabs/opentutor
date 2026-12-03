@@ -28,6 +28,7 @@ Import your GitHub fork into [Vercel](https://vercel.com), then configure:
 | `SUPABASE_SERVICE_ROLE_KEY` or `SUPABASE_SECRET_KEY` | Server-side database credential |
 | `OPENTUTOR_PASSWORD` | Shared web password. Required on Vercel unless accounts are configured |
 | `OPENTUTOR_ADMIN_PASSWORD` | Separate password for `/admin.html`, if provisioning students |
+| `OPENTUTOR_KEY_SECRET` | Independent secret for encrypting newly saved student provider keys |
 | `ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY`, or `OPENAI_API_KEY` | At least one LLM credential |
 | `CRON_SECRET` | Authorizes the daily keep-alive below. Any long random string; Production only |
 
@@ -80,6 +81,24 @@ claimed call slots and configured cap.
 - The retired Telegram endpoint must not process updates.
 
 The 300 shipped curricula are read-only content included in the deployment. Runtime state belongs in Supabase. Pushes to `main` trigger Vercel deployments; run newly added database migrations before deploying code that needs them.
+
+### Production smoke and rollback (#296)
+
+**Production smoke** in GitHub Actions runs after Vercel reports a successful Production deployment. It checks the deployed homepage, catalog against the shipped-course manifest, the learner page and its Content Security Policy, and JSON 401 refusals for the profile, progress, and chat routes. The chat request carries an empty body, which cannot run a model or record a chat signal. The browser journey in CI exercises the signed-in learner flow with a deterministic provider.
+
+Vercel protects the deployment-specific URL that GitHub receives. Enable Protection Bypass for Automation in the Vercel project's Deployment Protection settings and add its value as the GitHub Actions repository secret `VERCEL_AUTOMATION_BYPASS_SECRET`. The job sends it in a Vercel request header without authenticating to OpenTutor. [Vercel automation setup](https://vercel.com/docs/deployment-protection/methods-to-bypass-deployment-protection/protection-bypass-automation)
+
+1. If **Production smoke** fails, open the job log in Actions to find the route and failed assertion. Check the matching deployment and repeat the probe against the public production origin with `node scripts/web/deployment-smoke.js https://opentutor-gg.vercel.app`. If only the deployment URL fails with a protection challenge, check the bypass secret and rerun the job.
+2. If production is broken, open the project overview in Vercel. Select **Instant Rollback** on the Production Deployment tile, choose the previous known-good deployment, verify the domains and database compatibility, and confirm. Vercel rolls back routing and the build's configuration. Database migrations require a separate recovery decision. [Vercel Instant Rollback](https://vercel.com/docs/instant-rollback)
+3. Recheck the public production origin and use the restored revision’s catalog manifest for the count. Once a fixed deployment passes verification, use **Undo Rollback** to promote it and restore automatic production deployment.
+
+Before merging learner-facing changes, require the **browser-journey**, **test**, and **lint** CI checks and resolve CodeRabbit and Codex findings. Production smoke runs after deployment.
+
+### Real-model student personas (#296)
+
+Run **Student personas** from the Actions tab on `main` and choose a synthetic student. Each run evaluates one lesson through the same lesson handler as the web app. It allows up to 24 model requests total, with an input-size cap per request and output token caps of 2,048 for the tutor and 128 for the persona. Transcripts, including partial transcripts on failures, are retained for 14 days.
+
+The job skips when the repository secret `STUDENT_PERSONAS_OPENROUTER_API_KEY` is absent. Use a dedicated OpenRouter key with its own credit limit to bound dollar spend across dispatches. The workflow uses the key solely for the DeepSeek tutor and Claude persona.
 
 ### Web voice input
 
@@ -195,7 +214,15 @@ Students who sign themselves up get 3 lessons on ready-made topics, 12 onboardin
 
 Signup needs no email confirmation, so the per-account allowance does not bound the total. All trial accounts together share a daily budget of **300 model calls** on the deployment's key (UTC days), including Ask and lessons (#180). At about $0.0009 per call, measured on production, that is about $8 a month at full use, inside a $10 monthly key limit. Set `OPENTUTOR_TRIAL_CALLS_PER_DAY` to a nonnegative whole number to change it, or to `0` to switch the trial off. Invalid values keep the default. Each call claims its slot before the model is called, in `openrouter-trial-day:` rows of the unnamed store, so the budget holds under concurrent requests, and each day's first call deletes earlier days' rows. A daily slot stays spent on provider failure because the call may have been billed. When the budget runs out, trial calls return 402 and Ask disables typing until the student connects a key or comes back after the UTC day resets. Students with their own key, the owner and admin-created students are not counted.
 
-The connection uses OpenRouter's OAuth PKCE flow and needs no setup on OpenRouter's side. Keys are stored encrypted (AES-256-GCM) under a key derived from `SUPABASE_SECRET_KEY` / `SUPABASE_SERVICE_ROLE_KEY`, so rotating that secret, or switching a deployment from `SUPABASE_SERVICE_ROLE_KEY` to `SUPABASE_SECRET_KEY`, disconnects every student until they reconnect. `OPENROUTER_BASE_URL` points both the connection and the OpenRouter adapter at a stand-in for testing; leave it unset in production.
+The connection uses OpenRouter's OAuth PKCE flow and needs no setup on OpenRouter's side. `OPENROUTER_BASE_URL` points both the connection and the OpenRouter adapter at a stand-in for testing. Leave it unset in production.
+
+For #468, generate a long random `OPENTUTOR_KEY_SECRET` (for example, with `openssl rand -hex 32`) and deploy it with the code that reads both seal versions. AES-256-GCM seals made with this setting use the new derivation. If the setting is empty, writes still use the original Supabase derivation. Existing seals continue to use the original effective value of `SUPABASE_SECRET_KEY` or `SUPABASE_SERVICE_ROLE_KEY`, in that order.
+
+Keep that Supabase value during the transition. Existing rows stay in place and switch derivations when a student reconnects OpenRouter or saves their key again. Before rotating the Supabase credential, have remaining students with legacy seals reconnect or plan for them to reconnect after rotation. Keep `OPENTUTOR_KEY_SECRET` stable across deployments and rollbacks to code that supports it. Removing or rotating it makes seals created with it unreadable until those students reconnect.
+
+### Rolling out the content security policy
+
+For the first hosted deploy of #468, send the expanded policy as `Content-Security-Policy-Report-Only` and keep the existing enforcing policy (frame ancestors, video frames, and preview connections). Apply the same header settings in `vercel.json` and `scripts/web/server.js`. Check every page with Chromium and capture `securitypolicyviolation` events while exercising the interactive features. When the hosted check is clear, switch the expanded policy to `Content-Security-Policy` and remove the old policy. KaTeX uses generated style attributes to position mathematics. The policy allows those attributes and restricts stylesheets and scripts to the site.
 
 ### The landing-page demo
 
@@ -205,4 +232,4 @@ The IP address is never stored: only a truncated HMAC of it, keyed with `SUPABAS
 
 ### Protecting deployment secrets
 
-Mark `SUPABASE_SECRET_KEY` (or `SUPABASE_SERVICE_ROLE_KEY`), `OPENROUTER_API_KEY` (or another provider key), `OPENTUTOR_PASSWORD`, and `OPENTUTOR_ADMIN_PASSWORD` as Sensitive, in Production only (see above). Sensitive values can be replaced but cannot be revealed or downloaded; keep originals in your password manager. Vercel now calls these values Secrets and supports them in Development too. Use separate local development credentials; saved Secrets cannot be downloaded for local use. See [Vercel’s current Secret documentation](https://vercel.com/docs/environment-variables/sensitive-environment-variables). Model names and the Supabase URL are configuration values, not secrets.
+Mark `SUPABASE_SECRET_KEY` (or `SUPABASE_SERVICE_ROLE_KEY`), `OPENTUTOR_KEY_SECRET`, `OPENROUTER_API_KEY` (or another provider key), `OPENTUTOR_PASSWORD`, and `OPENTUTOR_ADMIN_PASSWORD` as Sensitive, in Production only (see above). Sensitive values can be replaced but cannot be revealed or downloaded; keep originals in your password manager. Vercel now calls these values Secrets and supports them in Development too. Use separate local development credentials; saved Secrets cannot be downloaded for local use. See [Vercel’s current Secret documentation](https://vercel.com/docs/environment-variables/sensitive-environment-variables). Model names and the Supabase URL are configuration values, not secrets.

@@ -248,6 +248,14 @@ it('records a graded course retest in the existing Telegram SM-2 schedule', asyn
   expect(state.readProgress().spaced_repetition['alpha::prior-concept'].reps).toBe(1);
 
   await route(message(41, 'skip'), channel, skills);
+  expect(state.getNextLesson(slug).lesson).toBe(1);
+  let active = JSON.parse(state.readKV(`web_lesson:${slug}`));
+  while (active?.plan) {
+    await route(message(41, 'skip'), channel, skills);
+    const advanced = JSON.parse(state.readKV(`web_lesson:${slug}`));
+    if (advanced?.plan) expect(advanced.step).toBe(active.step + 1);
+    active = advanced;
+  }
   expect(state.getNextLesson(slug).lesson).toBe(2);
   expect(state.readProgress().spaced_repetition['alpha::prior-concept']).toMatchObject({ reps: 1, ease: 2.3 });
 });
@@ -268,7 +276,7 @@ it.each(['hint', 'retry'])('keeps a web retrieval %s assisted when answered in T
   text = help === 'hint' ? 'Think of a familiar example.' : '<assessment>{"score":0}</assessment>';
   const helped = await lessonTurn(ctx, {
     topicSlug: slug, lessonId: open.lessonId, step: open.step,
-    ...(help === 'hint' ? { hint: true } : { answer: 'I do not know.' }),
+    ...(help === 'hint' ? { hint: true } : { answer: 'Time is measured in grams.' }),
   });
   expect(helped.status).toBe(200);
   if (help === 'hint') expect(helped.body.hint).toBe(text);

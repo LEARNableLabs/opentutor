@@ -55,6 +55,9 @@ CI runs lint, `npm test` and `npm run test:heavy`. Browser tests skip when no Ch
 found; set `OPENTUTOR_CHROMIUM` or `CHROME_PATH` (either one works for every browser test) to point at one. A new test that needs a browser,
 git, `npm pack` or a child process belongs in `heavyTests` in `vitest.shared.js`.
 
+Before merging, check that the PR's CI is green. After each merge, check the CI
+run for that commit on `main`. If it fails, pause further merges until CI is green (#491).
+
 A regression test should fail without your fix. **Passing tests are not enough for a server,
 a route or the web UI**: start it (`OPENTUTOR_PORT=<free port> OPENTUTOR_DATA_DIR=<temp dir> node scripts/web/server.js`),
 curl it, and include the error paths. A change that passed hundreds of tests once took the whole

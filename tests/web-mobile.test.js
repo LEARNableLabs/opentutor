@@ -1,8 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { spawn } from 'node:child_process';
+import { chromium } from 'playwright-core';
 import http from 'node:http';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findChromium } from './helpers/chromium.js';
@@ -67,14 +66,12 @@ function api(req, res, url, body) {
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 describe.skipIf(!CHROME)('the learner journey on a phone (#193, emulated)', () => {
-  let server, chrome, ws, base, profile;
-  let id = 0;
-  const pending = new Map();
-  const send = (method, params = {}) => new Promise((resolve) => { pending.set(++id, resolve); ws.send(JSON.stringify({ id, method, params })); });
+  let server, browser, cdp, base;
+  const send = (method, params) => cdp.send(method, params);
   const run = async (expression) => {
-    const { result } = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
-    if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception.description);
-    return result.result.value;
+    const { result, exceptionDetails } = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+    if (exceptionDetails) throw new Error(exceptionDetails.exception?.description || exceptionDetails.text);
+    return result.value;
   };
   const until = async (expression) => {
     for (let i = 0; i < 100; i++) { if (await run(expression).catch(() => false)) return; await wait(50); }
@@ -124,34 +121,23 @@ describe.skipIf(!CHROME)('the learner journey on a phone (#193, emulated)', () =
     });
     await new Promise((r) => server.listen(0, '127.0.0.1', r));
     base = `http://127.0.0.1:${server.address().port}`;
-    profile = fs.mkdtempSync(path.join(os.tmpdir(), 'ot-chrome-'));
-    chrome = spawn(CHROME, ['--headless=new', '--no-sandbox', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--hide-scrollbars', 'about:blank'], { stdio: 'ignore' });
-    let page;
-    for (let i = 0; i < 200 && !page; i++) {
-      await wait(50);
-      try {
-        const port = fs.readFileSync(path.join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0];
-        page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((t) => t.type === 'page');
-      } catch { /* still starting */ }
-    }
-    ws = new WebSocket(page.webSocketDebuggerUrl);
-    await new Promise((r) => { ws.onopen = r; });
-    ws.onmessage = ({ data }) => { const m = JSON.parse(data); pending.get(m.id)?.(m); };
+    // #491: use Playwright's Chrome lifecycle so setup doesn't poll for a debugging port
+    // and teardown doesn't remove a profile while Chrome's subprocesses are closing.
+    browser = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox', '--hide-scrollbars'] });
+    const page = await browser.newPage({ viewport: null });
+    cdp = await page.context().newCDPSession(page);
     await send('Page.enable');
     await size(390, 664);
     await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   }, 30000);
 
   afterAll(async () => {
-    ws?.close();
-    if (chrome && chrome.exitCode === null) {
-      const gone = new Promise((r) => chrome.once('exit', r));
-      chrome.kill();
-      await gone;
+    try {
+      await browser?.close();
+    } finally {
+      server?.closeAllConnections();
+      await new Promise((resolve) => server ? server.close(resolve) : resolve());
     }
-    server?.closeAllConnections();
-    server?.close();
-    if (profile) fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   });
 
   it('names the unfinished course beside a button that says it continues', async () => {
@@ -204,7 +190,7 @@ describe.skipIf(!CHROME)('the learner journey on a phone (#193, emulated)', () =
     await until(`document.querySelector('#btn-send').disabled`);
     for (let i = 0; i < 100 && !held; i++) await wait(20);
     expect(chatRequest?.message).toBe('Could you give an example?');
-    expect(chatRequest?.history.at(-1).content).toMatch(/beta.*What is a game\?.*Step 1 of 3.*What makes a situation a game\?/is);
+    expect(chatRequest?.history.at(-1).content).toMatch(/beta.*What is a game\?.*Step 1.*What makes a situation a game\?/is);
     held();
     await run('history.back()');
     await until(`!document.querySelector('#view-chat').open`);
@@ -242,7 +228,7 @@ describe.skipIf(!CHROME)('the learner journey on a phone (#193, emulated)', () =
   });
 
   it('stops lesson dictation when resizing turns Ask into a modal', async () => {
-    const { result: { identifier } } = await send('Page.addScriptToEvaluateOnNewDocument', { source: `
+    const { identifier } = await send('Page.addScriptToEvaluateOnNewDocument', { source: `
       window.SpeechRecognition = class {
         start() { window.testRecognition = this; this.aborted = false; }
         abort() { this.aborted = true; }
@@ -391,14 +377,14 @@ describe.skipIf(!CHROME)('the learner journey on a phone (#193, emulated)', () =
     await startLesson();
     expect(await run(`!!(window.SpeechRecognition || window.webkitSpeechRecognition)`)).toBe(true);
     expect(await shown()).toEqual([true, true]);
-    const { result } = await send('Page.addScriptToEvaluateOnNewDocument', { source: 'delete window.SpeechRecognition; delete window.webkitSpeechRecognition;' });
+    const { identifier } = await send('Page.addScriptToEvaluateOnNewDocument', { source: 'delete window.SpeechRecognition; delete window.webkitSpeechRecognition;' });
     try {
       await open();
       await startLesson();
       expect(await run(`!!(window.SpeechRecognition || window.webkitSpeechRecognition)`)).toBe(false);
       expect(await shown()).toEqual([false, false]);
     } finally {
-      await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: result.identifier });
+      await send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
     }
   });
 

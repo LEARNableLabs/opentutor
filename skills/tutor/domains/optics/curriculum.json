@@ -61,7 +61,12 @@
       "concepts": ["thin film interference", "optical path length", "phase shift"],
       "difficulty": 2,
       "type": "real-world",
-      "resources": [],
+      "resources": [
+        "https://www.pbs.org/video/why-red-bubbles-are-impossible-or-are-they-xsrqsj",
+        "https://micro.magnet.fsu.edu/primer/java/interference/soapbubbles/index.html",
+        "https://annex.exploratorium.edu/ronh/bubbles/bubble_colors.html",
+        "https://www.explainthatstuff.com/thin-film-interference.html"
+      ],
       "status": "pending"
     },
     {
@@ -118,7 +123,12 @@
       "concepts": ["Huygens-Fresnel principle", "wavefronts", "secondary sources"],
       "difficulty": 3,
       "type": "question",
-      "resources": [],
+      "resources": [
+        "https://www.pbs.org/video/light-is-waves-crash-course-physics-39-reswy6",
+        "https://www.falstad.com/ripple/",
+        "https://openstax.org/books/college-physics-ap-courses/pages/27-2-huygenss-principle-diffraction",
+        "https://animations.physics.unsw.edu.au/jw/light/diffraction-shadows-beams-huygens.html"
+      ],
       "status": "pending"
     },
     {

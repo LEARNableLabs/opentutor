@@ -244,3 +244,13 @@
 
 - **USB 2.0 Specification** — USB Implementers Forum
   - https://www.usb.org/document-library/usb-20-specification
+
+## Lesson by lesson
+
+Every link was checked.
+
+### Lesson 6: How do you make an LED blink without Arduino's digitalWrite?
+- ▶ [Arduino Data Registers Explained \(DDR, PORT\)](https://www.youtube.com/watch?v=67mTMhAok1k) — It shows that \`digitalWrite\` is only a wrapper around two registers, DDRx and PORTx, so you can drive the pin yourself\.
+- ▶ [Arduino Direct PORT Access](https://www.youtube.com/watch?v=fA4cdU37330) — It blinks pin 13 by writing straight to PORTB, which is the bare-metal version of the Arduino Blink sketch\.
+- ▶ [How does Output push pull/Output open drain work?](https://www.youtube.com/watch?v=bjQ4elvHuXQ) — It looks at the transistors inside the pin to show why open-drain can only pull low and push-pull can drive both high and low\.
+- ▶ [Why would you want an open collector or open drain output?](https://www.youtube.com/watch?v=nmm3PIgAEVs) — It explains why shared lines like I2C use open-drain, and a push-pull pin would be the wrong choice there\.

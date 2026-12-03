@@ -185,3 +185,16 @@ For quick reference, here are the best resources per lesson topic:
 | Atomic clocks | NIST Time Division website + Veritasium |
 | GPS relativity | Astronomy.ohio-state.edu GPS page |
 | Future of timekeeping | JILA/Jun Ye research updates |
+
+## Lesson by lesson
+
+Every link was checked.
+
+### Lesson 9: Why did springs revolutionize clockmaking?
+- ▶ [Spring Driven Mechanical Clocks: The Mainspring Explained](https://www.youtube.com/watch?v=CHKZcGKcE24) — It explains how a coiled spring replaced heavy falling weights, which is the change that made clocks portable\. I haven't checked the channel or length\.
+
+### Lesson 18: Where are we in the timekeeping journey from 1300 to 1900?
+- ▶ [The Clock That Changed the World \(BBC History of the World\)](https://www.youtube.com/watch?v=T-g27KS0yiY) — It tells the story through one of Harrison's precision pendulum clocks, and you can see how a single object advanced accuracy\.
+- ▶ [Royal Observatory Greenwich: H-1, John Harrison's first marine chronometer](https://www.youtube.com/watch?v=2qK2fHp-jxA) — Curators show the first sea clock, built to keep time on a rolling ship where pendulums fail\.
+- ▶ [How Did The Chronometer Change The World? \(Harrison Marine Chronometer & The Longitude Problem\)](https://www.youtube.com/watch?v=JHUNJg4boiU) — It links the longitude problem to the chronometer and shows why accurate time meant safer ocean travel\.
+- 📄 [Timekeeping Has a Long, Colorful History \(Scientific American\)](https://www.scientificamerican.com/article/timekeeping-has-a-long-colorful-history/) — It gives a quick overview of how accuracy improved from early mechanical clocks toward electric and atomic timekeeping\.

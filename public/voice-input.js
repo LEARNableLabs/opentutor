@@ -59,7 +59,9 @@ export function attachVoiceInput({ view, field, button, status, onText }) {
       recording.onend = () => {
         if (active !== recording) return;
         active = null;
-        show(false, problem || (heard ? 'Stopped listening. Check the text, then send it.' : 'Stopped listening. No words were added.'));
+        // #469: return from the mic only if the learner is still there.
+        if (heard && view.document.activeElement === button) field.focus();
+        show(false, problem || (heard ? 'Check the dictated text, then press Enter to send.' : 'Stopped listening. No words were added.'));
       };
       active = recording;
       show(true, 'Starting the microphone…');

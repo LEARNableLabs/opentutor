@@ -3,6 +3,7 @@
 // machine, not only on the code, and run under `npm run test:heavy`.
 export const heavyTests = [
   'tests/web-theme-browser.test.js',
+  'tests/web-first-run-browser.test.js',
   'tests/web-mobile.test.js',
   'tests/resource-preview.test.js',
   'tests/package-contents.test.js',
@@ -12,6 +13,7 @@ export const heavyTests = [
   'tests/bot/dev-agent.test.js',
   'tests/integration/agent-platforms.test.js',
   'tests/integration/test-isolation.test.js',
+  'tests/simulation-runner.test.js',
 ];
 
 export const testEnv = {
@@ -48,6 +50,7 @@ export const testEnv = {
       OPENTUTOR_ADMIN_PASSWORD: '',
       OPENTUTOR_DATA_DIR: '',
       OPENTUTOR_HOST: '',
+      OPENTUTOR_KEY_SECRET: '',
       OPENTUTOR_LLM: '',
       OPENTUTOR_PASSWORD: '',
       OPENTUTOR_PIPELINE_LLM: '',

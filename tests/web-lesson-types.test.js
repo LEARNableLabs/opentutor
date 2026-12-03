@@ -11,6 +11,12 @@ import { learnerRequest } from '../lib/core/learner-record.js';
 
 const article = 'https://ocw.mit.edu/alpha';
 const video = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=90';
+const vimeo = 'https://vimeo.com/channels/architecture';
+const videoPages = [
+  video, vimeo, 'https://www.ted.com/talks/jill_tarter_join_the_seti_search',
+  'https://www.khanacademy.org/science/biology/cellular-molecular-biology/stem-cells-and-cancer/v/cancer',
+  'https://www.coursera.org/lecture/crash-course-in-causality/introduction-to-confounding-zID6L',
+];
 const plan = {
   diagnostic: 'What would happen if alpha changed?',
   followUp: 'How could you test that?',
@@ -87,20 +93,22 @@ it.each([
   expect(active().steps).toEqual(['diagnostic', 'followUp', 'application']);
 });
 
-it('opens a resource-drop on the lesson’s verified video (#289)', async () => {
-  seed('resource-drop', [video]);
+it.each(videoPages)('opens a text lesson when the only resource would require a video (%s, #469)', async (url) => {
+  seed('resource-drop', [url]);
   const check = vi.fn(async () => ({ ok: true }));
   vi.stubGlobal('fetch', check);
-  generate.mockResolvedValueOnce({ text: JSON.stringify({ ...plan, resourceUrl: video }) });
+  generate.mockResolvedValueOnce({ text: JSON.stringify({
+    ...plan, resourceUrl: url, resourceQuestion: 'What did you see in the clip?',
+  }) });
   const opened = await turn();
-  expect(opened.body.visual).toMatchObject({ kind: 'video', id: 'dQw4w9WgXcQ', start: 90 });
-  expect((await turn()).body.visual).toEqual(opened.body.visual);
-  expect(check).toHaveBeenCalledTimes(1);
+  expect(opened.body.reply).toContain(plan.diagnostic);
+  expect(opened.body.resourceFirst).toBeUndefined();
+  expect((await turn()).body.reply).toBe(opened.body.reply);
+  expect(check).not.toHaveBeenCalled();
 });
 
 it.each([
   { kind: 'article', url: article, presentation: { reply: expect.stringContaining(`[Read the lesson resource](${article})`) } },
-  { kind: 'video', url: video, presentation: { visual: { kind: 'video', id: 'dQw4w9WgXcQ', start: 90 }, resourceFirst: true } },
 ])('restores the selected $kind on a resource-drop follow-up', async ({ url, presentation }) => {
   seed('resource-drop', [url]);
   const check = vi.fn(async () => ({ ok: true }));
@@ -123,6 +131,30 @@ it.each([
   expect(generate).toHaveBeenCalledTimes(2);
   expect(check).toHaveBeenCalledTimes(checksAtStart);
   expect(active()).toEqual(saved);
+});
+
+it.each([
+  { url: video, visual: { kind: 'video', id: 'dQw4w9WgXcQ', start: 90 } },
+  { url: vimeo, article: vimeo },
+])('offers a written question on an older video turn without grading a stale draft ($url, #469)', async (resource) => {
+  seed('resource-drop', [article, resource.url]);
+  const { lessonId } = (await turn()).body;
+  await turn({ lessonId, step: 0, answer: 'My first answer' });
+  const saved = active();
+  state.writeKV('web_lesson:demo', JSON.stringify({
+    ...saved, article: resource.article, visual: resource.visual,
+    reply: 'What did you see in the clip?',
+    plan: { ...saved.plan, resourceUrl: resource.url },
+  }));
+  const stale = { lessonId, step: 1, answer: 'My answer about the video' };
+  const resumed = await turn();
+  expect(resumed.body).toMatchObject({
+    lessonId, step: 1, reply: 'How would you use alpha in an example of your own?',
+  });
+  expect(resumed.body.visual).toBeUndefined();
+  expect((await turn({ ...stale, recover: true })).body.recovery).toBe('unavailable');
+  expect((await turn(stale)).status).toBe(409);
+  expect((await turn({ ...stale, revision: resumed.body.revision, answer: 'My text answer' })).body.done).toBe(true);
 });
 
 it('falls back when the selected video is unavailable (#289)', async () => {
@@ -160,6 +192,24 @@ it('hints on the challenge and returns to the same problem after grading (#289)'
   await turn({ lessonId, step: 1, hint: true });
   expect(generate.mock.lastCall[1][0].content).toContain(plan.challenge);
   expect((await turn({ lessonId, step: 1, answer: 'My second attempt' })).body.done).toBe(true);
+});
+
+it.each(['idk', 'x = 5'])('teaches and closes a challenge after its last attempt (%s)', async (answer) => {
+  seed('question');
+  const { body: open } = await turn();
+  const send = (previous, answer) => turn({
+    lessonId: previous.lessonId, step: previous.step, revision: previous.revision, answer,
+  });
+  let current = open;
+  if (answer !== 'idk') {
+    generate.mockResolvedValueOnce({ text: '<assessment>{"score":0.1,"clue":"Start by subtracting from both sides."}</assessment>' });
+    ({ body: current } = await send(open, 'x = 4'));
+    expect(current).toMatchObject({ step: 1, done: false });
+  }
+  generate.mockResolvedValueOnce({ text: '<assessment>{"score":0.1}</assessment>Subtract from both sides, then divide to isolate x.' });
+  const { body: closed } = await send(current, answer);
+  expect(closed).toMatchObject({ done: true, reply: 'Subtract from both sides, then divide to isolate x.' });
+  expect(closed.step).toBe(current.step + 1);
 });
 
 it.each([

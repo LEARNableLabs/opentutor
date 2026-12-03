@@ -598,6 +598,9 @@ footer .brand {
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
+.auth-field-error:empty {
+  margin: 0;
+}
 /* #160: after an account is deleted. Rendered but empty until filled, so a screen reader
    hears it arrive; lined up with the hero's gutters. */
 .notice:not(:empty) {

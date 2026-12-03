@@ -47,7 +47,11 @@ function frontend(route, search = '', options = {}) {
     '/api/openrouter': [200, { connected: false, trialLessons: 3, trialLessonsLeft: 3, limitRemaining: null, chat: { remaining: 10 } }],
   };
   const context = vm.createContext({
-    document: { documentElement: root, querySelector: $, createElement: () => element(), querySelectorAll: () => [] },
+    document: {
+      documentElement: root, querySelector: $, createElement: () => element(), querySelectorAll: () => [],
+      get activeElement() { return focused; },
+      set activeElement(element) { focused = element; },
+    },
     localStorage: options.storage ?? { getItem: () => null, removeItem() {} }, sessionStorage: { removeItem() {} },
     location: { search, hash: options.hash ?? '', pathname: '/learn.html', assign: vi.fn(), replace: vi.fn() },
     history: { replaceState: vi.fn() },
@@ -161,7 +165,7 @@ it.each([true, false])('loads the workspace and allows sign-out when storage thr
 it('shows a self-signup account how many free lessons it has left', async () => {
   const { $ } = frontend((url) => (url === '/api/openrouter' ? [200, { connected: false, trialLessons: 3, trialLessonsLeft: 2, limitRemaining: null }] : null));
   await settle();
-  expect($('#key-status').textContent).toBe('2 of 3 free lessons left');
+  expect($('#key-status').textContent).toBe('2 of 3 free lessons left. Preparing a new lesson uses one free lesson before you answer.');
   expect($('#key-status').classList.contains('hidden')).toBe(false);
 });
 
@@ -324,7 +328,7 @@ it('makes the page behind the onboarding dialog inert until the dialog closes', 
   expect($('#app').inert).toBe(false);
 });
 
-it('returns focus to the Courses control when onboarding closes on a chosen topic (#460)', async () => {
+it('focuses the first question after the onboarding tour closes (#460, #464)', async () => {
   const start = { reply: 'Why?', lesson: { module: 'M', day: 1, title: 'T' }, step: 0, totalSteps: 3 };
   const { $, focused } = frontend((url) => ({
     '/api/user': [200, { hasProfile: false, onboarded: false }],
@@ -343,7 +347,7 @@ it('returns focus to the Courses control when onboarding closes on a chosen topi
   await settle();
   expect($('#onboarding-overlay').classList.contains('hidden')).toBe(true);
   expect($('#app').inert).toBe(false);
-  expect(focused()).toBe($('#btn-topics'));
+  expect(focused()).toBe($('#lesson-prompt'));
 });
 
 it('keeps an over-long answer or message in its box and says why, instead of sending it', async () => {
@@ -612,7 +616,12 @@ it('shows HTML in a tutor reply as text, while still rendering its markdown', as
 });
 
 // #160: a self-signup account deletes itself, behind a typed confirmation.
-const CONFIRM = 'This permanently deletes your account and all your learning data. Type DELETE to confirm.';
+async function confirmDelete($, text = 'DELETE') {
+  await $('#btn-delete-account').click();
+  $('#delete-account-text').value = text;
+  $('#delete-account-text').dispatch('input');
+  await $('#delete-account-form').dispatch('submit');
+}
 const deletions = (calls) =>
   calls.filter((c) => c.url === '/api/account' && JSON.parse(c.init.body || '{}').action === 'delete');
 
@@ -631,10 +640,8 @@ it.each([
 it.each([[null], [''], ['delete'], ['DELETE ']])('sends nothing when the confirmation is %j', async (answer) => {
   const { $, calls, context } = frontend(() => null);
   await settle();
-  context.prompt = vi.fn(() => answer);
-  await $('#btn-delete-account').click();
-  await settle();
-  expect(context.prompt).toHaveBeenCalledWith(CONFIRM);
+  await confirmDelete($, answer ?? '');
+  expect($('#delete-account-submit').disabled).toBe(true);
   expect(deletions(calls)).toEqual([]);
   expect(context.location.assign).not.toHaveBeenCalled();
 });
@@ -642,9 +649,7 @@ it.each([[null], [''], ['delete'], ['DELETE ']])('sends nothing when the confirm
 it('deletes the account once the student types DELETE, then leaves for the home page', async () => {
   const { $, calls, context } = frontend((url, init) => (url === '/api/account' && init.method === 'POST' ? [200, { ok: true }] : null));
   await settle();
-  context.prompt = vi.fn(() => 'DELETE');
-  await $('#btn-delete-account').click();
-  await settle();
+  await confirmDelete($);
   expect(deletions(calls).map((c) => [c.init.method, JSON.parse(c.init.body)])).toEqual([['POST', { action: 'delete', confirm: 'DELETE' }]]);
   expect(context.location.assign).toHaveBeenCalledWith('/?deleted=1');
 });
@@ -655,11 +660,8 @@ it.each([
 ])('stays and says why when the server %s', async (_how, answer, message) => {
   const { $, context } = frontend((url, init) => (url === '/api/account' && init.method === 'POST' ? answer() : null));
   await settle();
-  context.prompt = vi.fn(() => 'DELETE');
-  context.alert = vi.fn();
-  await $('#btn-delete-account').click();
-  await settle();
-  expect(context.alert).toHaveBeenCalledWith(message);
+  await confirmDelete($);
+  expect($('#delete-account-status').textContent).toBe(message);
   expect(context.location.assign).not.toHaveBeenCalled();
   expect(context.location.replace).not.toHaveBeenCalled();
 });
@@ -676,13 +678,8 @@ it('refreshes an expired session once and retries the delete without asking agai
     return ++deletes === 1 ? [401, { error: 'Please sign in again to delete your account.' }] : [200, { ok: true }];
   });
   await settle();
-  context.prompt = vi.fn(() => 'DELETE');
-  context.alert = vi.fn();
-  await $('#btn-delete-account').click();
-  await settle();
+  await confirmDelete($);
   expect(accountPosts(calls)).toEqual(['delete', 'refresh', 'delete']);
-  expect(context.prompt).toHaveBeenCalledTimes(1);
-  expect(context.alert).not.toHaveBeenCalled();
   expect(context.location.assign).toHaveBeenCalledWith('/?deleted=1');
 });
 
@@ -695,16 +692,12 @@ it.each([
     return JSON.parse(init.body).action === 'refresh' ? refreshed : [401, { error: 'Please sign in again to delete your account.' }];
   });
   await settle();
-  context.prompt = vi.fn(() => 'DELETE');
-  context.alert = vi.fn();
-  await $('#btn-delete-account').click();
-  await settle();
+  await confirmDelete($);
   expect(accountPosts(calls)).toEqual(['delete', 'refresh']);
   if (message) {
-    expect(context.alert).toHaveBeenCalledWith(message);
+    expect($('#delete-account-status').textContent).toBe(message);
     expect(context.location.assign).not.toHaveBeenCalled();
   } else {
-    expect(context.alert).not.toHaveBeenCalled();
     expect(context.location.assign).toHaveBeenCalledWith('/login.html');
   }
 });
@@ -999,7 +992,7 @@ it.each([false, true])('shows the active prompt and progress on open or resume (
   await settle();
   $('#active-topic').value = 'demo';
   await $('#btn-next').click();
-  expect($('#lesson-progress')?.textContent).toBe(`Step ${resumed ? 2 : 1} of 3`);
+  expect($('#lesson-progress')?.textContent).toBe(`Step ${resumed ? 2 : 1}`);
   expect($('#lesson-prompt').children[0].innerHTML).toContain(LESSON_START.reply);
   expect($('#lesson-history').classList.contains('hidden')).toBe(true);
   expect($('#answer-options').children).toHaveLength(1);
@@ -1019,14 +1012,14 @@ it('keeps the prompt in place while a reply streams, then moves the answered tur
     await settle();
     expect(f.$('#lesson-prompt')?.children[0]?.innerHTML).toContain(LESSON_START.reply);
     expect(f.$('#lesson-preview').innerHTML).toContain('First, some feedback.');
-    expect(f.$('#lesson-progress').textContent).toBe('Step 1 of 3');
+    expect(f.$('#lesson-progress').textContent).toBe('Step 1');
   } finally {
     frame('done', { ...LESSON_START, reply: 'What if the payoff changes?', step: 1 });
     stream.close();
     await sent;
   }
   expect(f.$('#lesson-prompt').children[0].innerHTML).toContain('What if the payoff changes?');
-  expect(f.$('#lesson-progress').textContent).toBe('Step 2 of 3');
+  expect(f.$('#lesson-progress').textContent).toBe('Step 2');
   expect(f.$('#lesson-conversation').children.map((node) => node.innerHTML)).toEqual([
     expect.stringContaining(LESSON_START.reply),
     expect.stringContaining('my answer'),
@@ -1045,7 +1038,7 @@ it('keeps the prompt, choices and draft in place when an answer fails (#364)', a
   await $('#btn-lesson-answer').click();
   expect($('#lesson-input').value).toBe('my answer');
   expect($('#answer-options').children.map((node) => node.textContent)).toEqual(['One', 'Two']);
-  expect($('#lesson-progress').textContent).toBe('Step 1 of 3');
+  expect($('#lesson-progress').textContent).toBe('Step 1');
   expect($('#lesson-status').textContent).toContain('Try again.');
 });
 
@@ -1077,7 +1070,7 @@ it('keeps an incomplete preview until the interrupted turn is reconciled (#194)'
   expect(f.$('#lesson-preview-status').classList.contains('hidden')).toBe(false);
   recovery = { ...LESSON_START, recovery: 'advanced', matched: true, step: 1, reply: 'Saved next question?' };
   await check.click();
-  expect(f.$('#lesson-progress').textContent).toBe('Step 2 of 3');
+  expect(f.$('#lesson-progress').textContent).toBe('Step 2');
   expect(f.$('#lesson-prompt').children[0].innerHTML).toContain('Saved next question?');
   expect(f.$('#lesson-preview-status').classList.contains('hidden')).toBe(true);
   expect(f.$('#lesson-input').value).toBe('');
@@ -1550,7 +1543,7 @@ it('welcomes a returning student by name, with each course and its next step', a
   expect(f.$('#empty-hint').classList.contains('hidden')).toBe(true);
   expect(f.$('#welcome').classList.contains('hidden')).toBe(false);
   const [first, second] = f.$('#welcome-courses').children;
-  expect(first.children[0].children.map((n) => n.textContent)).toEqual(['Game Theory', '2 of 29 lessons done. You\'re on question 2 of 3 in lesson 3, “Prisoners”']);
+  expect(first.children[0].children.map((n) => n.textContent)).toEqual(['Game Theory', '2 of 29 lessons done. You\'re on step 2 in lesson 3, “Prisoners”']);
   expect(first.children[1]).toMatchObject({ className: 'primary', textContent: '▶ Continue' });
   expect(second.children[0].children.map((n) => n.textContent)).toEqual(['Amateur radio', '0 of 27 lessons done. Next: lesson 1, “Radio waves”']);
   expect(second.children[1]).toMatchObject({ className: 'secondary', textContent: '▶ Start' });
@@ -1567,7 +1560,7 @@ it('greets without a name it does not have, and offers a new topic or the chat',
     return null;
   });
   await settle();
-  expect(f.$('#empty-title').textContent).toBe('Welcome back.');
+  expect(f.$('#empty-title').textContent).toBe('Welcome.');
   await f.$('#welcome-find').click();
   expect(f.$('#view-topics').open).toBe(true);
   await f.$('#welcome-ask').click();

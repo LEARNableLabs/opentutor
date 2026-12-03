@@ -330,7 +330,12 @@
       "concepts": ["membranes review", "adsorption review", "advanced oxidation review", "reuse review"],
       "difficulty": 1,
       "type": "review",
-      "resources": [],
+      "resources": [
+        "https://www.youtube.com/watch?v=KIf7yKVeu4c",
+        "https://www.youtube.com/watch?v=4-gkbKOehCE",
+        "https://www.youtube.com/watch?v=Yv2lfSaeirw",
+        "https://www.youtube.com/watch?v=nwI748a7g-M"
+      ],
       "status": "pending"
     }
   ]

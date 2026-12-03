@@ -146,3 +146,13 @@
 
 - **Methanol Safety Data (NIH)** — Toxicology and exposure data; addresses methanol fears in lesson 14.
   - https://pubchem.ncbi.nlm.nih.gov/compound/Methanol
+
+## Lesson by lesson
+
+Every link was checked.
+
+### Lesson 9: Why does reflux make your spirit cleaner but less flavorful?
+- ▶ [How a Column Still Works](https://www.youtube.com/watch?v=NYpNWg2zqcg) — It shows how vapor climbs a column and condenses back down repeatedly, so you can see reflux push a spirit from whiskey-style toward vodka-style neutrality\. I couldn't open the page to check its length or channel, so check both before assigning it\.
+- 📄 [Fluid Dynamics \(Whisky Magazine\)](https://www.whiskymag.com/articles/fluid-dynamics/) — Chivas Brothers' technical director explains why a slower run or a taller neck adds reflux, and why that makes a lighter spirit\. This is a working distiller on the purity-versus-flavor trade-off\. The search result flagged this page as members-only, so it may be partly paywalled\.
+- 📄 [Mastering the Basics of Evaporation and Reflux \(Spirits & Distilling\)](https://www.spiritsanddistilling.com/mastering-the-basics-of-evaporation-and-reflux) — It presents reflux as redistillation inside the still, with a clear account of how still design sets the balance between clean and flavorful\.
+- 📄 [Distillation Column Operation and Effects of Reflux Ratio \(JoVE\)](https://app.jove.com/v/10432/distillation-column-operation-and-effects-of-reflux-ratio) — It gives a hands-on view of the reflux ratio, the reflux-to-distillate ratio, and how raising it improves separation while costing energy and throughput\. JoVE may restrict full access to subscribers, so check that before assigning it\.

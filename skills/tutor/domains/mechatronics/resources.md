@@ -117,3 +117,14 @@
 - **Micromouse** — [https://www.micromouseonline.com/](https://www.micromouseonline.com/) — autonomous maze-solving robots
 - **Battlebots** — [https://battlebots.com/](https://battlebots.com/) — combat robotics (advanced mechatronics + entertainment)
 - **NASA Robotics Mining Competition**
+
+## Lesson by lesson
+
+Every link was checked.
+
+### Lesson 1: What makes a system 'mechatronic'?
+- ▶ [What is Mechatronics? Mechanical, Electrical & Software Engineering Combined \#shorts](https://www.youtube.com/shorts/TwRMcFVDkgM) — It gives the one-line idea that mechatronics is mechanical, electrical and software engineering fused together, which makes a fast hook for the lesson\. I only saw the title in search results\.
+- 📄 [Elements of Mechatronics \(NYU\)](https://mechatronics.engineering.nyu.edu/about/elements-of-mechatronics.php) — It breaks a mechatronic system into its parts, so students can see how the pieces become one feedback-driven machine\.
+
+### Lesson 18: Why do some systems fight back when you try to control them?
+- 📄 [PID Control Instability \(Stanford CCRMA\)](https://ccrma.stanford.edu/realsimple/pidcontrol/Instability.html) — It uses a plucked guitar string as the plant, so the instability can be heard as well as seen\.

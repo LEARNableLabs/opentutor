@@ -10,6 +10,7 @@ function loginPage(search, account, options = {}) {
   const source = fs.readFileSync(new URL('../public/login.js', import.meta.url), 'utf8');
   const element = () => ({
     textContent: '', hidden: false, children: [],
+    setAttribute() {},
     addEventListener(name, fn) { this[name] = fn; },
     append(...n) { this.children.push(...n); }, replaceChildren(...n) { this.children = n; },
   });

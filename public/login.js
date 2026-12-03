@@ -39,6 +39,7 @@ function configure() {
     accent.textContent = 'Tutor';
     $('#auth-title').append(accent);
   }
+  document.title = `${mode === 'login' ? 'Log in' : $('#auth-title').textContent} · OpenTutor`;
   $('#auth-eyebrow').textContent = signup ? 'Make space for curiosity' : 'Your learning, continued';
   $('#auth-description').textContent = signup
     ? 'Start with a question. Your account includes 3 free lessons and up to 10 free Ask turns, subject to a shared daily limit. Connect OpenRouter or add a provider key to keep going.'
@@ -60,6 +61,13 @@ function configure() {
   $('#password').minLength = signup || reset ? 12 : 1;
   $('#password').autocomplete = signup || reset ? 'new-password' : 'current-password';
   $('#password-help').hidden = !signup && !reset;
+  // #469: keep signup validation visible and tied to the field after submit.
+  $('#account-form').noValidate = signup;
+  if (signup) {
+    $('#email').pattern = String.raw`\S+@\S+\.\S+`;
+    $('#email').setAttribute('aria-describedby', 'email-error');
+    $('#password').setAttribute('aria-describedby', 'password-help password-error');
+  }
   $('#credential-field').hidden = !legacy;
   $('#credential').required = legacy;
   $('#auth-submit').textContent = signup
@@ -87,10 +95,32 @@ async function action(body) {
   if (!res.ok) throw Object.assign(Error(data.error || 'Please try again.'), { code: data.code });
   return data;
 }
+function signupFieldError(field, message) {
+  const error = $(`#${field.id}-error`);
+  error.textContent = message;
+  if (message) field.setAttribute('aria-invalid', 'true');
+  else field.removeAttribute('aria-invalid');
+}
+for (const id of ['#email', '#password']) {
+  const field = $(id);
+  field.addEventListener('input', () => {
+    if (mode === 'signup' && field.validity.valid) signupFieldError(field, '');
+  });
+}
 $('#account-form').addEventListener('submit', async (event) => {
   event.preventDefault();
-  $('#auth-submit').disabled = true;
   $('#auth-status').textContent = '';
+  if (mode === 'signup') {
+    const fields = [$('#email'), $('#password')];
+    for (const field of fields) {
+      signupFieldError(field, field.validity.patternMismatch ? 'Enter a valid email address.' : field.validationMessage);
+    }
+    const invalid = fields.find((field) => !field.validity.valid);
+    if (invalid) return invalid.focus();
+  }
+  const submit = $('#auth-submit');
+  const focused = mode === 'signup' && document.activeElement === submit;
+  submit.disabled = true;
   try {
     const data = await action({
       action: mode,
@@ -115,7 +145,8 @@ $('#account-form').addEventListener('submit', async (event) => {
     }
     $('#auth-status').textContent = error.message;
   } finally {
-    $('#auth-submit').disabled = false;
+    submit.disabled = false;
+    if (focused && document.activeElement === document.body) submit.focus();
   }
 });
 configure();

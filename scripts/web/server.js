@@ -32,7 +32,7 @@ import { authenticateRequest, authFailure } from '../../api/_lib/auth.js';
 import { userView } from '../../lib/core/welcome.js';
 import { learnerRequest } from '../../lib/core/learner-record.js';
 import { dailyGreeting } from '../../lib/core/greeting.js';
-import { checkAdmin, adminFailure } from '../../api/_lib/admin-auth.js';
+import { checkAdmin, adminFailure, adminSessionAction, handleAdminSession } from '../../api/_lib/admin-auth.js';
 import { listStudents, findStudent, provisionStudent, decommissionStudent, reenableAccount } from '../../lib/core/students.js';
 import { createAdapterFromEnv, createPipelineAdapterFromEnv } from '../../lib/adapters/index.js';
 
@@ -89,14 +89,16 @@ const MIME = {
 
 // #172: the same headers vercel.json sends. No other site may frame a page, a
 // response is never sniffed into another type, and a referrer carries no path.
+// #468: KaTeX emits style attributes for layout while scripts remain same-origin.
 const SECURITY_HEADERS = {
-  'Content-Security-Policy': "frame-ancestors 'none'; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self' https://en.wikipedia.org https://export.arxiv.org",
+  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' https://upload.wikimedia.org; media-src 'self'; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self' https://en.wikipedia.org https://export.arxiv.org; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
   'X-Frame-Options': 'DENY',
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
 };
 
 const server = http.createServer(async (req, res) => {
+  const requestStartedAt = performance.now();
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) res.setHeader(name, value);
   // #313: Node accepts targets that URL() rejects ('//', 'http://'). Thrown here,
   // in an async handler, that ended the process for every user.
@@ -109,7 +111,7 @@ const server = http.createServer(async (req, res) => {
 
   // API routes
   if (url.pathname.startsWith('/api/')) {
-    return handleAPI(req, res, url);
+    return handleAPI(req, res, url, requestStartedAt);
   }
 
   // Static files (served from root public/)
@@ -136,6 +138,10 @@ server.requestTimeout = 60_000;
 // functions in lib/core/students.js, the way the lesson route is shared.
 
 async function handleAdmin(req, res, url) {
+  const action = url.searchParams.get('action');
+  if (url.pathname === '/api/admin/students' && adminSessionAction(action)) {
+    return mountHandler(req, res, (request, response) => handleAdminSession(request, response, action), { readBody: action !== 'logout' });
+  }
   const auth = checkAdmin(req);
   if (!auth.ok) {
     const { status, body } = adminFailure(auth);
@@ -246,7 +252,7 @@ async function studentStats(student) {
 
 // ── API handlers ────────────────────────────────────────────
 
-async function handleAPI(req, res, url) {
+async function handleAPI(req, res, url, requestStartedAt) {
   res.setHeader('Content-Type', 'application/json');
   res.setHeader('Cache-Control','private, no-store');
 
@@ -270,14 +276,14 @@ async function handleAPI(req, res, url) {
 
   try {
     const rootState = state;
-    return await handleStudentAPI(req, res, url, auth.userId == null ? rootState : rootState.forStudent(auth.userId, auth.account?.generation), auth.account);
+    return await handleStudentAPI(req, res, url, auth.userId == null ? rootState : rootState.forStudent(auth.userId, auth.account?.generation), auth.account, requestStartedAt);
   } catch (err) {
     console.error('[api]', err.message);
     return fail(res, 500, 'The tutor is unavailable right now. Please try again.');
   }
 }
 
-async function handleStudentAPI(req, res, url, state, account) {
+async function handleStudentAPI(req, res, url, state, account, requestStartedAt) {
   try {
     // GET /api/topics — list all topics with progress
     if (req.method === 'GET' && url.pathname === '/api/topics') {
@@ -325,7 +331,7 @@ async function handleStudentAPI(req, res, url, state, account) {
       const ctx = { state, skills, getAdapter: (use) => adapterFor({ state, use, host: () => chatAdapter }) };
 
       if (!wantsStream) {
-        const { status, body } = await lessonTurn(ctx, payload);
+        const { status, body } = await lessonTurn(ctx, payload, { requestStartedAt });
         res.writeHead(status);
         return res.end(JSON.stringify(body, null, 2));
       }
@@ -342,7 +348,7 @@ async function handleStudentAPI(req, res, url, state, account) {
         const { status, body } = await lessonTurn(
           ctx,
           payload,
-          { onToken: (t) => send('token', t) },
+          { requestStartedAt, onToken: (t) => send('token', t) },
         );
         send(status === 200 ? 'done' : 'error', body);
       } catch (err) {
@@ -451,8 +457,8 @@ function json(res, data) {
 }
 
 // The Vercel-style handlers expect req.body and res.status().json().
-async function mountHandler(req, res, handler) {
-  try { req.body = req.method === 'POST' ? await readJson(req, res) : {}; }
+async function mountHandler(req, res, handler, { readBody: parse = true } = {}) {
+  try { req.body = parse && req.method === 'POST' ? await readJson(req, res) : {}; }
   catch (err) { return fail(res, 400, err instanceof RequestError ? err.message : 'Invalid request body'); }
   res.status = (code) => { res.statusCode = code; return res; };
   res.json = (body) => { res.end(JSON.stringify(body)); return res; };

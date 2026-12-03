@@ -208,7 +208,11 @@
       "concepts": ["Foreign Intelligence Surveillance Act", "Section 702", "incidental collection", "FISA Court"],
       "difficulty": 4,
       "type": "question",
-      "resources": [],
+      "resources": [
+        "https://www.youtube.com/watch?v=yQp63LVbUGQ",
+        "https://www.youtube.com/watch?v=cAzi_bRSCq0",
+        "https://www.brennancenter.org/our-work/research-reports/section-702-foreign-intelligence-surveillance-act"
+      ],
       "status": "pending"
     },
     {

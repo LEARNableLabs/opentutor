@@ -130,3 +130,17 @@
 
 - **Molchanovs Education** — Founded by Natalia Molchanova (greatest freediver in history), excellent physiology education
   https://www.molchanovs.com/
+
+## Lesson by lesson
+
+Every link was checked.
+
+### Lesson 25: How quickly do dive adaptations reverse when you stop training?
+- 📑 [Physiology, pathophysiology and \(mal\)adaptations to chronic apnoeic training: a state-of-the-art review](https://pubmed.ncbi.nlm.nih.gov/33791844/) — It shows what repeated breath-holding changes in the body and admits how little is known about long-term effects, which is a good starting point for asking what happens when training stops\.
+- 📄 [Adaptations we experience in freediving \(Part 1\) – DAN](https://www.dansa.org/blog/2022/10/15/adaptations-we-experience-in-freediving-part-1) — This readable overview of the adaptations a diver builds up shows what a student would be losing in a layoff\.
+- 📑 [Spleen volume and apnea performance in elite divers \(Frontiers in Physiology, 2012\)](https://frontiersin.org/articles/10.3389/fphys.2012.00173/full) — The top-scoring divers had spleens roughly twice the size of the lowest scorers \(about 538 mL against 270 mL\), so the spleen is one adaptation a student might expect to lose with detraining\.
+
+### Lesson 27: What medical conditions are absolute contraindications for freediving?
+- 📄 [PADI Freediver Medical History questionnaire](https://www.padi.com/sites/default/files/documents/padi-courses/10613_freedivermedicalhistory_v100.pdf) — This is the real screening form freediving students fill in, and it shows which answers \(such as heart disease or a known PFO\) require a physician's sign-off before you dive\.
+- 📄 [Specific Medical Contraindications to Diving \(MSD Manual\)](https://www.msdmanuals.com/professional/multimedia/table/specific-medical-contraindications-to-diving) — A one-page clinical table that separates conditions that rule you out from those that call for a case-by-case judgment\.
+- 📄 [UHMS Recreational Diving Medical Guidance \(2023\)](https://www.uhms.org/images/Recreational-Diving-Medical-Screening-System/forms/Diving_Medical_Guidance_EN_English_V2023.pdf) — It shows how diving doctors turn a "yes" on the questionnaire into a fit-to-dive decision\.

@@ -24,7 +24,10 @@
       "concepts": ["system integration", "interdisciplinary design", "feedback loops"],
       "difficulty": 1,
       "type": "mini-lesson",
-      "resources": [],
+      "resources": [
+        "https://www.youtube.com/shorts/TwRMcFVDkgM",
+        "https://mechatronics.engineering.nyu.edu/about/elements-of-mechatronics.php"
+      ],
       "status": "pending"
     },
     {
@@ -231,7 +234,9 @@
       "concepts": ["stability", "oscillation", "gain margins", "damping"],
       "difficulty": 4,
       "type": "real-world",
-      "resources": [],
+      "resources": [
+        "https://ccrma.stanford.edu/realsimple/pidcontrol/Instability.html"
+      ],
       "status": "pending"
     },
     {

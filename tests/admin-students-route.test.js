@@ -21,6 +21,9 @@ const handler = (await import('../api/admin/students.js')).default;
 
 const res = () => {
   const r = { statusCode: null, body: null };
+  const headers = new Map();
+  r.setHeader = (name, value) => headers.set(name, value);
+  r.getHeader = (name) => headers.get(name);
   r.status = (c) => { r.statusCode = c; return r; };
   r.json = (b) => { r.body = b; return r; };
   r.end = () => r;
@@ -41,6 +44,24 @@ afterEach(() => {
   fs.rmSync(root, { recursive: true, force: true });
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
+});
+
+it('issues a secure browser session on Vercel and invalidates it on password rotation (#468)', async () => {
+  vi.stubEnv('VERCEL', '1');
+  const headers = { host: 'tutor.example', origin: 'https://tutor.example' };
+  const post = (action, body) => call({ method: 'POST', headers, query: { action }, body });
+  const login = await post('login', { password: 'admin-secret' });
+  expect(login.statusCode).toBe(200);
+  expect(login.body).toEqual({ ok: true });
+  const [issued] = login.getHeader('Set-Cookie');
+  expect(issued).toMatch(/^ot_admin=[^;]+; Path=\/api\/admin\/students; HttpOnly; SameSite=Strict; Secure$/);
+  const cookie = issued.split(';')[0];
+  const list = () => call({ method: 'GET', headers: { cookie } });
+  expect((await list()).statusCode).toBe(200);
+  const logout = await post('logout', {});
+  expect(logout.getHeader('Set-Cookie')).toEqual(['ot_admin=; Path=/api/admin/students; HttpOnly; SameSite=Strict; Max-Age=0; Secure']);
+  vi.stubEnv('OPENTUTOR_ADMIN_PASSWORD', 'rotated-admin-secret');
+  expect((await list()).statusCode).toBe(401);
 });
 
 describe('disabled accounts (#131)', () => {

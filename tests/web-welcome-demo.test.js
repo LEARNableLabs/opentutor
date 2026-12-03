@@ -18,7 +18,9 @@ function browserPage(file, script, { respond, stored = {}, draft = new Map(), se
       className: attrs.match(/\bclass="([^"]*)"/)?.[1] ?? '',
       href: (attrs.match(/\bhref="([^"]*)"/)?.[1] ?? '').replaceAll('&amp;', '&'),
       hidden: /(^|\s)hidden(\s|=|$)/.test(attrs),
+      id: attrs.match(/\bid="([^"]+)"/)?.[1],
       value: '', textContent: '', children: [], attributes: {},
+      validity: { valid: true }, validationMessage: '',
       dataset: {}, style: {},
       classList: { add: (name) => classes.add(name), remove: (name) => classes.delete(name), contains: (name) => classes.has(name), toggle() {} },
       set innerHTML(value) { htmlWrites.push(value); },
@@ -31,6 +33,7 @@ function browserPage(file, script, { respond, stored = {}, draft = new Map(), se
       replaceChildren(...nodes) { this.children = nodes; },
       matches() { return false; },
       setAttribute(name, value) { this.attributes[name] = value; },
+      removeAttribute(name) { delete this.attributes[name]; },
       focus() {},
       remove() {},
     };
@@ -40,7 +43,10 @@ function browserPage(file, script, { respond, stored = {}, draft = new Map(), se
   const context = vm.createContext({
     document: {
       querySelector: (s) => nodes.get(s) ?? null,
-      querySelectorAll: () => [],
+      querySelectorAll: (selector) => selector === '.catalog-card > a'
+        ? created.filter((node) => node.className === 'catalog-card')
+          .flatMap(({ children }) => children.filter(({ tagName }) => tagName === 'A'))
+        : [],
       createElement: (tag) => { const node = element(tag); created.push(node); return node; },
     },
     fetch: async (url, init = {}) => {
@@ -49,7 +55,7 @@ function browserPage(file, script, { respond, stored = {}, draft = new Map(), se
     },
     location: { search, pathname: file === 'index.html' ? '/' : `/${file}`, hash: '', assign: vi.fn(), replace: vi.fn() },
     history: { replaceState: vi.fn() },
-    Response, URLSearchParams, console,
+    Response, URLSearchParams, console, setTimeout, clearTimeout,
     ResizeObserver: class { observe() {} },
   });
   for (const [area, values] of [['localStorage', storage], ['sessionStorage', draft]]) {
@@ -156,8 +162,11 @@ it.each([
   const first = learn('acct-first'); // Ordinary signup reaches learn without the demo flag.
   await settle();
   expect(first.$('#demo-recap').hidden).toBe(true);
-  first.context.prompt = () => 'DELETE';
   await first.$(button).click();
+  if (action === 'delete') {
+    first.$('#delete-account-text').value = 'DELETE';
+    await first.$('#delete-account-form').dispatch('submit', { preventDefault() {} });
+  }
   const request = first.calls.find(({ url, init }) => url === '/api/account' && init.method === 'POST');
   expect(JSON.parse(request.init.body).action).toBe(action);
   expect(first.context.location.assign).toHaveBeenCalledWith(destination);

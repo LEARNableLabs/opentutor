@@ -5,7 +5,7 @@
     <script src="/theme.js"></script>
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="referrer" content="no-referrer" />
-    <title>Welcome back · OpenTutor</title>
+    <title>Account · OpenTutor</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon.png" type="image/png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -45,6 +45,7 @@
               maxlength="254"
               required
             />
+            <p class="quiet auth-field-error" id="email-error" role="status"></p>
           </div>
           <div id="password-field">
             <label for="password">Password</label
@@ -57,6 +58,7 @@
               required
             />
             <p class="quiet" id="password-help" hidden>Use at least 12 characters.</p>
+            <p class="quiet auth-field-error" id="password-error" role="status"></p>
           </div>
           <!-- #467: self-declared, not a birth date: we keep only that it was accepted, and when. -->
           <div id="age-field" hidden>

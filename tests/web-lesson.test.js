@@ -5,6 +5,7 @@ import path from 'path';
 import { TutorStore } from '../lib/core/store.js';
 import { learnerRequest } from '../lib/core/learner-record.js';
 import { lessonTurn } from '../api/lesson.js';
+import { progressView } from '../lib/core/progress-stats.js';
 import { completeLesson } from '../lib/core/lesson-completion.js';
 import { buildStudentModel } from '../lib/core/student-model.js';
 import { recordReviewResult, registerConcepts } from '../lib/core/spaced-repetition.js';
@@ -944,19 +945,44 @@ describe('#291 adaptive lessons', () => {
     expect(ctx.getAdapter).toHaveBeenCalledTimes(1);
   });
 
-  it('skips and saves completion without grading an answer', async () => {
+  it('skips the current question, can recover the skip, and finishes after the last question (#464)', async () => {
+    adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, retrieval: null }) });
     const { body: opened } = await start();
-    const { body: done } = await send(opened, ' Skip ');
-    expect(done).toMatchObject({ done: true, lessonId: opened.lessonId });
-    expect(state.readCurriculum(topicSlug).lessons[0].status).toBe('completed');
-    expect(ctx.getAdapter).toHaveBeenCalledTimes(1);
+    const { body: followUp } = await send(opened, ' Skip ');
+    expect(followUp).toMatchObject({ done: false, step: 1, lessonId: opened.lessonId, reply: PLAN.followUp });
+    expect(state.readCurriculum(topicSlug).lessons[0].status).toBe('pending');
+    const { body: application } = await send(followUp, 'move on');
+    expect(application).toMatchObject({ done: false, step: 2, reply: PLAN.application, askConfidence: true });
     const { body: recovered } = await lessonTurn(ctx, {
-      topicSlug, lessonId: opened.lessonId, step: opened.step, answer: ' Skip ', recover: true,
+      topicSlug, lessonId: opened.lessonId, step: 1, answer: 'move on', recover: true,
     });
-    expect(recovered).toMatchObject({ recovery: 'finished', matched: true, done: true });
+    expect(recovered).toMatchObject({ recovery: 'advanced', matched: true, step: 2 });
+    expect((await send(followUp, 'A late answer')).status).toBe(409);
+    expect((await send(application, 'skip')).body).toMatchObject({ done: true, skipped: true, lessonId: opened.lessonId });
+    expect(state.readCurriculum(topicSlug).lessons[0]).toMatchObject({ engagement: 'skipped' });
+    expect(ctx.getAdapter).toHaveBeenCalledTimes(1);
+    expect(await progressView(state)).toMatchObject({ streak: 0, lessonsThisWeek: 0 });
   });
 
-  it('reschedules a graded retrieval without registering the skipped lesson concepts', async () => {
+  it('excludes saved all-skip lessons from streak and weekly counts (#464)', async () => {
+    state.markLessonComplete(topicSlug, 1, 'skipped');
+    expect(await progressView(state)).toMatchObject({ streak: 0, lessonsThisWeek: 0 });
+  });
+
+  it('finishes and counts a lesson when a learner answers before skipping the last question (#464)', async () => {
+    adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, retrieval: null }) });
+    const { body: opened } = await start();
+    adapter.generate.mockResolvedValueOnce({ text: '<assessment>{"score":0.9}</assessment>Good.' });
+    const { body: application } = await send(opened, 'Alpha affects the result.');
+    expect(application).toMatchObject({ step: 1, askConfidence: true });
+    const { body: done } = await send(application, 'skip');
+    expect(done).toMatchObject({ done: true });
+    expect(done.skipped).toBeUndefined();
+    expect(state.readCurriculum(topicSlug).lessons[0].engagement).toBe('correct');
+    expect(await progressView(state)).toMatchObject({ streak: 1, lessonsThisWeek: 1 });
+  });
+
+  it('reschedules a graded retrieval when later questions are skipped', async () => {
     const overdue = '2020-01-01';
     state.updateProgress((p) => {
       p.spaced_repetition = registerConcepts({}, topicSlug, ['prior beta'], overdue);
@@ -965,7 +991,9 @@ describe('#291 adaptive lessons', () => {
     expect(opened.reply).toContain('what is prior beta');
     const { body: diagnostic } = await send(opened, 'My explanation of prior beta');
     expect(diagnostic).toMatchObject({ step: 1, done: false });
-    expect(await send(diagnostic, 'skip')).toMatchObject({ status: 200, body: { done: true } });
+    const { body: followUp } = await send(diagnostic, 'skip');
+    const { body: application } = await send(followUp, 'skip');
+    expect(await send(application, 'skip')).toMatchObject({ status: 200, body: { done: true } });
     expect(graded()).toEqual(['retrieval']);
 
     const records = state.readProgress().spaced_repetition;
@@ -998,11 +1026,15 @@ describe('#291 adaptive lessons', () => {
     expect(reviewed).toMatchObject({ interval: 25, streak: 4 });
 
     vi.setSystemTime(answeredAt + 2000);
-    expect(await send(retry, 'skip')).toMatchObject({ status: 200, body: { done: true } });
+    const { body: diagnostic } = await send(retry, 'skip');
+    expect(diagnostic).toMatchObject({ step: 1, done: false });
+    const { body: followUp } = await send(diagnostic, 'skip');
+    const { body: application } = await send(followUp, 'skip');
+    expect(await send(application, 'skip')).toMatchObject({ status: 200, body: { done: true } });
     expect(state.readProgress().spaced_repetition[key]).toEqual(reviewed);
   });
 
-  it("does not award today's concepts or raise difficulty after a correct retrieval followed by Skip", async () => {
+  it("does not grade today's concepts from a correct retrieval alone", async () => {
     state.writeKV('generated_topic:previous', {
       curriculum: {
         topic: 'Previous',
@@ -1016,7 +1048,9 @@ describe('#291 adaptive lessons', () => {
     adapter.generate.mockResolvedValueOnce({ text: '<assessment>{"score":0.9}</assessment>Correct.' });
     const { body: diagnostic } = await send(opened, 'My explanation of prior beta');
     expect(diagnostic).toMatchObject({ step: 1, done: false });
-    expect(await send(diagnostic, 'skip')).toMatchObject({ status: 200, body: { done: true } });
+    const { body: followUp } = await send(diagnostic, 'skip');
+    const { body: application } = await send(followUp, 'skip');
+    expect(await send(application, 'skip')).toMatchObject({ status: 200, body: { done: true } });
     expect(graded()).toEqual(['retrieval']);
 
     const curriculum = state.readCurriculum(topicSlug);
@@ -1024,7 +1058,7 @@ describe('#291 adaptive lessons', () => {
     expect(buildStudentModel(learning, curriculum)).toMatchObject({
       concepts: { solid: [], shaky: [] }, exerciseCount: 0, recentAccuracy: 0.5, difficulty: { adjustment: 'none' },
     });
-    expect(curriculum.lessons[0]).toMatchObject({ status: 'completed', engagement: 'skipped' });
+    expect(curriculum.lessons[0]).toMatchObject({ status: 'completed', engagement: 'assisted' });
     expect(learning).toContain('retrieval=0.9');
   });
 

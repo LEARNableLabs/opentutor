@@ -55,9 +55,12 @@
 
           <div id="topic-build-status" role="status"></div>
           <button id="btn-retry-build" type="button" class="secondary hidden">Retry curriculum build</button>
-          <div id="lesson-loading" class="hidden">
-            <div class="spinner"></div>
-            <span>Preparing your lesson…</span>
+          <div id="lesson-loading" class="hidden" tabindex="-1" aria-labelledby="lesson-loading-title" aria-describedby="lesson-loading-detail" role="group">
+            <div class="spinner" aria-hidden="true"></div>
+            <div>
+              <p id="lesson-loading-title">Preparing your lesson…</p>
+              <p id="lesson-loading-detail" role="status"></p>
+            </div>
           </div>
 
           <div id="lesson-area" class="hidden">
@@ -70,8 +73,9 @@
               <div id="lesson-activity"></div>
               <div id="lesson-input-area" class="hidden">
                 <!-- #210: rated before the feedback. A control, not a second question from the tutor (#352). -->
-                <div id="confidence" class="hidden" role="group" aria-labelledby="confidence-label">
+                <div id="confidence" class="hidden" role="group" aria-labelledby="confidence-label" aria-describedby="confidence-purpose">
                   <span id="confidence-label">Rate how sure you are of this answer (optional): 1 is a guess, 5 is certain.</span>
+                  <p id="confidence-purpose">Your learner record compares your confidence with how well you answered.</p>
                   <div id="confidence-choices"></div>
                 </div>
                 <div class="lesson-answer-row">
@@ -83,7 +87,7 @@
                 <p id="lesson-voice-status" class="voice-status" role="status"></p>
                 <div id="answer-options" class="hidden" role="group" aria-label="Suggested answers"></div>
                 <button type="button" id="btn-lesson-hint" class="secondary">Get a hint</button>
-                <button type="button" id="btn-lesson-skip" class="secondary">Skip</button>
+                <button type="button" id="btn-lesson-skip" class="secondary">Skip question</button>
                 <button type="button" id="btn-lesson-deeper" class="secondary">Go deeper</button>
                 <details id="lesson-help">
                   <summary>Answering tips</summary>
@@ -113,10 +117,10 @@
                   </svg>
                 </button>
               </div>
-              <p id="lesson-status" role="status"></p>
+              <p id="lesson-status" role="status" tabindex="-1"></p>
               <p id="lesson-preview-status" class="hidden">Incomplete tutor reply</p>
               <div id="lesson-preview" aria-hidden="true"></div>
-              <button type="button" id="btn-lesson-recover" class="secondary hidden">Check answer</button>
+              <button type="button" id="btn-lesson-recover" class="secondary hidden" aria-describedby="lesson-status">Check answer</button>
             </section>
             <details id="lesson-history" class="hidden">
               <summary>Earlier turns</summary>
@@ -207,9 +211,9 @@
           <button id="close-chat" class="nav-btn" type="button" aria-label="Close Ask">Close</button>
         </div>
         <p id="chat-context" class="dim"></p>
-        <div id="chat-messages" role="log" aria-label="Conversation" tabindex="0"></div>
-        <p id="chat-status" class="dim" role="status"></p>
-        <button id="btn-chat-key" class="secondary hidden" type="button">Manage key to chat</button>
+        <div id="chat-messages" role="log" aria-live="polite" aria-label="Conversation" tabindex="0"></div>
+        <p id="chat-status" class="dim" role="status" tabindex="-1"></p>
+        <button id="btn-chat-key" class="secondary hidden" type="button" aria-describedby="chat-status">Manage key to chat</button>
         <div id="chat-companion" class="companion hidden" data-state="idle" role="status" aria-live="polite">
           <div class="companion-bubble">
             <p id="chat-companion-says" class="companion-says"></p>
@@ -236,7 +240,7 @@
             <button id="theme-toggle" type="button">Theme: System</button>
             <button id="btn-manage-key" type="button" class="hidden" aria-controls="connect-banner" aria-expanded="false">Manage key</button>
             <button id="btn-disconnect" type="button" class="hidden">Remove key</button>
-            <a id="parent-sharing-link" class="button secondary hidden" href="/parent.html?view=sharing">Share progress</a>
+            <a id="parent-sharing-link" class="nav-btn hidden" href="/parent.html?view=sharing">Share progress</a>
             <button id="btn-signout" type="button">Log out</button>
             <button id="btn-delete-account" type="button" class="hidden">Delete account</button>
           </div>
@@ -258,13 +262,28 @@
           </div>
         </div>
       </dialog>
+      <dialog id="delete-account-confirmation" class="learner-panel" aria-labelledby="delete-account-title" aria-describedby="delete-account-description">
+        <div class="panel-heading">
+          <h2 id="delete-account-title">Delete your account?</h2>
+        </div>
+        <form id="delete-account-form" class="panel-body">
+          <p id="delete-account-description">This permanently deletes your account and all your learning data.</p>
+          <label for="delete-account-text">Type DELETE to confirm</label>
+          <input id="delete-account-text" type="text" autocomplete="off" spellcheck="false" required />
+          <div class="account-actions">
+            <button id="delete-account-cancel" type="button" class="secondary" autofocus>Cancel</button>
+            <button id="delete-account-submit" type="submit" class="primary" disabled>Delete my account</button>
+          </div>
+          <p id="delete-account-status" role="status"></p>
+        </form>
+      </dialog>
     </div>
 
     <!-- Onboarding overlay -->
     <div id="onboarding-overlay" class="hidden" role="dialog" aria-modal="true" aria-label="Getting started">
       <div id="onboarding-modal">
         <h2>Welcome to OpenTutor</h2>
-        <div id="onboarding-chat"></div>
+        <div id="onboarding-chat" role="log" aria-live="polite" aria-label="Onboarding conversation"></div>
         <!-- #467 -->
         <p class="dim" id="onboarding-data-note">Sent to an AI model to write your lessons. Skip personal details. <a href="/privacy.html#what-goes-to-ai-models" target="_blank" rel="noopener">Privacy</a></p>
         <div id="onboarding-options" class="hidden" role="group" aria-label="Suggested answers"></div>
@@ -275,13 +294,13 @@
         <button id="btn-onboard-browse" type="button" class="secondary">Browse available topics</button>
         <!-- #272: once a course is chosen, where things are. Written here, so it is always right. -->
         <div id="onboarding-tour" class="hidden">
-          <p>You're all set. Here is where things are:</p>
+          <p id="onboarding-tour-intro">You're all set. Here is where things are:</p>
           <ul class="tour-list">
             <li><span aria-hidden="true">📚</span> <strong>Home</strong>: today's lesson, one step at a time.</li>
             <li><span aria-hidden="true">🗂️</span> <strong>Courses</strong>: browse ready-made courses or add your own.</li>
             <li><span aria-hidden="true">💬</span> <strong>Ask</strong>: ask anything, or ask for a new course.</li>
           </ul>
-          <button id="btn-tour-start" type="button" class="primary">Start learning</button>
+          <button id="btn-tour-start" type="button" class="primary" aria-describedby="onboarding-tour-intro">Start learning</button>
         </div>
       </div>
     </div>
