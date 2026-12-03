@@ -18,7 +18,9 @@ function browserPage(file, script, { respond, stored = {}, draft = new Map(), se
       className: attrs.match(/\bclass="([^"]*)"/)?.[1] ?? '',
       href: (attrs.match(/\bhref="([^"]*)"/)?.[1] ?? '').replaceAll('&amp;', '&'),
       hidden: /(^|\s)hidden(\s|=|$)/.test(attrs),
+      id: attrs.match(/\bid="([^"]+)"/)?.[1],
       value: '', textContent: '', children: [], attributes: {},
+      validity: { valid: true }, validationMessage: '',
       dataset: {}, style: {},
       classList: { add: (name) => classes.add(name), remove: (name) => classes.delete(name), contains: (name) => classes.has(name), toggle() {} },
       set innerHTML(value) { htmlWrites.push(value); },
@@ -31,6 +33,7 @@ function browserPage(file, script, { respond, stored = {}, draft = new Map(), se
       replaceChildren(...nodes) { this.children = nodes; },
       matches() { return false; },
       setAttribute(name, value) { this.attributes[name] = value; },
+      removeAttribute(name) { delete this.attributes[name]; },
       focus() {},
       remove() {},
     };
@@ -40,7 +43,10 @@ function browserPage(file, script, { respond, stored = {}, draft = new Map(), se
   const context = vm.createContext({
     document: {
       querySelector: (s) => nodes.get(s) ?? null,
-      querySelectorAll: () => [],
+      querySelectorAll: (selector) => selector === '.catalog-card > a'
+        ? created.filter((node) => node.className === 'catalog-card')
+          .flatMap(({ children }) => children.filter(({ tagName }) => tagName === 'A'))
+        : [],
       createElement: (tag) => { const node = element(tag); created.push(node); return node; },
     },
     fetch: async (url, init = {}) => {
