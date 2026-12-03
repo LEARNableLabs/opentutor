@@ -99,6 +99,27 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
   }
   const focused = () => page.evaluate(() => document.activeElement.id || document.activeElement.tagName);
 
+  it('shows the weekly lesson estimate and suggested limit before connecting (#515)', async () => {
+    await open();
+    await page.getByRole('button', { name: 'Account', exact: true }).click();
+    await page.getByRole('button', { name: 'Manage key' }).click();
+    const form = await shown('#connect-banner');
+    expect.soft(await form.innerText()).toContain('seven daily lessons cost about $0.03');
+    expect(await form.innerText()).toContain('$1 credit limit');
+  });
+
+  it.each([
+    [0.42, 'OpenRouter key saved. $0.42 remaining on your key’s credit limit.'],
+    [0, 'OpenRouter key saved. $0.00 remaining on your key’s credit limit.'],
+    [null, 'OpenRouter key saved'],
+  ])('shows the reported OpenRouter balance of %s under Account (#515)', async (limitRemaining, expected) => {
+    await open({ routes: {
+      '/api/openrouter': { connected: true, provider: 'openrouter', limitRemaining, chat: { remaining: null } },
+    } });
+    await page.getByRole('button', { name: 'Account', exact: true }).click();
+    expect(await (await shown('#key-status')).innerText()).toBe(expected);
+  });
+
   it('keeps focus while onboarding and announces the tutor reply (#469)', async () => {
     const pending = Promise.withResolvers();
     try {

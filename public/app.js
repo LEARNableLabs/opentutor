@@ -2392,8 +2392,12 @@ async function loadKeyStatus() {
   trialLessonsLeft = s.connected ? undefined : s.trialLessonsLeft;
   showKeyNotice();
   const provider = { openrouter: 'OpenRouter', anthropic: 'Anthropic', openai: 'OpenAI' }[s.provider];
+  // #515: Zero means the key has exhausted its limit. An absent limit has no balance to show.
+  const remaining = s.provider === 'openrouter' && Number.isFinite(s.limitRemaining)
+    ? `. ${s.limitRemaining.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 4 })} remaining on your key’s credit limit.`
+    : '';
   // #464: the server spends a slot on planning the first question.
-  $('#key-status').textContent = s.connected ? (provider ? `${provider} key saved` : 'Key saved')
+  $('#key-status').textContent = s.connected ? `${provider ? `${provider} key saved` : 'Key saved'}${remaining}`
     : `${s.trialLessonsLeft} of ${s.trialLessons} free lessons left. Preparing a new lesson uses one free lesson before you answer.`;
   $('#key-status').classList.remove('hidden');
   $('#btn-manage-key').classList.remove('hidden');
