@@ -3,6 +3,11 @@ import { createAdapter, createAdapterFromEnv, createPipelineAdapterFromEnv, Gemi
 import { recordModelCall } from '../lib/core/model-calls.js';
 
 // #54: the Gemini text adapter. fetch is always stubbed; nothing here calls Google.
+// The factory's local fallback also stays offline (#532).
+vi.mock('child_process', async (importOriginal) => ({
+  ...(await importOriginal()),
+  execFileSync: vi.fn(() => ''),
+}));
 
 const reply = (body, status = 200) => vi.fn(async () => new Response(JSON.stringify(body), { status }));
 const answer = (parts, finishReason = 'STOP', extra = {}) => ({ candidates: [{ content: { role: 'model', parts }, finishReason }], ...extra });
