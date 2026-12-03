@@ -5,6 +5,12 @@ import fs from 'node:fs';
 // so the tests read the pages the browser is served.
 const page = (name) => fs.readFileSync(new URL(`../public/${name}`, import.meta.url), 'utf8');
 
+it('discloses custom topic searches before submission and links to the privacy details (#520)', () => {
+  const html = page('learn.html');
+  expect(html).toMatch(/<summary>Add a topic<\/summary>[\s\S]*?id="add-topic-privacy"[^>]*>[^\n]*public research services[^\n]*href="\/privacy.html#custom-topic-research"[^\n]*\n\s*<div id="add-topic-form"/);
+  expect(page('privacy.html')).toMatch(/id="custom-topic-research"[\s\S]*?arXiv, Semantic Scholar, OpenAlex,[\s\S]*?DuckDuckGo, YouTube through Invidious, and GitHub/);
+});
+
 describe('teens and parents pages (#467)', () => {
   it('signup asks for the age statement, as a required box shown only in signup mode', () => {
     const html = page('login.html');

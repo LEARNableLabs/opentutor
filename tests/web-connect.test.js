@@ -53,7 +53,7 @@ function frontend(route, search = '', options = {}) {
       set activeElement(element) { focused = element; },
     },
     localStorage: options.storage ?? { getItem: () => null, removeItem() {} }, sessionStorage: { removeItem() {} },
-    location: { search, hash: options.hash ?? '', pathname: '/learn.html', assign: vi.fn(), replace: vi.fn() },
+    location: { search, hash: options.hash ?? '', pathname: '/learn.html', assign: vi.fn(), replace: vi.fn(), reload: vi.fn() },
     history: { replaceState: vi.fn() },
     Response, Headers, URL, URLSearchParams, TextDecoder, AbortController, console, setTimeout: (fn) => (timers.push(fn), 0), clearTimeout() {},
     ResizeObserver: class { observe() {} },
@@ -666,9 +666,52 @@ it.each([
   expect(context.location.replace).not.toHaveBeenCalled();
 });
 
-// The fetch wrapper leaves /api/account alone, so the delete refreshes an expired session itself.
+// The fetch wrapper leaves /api/account alone, so account actions handle expiry themselves.
 const accountPosts = (calls) =>
   calls.filter((c) => c.url === '/api/account' && c.init.method === 'POST').map((c) => JSON.parse(c.init.body).action);
+
+it('refreshes an expired session and downloads the export after one retry', async () => {
+  const data = { student: { id: 'acct-1' } };
+  let exports = 0;
+  const { $, calls, context, runTimers } = frontend((url, init) => {
+    if (url !== '/api/account' || init.method !== 'POST') return null;
+    if (JSON.parse(init.body).action === 'refresh') return [200, { user: { id: 'acct-1' } }];
+    return ++exports === 1 ? [401, { error: 'Please sign in again.' }] : [200, data];
+  });
+  await settle();
+  const link = context.document.createElement('a');
+  link.click = vi.fn();
+  vi.spyOn(context.document, 'createElement').mockReturnValueOnce(link);
+  try {
+    await $('#btn-export-data').click();
+    expect(accountPosts(calls)).toEqual(['export', 'refresh', 'export']);
+    expect(link.click).toHaveBeenCalledOnce();
+    expect(link.download).toBe('opentutor-data.json');
+    expect(await (await fetch(link.href)).json()).toEqual(data);
+  } finally {
+    runTimers();
+  }
+});
+
+it.each([
+  ['the session has ended', [401, {}], '/login.html', false],
+  ['the account changed', [200, { user: { id: 'acct-2' } }], null, true],
+  ['sign-in is unavailable', [503, {}], null, false],
+])('does not retry the export when %s', async (_reason, refreshed, redirect, reload) => {
+  const { $, calls, context } = frontend((url, init) => {
+    if (url !== '/api/account' || init.method !== 'POST') return null;
+    return JSON.parse(init.body).action === 'refresh' ? refreshed : [401, { error: 'Please sign in again.' }];
+  });
+  await settle();
+  await $('#btn-export-data').click();
+  expect(accountPosts(calls)).toEqual(['export', 'refresh']);
+  if (redirect) expect(context.location.assign).toHaveBeenCalledWith(redirect);
+  else expect(context.location.assign).not.toHaveBeenCalled();
+  expect(context.location.reload).toHaveBeenCalledTimes(Number(reload));
+  if (refreshed[0] === 503) {
+    expect($('#export-data-status').textContent).toBe('Sign-in is temporarily unavailable. Please try again.');
+  }
+});
 
 it('refreshes an expired session once and retries the delete without asking again', async () => {
   let deletes = 0;

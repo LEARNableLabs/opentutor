@@ -15,7 +15,7 @@ import { progressView } from '../../lib/core/progress-stats.js';
 // A test with a writable temp dir cannot fail the way production does — that
 // is why 378 of them passed while the deployment forgot everything.
 
-const TABLES = ['kv', 'lessons_completed', 'domain_files', 'curricula', 'memory', 'sessions', 'model_calls'];
+const TABLES = ['kv', 'lessons_completed', 'domain_files', 'curricula', 'memory', 'sessions', 'model_calls', 'learning_events'];
 const MAX_ROWS = 1000; // Supabase's default
 
 /**
@@ -146,6 +146,48 @@ const freeze = () => {
 };
 
 const store = (opts) => new SupabaseStore(root, opts);
+
+it('exports scoped Supabase data across multiple pages without reading another workspace (#520)', async () => {
+  const { accountHandler } = await import('../../api/account.js');
+  const { provisionStudent } = await import('../../lib/core/students.js');
+  const { issueStudentToken } = await import('../../lib/core/student-auth.js');
+  const state = store();
+  await provisionStudent(state, 'alice');
+  const token = await issueStudentToken(state, 'alice');
+  const alice = state.forStudent('alice');
+  const bob = state.forStudent('bob');
+  for (const [student, name] of [[alice, 'Alice'], [bob, 'Bob']]) {
+    await student.writeUser(`${name} profile`);
+    await student.writeDomainFile('game-theory', 'learning.md', `${name} notes`);
+    await student.writeKV('learner_record', { observations: [], note: `${name} learner note` });
+    await student.writeKV(generatedTopicKey('custom'), { topic: `${name} topic`, curriculum: { topic: name } });
+    await student.writeKV('openrouter_key', { ciphertext: 'fixture sealed key' });
+    await student.writeKV('web_lesson:game-theory', { plan: {}, history: [{ role: 'user', content: `${name} answer` }] });
+    for (const day of [1, 2]) {
+      client.db.lessons_completed.push({ user_id: student.userId, slug: 'game-theory', day, date: '2026-01-01', engagement: name });
+    }
+  }
+  client.maxRows = 1;
+  freeze();
+  const req = { method: 'POST', headers: { host: 'localhost', origin: 'http://localhost', authorization: `Bearer ${token}` }, body: { action: 'export', userId: 'bob' } };
+  const res = {
+    setHeader() {},
+    status(code) { this.code = code; return this; },
+    json(body) { this.body = body; },
+  };
+  await accountHandler({ getStore: async () => state })(req, res);
+  expect(res.code).toBe(200);
+  expect(res.body).toMatchObject({
+    student: { id: 'alice' },
+    profile: 'Alice profile',
+    completions: { 'game-theory': { 1: { engagement: 'Alice' }, 2: { engagement: 'Alice' } } },
+    topics: [{ slug: 'game-theory', learning: 'Alice notes' }],
+    learnerRecord: { note: 'Alice learner note' },
+    generatedTopics: [{ slug: 'custom', curriculum: { topic: 'Alice' } }],
+    inFlightLessons: [{ slug: 'game-theory', lesson: { history: [{ content: 'Alice answer' }] } }],
+  });
+  expect(JSON.stringify(res.body)).not.toMatch(/Bob|fixture sealed key/);
+});
 
 it('pages saved lesson rows for the welcome even when Supabase caps each response at fifty', async () => {
   client.maxRows = 50;

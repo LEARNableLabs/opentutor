@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { getState } from './_lib/init.js';
 import { readsJson } from './_lib/body.js';
-import { authenticateRequest } from './_lib/auth.js';
+import { authenticateRequest, authFailure } from './_lib/auth.js';
 import { openrouterHandler } from './_lib/openrouter.js';
 import { parentHandler } from './_lib/parent.js';
 import {
@@ -26,6 +26,7 @@ import {
 import { decommissionStudent } from '../lib/core/students.js';
 import { claimSlot } from '../lib/core/llm-access.js';
 import { recordWebSession } from '../lib/core/learning-events.js';
+import { studentExport } from '../lib/core/student-export.js';
 
 const LEGACY_ATTEMPTS = 5;
 const LEGACY_WINDOW_MS = 15 * 60_000;
@@ -127,6 +128,35 @@ export function accountHandler({ getStore = getState, clientFactory = createAcco
         setCookie(req, res, 'ot_legacy', body.credential, 60 * 60 * 24 * 7);
         await recordWebSession(getStore, auth.userId, { signedIn: true });
         return res.status(200).json({ ok: true });
+      }
+      if (action === 'export') {
+        const auth = await authenticateRequest(req, getStore, clientFactory);
+        if (!auth.ok) {
+          const { status, body: error } = authFailure(auth);
+          return res.status(status).json(error);
+        }
+        if (auth.userId == null)
+          return res.status(403).json({ error: 'Please sign in as a student to download your data.' });
+        let data;
+        try {
+          const state = (await getStore()).forStudent(auth.userId, auth.account?.generation);
+          data = await studentExport(state);
+        } catch {
+          console.error('[account] Could not read student export.');
+          return res.status(500).json({ error: 'Your data could not be downloaded. Please try again.' });
+        }
+        // #520: An operator can revoke a token and reuse its student id during an export.
+        if (!auth.account) {
+          const current = await authenticateRequest(req, getStore, clientFactory);
+          if (!current.ok) {
+            const { status, body: error } = authFailure(current);
+            return res.status(status).json(error);
+          }
+          if (current.userId !== auth.userId)
+            return res.status(401).json({ error: 'Please sign in again.' });
+        }
+        const student = { id: auth.userId, name: auth.account?.name, email: auth.account?.email };
+        return res.status(200).json({ student, ...data });
       }
       if (!accountsConfigured())
         return res
