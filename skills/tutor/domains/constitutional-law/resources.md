@@ -4,17 +4,17 @@
 
 ### Foundational Textbooks
 
-- **Vicki Jackson & Mark Tushnet, *Comparative Constitutional Law*** (Foundation Press, 4th ed. 2022)
+- **Vicki C. Jackson, Mark Tushnet, Rosalind Dixon, and Madhav Khosla, *Comparative Constitutional Law*** (Oxford University Press, 4th ed., 2026)
   - Gold standard for intermediate students
   - Excellent case selection from multiple jurisdictions
   - Strong theoretical frameworks with practical applications
-  - https://www.westacademic.com/
+  - https://academic.oup.com/book/62591
 
-- **Tom Ginsburg & Rosalind Dixon, *Comparative Constitutional Law*** (Edward Elgar, 2nd ed. 2023)
-  - More recent scholarship, especially on constitutional change
+- **Tom Ginsburg & Rosalind Dixon (eds.), *Comparative Constitutional Law*** (Edward Elgar, 2011)
+  - Comparative scholarship on constitutional design and change
   - Global South coverage stronger than most texts
   - Research handbook format — good for deep dives
-  - https://www.elgaronline.com/
+  - https://www.e-elgar.com/shop/usd/comparative-constitutional-law-9781848445390.html
 
 - **Michel Rosenfeld & András Sajó (eds.), *The Oxford Handbook of Comparative Constitutional Law*** (Oxford, 2012)
   - Comprehensive reference work
@@ -220,7 +220,7 @@
   - Relevant to contemporary backsliding
   - Connects Lessons 19, 24, 26
 
-- **Rosalind Dixon & Tom Ginsburg, "The South African Constitutional Court and Socio-Economic Rights"** (2011)
+- **Rosalind Dixon & Tom Ginsburg, "The South African Constitutional Court and Socio-Economic Rights as 'Insurance Swaps'"** (2011, Constitutional Court Review)
   - Analysis of positive rights enforcement
   - Lesson 16, 20
 
@@ -237,10 +237,6 @@
 - **Heinz Klug, *The Constitution of South Africa*** (2010)
   - Transformative constitutionalism
   - Lesson 20 deep dive
-
-- **Amal Sethi, *Transformative Equality: Making the Indian Constitution Work*** (2022)
-  - Recent scholarship on Indian constitutional law
-  - Affirmative action, basic structure doctrine
 
 ## Journals (Key Articles)
 

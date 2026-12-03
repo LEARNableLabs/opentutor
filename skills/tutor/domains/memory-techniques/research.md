@@ -41,7 +41,7 @@ Memory techniques encompass systematic methods for enhancing recall and retentio
 - Ebbinghaus, H. (1885). "Memory: A Contribution to Experimental Psychology"
 - Roediger, H.L. & Karpicke, J.D. (2006). "The Power of Testing Memory: Basic Research and Implications for Educational Practice"
 - Bellezza, F.S. (1981). "Mnemonic Devices: Classification, Characteristics, and Criteria"
-- Wozniak, P.A. (1990). "Optimization of learning" (SuperMemo dissertation)
+- Woźniak, P. A. (1990). "Optimization of Learning" (master's thesis)
 
 ### Educational Resources
 - Gwern Branwen's comprehensive spaced repetition guide (https://www.gwern.net/Spaced-repetition)

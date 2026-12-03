@@ -253,7 +253,7 @@
 
 - **The Self-Coached Climber** by Dan Hague and Douglas Hunter — Movement skills, self-assessment, training planning
 - **Better Bouldering** by John Sherman — Technique focus, accessible for intermediates
-- **Climbing Technique** by John Kettle — Visual guide to movement efficiency
+- **Rock Climbing Technique** by John Kettle — Visual guide to movement efficiency
 
 ### Mental Training
 
@@ -262,7 +262,7 @@
 
 ### Injury Prevention
 
-- **Climbing Injuries Solved** by Jared Vagy (PT, DPT) — Common injuries, rehab protocols, prevention
+- **Climb Injury-Free** by Jared Vagy (PT, DPT) — Common injuries, rehab protocols, prevention
 - **One Move Too Many** by Thomas Hochholzer and Volker Schöffl — Medical guide to climbing injuries
 
 ## Unexpected Connections (Rabbit Holes)

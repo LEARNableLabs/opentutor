@@ -28,11 +28,6 @@
   - Modern techniques with historical context
   - https://www.routledge.com/Alternative-Photographic-Processes/Wilks-Anderson/p/book/9781138054172
 
-- **The Chemistry of Photography** by Derek McQuarrie (out of print but excellent)
-  - University-level chemistry textbook focused on photographic processes
-  - Rigorous treatment of silver halide theory and development mechanisms
-  - Available used or through library systems
-
 ### Technical Documentation
 
 - **Ilford Technical Data Sheets**

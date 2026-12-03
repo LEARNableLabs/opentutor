@@ -6,7 +6,7 @@
 
 - **"The Essential Physics of Medical Imaging" by Bushberg, Seibert, Leidholdt, Boone** — The gold standard textbook. Comprehensive coverage of all modalities from physics fundamentals through clinical applications. Dense but authoritative. Best for intermediate to advanced learners. [Publisher link](https://www.wolterskluwer.com/en/solutions/ovid/the-essential-physics-of-medical-imaging-2370)
 
-- **"Physics of Radiology" by Hendee & Ritenour** — Strong physics foundation, more mathematically rigorous than Bushberg. Excellent for students with solid physics background.
+- **"Medical Imaging Physics" by Hendee & Ritenour** — Strong physics foundation, more mathematically rigorous than Bushberg. Excellent for students with solid physics background.
 
 - **"MRI: The Basics" by Ray Hashemi, William Bradley, Christopher Lisanti** — Accessible introduction to MRI physics. Good balance of conceptual explanations and mathematical detail. Ideal for intermediate learners tackling MRI for the first time.
 

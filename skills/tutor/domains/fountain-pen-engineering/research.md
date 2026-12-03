@@ -32,7 +32,7 @@
 - **Inkdependence blog** — ink chemistry, formulation analysis, compatibility testing
 
 ### Primary Resources
-- **"Fountain Pens: A Collector's Guide" by Stuart Schneider** — historical context, manufacturing evolution
+- **"The Book of Fountain Pens and Pencils" by Stuart Schneider and George Fischler** — historical context, manufacturing evolution
 - **"The Fountain Pen: A Collector's Companion" by Alexander Crum Ewing** — nib design evolution
 - **Pen World Magazine archives** — technical articles on modern manufacturing
 - **Research papers on capillary flow** — fluid dynamics fundamentals applicable to feeds

@@ -33,7 +33,7 @@
 
 ### Specialized Texts
 - **Nils Melzer, "International Humanitarian Law: A Comprehensive Introduction" (ICRC, 2016)** — free PDF from ICRC, authoritative IHL primer
-- **Rhona Smith, "Textbook on International Human Rights" (9th ed., Oxford, 2022)** — excellent coverage of regional systems
+- **Rhona K. M. Smith, "International Human Rights Law" (9th ed., Oxford, 2022)** — excellent coverage of regional systems
 - **William Schabas, "The International Criminal Court: A Commentary on the Rome Statute" (2nd ed., Oxford, 2016)** — deep dive into ICC law
 
 ### Open Access Resources

@@ -201,7 +201,7 @@
 - **Kaufman Field Guide to Insects of North America** by Eric R. Eaton, Kenn Kaufman
   - Accessible, photo-based guide. Great for beginners.
 
-- **Peterson Field Guide to Insects of North America** by Donald J. Borror, Richard E. White
+- **A Field Guide to the Insects of America North of Mexico** by Donald J. Borror and Richard E. White (Peterson Field Guide)
   - Illustrated guide, more comprehensive than Kaufman.
 
 - **National Audubon Society Field Guide to Insects and Spiders**

@@ -16,7 +16,7 @@
   - Excellent for students interested in chaos theory and dynamics
   - https://bookstore.ams.org/view?ProductCode=STML/52
 
-- **"Elements of Fractal Geometry and Dynamics" by Yakov Pesin & Vaughn Climenhaga**
+- **"Lectures on Fractal Geometry and Dynamical Systems" by Yakov Pesin & Vaughn Climenhaga**
   - Free online textbook, comprehensive coverage
   - Cantor sets, Hausdorff dimension, symbolic dynamics, one-dimensional Markov maps
   - Perfect intermediate-level depth with rigorous proofs

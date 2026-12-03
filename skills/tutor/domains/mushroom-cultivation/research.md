@@ -29,7 +29,7 @@
 ### Academic
 - **Stamets, P. (2000). _Growing Gourmet and Medicinal Mushrooms_** — comprehensive cultivation guide covering substrate formulas, environmental parameters, species-specific protocols
 - **Chang, S.T. & Miles, P.G. (2004). _Mushrooms: Cultivation, Nutritional Value, Medicinal Effect, and Environmental Impact_** — academic foundation for substrate chemistry and fungal physiology
-- **Kurtzman, R.H. (1997). "Mushroom Cultivation in the US" (_Mycologia_)** — commercial systems overview
+- **Kurtzman, R. H., Jr. (1997). "XIX. Production and cultivation of mushrooms in the west, particularly Europe and North America" (_Food Reviews International_)** — commercial systems overview
 
 ### Educational Resources
 - **Shroomery.org** — community wiki with substrate recipes, troubleshooting guides, cultivation logs

@@ -29,7 +29,7 @@ Advanced Italian rapier theory. Detailed discussion of measure and tempo.
 
 ### Interpretation and Practice
 
-**"The Art of Longsword Fighting" by Christian Tobler**  
+**"Fighting with the German Longsword" by Christian Tobler**\
 Scholarly interpretation of Liechtenauer tradition. Excellent for understanding German longsword concepts (Indes, Vor/Nach, winding).
 
 **"The Swordsman's Companion" by Guy Windsor**  
@@ -37,9 +37,6 @@ Practical training manual for Fiore's system. Clear progressions, exercise desig
 
 **"Medieval Swordsmanship" by John Clements**  
 Foundational text for many HEMA practitioners. Controversial in some interpretations, but influential.
-
-**"Joachim Meyer Frei Fechter" translated by Jeffrey Forgeng**  
-Scholarly translation of Meyer with extensive footnotes. Essential for serious study.
 
 ### Historical Context
 

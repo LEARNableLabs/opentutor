@@ -16,7 +16,7 @@
 - **The Calculus of Computation (Bradley & Manna)** — Decision procedures, SMT solvers, and program verification. Good bridge between theory and automated tools.
   - https://theory.stanford.edu/~arbrad/
 
-- **MIT 6.826 Principles of Computer Systems (Adam Chlipala)** — Graduate course on building verified systems in Coq. Covers concurrency, distributed systems, storage. Challenging but rewarding.
+- **MIT 6.822 Formal Reasoning About Programs (Adam Chlipala)** — Graduate course on formal reasoning about programs in Coq. Covers semantics, program correctness, and concurrency. Challenging but rewarding.
   - http://adam.chlipala.net/frap/
 
 - **CMU 15-414/814 Bug Catching: Automated Program Verification** — Undergraduate/graduate course on model checking, symbolic execution, and static analysis. Excellent lecture notes.

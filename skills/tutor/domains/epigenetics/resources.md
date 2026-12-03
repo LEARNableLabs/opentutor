@@ -6,7 +6,7 @@
 - **Allis et al., _Epigenetics_ (2nd Edition, Cold Spring Harbor Laboratory Press, 2015)** — The comprehensive reference for the field. Excellent for intermediate students who want depth on mechanisms. Covers all major topics with contributions from leading researchers.
   - https://www.amazon.com/Epigenetics-Second-Cold-Spring-Laboratory/dp/1936113597
 
-- **Carey, _Epigenetics_ (Academic Cell, 2021)** — More accessible than Allis, good balance of mechanisms and applications. Strong on disease and therapeutics.
+- **Nessa Carey, _The Epigenetics Revolution_ (Columbia University Press, 2012)** — More accessible than Allis, good balance of mechanisms and applications. Strong on disease and therapeutics.
 
 
 - **Ptashne, _Genes & Signals_ (2002)** — Classic short book on gene regulation, foundational for understanding chromatin regulation.

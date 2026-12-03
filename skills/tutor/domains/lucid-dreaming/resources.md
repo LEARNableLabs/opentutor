@@ -8,7 +8,7 @@
   
 - **"Lucid Dreaming: A Concise Guide to Awakening in Your Dreams and in Your Life"** by Stephen LaBerge (2004) — Shorter, updated version focused on practice. Good supplement to the 1990 book.
 
-- **"The Neuroscience of Sleep and Dreams"** edited by Patrick McNamara & Deirdre Barrett (2012) — Academic collection covering REM sleep, dream content, and consciousness. Chapter 8 on lucid dreaming is excellent for neuroscience depth.
+- **"The Neuroscience of Sleep and Dreams"** by Patrick McNamara (Cambridge University Press, 2019) — Covers the neuroscience of sleep and dreaming.
   - Cambridge University Press
 
 - **"Lucid Dreaming: New Perspectives on Consciousness in Sleep"** edited by Ryan Hurd & Kelly Bulkeley (2014) — Multi-author volume covering phenomenology, induction, applications, and cross-cultural traditions. Great for broader context.

@@ -48,7 +48,7 @@ The history of color spans chemistry, art, culture, trade, and technology. This 
 - **Victoria Finlay** — *Color: A Natural History of the Palette* (2002) — journalistic deep-dives into pigment origins
 - **Philip Ball** — *Bright Earth: Art and the Invention of Color* (2001) — chemistry and art history
 - **Michel Pastoureau** — *Blue: The History of a Color* (2001) and other monographs — cultural symbolism
-- **Kassia St. Clair** — *The Secret Lives of Color* (2016) — accessible, story-driven
+- **Kassia St. Clair** — *The Secret Lives of Colour* (2016) — accessible, story-driven
 
 ### Academic Resources
 - **Getty Conservation Institute** — pigment databases, technical analysis

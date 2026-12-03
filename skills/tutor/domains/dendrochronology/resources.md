@@ -4,9 +4,9 @@
 
 ### For Intermediate Students:
 
-- **"Dendroecology: Principles and Practice" by James H. Speer** (2010)  
+- **"Fundamentals of Tree-Ring Research" by James H. Speer** (2010)\
   The modern standard for learning dendrochronology. Covers core techniques, statistics, and applications with a practical, accessible approach. Perfect for intermediate students who want to *do* dendro, not just read about it.  
-  [Springer](https://www.springer.com/gp/book/9781402106781)
+  [University of Arizona Press](https://uapress.arizona.edu/book/fundamentals-of-tree-ring-research)
 
 - **"An Introduction to Tree-Ring Dating" by Marvin A. Stokes and Terah L. Smiley** (1968/1996)  
   Classic foundational text. Short, clear, focused on crossdating fundamentals. Dated but the core principles remain essential. Free PDF often available through university libraries.  
@@ -15,11 +15,6 @@
 - **"Tree Rings and Climate" by Harold C. Fritts** (1976)  
   The definitive work on dendroclimatology. Dense and technical, but chapters 1-5 are accessible and cover ring formation, crossdating, and standardization beautifully. Reference this for deep understanding; don't try to read cover-to-cover at intermediate level.  
   [Classic reprint available](https://www.elsevier.com/books/tree-rings-and-climate/fritts/978-0-12-268450-0)
-
-### Supplementary:
-
-- **"Principles of Dendrochronology" by Susan L. Nash** (accessible online course notes)
-- **"Dendrochronology in North America" edited by M.K. Hughes et al.** — regional focus, great for site selection insights
 
 ## University Courses and Lecture Notes
 

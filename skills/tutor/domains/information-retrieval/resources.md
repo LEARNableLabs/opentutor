@@ -10,7 +10,7 @@
   - **Why it's perfect for intermediate**: Clear exposition, good balance of theory and practice, excellent exercises.
   - **Use for**: Lessons 1-22 (all classical IR topics)
 
-- **"Search Engines: Information Retrieval in Practice"** by Bruce Croft, Donald Metzler, and Trevor Strohman (Pearson, 2015)
+- **"Search Engines: Information Retrieval in Practice"** by W. Bruce Croft, Donald Metzler, and Trevor Strohman (Pearson, 2010)
   - More recent, covers modern search engines and practical systems.
   - Strong on query understanding, learning to rank, and evaluation.
   - **Use for**: Lessons 16-26 (evaluation, web search, learning to rank)

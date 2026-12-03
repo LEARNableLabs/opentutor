@@ -4,7 +4,7 @@
 
 ### Textbooks & Comprehensive Surveys
 - **Beaumont Newhall, "The History of Photography"** (1937, updated editions through 1982) — foundational scholarly text, modernist perspective. Excellent for technical history and formalist analysis. https://www.moma.org/documents/moma_catalogue_2350_300062630.pdf
-- **Naomi Rosenblum, "A World History of Photography"** (5th ed., 2015) — comprehensive, includes non-Western photography, strong on social contexts. Standard intermediate textbook.
+- **Naomi Rosenblum, "A World History of Photography"** (5th ed., 2019) — comprehensive, includes non-Western photography, strong on social contexts. Standard intermediate textbook.
 - **Mary Warner Marien, "Photography: A Cultural History"** (4th ed., 2014) — excellent for cultural studies approach, emphasizes photography's social roles beyond art.
 - **Michel Frizot (ed.), "A New History of Photography"** (1998) — European perspective, multiple authors, thematic organization.
 

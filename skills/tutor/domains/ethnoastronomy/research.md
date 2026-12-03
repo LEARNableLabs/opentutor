@@ -49,7 +49,7 @@
 - **Institutions**: International Astronomical Union Working Group on Astronomy and World Heritage
 - **Academic programs**: Cornell's cultural astronomy course, Arizona State ethnoastronomy research
 - **Museums**: Adler Planetarium Indigenous astronomy programs
-- **Books**: "The Star Atlas Companion" (cultural star lore), "Skywatchers" by Anthony Aveni
+- **Books**: "Skywatchers" by Anthony Aveni
 - **Journals**: Journal of Astronomical History and Heritage, Archaeoastronomy journal
 
 ## Available Resources

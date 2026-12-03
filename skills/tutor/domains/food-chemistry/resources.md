@@ -69,7 +69,7 @@
 
 ### Academic Resources
 
-- **LUMAT Journal: "Introduction to Molecular Gastronomy and Its Applications"** — Academic paper on molecular gastronomy pedagogy, useful for understanding how to teach food chemistry
+- **LUMAT Journal: "Introduction to Molecular Gastronomy and to Its Applications in Science Education" (Vartiainen, Aksela, and Hopia, 2013)** — Academic paper on molecular gastronomy pedagogy, useful for understanding how to teach food chemistry
   - https://journals.helsinki.fi/lumat/article/download/1109/1102/3579
 
 - **Georgetown ITEL: Using Online Modules in Molecular Gastronomy** — OER modules for teaching food chemistry in educational contexts

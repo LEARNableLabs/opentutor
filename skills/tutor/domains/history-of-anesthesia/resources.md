@@ -73,16 +73,12 @@
 - **"The Greatest Benefit to Mankind" by Roy Porter** — Chapter on anesthesia in broader medical history context
 - **"Ether Day" by Julie M. Fenster** — Narrative account of October 16, 1846 demonstration and aftermath
 - **"The History of Surgical Anesthesia" by Thomas E. Keys** — Classic comprehensive text (1945)
-- **"Sixteen Thousand Anesthesias" by Alice Magaw** — Primary source on early nurse anesthesia (1906)
+- **"A Review of Over Fourteen Thousand Surgical Anesthesias" by Alice Magaw** — Primary source on early nurse anesthesia (1906)
 
 ### Academic References
 
-- **"History of Anesthesia" by Bankston and Mackenzie** (BJA Education)
-  - Concise review article, good for overview
-  - [academic.oup.com/bjaed](https://academic.oup.com/bjaed)
-
-- **"The History of Anesthesiology" by Vandam and Eckenhoff**
-  - Chapter in Miller's Anesthesia textbook
+- **"History of Anesthetic Practice" by Leroy D. Vandam**
+  - Chapter in Ronald D. Miller's Anesthesia (5th ed., 2000)
   - Authoritative, technical depth
 
 ## People to Explore

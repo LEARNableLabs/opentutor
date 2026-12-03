@@ -4,7 +4,7 @@
 
 ### Textbooks
 
-- **"Ecology: Concepts and Applications" by Manuel Molles & Anna Sher** (9th edition, 2023)
+- **"Ecology: Concepts and Applications" by Anna A. Sher & Manuel C. Molles Jr.** (9th edition, 2022)
   - Comprehensive intermediate text with strong applied focus
   - Excellent case studies from diverse ecosystems
   - Good balance of theory and real-world examples

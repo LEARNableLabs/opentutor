@@ -12,8 +12,6 @@
 
 - **A. Mitchell Polinsky, "An Introduction to Law and Economics" (4th ed., 2011)** — Concise, accessible primer. Good for quick overviews or students without strong math backgrounds. [Stanford link](https://law.stanford.edu/directory/a-mitchell-polinsky/)
 
-- **Ejan Mackaay & Stéphane Rousseau, "Analysis of Law Through an Economic Lens"** — European perspective, integrates civil law examples. Good for comparative context. [Publisher link](https://www.e-elgar.com/)
-
 ### Academic Journals
 
 - **Journal of Law and Economics** (University of Chicago) — The foundational journal, published since 1958. Includes many seminal papers (Coase, Stigler, Becker). [Link](https://www.journals.uchicago.edu/toc/jle/current)

@@ -5,9 +5,7 @@
 ### Textbooks & Books
 - **"Skywatchers" by Anthony Aveni** — comprehensive survey of archaeoastronomy across cultures, intermediate level, excellent for Americas focus
 - **"The Oxford Handbook of Archaeoastronomy and Ethnoastronomy"** — academic reference covering methodology and case studies globally
-- **"The Star Atlas Companion" by Philip Simpson** — cultural star lore from around the world, accessible
 - **"Astronomy Across Cultures" edited by Helaine Selin** — multi-author volume with chapters on different cultural traditions
-- **"Polynesian Navigation and Settlement of the Pacific" by Ben Finney** — definitive work on Polynesian wayfinding
 
 ### Academic Courses
 - **Cornell University: Cultural Astronomy** — open syllabus available, covers multiple traditions

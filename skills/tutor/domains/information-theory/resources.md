@@ -176,7 +176,6 @@
 ## Additional Reading
 
 - **Shannon's original 1948 paper**: "A Mathematical Theory of Communication" — still readable and insightful
-- **Scientific American article** by Shannon (1949) — Accessible introduction for general audience
 - **The Information: A History, A Theory, A Flood** by James Gleick — Popular science book on information and Shannon's life
 
 ## Journal and Conference Resources

@@ -4,15 +4,14 @@
 
 ### Textbooks
 - **Brubakk AO & Neuman TS. "Bennett and Elliott's Physiology and Medicine of Diving" (5th ed., 2003)** — The definitive reference on diving physiology. Chapters 2-4 cover respiratory and cardiovascular responses. Dense but authoritative. Good for intermediate students willing to work through technical material.
-- **Lindholm P & Pollock N. "The Science of Breath-Hold Diving and Surfacing" (2016)** — Freediving-specific physiology text. More accessible than Bennett & Elliott. Covers mammalian dive reflex, blood shift, training adaptations, and safety. Best match for this curriculum's level.
-- **West JB. "Respiratory Physiology: The Essentials" (10th ed., 2020)** — General respiratory background. Chapters on gas exchange, control of breathing, and blood gas transport provide foundations for lessons 7-11. Clear diagrams and accessible writing.
+- **West JB & Luks AM. "West's Respiratory Physiology: The Essentials" (10th ed., 2016)** — General respiratory background. Chapters on gas exchange, control of breathing, and blood gas transport provide foundations for lessons 7-11. Clear diagrams and accessible writing.
 
 ### Academic Papers (key references)
 - **Ferretti G. "Extreme human breath-hold diving." European Journal of Applied Physiology (2001)** — Review of physiological limits in competitive freediving. Data on elite divers' adaptations.
   https://pubmed.ncbi.nlm.nih.gov/11316498/
 
-- **Schagatay E. "Predicting performance in competitive apnoea diving." Undersea & Hyperbaric Medicine (2009)** — Identifies physiological predictors of freediving performance (splenic volume, dive reflex strength).
-  https://pubmed.ncbi.nlm.nih.gov/19092328/
+- **Schagatay E. "Predicting performance in competitive apnoea diving. Part I: static apnoea." Diving and Hyperbaric Medicine (2009)** — Identifies physiological predictors of freediving performance (splenic volume, dive reflex strength).
+  https://pubmed.ncbi.nlm.nih.gov/22753202/
 
 - **Lindholm P & Lundgren C. "The physiology and pathophysiology of human breath-hold diving." Journal of Applied Physiology (2009)** — Comprehensive review covering all major topics in this curriculum.
   https://pubmed.ncbi.nlm.nih.gov/19211945/
