@@ -372,3 +372,14 @@ describe('buildSocraticResponsePrompt', () => {
     }
   });
 });
+
+it('gives the Critic optional scene descriptions paired with numbered screenshots (#287)', () => {
+  const frame = { lesson: 'Vector length', step: 2, description: 'Highlight the vector.', file: 'step-02.png' };
+  const build = (options) => buildCriticPrompt('plan', '{}', 'map', 'notes', 'resources', options);
+  const { system } = build({ sceneFrames: [frame] });
+  expect(system).toContain('Vector length');
+  expect(system).toContain('Highlight the vector.');
+  expect(system).toContain('step-02.png');
+  expect(system).toContain('Check the rendered scene');
+  expect(build().system).not.toContain('Check the rendered scene');
+});

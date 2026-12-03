@@ -19,7 +19,7 @@ import { parseAssessment } from '../../lib/core/assessment.js';
 import { gradeFromAssessments, lessonResultMark, stepScores, carryRatings, carryQuizScores } from '../../lib/core/lesson-completion.js';
 import { buildStudentModel, formatStudentModel, formatConfidence, isConfidence } from '../../lib/core/student-model.js';
 import { lessonVideoResources, videoIsAvailable } from '../../lib/core/lesson-video.js';
-import { selectLessonVisual } from '../../lib/core/lesson-visual.js';
+import { selectLessonVisual, selectSceneVisual } from '../../lib/core/lesson-visual.js';
 import { lessonPlanningOptions, lessonSteps, resolveLessonDelivery, selectMode, assessEngagement } from '../../lib/core/lesson-mode.js';
 import { evaluatePractice, formatPracticeFeedback, parseDirectives, applyDirectives, reviewLesson, parseRetested, withRetest, retestOutcome, namesConcept } from '../../lib/core/deliberate-practice.js';
 import { getNextLesson, markLessonComplete, readCurriculum, readDomainFile, writeDomainFile, readUser, appendMemory, coreState } from './state.js';
@@ -31,7 +31,7 @@ import { registerLessonConcepts, getDueReviews, recordReview } from './spaced-re
 import { parseConceptGraph, getPrerequisites } from '../../lib/core/concept-graph.js';
 import { openDatabaseFromEnv } from '../../lib/core/db.js';
 import { log } from './logger.js';
-import { escapeHtml, sendConceptPhoto, formatLessonGlossary, sendLessonGlossary } from './lesson-media.js';
+import { escapeHtml, sendConceptPhoto, sendSceneCaptions, sendSceneAnimation, formatLessonGlossary, sendLessonGlossary } from './lesson-media.js';
 import { usesSharedLessons } from './shared-lesson-state.js';
 import { deliverSharedLesson, answerSharedLesson } from './shared-lesson.js';
 import { recordBotRecall } from './recall.js';
@@ -215,6 +215,7 @@ export async function deliverNextLesson(topicSlug, chatId, channel, skills) {
   // Generate lesson plan (1 strong call)
   // The bot applies its directives itself (above), so they travel in the student-model text.
   const videoResources = lessonVideoResources(lesson.resources);
+  const prebuiltScene = selectSceneVisual(lesson.visual);
   const planPrompt = buildLessonPlanPrompt(skills, lesson, {
     teacherConfig: coreState.readDomainFile(topicSlug, 'teacher.md'),
     teachingNotes: coreState.readDomainFile(topicSlug, 'teaching-notes.md'),
@@ -222,7 +223,7 @@ export async function deliverNextLesson(topicSlug, chatId, channel, skills) {
     resources: coreState.readDomainFile(topicSlug, 'resources.md'),
     user: coreState.readUser(),
     studentModel: modelText + directiveText,
-    videoResources, ...planning, mode: type === 'mini-lesson' ? undefined : mode,
+    videoResources, prebuiltScene: prebuiltScene?.visual.scene, ...planning, mode: type === 'mini-lesson' ? undefined : mode,
     // USER.md belongs to the installation's owner (#324): a group's lesson is not set in their world (#212).
     personalize: Number(chatId) > 0,
   });
@@ -287,7 +288,8 @@ export async function deliverNextLesson(topicSlug, chatId, channel, skills) {
   const glossary = await keepVerifiedGlossary(lessonPlan.glossary, lesson.resources);
   if (glossary) lessonPlan.glossary = glossary;
   else delete lessonPlan.glossary;
-  const selected = resource ? null : await selectLessonVisual(lessonPlan.visual, videoResources);
+  const selected = resource ? null
+    : prebuiltScene ?? await selectLessonVisual(lessonPlan.visual, videoResources);
   const visual = selected?.visual;
   delete lessonPlan.visual;
   if (resource) lessonPlan.resourceUrl = resource.url;
@@ -329,9 +331,11 @@ export async function deliverNextLesson(topicSlug, chatId, channel, skills) {
   // #289: Put the resource before the question, with Telegram's own link preview.
   if (resource) await channel.sendMessage(chatId, new URL(resource.url).href, { disablePreview: false });
   const { text: msgText, msgOptions } = appendOptionsHintAndButtons(goal + question, active, first);
+  await sendSceneCaptions(channel, chatId, visual);
   await sendLessonReply(channel, chatId, msgText, msgOptions, glossary);
   appendMessage(chatId, 'assistant', question);
   if (typed) await sendConceptPhoto(channel, chatId, visual);
+  await sendSceneAnimation(channel, chatId, visual);
   // #286: Telegram makes its own preview for the vetted lesson link.
   if (visual?.kind === 'video' && await videoIsAvailable(visual.id)) {
     await channel.sendMessage(chatId, new URL(selected.url).href, { disablePreview: false });

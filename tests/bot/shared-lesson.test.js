@@ -476,6 +476,10 @@ it('sends the planner’s scene captions as literal text before the Telegram que
   try {
     const { getSharedLessonState } = await import('../../scripts/bot/shared-lesson-state.js');
     const state = await getSharedLessonState(chatId);
+    const animate = vi.fn()
+      .mockResolvedValueOnce(true)
+      .mockRejectedValueOnce(new Error('animation unavailable'));
+    telegram.sendSceneAnimation = animate;
     for (let turn = 0; turn < 2; turn++) {
       send.mockClear();
       await route(message(chatId, `/next ${topic}`), telegram, skills);
@@ -484,6 +488,7 @@ it('sends the planner’s scene captions as literal text before the Telegram que
       expect(messages.map(({ text }) => stripTelegramHtml(text))).toEqual([
         captions.join('\n'), expect.stringContaining(diagnostic),
       ]);
+      expect(animate).toHaveBeenNthCalledWith(turn + 1, chatId, scene);
       expect(messages[0].reply_markup).toBeUndefined();
       expect(messages[1].reply_markup.inline_keyboard.flat()).toContainEqual(expect.objectContaining({ text: 'Skip' }));
     }
