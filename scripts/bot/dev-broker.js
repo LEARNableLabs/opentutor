@@ -10,6 +10,10 @@ const MODELS = {
   claude: { origin: 'https://api.anthropic.com', paths: ['/v1/messages', '/v1/messages/count_tokens'] },
   codex: { origin: 'https://api.openai.com', paths: ['/v1/responses'] },
 };
+const CHATGPT = 'https://chatgpt.com';
+const CHATGPT_RESPONSES = '/backend-api/codex/responses';
+const CHATGPT_MODELS = '/backend-api/codex/models';
+const CHATGPT_ACCOUNT = '/backend-api/wham/accounts/check';
 const GITHUB_REMOTE = /^(?:https:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)([\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/i;
 const BUNDLE_LIMIT = 64 * 1024 * 1024;
 
@@ -60,11 +64,14 @@ function ghBody(body) {
 }
 
 export async function openDevBroker({
-  engine, modelKey, githubToken, githubFork, githubPushToken, repo, branch, baseline, scratch, socketPath, signal: runSignal, trustedGit, git, request = fetch,
+  engine, modelKey, login, githubToken, githubFork, githubPushToken, repo, branch, baseline, scratch, socketPath, signal: runSignal, trustedGit, git, request = fetch,
 }) {
   const lifetime = new AbortController();
   const signal = AbortSignal.any([runSignal, lifetime.signal]);
-  const model = MODELS[engine];
+  const model = login?.chatgpt ? { origin: CHATGPT, paths: [CHATGPT_RESPONSES] } : MODELS[engine];
+  const modelToken = modelKey || login?.token;
+  const bearer = { Authorization: 'Bearer ' + modelToken };
+  if (login?.accountId) bearer['ChatGPT-Account-Id'] = login.accountId;
   // #479: Only this checkout's GitHub repository can receive a publication.
   const origin = githubToken && (await git(['remote', 'get-url', 'origin'], { cwd: repo, signal })).stdout.trim();
   const repository = origin && GITHUB_REMOTE.exec(origin)?.[1];
@@ -77,6 +84,7 @@ export async function openDevBroker({
   const requests = new Set();
   let pushing = false;
   let prUrl;
+  let workspaceRoute;
 
   async function verifiedFork() {
     if (!fork || !githubPushToken || !trustedGit) return false;
@@ -149,13 +157,23 @@ export async function openDevBroker({
   async function inference(req, res, url) {
     const body = await jsonBody(req, 32 * 1024 * 1024);
     if (!localModelInput(body, engine)) return reject(res, 403, 'Hosted tools and remote inputs are disabled');
+    if (login?.chatgpt && login.accountId && !await chatgptWorkspace()) {
+      return reject(res, 403, 'Workspace routing is unavailable');
+    }
     const headers = { 'Content-Type': 'application/json' };
+    if (login) {
+      // #510: Preserve the provider's CLI identification on login requests.
+      for (const name of ['user-agent', engine === 'claude' ? 'x-app' : 'originator']) {
+        if (req.headers[name]) headers[name] = req.headers[name];
+      }
+    }
     if (engine === 'claude') {
-      headers['x-api-key'] = modelKey;
+      if (login) Object.assign(headers, bearer);
+      else headers['x-api-key'] = modelKey;
       headers['anthropic-version'] = req.headers['anthropic-version'] || '2023-06-01';
       if (req.headers['anthropic-beta']) headers['anthropic-beta'] = req.headers['anthropic-beta'];
     } else {
-      headers.Authorization = 'Bearer ' + modelKey;
+      Object.assign(headers, bearer);
       body.store = false;
     }
     const query = engine === 'claude' && url.searchParams.get('beta') === 'true' ? '?beta=true' : '';
@@ -163,6 +181,10 @@ export async function openDevBroker({
       method: 'POST', headers, body: JSON.stringify(body),
       redirect: 'error', signal,
     });
+    await modelResponse(response, res);
+  }
+
+  async function modelResponse(response, res) {
     if (!response.ok) {
       await response.body?.cancel();
       return reject(res, response.status, 'Model request failed');
@@ -172,10 +194,45 @@ export async function openDevBroker({
     else res.end();
   }
 
+  function chatgptWorkspace() {
+    // #510: Only the selected workspace can use the gateway. Check the provider's
+    // routing policy before inference, including requests made outside the CLI.
+    return workspaceRoute ??= (async () => {
+      const response = await request(CHATGPT + CHATGPT_ACCOUNT, { headers: bearer, redirect: 'error', signal });
+      if (!response.ok) {
+        await response.body?.cancel();
+        return false;
+      }
+      const { accounts } = await response.json();
+      const account = Array.isArray(accounts) && accounts.find((entry) => entry?.id === login.accountId);
+      return account?.account_routing_override === 'NO_CONSTRAINT' &&
+        ['NO_CONSTRAINT', CHATGPT].includes(account.workspace_backend_origin);
+    })();
+  }
+
+  async function chatgptMetadata(res, url) {
+    if (url.pathname === CHATGPT_ACCOUNT) {
+      if (!login.accountId || !await chatgptWorkspace()) return reject(res, 403, 'Workspace routing is unavailable');
+      // The HTTPS loopback is equivalent to the validated origin for this run.
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ accounts: [{
+        id: login.accountId, workspace_backend_origin: 'NO_CONSTRAINT', account_routing_override: 'NO_CONSTRAINT',
+      }] }));
+    }
+    if (login.accountId && !await chatgptWorkspace()) return reject(res, 403, 'Workspace routing is unavailable');
+    const version = url.searchParams.get('client_version');
+    const query = /^[\w.-]{1,40}$/.test(version || '') ? '?client_version=' + version : '';
+    const response = await request(CHATGPT + CHATGPT_MODELS + query, { headers: bearer, redirect: 'error', signal });
+    await modelResponse(response, res);
+  }
+
   async function dispatch(req, res) {
     try {
       const url = new URL(req.url, 'http://localhost');
       if (req.method === 'POST' && model.paths.includes(url.pathname)) return await inference(req, res, url);
+      if (login?.chatgpt && req.method === 'GET' && [CHATGPT_MODELS, CHATGPT_ACCOUNT].includes(url.pathname)) {
+        return await chatgptMetadata(res, url);
+      }
       if (req.method === 'POST' && ['/opentutor/issue', '/opentutor/push', '/opentutor/pr'].includes(req.url)) {
         return await github(req, res);
       }

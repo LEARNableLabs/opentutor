@@ -118,6 +118,25 @@ TELEGRAM_MODE=polling npm run bot
 
 Set `TELEGRAM_CHAT_ID` for scheduled daily lessons. Keep this process running using your host's process manager. See `.env.example` for bot options.
 
+### Owner dev mode (#479, #510)
+
+On a Linux host with Bubblewrap, Git and the selected CLI on `PATH`, set `BOT_DEV_MODE=1`,
+set `TELEGRAM_CHAT_ID` to the owner's positive private chat ID, and choose `BOT_DEV_ENGINE=claude`
+or `BOT_DEV_ENGINE=codex`. Send `[dev]` in the private chat to enter and `[/dev]` to leave. Each run
+starts from a private snapshot of the source checkout's local `main`.
+
+`BOT_DEV_ANTHROPIC_API_KEY` (Claude) or `BOT_DEV_OPENAI_API_KEY` (Codex) takes precedence.
+With the selected key unset, sign in using `claude auth login` or `codex login` as the OS
+user that runs the bot. The bot looks for file-backed credentials in `~/.claude/.credentials.json`
+(or the directory named by `CLAUDE_CONFIG_DIR`), legacy auth in `~/.claude.json`, or
+`~/.codex/auth.json` (or the directory named by `CODEX_HOME`). Codex ChatGPT login also
+requires `openssl` on `PATH` and supports workspaces served by the default ChatGPT route.
+
+The CLI and its tools can read the selected login's auth fields from a read-only copy in
+the sandbox's private home. The gateway still limits network requests and the copy is
+discarded after the run. Refresh tokens, OS keyrings, the host home and the bot's repo
+`.env` stay outside the sandbox. Refresh an expired login in the host CLI before retrying.
+
 ### Voice messages
 
 The bot transcribes Telegram voice messages and treats them as typed text in lessons, chat and onboarding. It shows the student what it heard, then replies to it; a student who was misheard types the correction as their next message. Voice does not run slash commands. Web voice input is separate and needs none of the settings below (see [Web voice input](#web-voice-input)).

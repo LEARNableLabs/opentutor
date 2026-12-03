@@ -82,6 +82,29 @@ it('rejects GitHub merge, generic requests, model egress and unauthorized method
   expect(git.mock.calls.map(([args]) => args)).toEqual([['remote', 'get-url', 'origin']]);
 });
 
+it('verifies the saved Codex workspace route before forwarding inference (#510)', async () => {
+  await broker.close();
+  upstream.mockResolvedValue(Response.json({ accounts: [{
+    id: 'fixture-account', workspace_backend_origin: 'https://regional.example', account_routing_override: 'us',
+  }] }));
+  broker = await openDevBroker({
+    engine: 'codex', login: { chatgpt: true, token: 'fake-login', accountId: 'fixture-account' },
+    socketPath, request: upstream, signal: new AbortController().signal,
+  });
+  const results = await Promise.all([
+    call('/backend-api/codex/responses'),
+    call('/backend-api/wham/accounts/check', {}, 'GET'),
+    call('/backend-api/codex/models?client_version=0.172.0', {}, 'GET'),
+    call('/v1/responses'),
+    call('/backend-api/ps/mcp'),
+  ]);
+  expect(results.map(({ status }) => status)).toEqual(Array(5).fill(403));
+  expect(upstream).toHaveBeenCalledExactlyOnceWith('https://chatgpt.com/backend-api/wham/accounts/check', {
+    headers: { Authorization: 'Bearer fake-login', 'ChatGPT-Account-Id': 'fixture-account' },
+    redirect: 'error', signal: expect.any(AbortSignal),
+  });
+});
+
 it('uses server-owned routing, credentials and PR refs (#479)', async () => {
   const body = { title: 'Owner report', body: 'Changes and tests', base: 'production', head: 'main', merge: true };
   expect(await call('/opentutor/issue', body)).toMatchObject({ status: 201 });
