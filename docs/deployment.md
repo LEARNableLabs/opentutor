@@ -82,6 +82,24 @@ claimed call slots and configured cap.
 
 The 300 shipped curricula are read-only content included in the deployment. Runtime state belongs in Supabase. Pushes to `main` trigger Vercel deployments; run newly added database migrations before deploying code that needs them.
 
+### Production smoke and rollback (#296)
+
+**Production smoke** in GitHub Actions runs after Vercel reports a successful Production deployment. It checks the deployed homepage, catalog against the shipped-course manifest, the learner page and its Content Security Policy, and JSON 401 refusals for the profile, progress, and chat routes. The chat request carries an empty body, which cannot run a model or record a chat signal. The browser journey in CI exercises the signed-in learner flow with a deterministic provider.
+
+Vercel protects the deployment-specific URL that GitHub receives. Enable Protection Bypass for Automation in the Vercel project's Deployment Protection settings and add its value as the GitHub Actions repository secret `VERCEL_AUTOMATION_BYPASS_SECRET`. The job sends it in a Vercel request header without authenticating to OpenTutor. [Vercel automation setup](https://vercel.com/docs/deployment-protection/methods-to-bypass-deployment-protection/protection-bypass-automation)
+
+1. If **Production smoke** fails, open the job log in Actions to find the route and failed assertion. Check the matching deployment and repeat the probe against the public production origin with `node scripts/web/deployment-smoke.js https://opentutor-gg.vercel.app`. If only the deployment URL fails with a protection challenge, check the bypass secret and rerun the job.
+2. If production is broken, open the project overview in Vercel. Select **Instant Rollback** on the Production Deployment tile, choose the previous known-good deployment, verify the domains and database compatibility, and confirm. Vercel rolls back routing and the build's configuration. Database migrations require a separate recovery decision. [Vercel Instant Rollback](https://vercel.com/docs/instant-rollback)
+3. Recheck the public production origin and use the restored revision’s catalog manifest for the count. Once a fixed deployment passes verification, use **Undo Rollback** to promote it and restore automatic production deployment.
+
+Before merging learner-facing changes, require the **browser-journey**, **test**, and **lint** CI checks and resolve CodeRabbit and Codex findings. Production smoke runs after deployment.
+
+### Real-model student personas (#296)
+
+Run **Student personas** from the Actions tab on `main` and choose a synthetic student. Each run evaluates one lesson through the same lesson handler as the web app. It allows up to 24 model requests total, with an input-size cap per request and output token caps of 2,048 for the tutor and 128 for the persona. Transcripts, including partial transcripts on failures, are retained for 14 days.
+
+The job skips when the repository secret `STUDENT_PERSONAS_OPENROUTER_API_KEY` is absent. Use a dedicated OpenRouter key with its own credit limit to bound dollar spend across dispatches. The workflow uses the key solely for the DeepSeek tutor and Claude persona.
+
 ### Web voice input
 
 The lesson answer field and the chat field have a microphone button where the browser offers the Web Speech API (`SpeechRecognition` or `webkitSpeechRecognition`). It needs `https` or `localhost`, and is hidden otherwise. The words are written into the field for the student to check and send; nothing is sent automatically. There is nothing to configure, and OpenTutor's server receives only the text the student sends.

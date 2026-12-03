@@ -13,6 +13,7 @@ export const heavyTests = [
   'tests/bot/dev-agent.test.js',
   'tests/integration/agent-platforms.test.js',
   'tests/integration/test-isolation.test.js',
+  'tests/simulation-runner.test.js',
 ];
 
 export const testEnv = {

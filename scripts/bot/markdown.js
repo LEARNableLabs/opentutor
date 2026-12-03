@@ -4,6 +4,10 @@ import { lessonMarkdown } from '../../public/lesson-markdown.js';
 const parser = markdownit({ html: false }).use(lessonMarkdown);
 const escape = parser.utils.escapeHtml;
 
+export function escapeMarkdown(text) {
+  return text.replace(/[\\`*_{}\[\]()#+.!|>~<&=-]/g, '\\$&');
+}
+
 function inlineHTML(tokens, quoted) {
   let styles = 0;
   let link = false;
