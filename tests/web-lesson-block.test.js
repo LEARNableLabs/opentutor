@@ -23,6 +23,13 @@ describe.each([
 ])('an open BLOCK on %s', (_name, wrap) => {
   let root, store, adapter, score, ctx;
 
+  // #512: A BLOCK needs a scored miss on the concept itself.
+  const seedBlock = (concepts = ['alpha']) => {
+    const learning = `## Concept scores\n- ${JSON.stringify([1, concepts.map((concept) => [concept, 0.1])])}`;
+    store.writeDomainFile('demo', 'learning.md', learning);
+    store.writeDomainFile('demo', 'practice-feedback.md', formatPracticeFeedback(evaluatePractice(learning, store.readCurriculum('demo'), ''), 'Demo'));
+  };
+
   beforeEach(() => {
     vi.stubEnv('OPENTUTOR_DATA_DIR', '');
     root = fs.mkdtempSync(path.join(os.tmpdir(), 'ot-block-'));
@@ -34,7 +41,7 @@ describe.each([
     }));
     store = new TutorStore(root);
     for (let day = 1; day <= 6; day++) store.markLessonComplete('demo', day, day === 1 ? 'incorrect' : 'correct');
-    store.writeDomainFile('demo', 'practice-feedback.md', formatPracticeFeedback(evaluatePractice('', store.readCurriculum('demo'), ''), 'Demo'));
+    seedBlock();
     score = 0.9; // one score for every step, a list consumed step by step, or null for no assessment
     adapter = { generate: vi.fn(async (system) => {
       if (!system.includes('## Current Step:')) return { text: JSON.stringify(PLAN) };
@@ -133,7 +140,7 @@ describe.each([
   });
 
   // Review of #238: a retest that opened a lesson ranks before that lesson. When the concept is one
-  // of the lesson's own and the rest of the lesson goes badly, the lesson's grade is the newer word.
+  // of the lesson's own and the rest of the lesson goes badly, its concept score is the newer word.
   it('lets the rest of a lesson outrank the retest that opened it', async () => {
     const file = path.join(root, 'skills', 'tutor', 'domains', 'demo', 'curriculum.json');
     const curriculum = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -141,6 +148,7 @@ describe.each([
     fs.writeFileSync(file, JSON.stringify(curriculum));
     score = 0.1;
     for (let i = 0; i < 2; i++) { await start(); await finish(); } // two reviews, both missed
+    adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, diagnostic: 'Explain alpha.' }) });
     score = [0.9, 0.1, 0.1, 0.1]; // the retest right, the rest of lesson 7 wrong
     expect((await start()).body.lesson.day).toBe(7);
     await finish();
@@ -153,7 +161,7 @@ describe.each([
     const curriculum = JSON.parse(fs.readFileSync(file, 'utf8'));
     curriculum.lessons[0].concepts = ['alpha', 'beta'];
     fs.writeFileSync(file, JSON.stringify(curriculum));
-    store.writeDomainFile('demo', 'practice-feedback.md', formatPracticeFeedback(evaluatePractice('', store.readCurriculum('demo'), ''), 'Demo'));
+    seedBlock(['alpha', 'beta']);
     score = 0.9;
     expect((await start()).body.lesson.title).toBe('Review: alpha');
     await finish(); // alpha passes; beta is blocked next
@@ -169,7 +177,7 @@ describe.each([
     const curriculum = JSON.parse(fs.readFileSync(file, 'utf8'));
     curriculum.lessons[0].concepts = ['alpha', 'beta'];
     fs.writeFileSync(file, JSON.stringify(curriculum));
-    store.writeDomainFile('demo', 'practice-feedback.md', formatPracticeFeedback(evaluatePractice('', store.readCurriculum('demo'), ''), 'Demo'));
+    seedBlock(['alpha', 'beta']);
     expect(blocks()).toEqual(['alpha']);
     await start();
     await finish();
@@ -211,7 +219,7 @@ describe.each([
 
   it('reviews an open BLOCK after the last lesson too, before saying all lessons are done', async () => {
     for (const day of [7, 8]) store.markLessonComplete('demo', day, 'correct');
-    store.writeDomainFile('demo', 'practice-feedback.md', formatPracticeFeedback(evaluatePractice('', store.readCurriculum('demo'), ''), 'Demo'));
+    seedBlock();
     expect(blocks()).toEqual(['alpha']);
     score = 0.1;
     const starts = [];

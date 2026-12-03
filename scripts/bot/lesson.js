@@ -16,7 +16,7 @@ import { buildLessonPlanPrompt, buildSocraticResponsePrompt, TELEGRAM_MARKDOWN, 
 import { parseFirstJson } from '../../lib/core/json.js';
 import { keepVerifiedGlossary, lessonLinks } from '../../lib/core/links.js';
 import { parseAssessment, readSafetyReply } from '../../lib/core/assessment.js';
-import { gradeFromAssessments, lessonResultMark, stepScores, carryRatings, carryQuizScores } from '../../lib/core/lesson-completion.js';
+import { assessedConcept, gradeFromAssessments, lessonResultMark, stepScores, carryRatings, carryConceptScores } from '../../lib/core/lesson-completion.js';
 import { buildStudentModel, formatStudentModel, formatConfidence, isConfidence } from '../../lib/core/student-model.js';
 import { lessonVideoResources, videoIsAvailable } from '../../lib/core/lesson-video.js';
 import { selectLessonVisual, selectSceneVisual } from '../../lib/core/lesson-visual.js';
@@ -447,8 +447,15 @@ export async function handleLessonAnswer(text, chatId, channel, choice) {
   delivered.stepStartedAt = Date.now();
   if (assessment) {
     const confidence = statedConfidence(assessment.confidence, text);
+    const planned = active.plan[stepName];
+    const shown = active.history.at(-1)?.content ?? (active.step === 0 ? planned : undefined);
+    // #512: Choices and guided retries can grade the lesson without establishing mastery.
+    const numberedChoices = stepName === 'diagnostic' && active.exerciseFormat === 'mc' && Array.isArray(active.plan.mcOptions);
+    const unaided = choice == null && !numberedChoices && !getOptionsForStep(active, stepName) && stepName !== 'retry';
+    const concept = unaided && stepName !== 'retrieval'
+      ? reviewConcept || assessedConcept(active.lesson, planned, shown) : undefined;
     delivered.assessments = [...(active.assessments || []), {
-      step: stepName, ...assessment, confidence, ...(reviewConcept && { concept: reviewConcept }),
+      ...assessment, step: stepName, confidence, concept,
     }];
     log.info({ step: stepName, score: assessment.score, understanding: assessment.understanding }, 'step assessment');
     void reactToResult(channel, assessment.score); // #457: best effort, never awaited into the reply
@@ -602,7 +609,7 @@ function writeLearningLog(topicSlug, lesson, active, grade) {
   const previousLog = readDomainFile(topicSlug, 'learning.md');
   const completion = { session: active, lesson, grade, outcome: retestOutcome(active, { passedReview: true }) };
   const ratings = carryRatings(previousLog, completion);
-  const quizScores = carryQuizScores(previousLog, completion);
+  const conceptScores = carryConceptScores(previousLog, completion);
 
   const lines = [
     `# Learning Log: ${curriculum.topic || topicSlug}`,
@@ -615,7 +622,7 @@ function writeLearningLog(topicSlug, lesson, active, grade) {
     '## Accuracy Trend',
     `- **Last 5:** ${exerciseHistory || 'no data yet'}`,
     `- **Engagement:** ${engagement}`,
-    `- **Step scores:** ${stepScores(active.assessments)}`,
+    `- **Step scores:** ${stepScores(active.assessments, active.deliveryType)}`,
     `- **Exercise format:** ${active.exerciseFormat || 'socratic'}`,
     '',
     '## Session',
@@ -630,7 +637,7 @@ function writeLearningLog(topicSlug, lesson, active, grade) {
     active.plan?.goal ? `Goal was: ${active.plan.goal}` : '',
     engagement === 'minimal' || engagement === 'brief' ? 'Student gave short answers — try more engaging hooks next time.' : '',
     ...formatConfidence(ratings),
-    ...quizScores,
+    ...conceptScores,
   ].filter(Boolean);
 
   writeDomainFile(topicSlug, 'learning.md', lines.join('\n'));

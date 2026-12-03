@@ -27,12 +27,13 @@ it('records a missed retest over an earlier pass', () => {
 
 it('makes a concept shaky when a retest after its good lesson is missed', () => {
   const curriculum = { lessons: [
-    { status: 'completed', engagement: 'correct', concepts: ['alpha'] },
-    { status: 'completed', engagement: 'correct', concepts: ['beta'] },
+    { day: 1, status: 'completed', engagement: 'correct', concepts: ['alpha'] },
+    { day: 2, status: 'completed', engagement: 'correct', concepts: ['beta'] },
   ] };
-  expect(buildStudentModel('', curriculum, '', {}).concepts.solid).toContain('alpha');
+  const learning = '## Module quiz scores\n- [1,[["alpha",1]]]';
+  expect(buildStudentModel(learning, curriculum, '', {}).concepts.solid).toEqual(['alpha']);
   const missed = withRetest({}, { concept: 'alpha', passed: false }, curriculum);
-  expect(buildStudentModel('', curriculum, '', missed).concepts.shaky).toContain('alpha');
+  expect(buildStudentModel(learning, curriculum, '', missed).concepts.shaky).toContain('alpha');
 });
 
 it('keeps passes and misses in the feedback file', () => {

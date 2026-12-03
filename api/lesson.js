@@ -19,7 +19,7 @@ import { authenticateRequest, authFailure } from './_lib/auth.js';
 import { adapterFor, turnText, KeyRequired } from '../lib/core/llm-access.js';
 import { buildLessonPlanPrompt, buildSocraticResponsePrompt } from '../lib/core/prompts.js';
 import { buildStudentModel, formatStudentModel, isConfidence } from '../lib/core/student-model.js';
-import { completeLesson } from '../lib/core/lesson-completion.js';
+import { assessedConcept, completeLesson } from '../lib/core/lesson-completion.js';
 import { readLearnerRecord } from '../lib/core/learner-record.js';
 import { withoutForgottenChat } from '../lib/core/chat-signals.js';
 import { assessSuggestedAnswer, suggestedAnswers, settleOptions } from '../lib/core/answer-options.js';
@@ -505,6 +505,7 @@ export async function lessonTurn({ state, getAdapter, skills, timeZone }, { topi
       const assessment = { ...grade };
       delete assessment.clue;
       delete assessment.assisted; // Only the saved question and request can establish assistance.
+      delete assessment.concept; // #512: Attribute the score to the question the student saw.
       if (canShorten && !assisted && assessment.score >= 0.85) {
         steps = steps.filter((_step, index) => index !== active.step + 1);
         active.steps = steps;
@@ -535,9 +536,11 @@ export async function lessonTurn({ state, getAdapter, skills, timeZone }, { topi
       // on it. A "confidence" the model put in its grade is not theirs, so it is replaced.
       if (grade || assisted) {
         const rated = stepName === 'application' ? confidence ?? undefined : undefined;
+        const concept = reviewConcept || (!wantsExplanation && stepName !== 'retrieval'
+          ? assessedConcept(active.lesson, active.plan[stepName], withoutSources(question)) : undefined);
         active.assessments = [...(active.assessments || []), {
           ...assessment, step: stepName, confidence: rated, ...(assisted && { assisted }),
-          ...(reviewConcept && { concept: reviewConcept }),
+          ...(concept && { concept }),
         }];
       }
       // The companion's moment (#263): a clearly right answer, or a second miss in a row. The grade itself

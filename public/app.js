@@ -1049,6 +1049,7 @@ async function requestLessonHint() {
 
 function clearLessonPreview() {
   const preview = $('#lesson-preview');
+  preview.setAttribute('aria-hidden', 'true');
   preview.dataset.raw = '';
   preview.innerHTML = '';
   $('#lesson-preview-status').classList.add('hidden');
@@ -1242,7 +1243,10 @@ async function sendLessonAnswer(text, choice = null) {
     if (current()) {
       companion(null);
       if (err.discard) clearLessonPreview(); // #54: the provider rejected what had streamed
-      const partial = $('#lesson-preview').textContent;
+      const preview = $('#lesson-preview');
+      const partial = preview.textContent;
+      // #517: expose the retained reply once recovery directs the learner to it.
+      if (partial) preview.setAttribute('aria-hidden', 'false');
       status.textContent = partial ? 'Tutor reply interrupted. The preview below is incomplete. Check your answer to continue.'
         : ['Answer interrupted.', err.message, 'Check your answer to continue.'].filter(Boolean).join(' ');
       showAnswerRecovery(draft);
@@ -1272,6 +1276,11 @@ function showOptions(options) {
   $('#lesson-tip').textContent = COMPANION_TIPS[options?.length ? 'options' : 'lesson'];
 }
 
+function speakerPrefix(speaker) {
+  // #517: the avatar and bubble alignment only identify speakers visually.
+  return `<span class="visually-hidden">${speaker}: </span>`;
+}
+
 function appendLessonMsg(classes, text, container, { visual, glossary, explainer, resourceFirst, linkResources } = {}) {
   const div = document.createElement('div');
   div.className = `lesson-msg ${classes}`;
@@ -1279,7 +1288,7 @@ function appendLessonMsg(classes, text, container, { visual, glossary, explainer
     // #284: The verified Sources footer belongs at the bottom of the card when there is one.
     const sources = explainer && String(text ?? '').match(/(?:^|\n)(> 📚 Sources: [^\n]+)$/);
     const reply = sources ? text.slice(0, sources.index) : text;
-    div.innerHTML = '<span class="tutor-avatar" aria-hidden="true">✦</span><div>' + md(reply, { links: true, glossary, linkResources }) + '</div>';
+    div.innerHTML = speakerPrefix('Tutor') + '<span class="tutor-avatar" aria-hidden="true">✦</span><div>' + md(reply, { links: true, glossary, linkResources }) + '</div>';
     if (glossary?.length) bindGlossary(div);
     if (explainer || visual) {
       const body = div.querySelector('div') || div;
@@ -1291,7 +1300,7 @@ function appendLessonMsg(classes, text, container, { visual, glossary, explainer
       } else appendLessonVisual(body, visual);
     }
   } else {
-    div.innerHTML = md(text);
+    div.innerHTML = speakerPrefix('You') + md(text);
   }
   container.appendChild(div);
   fitBubbles([div]);
@@ -1992,9 +2001,9 @@ function appendChat(classes, text, follow = classes === 'user', reportable = fal
   const div = document.createElement('div');
   div.className = `chat-msg ${classes}`;
   if (classes.includes('assistant') && !classes.includes('typing')) {
-    div.innerHTML = '<span class="tutor-avatar" aria-hidden="true">✦</span><div>' + md(text, { links: true }) + '</div>';
+    div.innerHTML = speakerPrefix('Tutor') + '<span class="tutor-avatar" aria-hidden="true">✦</span><div>' + md(text, { links: true }) + '</div>';
   } else {
-    div.innerHTML = md(text);
+    div.innerHTML = (classes === 'user' ? speakerPrefix('You') : '') + md(text);
   }
   if (reportable) addReplyReport(div, text);
   // #303: a new reply's star twinkles once; see style.css.
@@ -2056,7 +2065,10 @@ function fitBubbles(elements) {
   const widths = bubbles.map((el) => {
     let right = 0;
     const range = document.createRange();
-    const nodes = document.createTreeWalker(el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+    // #517: clipped speaker labels still have text rectangles but take no visible space.
+    const nodes = document.createTreeWalker(el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, (node) =>
+      node.nodeType === Node.ELEMENT_NODE && node.classList.contains('visually-hidden')
+        ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT);
     while (nodes.nextNode()) {
       const node = nodes.currentNode;
       let lines = [];
@@ -2295,9 +2307,9 @@ function appendOnboardMsg(classes, text, { plain = false } = {}) {
   const div = document.createElement('div');
   div.className = `chat-msg ${classes}`;
   if (classes.includes('assistant') && !classes.includes('typing')) {
-    div.innerHTML = '<span class="tutor-avatar" aria-hidden="true">✦</span><div>' + (plain ? escapeHTML(text) : md(text)) + '</div>';
+    div.innerHTML = speakerPrefix('Tutor') + '<span class="tutor-avatar" aria-hidden="true">✦</span><div>' + (plain ? escapeHTML(text) : md(text)) + '</div>';
   } else {
-    div.innerHTML = md(text);
+    div.innerHTML = (classes === 'user' ? speakerPrefix('You') : '') + md(text);
   }
   $('#onboarding-chat').appendChild(div);
   fitBubbles([div]);
@@ -2442,8 +2454,12 @@ async function loadKeyStatus() {
   trialLessonsLeft = s.connected ? undefined : s.trialLessonsLeft;
   showKeyNotice();
   const provider = { openrouter: 'OpenRouter', anthropic: 'Anthropic', openai: 'OpenAI' }[s.provider];
+  // #515: Zero means the key has exhausted its limit. An absent limit has no balance to show.
+  const remaining = s.provider === 'openrouter' && Number.isFinite(s.limitRemaining)
+    ? `. ${s.limitRemaining.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 4 })} remaining on your key’s credit limit.`
+    : '';
   // #464: the server spends a slot on planning the first question.
-  $('#key-status').textContent = s.connected ? (provider ? `${provider} key saved` : 'Key saved')
+  $('#key-status').textContent = s.connected ? `${provider ? `${provider} key saved` : 'Key saved'}${remaining}`
     : `${s.trialLessonsLeft} of ${s.trialLessons} free lessons left. Preparing a new lesson uses one free lesson before you answer.`;
   $('#key-status').classList.remove('hidden');
   $('#btn-manage-key').classList.remove('hidden');

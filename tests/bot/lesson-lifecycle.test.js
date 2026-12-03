@@ -145,6 +145,19 @@ it('advances a Telegram turn when its separate glossary could not be delivered (
 });
 
 describe('lesson step sequencing', () => {
+  it('saves only the concepts tested by the Telegram questions actually shown (#512)', async () => {
+    writeCurriculum([lesson(1, ['alpha', 'beta', 'gamma'])]);
+    const plan = { ...PLAN, followUp: 'Explain beta.', application: 'Apply gamma.' };
+    generate.mockResolvedValueOnce({ text: JSON.stringify(plan) });
+    await deliverNextLesson(TOPIC, 512, channel, new Map());
+    generate.mockResolvedValueOnce({ text: '<assessment>{"score":1}</assessment>\nExplain beta.' });
+    generate.mockResolvedValueOnce({ text: '<assessment>{"score":0.2}</assessment>\nApply the idea somewhere new.' });
+    generate.mockResolvedValueOnce({ text: '<assessment>{"score":1}</assessment>\nGood.' });
+    await answer(512, 'first answer', 'second answer', 'third answer');
+    expect(readLearningLog()).toContain('## Concept scores\n- [1,[["alpha",1],["beta",0.2]]]');
+    expect(fs.readFileSync(path.join(runtimeDir, 'practice-feedback.md'), 'utf-8')).toContain('- Shaky: beta');
+  });
+
   it('treats the first answer of a first lesson as the diagnostic answer', async () => {
     writeCurriculum([lesson(1, ['alpha']), lesson(2, ['beta'])]);
 
@@ -264,8 +277,10 @@ describe('BLOCK review', () => {
       lesson(7, ['eta']),
     ];
     writeCurriculum(lessons);
-    const evaluation = evaluatePractice('', { topic: 'Test Topic', lessons }, '');
+    const learning = '## Concept scores\n- [1,[["alpha",0.2]]]';
+    const evaluation = evaluatePractice(learning, { topic: 'Test Topic', lessons }, '');
     fs.mkdirSync(runtimeDir, { recursive: true });
+    fs.writeFileSync(path.join(runtimeDir, 'learning.md'), learning);
     fs.writeFileSync(path.join(runtimeDir, 'practice-feedback.md'), formatPracticeFeedback(evaluation, 'Test Topic'));
   }
 

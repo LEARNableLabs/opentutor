@@ -63,6 +63,72 @@ const closing = () => adapter.generate.mock.calls
   .filter(([system]) => system.includes('## Current Step:'))
   .map(([system]) => system.includes('This is the final step'));
 
+// #512: lesson grades still measure the whole lesson, while a tagged miss stays visible.
+it('keeps a weak concept shaky through later lessons until it is assessed again', async () => {
+  const topicSlug = 'evidence';
+  const lessons = Array.from({ length: 7 }, (_, i) => ({
+    day: i + 1, title: `Lesson ${i + 1}`, concepts: ['alpha', 'beta', 'gamma'], status: 'pending',
+  }));
+  state.writeKV(`generated_topic:${topicSlug}`, { curriculum: { topic: 'Evidence', lessons } });
+  const finish = (lesson, assessments) => completeLesson({ state, topicSlug, lesson, session: { assessments } });
+  const model = () => buildStudentModel(state.readDomainFile(topicSlug, 'learning.md'), state.readCurriculum(topicSlug));
+
+  expect((await finish(lessons[0], [
+    { step: 'diagnostic', concept: 'alpha', score: 1 },
+    { step: 'followUp', concept: 'beta', score: 1 },
+    { step: 'application', concept: 'gamma', score: 0.2 },
+  ])).grade).toBe('correct');
+  expect(model().concepts).toEqual({ solid: ['alpha', 'beta'], shaky: ['gamma'] });
+
+  for (const [i, lesson] of lessons.slice(1, 6).entries()) {
+    const { directives } = await finish(lesson, [{ concept: 'gamma', score: 1, assisted: true }, { score: 1 }]);
+    if (i === 2) expect(directives).toContainEqual(expect.objectContaining({ type: 'REVISIT', target: 'gamma' }));
+    if (i === 4) expect(directives).toContainEqual(expect.objectContaining({ type: 'BLOCK', target: 'gamma' }));
+  }
+  expect(model().concepts).toEqual({ solid: ['alpha', 'beta'], shaky: ['gamma'] });
+
+  const { directives } = await finish(lessons[6], [{ concept: 'gamma', score: 0.7 }]);
+  expect(model().concepts).toEqual({ solid: ['alpha', 'beta', 'gamma'], shaky: [] });
+  expect(directives.some(({ type }) => type === 'BLOCK' || type === 'REVISIT')).toBe(false);
+});
+
+it('keeps engagement high without assigning mastery to an ungraded answer (#512)', async () => {
+  const topicSlug = 'demo';
+  const lesson = state.readCurriculum(topicSlug).lessons[0];
+  const session = { history: [{ role: 'user', content: 'The sun orbits the earth because the earth is at the centre of the solar system.' }] };
+  expect(await completeLesson({ state, topicSlug, lesson, session })).toMatchObject({ engagement: 'high', grade: 'high' });
+  const model = buildStudentModel(state.readDomainFile(topicSlug, 'learning.md'), state.readCurriculum(topicSlug));
+  expect(model.engagement).toBe('high');
+  expect(model.concepts).toEqual({ solid: [], shaky: [] });
+});
+
+it('records ordinary question evidence by the concept each question names (#512)', async () => {
+  const topicSlug = 'evidence';
+  state.writeKV(`generated_topic:${topicSlug}`, { curriculum: { topic: 'Evidence', lessons: [
+    { day: 1, title: 'Lesson 1', concepts: ['alpha', 'beta', 'gamma', 'untested'], status: 'pending' },
+  ] } });
+  adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({
+    goal: 'Use these ideas', diagnostic: 'Explain alpha.', followUp: 'Give an example of beta.',
+    application: 'Apply gamma.',
+  }) });
+  let { body } = await lessonTurn(ctx, { topicSlug });
+  const replies = ['Give an example of beta.', 'Apply gamma.', 'Try once more.', 'Good work.'];
+  for (const [index, score] of [0.84, 1, 0.3, 1].entries()) {
+    const clue = index === 2 ? 'Think about the inputs.' : undefined;
+    adapter.generate.mockResolvedValueOnce({ text: `<assessment>${JSON.stringify({ score, clue })}</assessment>${replies[index]}` });
+    const response = await lessonTurn(ctx, {
+      topicSlug, lessonId: body.lessonId, step: body.step, revision: body.revision, answer: `My answer ${index}`,
+    });
+    expect(response.status, JSON.stringify(response.body)).toBe(200);
+    body = response.body;
+  }
+  expect(body.done).toBe(true);
+  const curriculum = state.readCurriculum(topicSlug);
+  expect(curriculum.lessons[0]).toMatchObject({ engagement: 'correct' });
+  expect(buildStudentModel(state.readDomainFile(topicSlug, 'learning.md'), curriculum).concepts)
+    .toEqual({ solid: ['alpha', 'beta'], shaky: ['gamma'] });
+});
+
 afterEach(() => {
   state.close();
   fs.rmSync(root, { recursive: true, force: true });

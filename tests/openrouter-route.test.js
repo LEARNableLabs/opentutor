@@ -74,6 +74,12 @@ it('sends the student to OpenRouter with a challenge that matches the verifier u
   expect(JSON.stringify(connected.body) + JSON.stringify(connected.headers)).not.toContain('sk-or-student');
 });
 
+it('prefills a $1 credit limit on the OpenRouter consent page (#515)', async () => {
+  const started = await call(request('POST', { action: 'start' }));
+  expect(started.statusCode).toBe(200);
+  expect(new URL(started.body.url).searchParams.get('limit')).toBe('1');
+});
+
 it('refuses a connection with no flow, another account\'s flow, or a code OpenRouter rejects', async () => {
   const bobs = await call(request('POST', { action: 'start' }, 'ot_access=bob'));
   expect((await call(request('POST', { action: 'connect', code: 'good-code' }))).statusCode).toBe(400);
