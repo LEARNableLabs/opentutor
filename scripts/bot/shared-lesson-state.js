@@ -158,6 +158,27 @@ async function migrateOwnerSchedule(state, workspace) {
   await state.insertKV(SCHEDULE_MIGRATION, '1');
 }
 
+async function mergeOwnerProgress(state, workspace) {
+  if ((await state.readProgress()).bot_progress_merged) return;
+  const legacy = await readObject(workspace, path.join(workspace, 'tutor', 'progress.json'));
+  if (!legacy) return;
+  const historyKey = ({ topic, lesson, date }) => JSON.stringify([topic, lesson, date]);
+  await state.updateProgress((progress) => {
+    // #295: The first importer preserved an existing SQLite row wholesale. Merge
+    // legacy completions into its history once, including on installs already imported.
+    if (progress.bot_progress_merged) return;
+    progress.active_topics = [...new Set([...(legacy.active_topics ?? []), ...(progress.active_topics ?? [])])];
+    const entries = new Map();
+    for (const entry of [...(legacy.history ?? []), ...(progress.history ?? [])]) {
+      if (entry) entries.set(historyKey(entry), entry);
+    }
+    progress.history = [...entries.values()].sort((a, b) =>
+      String(a.at ?? a.date).localeCompare(String(b.at ?? b.date)));
+    if (legacy.schedule) progress.schedule = { ...legacy.schedule, ...progress.schedule };
+    progress.bot_progress_merged = true;
+  });
+}
+
 async function migrateOwnerReviewCards(state, chatId) {
   if ((await state.readProgress()).bot_review_cards_imported) return;
   const legacy = (await readObject(PATHS.workspace, PATHS.progress))?.review_cards;
@@ -204,6 +225,7 @@ export async function getSharedLessonState(chatId, { group = false } = {}) {
   // A registered numeric id belongs to the web student, even with a free Telegram id.
   await migrateBotLessonFiles(state, workspace, scoped ? async () => !await findStudent(root, String(chatId)) : undefined);
   if (!scoped) {
+    await mergeOwnerProgress(state, workspace);
     await migrateOwnerSchedule(state, workspace);
     // Owner onboarding still saves USER.md. Recover an earlier import of the blank
     // template without replacing a profile that the web has already filled in.

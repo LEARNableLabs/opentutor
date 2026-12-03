@@ -1019,11 +1019,13 @@ describe('#291 adaptive lessons', () => {
     const { body: retry } = await send(opened, 'I don’t remember');
     expect(retry).toMatchObject({ step: 0, revision: expect.any(String), done: false });
     expect(graded()).toEqual(['retrieval']);
+    // #295: The retrieval miss reaches the shared schedule before the next surface reviews it.
+    expect(state.readProgress().spaced_repetition[key]).toMatchObject({ reps: 4, interval: 1, streak: 0 });
 
     vi.setSystemTime(answeredAt + 1000);
     state.updateProgress((p) => recordReviewResult(p.spaced_repetition, topicSlug, concept, 'easy'));
     const reviewed = state.readProgress().spaced_repetition[key];
-    expect(reviewed).toMatchObject({ interval: 25, streak: 4 });
+    expect(reviewed).toMatchObject({ reps: 5, interval: 1, streak: 1 });
 
     vi.setSystemTime(answeredAt + 2000);
     const { body: diagnostic } = await send(retry, 'skip');
