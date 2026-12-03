@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { lessonTurn } from '../api/lesson.js';
+import lesson, { lessonTurn } from '../api/lesson.js';
 import { TutorStore } from '../lib/core/store.js';
 import { conceptKey, registerConcepts } from '../lib/core/spaced-repetition.js';
 import { describeLearner, readLearnerRecord } from '../lib/core/learner-record.js';
@@ -18,7 +18,14 @@ const plan = {
   answerKeys: { retrieval: { correctIndex: 0, misconceptions: { 1: 0 } } },
 };
 const clue = 'Think about what moves across the sky each day.';
+const startingCue = 'Start with one detail in this question you can explain in your own words.';
 let state, generate, ctx;
+
+vi.mock('../api/_lib/init.js', () => ({
+  getState: async () => state,
+  getAdapter: () => ({ generate }),
+  getSkills: () => new Map(),
+}));
 
 beforeEach(() => {
   vi.stubEnv('OPENTUTOR_DATA_DIR', '');
@@ -41,6 +48,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   state.close();
   vi.unstubAllEnvs();
 });
@@ -55,7 +63,7 @@ const respond = (score) => generate.mockImplementationOnce(async (_system, _mess
   return { text };
 });
 
-it.each([['The Moon never moves.', 0.2], ["I don't know, plain words please", 0.9]])(
+it.each([['The Moon never moves.', 0.2]])(
   'retries the visible question after %s, even when the tutor tries to move on', async (answer, score) => {
     const { body: open } = await turn();
     const onToken = vi.fn();
@@ -70,13 +78,139 @@ it.each([['The Moon never moves.', 0.2], ["I don't know, plain words please", 0.
     expect((await turn(open, { answer })).status).toBe(409);
     expect((await turn(open, { recover: true, answer })).body).toMatchObject({ matched: true, recovery: 'advanced', revision: retry.revision });
     expect((await turn()).body).toMatchObject({ resumed: true, reply: retry.reply, revision: retry.revision });
-    respond(0.6);
+    generate.mockResolvedValueOnce({ text: '<assessment>{"score":0.6}</assessment>As the Sun appears to move, a shadow changes direction.' });
     const { body: second } = await turn(retry, { answer: 'The Moon?' });
-    expect(second).toMatchObject({ step: open.step, done: false });
-    expect(second.revision).not.toBe(retry.revision);
-    expect((await turn(second, { answer: 'Look at the Sun as it moves.' })).body.step).toBe(open.step + 1);
+    expect(second).toMatchObject({ step: open.step + 1, done: false });
+    expect(second.reply).toContain('a shadow changes direction');
+    expect(second.reply).toContain(plan.diagnostic);
+    expect(generate.mock.lastCall[0]).toContain('worked example');
+    expect(JSON.parse(state.readKV('web_lesson:demo')).assessments.at(-1)).toMatchObject({
+      score: 0.6, assisted: true, step: 'retrieval',
+    });
   },
 );
+
+it.each(['idk', "I don't know, plain words please", 'Explain it to me', "I'm not sure — explain it to me"])(
+  'teaches and finishes in the normal number of steps when every answer is %s', async (answer) => {
+    let { body } = await turn();
+    const total = body.totalSteps;
+    const replies = [body.reply];
+    for (let i = 0; i < total && !body.done; i++) {
+      generate.mockResolvedValueOnce({ text: '<assessment>{"score":0.9}</assessment>A shadow clock measures time because shadows move as the Sun appears to move.' });
+      ({ body } = await turn(body, { answer }));
+      replies.push(body.reply);
+    }
+    expect(replies[1]).toContain('A shadow clock measures time');
+    expect(body).toMatchObject({ step: total, done: true });
+    expect(replies.slice(1).every((reply, i) => reply !== replies[i])).toBe(true);
+    expect(generate.mock.calls.filter(([system]) => system.includes('worked example'))).toHaveLength(total);
+    const { steps } = (await readLearnerRecord(state)).observations[0];
+    expect(steps.map(({ score }) => score)).toEqual(Array(total).fill(0));
+  },
+);
+
+it('requests a real clue when the assessment omits it and bounds the retry even without a second grade', async () => {
+  const { body: open } = await turn();
+  generate.mockResolvedValueOnce({ text: '<assessment>{"score":0.1}</assessment>' });
+  const { body: retry } = await turn(open, { answer: 'Count sand grains.' });
+  expect(retry).toMatchObject({ step: open.step, reply: expect.stringContaining(clue) });
+  generate.mockResolvedValueOnce({ text: 'The position of the Sun gives you a way to tell time.' });
+  const { body: next } = await turn(retry, { answer: 'Clouds?' });
+  expect(next).toMatchObject({ step: open.step + 1, reply: expect.stringContaining(plan.diagnostic) });
+});
+
+it('does not send the generic cue again when the model echoes it on the retry', async () => {
+  const { body: open } = await turn();
+  generate.mockResolvedValueOnce({ text: '<assessment>{"score":0.1}</assessment>' })
+    .mockResolvedValueOnce({ text: '' });
+  const { body: retry } = await turn(open, { answer: 'Count sand grains.' });
+  expect(retry.reply).toContain(startingCue);
+  generate.mockResolvedValueOnce({ text: `<assessment>{"score":0.1}</assessment>${startingCue}` });
+  const { body: next } = await turn(retry, { answer: 'Maybe cloud cover?' });
+  expect(next).toMatchObject({ step: open.step + 1, reply: expect.stringContaining(plan.diagnostic) });
+  expect(next.reply).not.toContain(startingCue);
+});
+
+function postAnswer(open) {
+  const answer = { topicSlug: 'demo', lessonId: open.lessonId, step: open.step, answer: 'Count sand grains.' };
+  // Vercel reads the body through a getter before the lesson handler authenticates.
+  let parsed = false;
+  const req = {
+    method: 'POST',
+    headers: {},
+    get body() {
+      if (!parsed) vi.advanceTimersByTime(10_000);
+      parsed = true;
+      return answer;
+    },
+  };
+  const res = { status: vi.fn().mockReturnThis(), json: vi.fn() };
+  return { res, finished: lesson(req, res) };
+}
+
+it('limits a slow fallback hint to the time left after parsing and grading', async () => {
+  const { body: open } = await turn();
+  vi.useFakeTimers({ toFake: ['performance', 'setTimeout', 'clearTimeout'] });
+  generate.mockImplementationOnce(async () => {
+    vi.advanceTimersByTime(30_000);
+    return { text: '<assessment>{"score":0.1}</assessment>' };
+  }).mockImplementationOnce(() => new Promise(() => {}));
+
+  const { res, finished } = postAnswer(open);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(generate.mock.lastCall[0]).toMatch(/^Give one short Socratic hint/);
+  expect(generate.mock.lastCall[2].timeout).toBe(15_000);
+  await vi.advanceTimersByTimeAsync(14_999);
+  expect(res.json).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(1);
+  expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
+    step: open.step, reply: expect.stringContaining(startingCue), revision: expect.any(String),
+  }));
+  await finished;
+  expect(res.status).toHaveBeenCalledWith(200);
+  expect(JSON.parse(state.readKV('web_lesson:demo'))).toMatchObject({
+    turnExpires: null, assessments: [{ score: 0.1 }],
+  });
+});
+
+it('skips the optional hint when too little request time remains and saves the retry', async () => {
+  const { body: open } = await turn();
+  vi.useFakeTimers({ toFake: ['performance', 'setTimeout', 'clearTimeout'] });
+  generate.mockImplementationOnce(async () => {
+    vi.advanceTimersByTime(44_500);
+    return { text: '<assessment>{"score":0.1}</assessment>' };
+  });
+
+  const { res, finished } = postAnswer(open);
+  await finished;
+  expect(generate).toHaveBeenCalledTimes(2);
+  expect(res.status).toHaveBeenCalledWith(200);
+  const [retry] = res.json.mock.lastCall;
+  expect(retry).toMatchObject({ step: open.step, reply: expect.stringContaining(startingCue), revision: expect.any(String) });
+  expect((await turn(open, { recover: true, answer: 'Count sand grains.' })).body)
+    .toMatchObject({ matched: true, recovery: 'advanced', revision: retry.revision });
+
+  generate.mockResolvedValueOnce({ text: `<assessment>{"score":0.1}</assessment>${startingCue}` });
+  const { body: next } = await turn(retry, { answer: 'Maybe cloud cover?' });
+  expect(next.step).toBe(open.step + 1);
+  expect(next.reply).not.toContain(startingCue);
+  expect(generate).toHaveBeenCalledTimes(3);
+});
+
+it('does not deliver an exact repeat even when the model echoes the previous tutor turn', async () => {
+  const { body: open } = await turn();
+  generate.mockImplementationOnce(async (_system, _messages, options) => {
+    const grade = '<assessment>{"score":0.8}</assessment>';
+    for (const chunk of [grade, open.reply.slice(0, 10), open.reply.slice(10)]) options?.onToken?.(chunk);
+    return { text: grade + open.reply };
+  });
+  const onToken = vi.fn();
+  const { body: next } = await turn(open, { answer: 'The positions of the Sun and stars.' }, { onToken });
+  expect(next.step).toBe(open.step + 1);
+  expect(next.reply).not.toBe(open.reply);
+  expect(next.reply).toContain(plan.diagnostic);
+  expect(onToken).not.toHaveBeenCalled();
+});
 
 it('gates taps by question, and asks for a plain hint at or below the visible question’s level', async () => {
   const { body: open } = await turn();

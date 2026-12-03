@@ -276,7 +276,7 @@ it.each(['hint', 'retry'])('keeps a web retrieval %s assisted when answered in T
   text = help === 'hint' ? 'Think of a familiar example.' : '<assessment>{"score":0}</assessment>';
   const helped = await lessonTurn(ctx, {
     topicSlug: slug, lessonId: open.lessonId, step: open.step,
-    ...(help === 'hint' ? { hint: true } : { answer: 'I do not know.' }),
+    ...(help === 'hint' ? { hint: true } : { answer: 'Time is measured in grams.' }),
   });
   expect(helped.status).toBe(200);
   if (help === 'hint') expect(helped.body.hint).toBe(text);

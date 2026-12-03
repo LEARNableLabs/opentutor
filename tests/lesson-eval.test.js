@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { tmpRoot } from './helpers/tmp.js';
-import { ROOT, MAX_TURNS, readLessonSet, lessonId, costBound, formatBound, runEval } from '../scripts/eval-lessons/run.js';
+import { ROOT, readLessonSet, lessonId, costBound, formatBound, runEval } from '../scripts/eval-lessons/run.js';
 import { PERSONAS } from '../scripts/eval-lessons/personas.js';
 import { DIMENSIONS, checkLinks, judgeLesson } from '../scripts/eval-lessons/judge.js';
 import { summarize, buildReport } from '../scripts/eval-lessons/report.js';
@@ -79,20 +79,20 @@ describe('running the lessons (#297)', () => {
       const [opener] = c.transcript;
       const answers = c.transcript.filter((t) => t.role === 'student');
       // first: diagnostic on; mid: a retest of the earlier concept first; block: its review.
-      const retries = ['minimal', 'confused-novice'].includes(c.persona) ? 1 : 0;
-      expect(answers, c.id).toHaveLength((e.state === 'mid' ? 4 : 3) + retries);
+      expect(answers, c.id).toHaveLength(e.state === 'mid' ? 4 : 3);
       if (e.state !== 'first') expect(opener.text, c.id).toContain(e.priorConcept);
       expect(c.misconceptionSource).toBe(e.state === 'block' ? 'lesson set' : 'plan');
     }
   }, 120_000);
 
-  it('shows the judge the confused novice’s retry and requested hint (#465)', async () => {
+  it('shows the judge the confused novice’s explanation and requested hint (#498)', async () => {
     const adapter = recording();
     const lessons = [entry('game-theory', 'first')];
     const { runs, usage } = await evaluate({ lessons, personas: ['confused-novice'], adapter });
     const [result] = runs.head;
     expect(result).toMatchObject({ ended: true, scores: { hints: { score: 3 } } });
-    expect(result.transcript[2].text).toContain(result.transcript[0].text);
+    expect(result.transcript[2].text).toContain('For example, both conditions');
+    expect(result.transcript[2].text).not.toContain(result.transcript[0].text);
     expect(result.transcript[3]).toMatchObject({ role: 'tutor', hint: true });
     expect(usage.calls).toBeLessThanOrEqual(costBound(lessons, ['confused-novice']).totalCalls);
   });
@@ -166,7 +166,7 @@ describe('running the lessons (#297)', () => {
     const adapter = recording();
     const { runs } = await evaluate({ lessons, personas: ['strong'], adapter, trees: [{ name: 'head', dir }] });
     expect(runs.head[0].error).toMatch(/Call bound reached/);
-    expect(adapter.calls).toHaveLength(MAX_TURNS + 1);
+    expect(adapter.calls).toHaveLength(costBound(lessons, ['strong']).calls.tutor + 1);
   });
 });
 
@@ -212,11 +212,11 @@ describe('judging and reporting (#297)', () => {
     expect(summary.overall).toEqual({ n: 1, head: 2, base: 4, diff: -2 });
   });
 
-  it('bounds lessons × personas × turns, with no planner call for a BLOCK review', () => {
+  it('bounds lesson turns and fallback clues, with no planner call for a BLOCK review', () => {
     const lessons = [entry('game-theory', 'first'), SET.find((e) => e.state === 'block')];
     const bound = costBound(lessons, ['strong', 'minimal'], 2);
-    expect(bound.calls).toEqual({ planner: 4, tutor: 48, student: 48, judge: 8 });
-    expect(bound.totalCalls).toBe(108);
+    expect(bound.calls).toEqual({ planner: 4, tutor: 96, student: 48, judge: 8 });
+    expect(bound.totalCalls).toBe(156);
     expect(formatBound(bound)).toContain('2 lessons × 2 personas × at most 6 turns × 2 tree(s)');
   });
 });

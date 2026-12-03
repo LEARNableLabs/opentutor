@@ -5,13 +5,15 @@ import { runLiveStudent } from './simulations/live-student.mjs';
 import { STUDENTS } from './simulations/students.js';
 import { tmpRoot } from './helpers/tmp.js';
 
-it('limits paid calls even when the learner cannot get past the first question (#296)', async () => {
-  const tutor = { generate: vi.fn(async () => ({ text: '<assessment>{"score":0}</assessment>\nThink of the price.' })) };
-  tutor.generate.mockResolvedValueOnce({ text: '{"goal":"Describe the bids","diagnostic":"Who wins the auction?"}' });
+it('limits paid calls across lessons when every answer is a miss (#296, #498)', async () => {
+  const tutor = { generate: vi.fn(async (system) => ({
+    text: system.startsWith('## Lesson Planner') ? '{"goal":"Describe the bids","diagnostic":"Who wins the auction?"}'
+      : '<assessment>{"score":0,"clue":"Think of the price."}</assessment>\nThe highest bid wins.',
+  })) };
   const student = { generate: vi.fn(async () => ({ text: 'Maybe the bids determine the outcome.' })) };
   const log = vi.fn();
 
-  await expect(runLiveStudent(STUDENTS.alex, tutor, student, { log })).rejects.toThrow('Persona model budget exhausted');
+  await expect(runLiveStudent(STUDENTS.alex, tutor, student, { log, lessons: 6 })).rejects.toThrow('Persona model budget exhausted');
   expect(tutor.generate.mock.calls.length + student.generate.mock.calls.length).toBe(24);
   expect(tutor.generate.mock.calls.every(([, , opts]) => opts.maxTokens <= 2048)).toBe(true);
   expect(student.generate.mock.calls.every(([, , opts]) => opts.maxTokens <= 128)).toBe(true);

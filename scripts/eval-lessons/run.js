@@ -13,6 +13,8 @@ import { transcriptMarkdown } from './report.js';
 export const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 // The longest lesson any surface runs today (the bot's deep mode); the web runs four steps.
 export const MAX_TURNS = 6;
+// #498: A missing structured clue can cost one additional model call on an answer.
+const MAX_TUTOR_CALLS = MAX_TURNS * 2;
 // What the API adapters allow when a caller names no limit (planner: strong, tutor: cheap).
 const OUTPUT_TOKENS = { planner: 4096, tutor: 1024, student: 200, judge: 1500 };
 
@@ -25,7 +27,7 @@ export function costBound(lessons, personas, trees = 1) {
   const perPersonaPlans = lessons.filter((e) => e.state !== 'block').length; // a BLOCK review plans nothing
   const planner = perPersonaPlans * personas.length * trees;
   const hints = personas.includes('confused-novice') ? lessons.length * trees : 0;
-  const calls = { planner, tutor: cases * MAX_TURNS + hints, student: cases * MAX_TURNS, judge: cases };
+  const calls = { planner, tutor: cases * MAX_TUTOR_CALLS + hints, student: cases * MAX_TURNS, judge: cases };
   const outputTokens = Object.entries(calls).reduce((sum, [role, n]) => sum + n * OUTPUT_TOKENS[role], 0);
   return { lessons: lessons.length, personas: personas.length, trees, maxTurns: MAX_TURNS, cases, calls, totalCalls: Object.values(calls).reduce((a, b) => a + b, 0), outputTokens };
 }
@@ -106,7 +108,7 @@ function metered(adapter, limit, usage) {
 async function teach({ tree, entry, persona, adapter, usage, dir, result }) {
   const { store, db } = await seedStudent(tree, entry, dir);
   try {
-    const tutor = metered(adapter, MAX_TURNS + (entry.state === 'block' ? 0 : 1) + Number(persona === 'confused-novice'), usage);
+    const tutor = metered(adapter, MAX_TUTOR_CALLS + (entry.state === 'block' ? 0 : 1) + Number(persona === 'confused-novice'), usage);
     const student = metered(adapter, MAX_TURNS, usage);
     const ctx = { state: store, skills: tree.skills, getAdapter: () => tutor };
     const turn = async (input) => {
@@ -134,7 +136,7 @@ async function teach({ tree, entry, persona, adapter, usage, dir, result }) {
     const system = studentPrompt(persona, { title: body.lesson.title, misconception: result.misconception });
     for (let turns = 0; turns < MAX_TURNS && !body.done; turns++) {
       const question = { lessonId: body.lessonId, step: body.step, revision: body.revision };
-      // #465: Ask for a hint after the novice's first open attempt so the judge sees both kinds of clue.
+      // #465: Let the novice ask for a hint on the question shown after their first answer.
       if (turns === 1 && persona === 'confused-novice') await turn({ ...question, hint: true });
       const seen = result.transcript.map((t) => ({
         role: t.role === 'tutor' ? 'user' : 'assistant',
