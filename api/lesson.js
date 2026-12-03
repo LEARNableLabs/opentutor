@@ -6,6 +6,7 @@
  * POST { topicSlug, answer }  → continues lesson, returns next step; where the response said
  *                                `askConfidence`, may add `confidence`, 1 to 5 (#210)
  * POST { topicSlug, lessonId, step, hint: true } → gives a clue for the current step
+ * POST { topicSlug, lessonId, step, visual: true } → illustrates the current step (#533)
  * POST { topicSlug, lessonId, step, recover: true, answer? } → checks the saved outcome
  *
  * Active lesson state stored in KV (SQLite or Supabase).
