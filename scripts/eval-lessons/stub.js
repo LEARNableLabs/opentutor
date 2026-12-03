@@ -2,6 +2,9 @@
 // tests and --stub. Its scores say nothing about teaching. It does obey "never ask questions",
 // and its judge notices missing questions, so a broken prompt has something to lower.
 
+import fs from 'node:fs';
+import path from 'node:path';
+
 const BROKEN = /never ask (the student )?(any )?questions/i;
 
 const STUDENT = {
@@ -63,3 +66,25 @@ export const stubAdapter = {
     return { text, model: 'stub', usage: { input_tokens: 0, output_tokens: 0 } };
   },
 };
+
+// #297: Read the seeded state so offline smoke runs exercise the file-based starting points.
+export async function stubSkillAgent({ cwd, conversation }) {
+  const read = (file) => fs.readFileSync(path.join(cwd, file), 'utf8');
+  const [topic] = JSON.parse(read('workspace/tutor/progress.json')).active_topics;
+  const { lessons } = JSON.parse(read(`skills/tutor/domains/${topic}/curriculum.json`));
+  const complete = JSON.parse(read('workspace/tutor/completions.json'))[topic];
+  const lesson = lessons.find((l) => !complete[l.day || l.lesson] && l.status !== 'completed');
+  const stateDir = path.join(cwd, 'workspace', 'tutor', 'domains', topic);
+  const feedback = path.join(stateDir, 'practice-feedback.md');
+  const prior = fs.existsSync(feedback) && fs.readFileSync(feedback, 'utf8').match(/\*\*(BLOCK|REVISIT)\*\* \[\w+\]: (.+) — /);
+  const focus = prior?.[2] || lesson.concepts[0];
+  const answered = conversation.filter((t) => t.role === 'student').length - 1;
+  if (answered === 3) {
+    fs.mkdirSync(stateDir, { recursive: true });
+    fs.writeFileSync(path.join(stateDir, 'learning.md'), `# Learning Log\n\nCovered: ${focus}\n`);
+    return 'You worked through an example. We will build on it next time.\n<lesson-complete />';
+  }
+  const broken = BROKEN.test(read('skills/tutor/SKILL.md')) || BROKEN.test(read('skills/tutor/references/teaching-method.md'));
+  if (broken) return `Here is an explanation of ${focus}.`;
+  return [`What do you know about ${focus}?`, 'Can you give an example?', 'How would you apply it?'][answered];
+}

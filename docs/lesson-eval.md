@@ -1,9 +1,10 @@
 # Lesson eval
 
 Measures whether lessons teach well (#297). Each lesson in
-`scripts/eval-lessons/lesson-set.json` (30 shipped lessons) is taught through the real
-`lessonTurn` to five simulated students, and a judge scores every transcript. It is a
-report, not a pass/fail gate.
+`scripts/eval-lessons/lesson-set.json` (30 shipped lessons) is taught to five simulated
+students, and a judge scores every transcript. The default uses the web's real
+`lessonTurn`. Use `--tree skill` for the portable file-based tutor. Low scores are
+reported without failing the command.
 
 ```bash
 npm run eval:lessons -- --dry-run                       # the cost bound only
@@ -16,6 +17,52 @@ npm run eval:lessons -- --lessons game-theory --personas confused
 Models come from `OPENTUTOR_LLM` or your API key, as for lessons (with neither, the Claude
 CLI). The planner and the judge use the strong model; the tutor and the students the cheap
 one. A `.env` file is not read: export the variables.
+
+## Portable skill
+
+```bash
+npm run eval:lessons -- --tree skill --dry-run
+npm run eval:lessons -- --tree skill --stub --base HEAD --lessons game-theory
+npm run eval:lessons -- --tree skill --lessons game-theory --personas confused
+```
+
+Each lesson and student gets a temporary copy of `skills/` with the selected shipped
+domain and a student workspace seeded from the profile and progress templates.
+Earlier completions and REVISIT or BLOCK directives set the starting point. The tutor
+loads `skills/tutor/SKILL.md` and its references, and the harness uses the lesson set's
+misconception for both the confused student and the judge. The confused novice asks for
+help in the conversation, using the same persona as the web run.
+
+The default tutor is `claude -p` with an appended system prompt and file read and edit
+tools. Real tutor runs require Linux with Bubblewrap (`bwrap`) and enabled namespaces.
+The sandbox mounts system executables, libraries, DNS and TLS configuration, the
+selected executable, and the skill copy read-only. The case workspace is writable
+and survives across turns. Each turn gets a fresh home and temporary directory.
+The harness removes the case after scoring and compares the checkout's Git status
+before and after the run, excluding transcript output directories. Provide CLI
+authentication through the environment with `ANTHROPIC_API_KEY` or
+`CLAUDE_CODE_OAUTH_TOKEN`. Without either, the Claude command gets a private copy
+of the host's login file for the turn. The eval redacts the supplied credential
+values from replies and reports a fixed message for recognized login failures.
+The simulated student and judge still use the configured OpenTutor adapter and
+its cheap and strong model settings.
+
+Set `OPENTUTOR_EVAL_SKILL_COMMAND` to a JSON array of an executable and arguments
+to use another headless CLI or a wrapper. Use a standalone executable or a script
+with a shebang for an available system interpreter. The harness Node binary is
+available through `#!/usr/bin/env node`. The command runs in the case directory on
+each turn and receives the conversation so far on stdin as a JSON
+array of `{role, text}` objects with roles `student` and `tutor`. The case's `CLAUDE.md`
+contains the task and protocol. The command should return the next tutor message on
+stdout and append `<lesson-complete />` on its own last line when the lesson closes.
+The harness strips that line from the transcript. For a wrapper that makes internal
+model calls, set its tool and model turn limits in the wrapper.
+
+`--dry-run` and `--stub` need no agent CLI or Bubblewrap. The skill bound counts one
+tutor invocation for the opener and up to six more after student replies. The default
+Claude CLI gets up to 16 agent turns per invocation, including tool use. Student and judge
+calls and their adapter token bound are printed separately. If the tutor keeps teaching
+at the answer limit, the judge scores the transcript as unfinished.
 
 ## What is covered
 
@@ -52,9 +99,10 @@ counts only lesson runs that both sides scored.
 ## Comparing with a base
 
 `--base <ref>` unpacks that ref's `api/`, `lib/`, `skills/tutor/` and workspace templates
-into a temporary directory and runs it with the current harness, students and judge. It
-uses the current `node_modules` and doubles the cost. Models are not deterministic, so a
-small difference can be noise: read the transcripts.
+for the web path, or its `skills/` and workspace templates for the skill path. Both
+use the current harness, students and judge. The web path also uses the current
+`node_modules`. A base comparison doubles the cost. Read the transcripts to interpret
+small differences between model runs.
 
 ## Cost
 
@@ -82,7 +130,3 @@ the cost bound and the per-dimension difference. The report and transcripts are 
   text is in the run summary instead of a comment.
 - Someone who can push a branch to this repository can change the code the secret is handed to,
   so treat write access as access to the key.
-
-## Not done yet
-
-- The same students against an agent following `SKILL.md`.
