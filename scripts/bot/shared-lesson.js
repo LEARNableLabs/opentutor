@@ -34,13 +34,14 @@ async function showTurn(chatId, channel, { status, body }) {
     return;
   }
 
-  const options = body.done ? [] : body.options || [];
+  const showControls = !body.done && !body.safety;
+  const options = showControls ? body.options || [] : [];
   const numbered = options.some((text) => text.length > 45);
   const buttons = options.map((text, index) => [{
     text: numbered ? String(index + 1) : text,
     callback_data: buttonData(body, index),
   }]);
-  if (!body.done) {
+  if (showControls) {
     const canGoDeeper = body.canGoDeeper !== false && !body.lesson?.review && !body.scene;
     buttons.push([
       ...(canGoDeeper ? [{ text: 'Go deeper', callback_data: buttonData(body, 'deeper') }] : []),

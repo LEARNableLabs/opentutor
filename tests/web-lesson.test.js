@@ -137,6 +137,26 @@ afterEach(() => {
 });
 
 describe('web lesson turn', () => {
+  it('pauses on a safety reply without grading, appending a question, or keeping the disclosure (#514)', async () => {
+    const { body: opened } = await lessonTurn(ctx, { topicSlug: 'demo' });
+    const before = JSON.parse(state.readKV('web_lesson:demo'));
+    const reply = 'I’m glad you told me. Could you reach out to a trusted adult now?';
+    const framed = `<assessment>{"safety":true}</assessment>\n${reply}`;
+    adapter.generate.mockImplementationOnce(async (_system, _messages, { onToken }) => {
+      onToken?.(framed.slice(0, 20));
+      onToken?.(framed.slice(20));
+      return { text: framed };
+    });
+    const onToken = vi.fn();
+    const result = await lessonTurn(ctx, { topicSlug: 'demo', lessonId: opened.lessonId, step: opened.step,
+      answer: 'I am afraid I will hurt myself.' }, { onToken });
+    expect(result).toEqual({ status: 200, body: { reply, safety: true } });
+    expect(onToken.mock.calls.flat().join('')).toBe(reply);
+    expect(JSON.parse(state.readKV('web_lesson:demo'))).toEqual({
+      ...before, turnVersion: expect.any(String), turnExpires: null,
+    });
+  });
+
   // #356: both kinds of question stay in place while the tutor gives a clue.
   it.each([
     ['a choice question', ['Compare incentives', 'Ignore other players']],

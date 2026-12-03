@@ -346,7 +346,7 @@ describe('suggested answers (#255)', () => {
     expect(getActiveLesson(chatId).assessments[0].misconception).toBe(selected === 'alpha is a bug' ? label : undefined);
     expect(recordReview).toHaveBeenCalledWith(TOPIC, 'alpha', correct || typed ? 'easy' : 'wrong');
     expect(channel.sendMessage.mock.calls.at(-1)[1]).toContain('Good.');
-    expect(generate.mock.calls.at(-1)[0].includes('<assessment>')).toBe(typed);
+    expect(generate.mock.calls.at(-1)[0].includes('<assessment>{"understanding"')).toBe(typed);
   });
 
   it('puts the buttons on the opening retrieval question too', async () => {

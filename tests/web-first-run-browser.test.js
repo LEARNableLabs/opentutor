@@ -164,6 +164,24 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
     }
   });
 
+  it('reports just the selected reply and confirms when it is sent (#514)', async () => {
+    const submitted = [];
+    await open({ routes: {
+      '/api/chat': (req) => {
+        if (new URL(req.url()).searchParams.get('action') === 'report') {
+          submitted.push(req.postDataJSON());
+          return { ok: true };
+        }
+        return { reply: 'A real tutor reply.' };
+      },
+    } });
+    await page.getByRole('button', { name: 'Ask', exact: true }).click();
+    await submit('#chat-input', 'My private question');
+    await page.getByRole('button', { name: 'Report this reply', exact: true }).click({ timeout: 3000 });
+    await page.getByText('Report sent privately.', { exact: true }).waitFor();
+    expect(submitted).toEqual([{ reply: 'A real tutor reply.' }]);
+  });
+
   it('ties invalid signup input to a persistent field error (#469)', async () => {
     await open({ path: '/login.html?mode=signup' });
     await page.getByRole('textbox', { name: 'Email address' }).fill('bad-address');

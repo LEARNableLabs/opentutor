@@ -1268,6 +1268,16 @@ async function sendLessonAnswer(text, choice = null) {
     }, request.signal);
     if (!current()) return;
     if (data.done && !data.lessonId && draft.lessonId) throw new Error('Check the saved lesson to continue.');
+    if (data.safety) {
+      // #514: Keep the original question available without moving the disclosure into lesson history.
+      rememberLessonDraft(topic, null, draft);
+      input.value = '';
+      clearLessonPreview();
+      companion(null);
+      status.textContent = data.reply;
+      setLessonRequestPending(false);
+      return;
+    }
     applyLessonAnswer(topic, answer, data, draft);
     if (document.activeElement === status) focusLessonPrompt({ preventScroll: true });
   } catch (err) {
@@ -1941,7 +1951,7 @@ async function sendChat() {
       throw new Error(data.error || `Request failed (${res.status})`);
     }
     appendChat('user', message, false);
-    appendChat('assistant', data.reply);
+    appendChat('assistant', data.reply, false, true);
     chatHistory = [...chatHistory, { role: 'user', content: message }, { role: 'assistant', content: data.reply.slice(0, 4000) }].slice(-12);
     if (data.course) offerCourse(data.course);
     if (data.lesson) offerLesson(data.lesson);
@@ -2028,7 +2038,7 @@ function offerLesson({ slug, topic }) {
   });
 }
 
-function appendChat(classes, text, follow = classes === 'user') {
+function appendChat(classes, text, follow = classes === 'user', reportable = false) {
   const div = document.createElement('div');
   div.className = `chat-msg ${classes}`;
   if (classes.includes('assistant') && !classes.includes('typing')) {
@@ -2036,6 +2046,7 @@ function appendChat(classes, text, follow = classes === 'user') {
   } else {
     div.innerHTML = (classes === 'user' ? speakerPrefix('You') : '') + md(text);
   }
+  if (reportable) addReplyReport(div, text);
   // #303: a new reply's star twinkles once; see style.css.
   if (classes === 'assistant') {
     div.classList.add('is-new');
@@ -2043,6 +2054,45 @@ function appendChat(classes, text, follow = classes === 'user') {
   }
   addToChat(div, follow);
   return div;
+}
+
+// #514: Send only the reply the student selected, even after the chat allowance runs out.
+function addReplyReport(container, reply) {
+  const actions = document.createElement('div');
+  actions.className = 'chat-report-actions';
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'secondary chat-report';
+  button.textContent = 'Report this reply';
+  const status = document.createElement('span');
+  status.className = 'dim';
+  status.setAttribute('role', 'status');
+  button.addEventListener('click', async () => {
+    if (button.getAttribute('aria-disabled') === 'true') return;
+    button.setAttribute('aria-disabled', 'true');
+    status.textContent = 'Sending report…';
+    try {
+      const res = await fetch('/api/chat?action=report', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reply }),
+      });
+      if (res.status === 429) {
+        button.removeAttribute('aria-disabled');
+        status.textContent = 'You’ve reached today’s report limit.';
+        return;
+      }
+      if (!res.ok) throw new Error();
+      button.textContent = 'Reported';
+      status.textContent = 'Report sent privately.';
+    } catch {
+      button.removeAttribute('aria-disabled');
+      status.textContent = 'Could not send the report. Try again.';
+    }
+  });
+  actions.appendChild(button);
+  actions.appendChild(status);
+  container.appendChild(actions);
 }
 
 // ── Helpers ─────────────────────────────────────────────────

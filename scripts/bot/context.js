@@ -5,7 +5,7 @@
 
 import fs from 'fs';
 import { buildQuickStartPrompt as buildCoreQuickStartPrompt } from '../../lib/core/quick-start.js';
-import { VOICE, TELEGRAM_MARKDOWN } from '../../lib/core/prompts.js';
+import { VOICE, TELEGRAM_MARKDOWN, SAFETY } from '../../lib/core/prompts.js';
 import path from 'path';
 import { PATHS } from './config.js';
 import { readUser, readProgress, readRecentMemory } from './state.js';
@@ -118,6 +118,7 @@ export function buildQuizPrompt(_skills, topicSlug, recentLessons, concepts = []
 export function buildChatPrompt(_skills) {
   const system = [
     TELEGRAM_TUTOR_PERSONA,
+    SAFETY,
     TEXT_ONLY_LIMITS,
     buildUserContext(),
     '## Chat Mode\n\nRespond naturally as OpenTutor. Keep ordinary replies to 1–3 short sentences. For a longer explanation, use at most three focused sections: 🧠 idea, 💡 example, and ❓ or ✏️ next step. Ask at most one question. If the student asks about an active topic, connect to their learning context.',

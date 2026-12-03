@@ -24,7 +24,7 @@ import { readLearnerRecord } from '../lib/core/learner-record.js';
 import { withoutForgottenChat } from '../lib/core/chat-signals.js';
 import { assessSuggestedAnswer, suggestedAnswers, settleOptions } from '../lib/core/answer-options.js';
 import { parseDirectives, parseRetested, reviewLesson, namesConcept } from '../lib/core/deliberate-practice.js';
-import { parseAssessment, assessmentFilter, asksForExplanation, stripGrades, withoutRepeat } from '../lib/core/assessment.js';
+import { parseAssessment, readSafetyReply, assessmentFilter, asksForExplanation, stripGrades, withoutRepeat } from '../lib/core/assessment.js';
 import { parseFirstJson } from '../lib/core/json.js';
 import { dueConcepts, lessonRetestQuality, recordLessonRetest } from '../lib/core/spaced-repetition.js';
 import { moonPhases } from '../public/lessons/moon-phases-script.js';
@@ -481,6 +481,10 @@ export async function lessonTurn({ state, getAdapter, skills, timeZone }, { topi
           { model: responsePrompt.model, ...stream },
         );
       } finally { sources?.flush(); } // ordinary source-like prefixes survive completion and errors
+
+      // #514: Let the existing finally release the lease with the original question and history.
+      const safetyReply = readSafetyReply(response.text);
+      if (safetyReply) return { status: 200, body: { reply: keepTrustedLinks(safetyReply), safety: true } };
 
       const { assessment: modelAssessment, visible } = parseAssessment(response.text);
       const grade = keyedAssessment ?? modelAssessment;
