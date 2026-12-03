@@ -38,6 +38,9 @@ Practical training manual for Fiore's system. Clear progressions, exercise desig
 **"Medieval Swordsmanship" by John Clements**  
 Foundational text for many HEMA practitioners. Controversial in some interpretations, but influential.
 
+**"The Art of Combat: A German Martial Arts Treatise of 1570" by Joachim Meyer, translated by Jeffrey Forgeng** (Palgrave Macmillan, 2006)  
+Scholarly translation of Meyer's fencing treatise. Essential for serious study.
+
 ### Historical Context
 
 **"The Secret History of the Sword" by J. Christoph Amberger**  

@@ -59,6 +59,7 @@
 
 ### Textbooks
 - Brubakk AO & Neuman TS. "Bennett and Elliott's Physiology and Medicine of Diving" (standard reference)
+- Lindholm P, Pollock NW & Lundgren CEG (eds). "Breath-hold diving" (Divers Alert Network, 2006; UHMS/DAN workshop proceedings)
 - West JB. "Respiratory Physiology: The Essentials" (general respiratory background)
 
 ## Available Resources

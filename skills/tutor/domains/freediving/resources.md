@@ -4,6 +4,7 @@
 
 ### Textbooks
 - **Brubakk AO & Neuman TS. "Bennett and Elliott's Physiology and Medicine of Diving" (5th ed., 2003)** — The definitive reference on diving physiology. Chapters 2-4 cover respiratory and cardiovascular responses. Dense but authoritative. Good for intermediate students willing to work through technical material.
+- **Lindholm P, Pollock NW & Lundgren CEG (eds). "Breath-hold diving" (Divers Alert Network, 2006)** — Proceedings of the UHMS/DAN breath-hold diving workshop; freediving-specific physiology and safety, more focused than Bennett & Elliott.
 - **West JB & Luks AM. "West's Respiratory Physiology: The Essentials" (10th ed., 2016)** — General respiratory background. Chapters on gas exchange, control of breathing, and blood gas transport provide foundations for lessons 7-11. Clear diagrams and accessible writing.
 
 ### Academic Papers (key references)

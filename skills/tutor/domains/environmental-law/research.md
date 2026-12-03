@@ -27,6 +27,7 @@
 ## Key Academic Sources
 
 - **Percival, Schroeder, Miller & Leape**, *Environmental Regulation: Law, Science, and Policy* (standard casebook, comprehensive)
+- **Ashford & Caldart**, *Environmental Law, Policy, and Economics: Reclaiming the Environmental Agenda* (MIT Press, 2008; policy-oriented approach)
 - **Farber, Freeman, Carlson & Leiter**, *Cases and Materials on Environmental Law* (classic casebook)
 - **Environmental Law Institute (ELI)** publications and practitioner resources
 - **Columbia Law School's Sabin Center for Climate Change Law** — climate law repository and databases

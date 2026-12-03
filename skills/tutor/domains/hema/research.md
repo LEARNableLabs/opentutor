@@ -54,6 +54,7 @@ Historical European Martial Arts (HEMA) is the study and practice of combat syst
 ### Books and Modern Interpretations
 - **"Medieval Swordsmanship" by John Clements** — foundational text for many HEMA practitioners
 - **"Fighting with the German Longsword" by Christian Tobler** — Liechtenauer interpretation
+- **"The Art of Combat: A German Martial Arts Treatise of 1570" by Joachim Meyer, translated by Jeffrey Forgeng** (Palgrave Macmillan, 2006) — scholarly edition
 - **"The Secret History of the Sword" by J. Christoph Amberger** — rapier fencing history
 - **"The Swordsman's Companion" by Guy Windsor** — practical Fiore training manual
 

@@ -190,3 +190,23 @@ describe('batch 2 shipped citations (#481)', () => {
     expect(read(domain, file)).not.toMatch(wrongCitation);
   });
 });
+
+// Review of #507: a real work with a wrong author or title is corrected, not removed.
+const BATCH_TWO_RESTORED = [
+  ['environmental-law', 'research.md', /Ashford & Caldart\*\*, \*Environmental Law, Policy, and Economics: Reclaiming the Environmental Agenda\* \(MIT Press, 2008/u],
+  ['environmental-law', 'resources.md', /Ashford & Caldart\*\*, \*Environmental Law, Policy, and Economics: Reclaiming the Environmental Agenda\* \(MIT Press, 2008\)/u],
+  ['hema', 'resources.md', /The Art of Combat: A German Martial Arts Treatise of 1570[^\n]*Forgeng\*\* \(Palgrave Macmillan, 2006\)/u],
+  ['hema', 'research.md', /The Art of Combat: A German Martial Arts Treatise of 1570[^\n]*Forgeng\*\* \(Palgrave Macmillan, 2006\)/u],
+  ['information-theory', 'resources.md', /"The Mathematics of Communication" by Warren Weaver\*\*, Scientific American \(July 1949\)/u],
+  ['ethnoastronomy', 'resources.md', /Guidebook to the Constellations: Telescopic Sights, Tales, and Myths" by Phil Simpson\*\* \(Springer, 2012\)/u],
+  ['ethnoastronomy', 'resources.md', /Voyage of Rediscovery: A Cultural Odyssey through Polynesia" by Ben Finney\*\* \(University of California Press, 1994\)/u],
+  ['film-photography-chemistry', 'research.md', /The Book of Alternative Photographic Processes\*\* by Christopher James/u],
+  ['law-and-economics', 'resources.md', /Ejan Mackaay, "Law and Economics for Civil Law Systems" \(Edward Elgar, 2013\)/u],
+  ['freediving', 'resources.md', /Lindholm P, Pollock NW & Lundgren CEG \(eds\)\. "Breath-hold diving" \(Divers Alert Network, 2006\)/u],
+];
+
+describe('batch 2 corrected citations stay in the course (#481)', () => {
+  it.each(BATCH_TWO_RESTORED)('%s %s keeps the corrected entry %s', (domain, file, entry) => {
+    expect(read(domain, file)).toMatch(entry);
+  });
+});
