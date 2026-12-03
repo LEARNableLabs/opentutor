@@ -6,7 +6,7 @@ import { recordLessonRetest } from '../../lib/core/spaced-repetition.js';
 import { moonPhases, moonPosition, sequenceAngles } from '../../public/lessons/moon-phases-script.js';
 import { getSharedLessonState, getTelegramStudentState, isScopedLessonChat, validTopicSlug } from './shared-lesson-state.js';
 import { sendConceptPhoto, sendLessonGlossary } from './lesson-media.js';
-import { markdownToTelegramHTML } from './markdown.js';
+import { escapeMarkdown, markdownToTelegramHTML } from './markdown.js';
 import { stripTelegramHtml } from './message.js';
 
 const ACTIVE_TOPIC = 'bot_active_lesson_topic';
@@ -76,10 +76,6 @@ async function showTurn(chatId, channel, { status, body }) {
   }
   if (!body.resourceFirst) await visual();
   await sendLessonGlossary(channel, chatId, body.glossary);
-}
-
-function escapeMarkdown(text) {
-  return text.replace(/[\\`*_{}\[\]()#+.!|>~<&=-]/g, '\\$&');
 }
 
 function explainerText(explainer) {

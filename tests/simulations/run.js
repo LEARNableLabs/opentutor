@@ -5,20 +5,18 @@
  */
 
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { STUDENTS, STUDENT_LIST } from './students.js';
-import { TutorState } from '../../lib/core/state.js';
+import { ROOT, withStudentStore } from './store.js';
+import { lessonTurn } from '../../api/lesson.js';
+import { getSkills } from '../../api/_lib/init.js';
 import { buildStudentModel } from '../../lib/core/student-model.js';
-import { MODE_STEPS, selectMode, assessEngagement } from '../../lib/core/lesson-mode.js';
-import { evaluatePractice, formatPracticeFeedback, parseDirectives, applyDirectives, reviewLesson, parseRetested, withRetest } from '../../lib/core/deliberate-practice.js';
-
-const ROOT = fs.realpathSync(fileURLToPath(new URL('../..', import.meta.url)));
-const DOMAINS = path.join('skills', 'tutor', 'domains');
+import { selectMode } from '../../lib/core/lesson-mode.js';
+import { parseDirectives, parseRetested } from '../../lib/core/deliberate-practice.js';
 
 function snapshot(dir = '', files = new Map()) {
   for (const entry of fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {
@@ -47,127 +45,129 @@ function seededRandom(seed) {
   };
 }
 
-function assertLessonRules() {
-  // Short runs still exercise modes and engagement signals that a trajectory may never reach (#296).
-  const ready = { recentAccuracy: 0.9, trend: 'improving', engagement: 'high' };
-  assert.equal(selectMode(ready, {}), 'quick', 'Accurate, improving and engaged students get quick lessons');
-  assert.equal(selectMode({ ...ready, engagement: 'low' }, {}), 'standard', 'Low engagement keeps the standard lesson');
-  const improving = buildStudentModel('✗ ✗ ✓ ✓\n', null, '');
-  const declining = buildStudentModel('✓ ✓ ✗ ✗\n', null, '');
-  assert.equal(improving.trend, 'improving', 'Recent correct grades improve the student trend');
-  assert.equal(declining.trend, 'declining', 'Recent incorrect grades reduce the student trend');
-  assert.equal(selectMode(declining, {}), 'deep', 'Declining accuracy gets a deep lesson');
-  assert.equal(selectMode({ ...ready, recentAccuracy: 0.2 }, {}), 'deep', 'Low accuracy gets a deep lesson');
-  assert.equal(assessEngagement([{ role: 'user', content: 'Can you give an example?' }]), 'high', 'A question signals high engagement');
-  assert.equal(assessEngagement([{ role: 'user', content: 'skip' }]), 'minimal', 'A skip signals minimal engagement');
-}
+const plan = JSON.stringify({
+  goal: 'Explain the key idea', diagnostic: 'What do you think the key idea is?',
+  followUp: 'What example comes to mind?', application: 'How would you use it?',
+});
 
-function runStudent(name, lessonCount, tempDir) {
+async function runStudent(name, lessonCount) {
   const student = STUDENTS[name];
-  const { slug, profile } = student;
+  const { slug } = student;
   const random = seededRandom(296);
-  const storeRoot = fs.mkdtempSync(path.join(tempDir, 'opentutor-sim-'));
-  try {
-    // Copy just the input curriculum so even a store migration stays in scratch space (#296).
-    const curriculumPath = path.join(DOMAINS, slug, 'curriculum.json');
-    const target = path.join(storeRoot, curriculumPath);
-    fs.mkdirSync(path.dirname(target), { recursive: true });
-    try {
-      fs.copyFileSync(path.join(ROOT, curriculumPath), target);
-    } catch (error) {
-      if (error.code === 'ENOENT') throw new Error(`No curriculum for ${slug}`, { cause: error });
-      throw error;
-    }
-
-    let state = new TutorState(storeRoot);
-    state.writeUser(profile);
-    let curriculum = state.readCurriculum(slug);
+  await withStudentStore(student, async (state, reopen) => {
+    const curriculum = state.readCurriculum(slug);
     assert.ok(curriculum?.lessons?.length, `No lessons in curriculum for ${slug}`);
-    assert.equal(state.getTopicProgress(slug).completed, 0, `${name} must start without completions`);
-
+    assert.equal(state.getTopicProgress(slug).completed, 0);
     const targetCount = Math.min(lessonCount, curriculum.lessons.length);
     const grades = [];
-    let feedback = '';
-    console.log(`\nSIMULATING: ${student.name} — ${slug} (${targetCount} lessons)`);
+    let score;
+    let retry;
+    let calls = 0;
 
-    while (grades.length < targetCount) {
-      const lesson = state.getNextLesson(slug);
-      assert.ok(lesson, `${name} ran out of pending lessons`);
-      const day = lesson.day || lesson.lesson;
-      const label = `${name}, day ${day}`;
-      const learning = state.readDomainFile(slug, 'learning.md') || '';
-      const model = buildStudentModel(learning, curriculum, state.readUser(), parseRetested(feedback));
-      const recent = grades.slice(-5);
-      assert.equal(model.exerciseCount, recent.length, `${label}: exercise history survives between lessons`);
-      assert.equal(model.recentAccuracy, recent.length ? recent.filter(Boolean).length / recent.length : 0.5,
-        `${label}: recent accuracy reflects the last five grades`);
-      if (!grades.length) assert.equal(selectMode(model, {}), 'standard', `${label}: a new student starts in standard mode`);
+    const replies = {
+      'lesson-start': () => plan,
+      'lesson-continue': () => `<assessment>${JSON.stringify({ score: retry ? 0.7 : score })}</assessment>\nThink of a concrete example.`,
+      'learner-context': () => '{"statements":[]}',
+    };
+    const getAdapter = (use) => {
+      assert.ok(Object.hasOwn(replies, use), `Unexpected model request: ${use}`);
+      return { generate: async () => {
+        calls++;
+        return { text: replies[use]() };
+      } };
+    };
+    const turn = async (input) => {
+      const { status, body } = await lessonTurn({ state, getAdapter, skills: getSkills() }, { topicSlug: slug, ...input });
+      assert.equal(status, 200, body.error);
+      assert.equal(body.warning, undefined);
+      assert.doesNotMatch(body.reply || '', /<assessment>/i);
+      return body;
+    };
 
-      const constraints = applyDirectives(parseDirectives(feedback));
-      if (constraints.blocked) {
-        const concept = constraints.blockedConcept;
-        const review = reviewLesson(concept);
-        assert.ok(review.plan.diagnostic.includes(concept), `${label}: review must target the blocked concept`);
-        simulateTurns(review.steps, student, random);
-        // The bot counts a completed review as a retest without advancing the curriculum (#296).
-        const retested = withRetest(parseRetested(feedback), { concept, passed: true }, curriculum);
-        writeFeedback(retested);
-        assert.equal(parseRetested(feedback)[concept]?.passed, true, `${label}: review retest must persist`);
-        assert.equal(state.getTopicProgress(slug).completed, grades.length, `${label}: review must not count as a lesson`);
-        assert.notEqual(applyDirectives(parseDirectives(feedback)).blockedConcept, concept,
-          `${label}: a passed review must release its BLOCK`);
-        console.log(`  Review for day ${day} | ${concept}`);
-        continue;
+    const savedLesson = () => JSON.parse(state.readKV(`web_lesson:${slug}`));
+
+    async function finish(current, answer) {
+      for (let step = 0; !current.done; step++) {
+        assert.ok(step < 20, `${name}: lesson did not finish`);
+        const active = savedLesson();
+        retry = !!active.retry;
+        const said = retry ? 'With the clue, I can give a specific example.' : answer(active.steps[active.step]);
+        current = await turn({
+          answer: said, lessonId: current.lessonId, step: current.step, revision: current.revision,
+        });
+        if (step === 0 && !current.done) {
+          const count = calls;
+          state = reopen();
+          const resumed = await turn();
+          assert.equal(resumed.resumed, true);
+          assert.equal(resumed.reply, current.reply);
+          assert.equal(resumed.step, current.step);
+          assert.equal(resumed.lessonId, current.lessonId);
+          assert.equal(resumed.revision, current.revision);
+          assert.equal(calls, count, 'Resume must not call the model');
+          current = resumed;
+        }
       }
+      assert.equal(current.skipped, undefined, 'The student must submit at least one graded answer');
+    }
 
-      const mode = selectMode(model, constraints);
-      const steps = MODE_STEPS[mode];
-      const started = { day, mode, steps, history: simulateTurns(steps.slice(0, 1), student, random) };
-      state.writeKV('active_lesson', started);
-      state = new TutorState(storeRoot);
-      const resumed = state.readKV('active_lesson');
-      assert.deepEqual(resumed, started, `${label}: reopening the store must preserve the current turn`);
-      const history = resumed.history.concat(simulateTurns(resumed.steps.slice(1), student, random));
-      const engagement = assessEngagement(history);
+    console.log(`\nSIMULATING: ${student.name} — ${slug} (${targetCount} lessons)`);
+    // Force a BLOCK in a short run so the review assertions do not depend on a chance trajectory (#296).
+    const concept = curriculum.lessons[0].concepts[0];
+    state.writeDomainFile(slug, 'practice-feedback.md', `- **BLOCK** [critical]: ${concept} — Retest before advancing`);
+    const before = calls;
+    const review = await turn();
+    assert.equal(review.lesson.review, true);
+    assert.deepEqual(review.lesson.concepts, [concept]);
+    assert.equal(calls, before, 'A BLOCK review must not call the planner');
+    score = 0.95;
+    await finish(review, () => 'I think this concept explains the outcome because it links the two ideas.');
+    assert.match(state.readDomainFile(slug, 'learning.md'), /\*\*Engagement:\*\* high/);
+    assert.equal(parseRetested(state.readDomainFile(slug, 'practice-feedback.md'))[concept]?.passed, true);
+    assert.equal(state.getTopicProgress(slug).completed, 0, 'Review must not advance course progress');
+    assert.ok(!parseDirectives(state.readDomainFile(slug, 'practice-feedback.md'))
+      .some(({ type, target }) => type === 'BLOCK' && target === concept));
+    console.log('  Passed BLOCK retest persisted without advancing the course.');
+
+    for (let index = 0; index < targetCount; index++) {
+      const expected = state.getNextLesson(slug);
+      let start = await turn();
+      // A later lesson can open its own BLOCK. Retest it before spending a curriculum slot.
+      for (let reviews = 0; start.lesson.review; reviews++) {
+        assert.ok(reviews < 2, 'A BLOCK must allow advancement after two attempts');
+        score = 0.95;
+        await finish(start, () => 'I would use the concept because it explains this example.');
+        assert.equal(state.getTopicProgress(slug).completed, index);
+        start = await turn();
+      }
+      assert.equal(start.lesson.day, expected.day || expected.lesson);
+      assert.equal(start.lesson.title, expected.title);
+      assert.ok(!start.lesson.review);
+      const active = savedLesson();
+      if (!index) assert.equal(active.mode, 'standard', 'A fresh student should start in standard mode');
       const accurate = random() < student.behavior.accuracy;
-      const grade = accurate ? 'correct' : 'incorrect';
-
-      state.markLessonComplete(slug, day, grade);
-      state.deleteKV('active_lesson');
-      curriculum = state.readCurriculum(slug);
+      score = accurate ? 0.95 : 0;
+      await finish(start, (step) => {
+        const answer = student.generateAnswer(step, random);
+        // Keep command inputs separate from the seeded grade trajectory (#296).
+        return /^(skip|go deeper|idk|i'm not sure)/i.test(answer) ? 'This one is difficult. Could we use an example?' : answer;
+      });
       grades.push(accurate);
-      assert.equal(state.getTopicProgress(slug).completed, grades.length, `${label}: completion must persist once`);
-      assert.equal(curriculum.lessons.find((item) => (item.day || item.lesson) === day)?.engagement, grade,
-        `${label}: completion must preserve the grade`);
-
-      // Retain the recent history in the form the student model reads (#296).
-      state.writeDomainFile(slug, 'learning.md', [
-        `# Learning Log: ${curriculum.topic}`,
-        `- **Last lesson:** Day ${day} — ${lesson.title}`,
-        `- **Last 5:** ${grades.slice(-5).map((correct) => correct ? '✓' : '✗').join(' ')}`,
-        `- **Engagement:** ${engagement}`,
-      ].join('\n'));
-      writeFeedback(parseRetested(feedback));
-      const next = applyDirectives(parseDirectives(feedback));
-      assert.ok(next.requireGoal, `${label}: feedback must require a goal for the next lesson`);
-      console.log(`  Day ${String(day).padStart(2)} | ${mode.padEnd(8)} | ${accurate ? '✓' : '✗'} | ` +
-        `${engagement.padEnd(8)} | acc=${Math.round(model.recentAccuracy * 100)}% | diff=${model.difficulty.level}`);
+      assert.equal(state.getTopicProgress(slug).completed, grades.length);
+      const current = state.readCurriculum(slug);
+      const finished = current.lessons[index];
+      assert.equal(finished.engagement, accurate ? 'correct' : 'incorrect');
+      const learning = state.readDomainFile(slug, 'learning.md');
+      const model = buildStudentModel(learning, current, null);
+      const recent = grades.slice(-5);
+      assert.equal(model.exerciseCount, recent.length);
+      assert.equal(model.recentAccuracy, recent.filter(Boolean).length / recent.length,
+        `${name}, day ${start.lesson.day}: recent accuracy reflects the last five grades`);
+      assert.ok(parseDirectives(state.readDomainFile(slug, 'practice-feedback.md')).some(({ type }) => type === 'GOAL'));
+      console.log(`  Day ${start.lesson.day} | ${active.mode} | ${finished.engagement} | accuracy ${model.recentAccuracy}`);
     }
     console.log(`  Completed ${grades.length} lessons, ${grades.filter(Boolean).length} correct`);
-
-    function writeFeedback(retested) {
-      const learning = state.readDomainFile(slug, 'learning.md') || '';
-      const evaluation = evaluatePractice(learning, curriculum, state.readUser(), retested);
-      state.writeDomainFile(slug, 'practice-feedback.md', formatPracticeFeedback(evaluation, curriculum.topic));
-      feedback = state.readDomainFile(slug, 'practice-feedback.md');
-    }
-  } finally {
-    fs.rmSync(storeRoot, { recursive: true, force: true });
-  }
-}
-
-function simulateTurns(steps, student, random) {
-  return steps.map((step) => ({ role: 'user', content: student.generateAnswer(step, random) }));
+  });
 }
 
 const { values, positionals } = parseArgs({
@@ -179,18 +179,24 @@ assert.ok(positionals.length <= 1 && positionals.every((name) => STUDENT_LIST.in
 const lessonCount = Number(values.lessons);
 assert.ok(Number.isSafeInteger(lessonCount) && lessonCount > 0, '--lessons must be a positive integer');
 
-const tempDir = fs.realpathSync(os.tmpdir());
-assert.ok(tempDir !== ROOT &&
-  !tempDir.startsWith(ROOT + path.sep), 'The temporary directory must be outside the checkout');
+const gitStatus = () => execFileSync('git', ['--no-optional-locks', 'status', '--porcelain=v1', '-z', '--untracked-files=all'], { cwd: ROOT });
+const beforeStatus = gitStatus();
 const before = snapshot();
 try {
-  assertLessonRules();
-  for (const name of positionals.length ? positionals : STUDENT_LIST) runStudent(name, lessonCount, tempDir);
+  // These mode boundaries may not occur in a short seeded run (#296).
+  const improving = { recentAccuracy: 0.9, trend: 'improving', engagement: 'high' };
+  assert.equal(selectMode(improving, {}), 'quick');
+  assert.equal(selectMode({ ...improving, engagement: 'low' }, {}), 'standard');
+  assert.equal(selectMode({ ...improving, recentAccuracy: 0.2 }, {}), 'deep');
+  assert.equal(selectMode({ ...improving, trend: 'declining' }, {}), 'deep');
+  for (const name of positionals.length ? positionals : STUDENT_LIST) await runStudent(name, lessonCount);
 } catch (error) {
   console.error(error);
   process.exitCode = 1;
 } finally {
+  const afterStatus = gitStatus();
   const after = snapshot();
   const changed = [...new Set([...before.keys(), ...after.keys()])].filter((file) => before.get(file) !== after.get(file));
   assert.ok(!changed.length, `Repository files changed during simulation:\n${changed.join('\n')}`);
+  assert.ok(beforeStatus.equals(afterStatus), 'Git status changed during simulation');
 }

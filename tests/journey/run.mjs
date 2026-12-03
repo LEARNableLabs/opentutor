@@ -198,6 +198,19 @@ async function journey() {
   assert.equal((await profile(alice)).welcome.name, 'Alice');
   console.log('Alice onboarded, answered over SSE, and resumed the same question without replanning or regrading.');
 
+  // #296: check what the real chat route passes to the provider, then render its reply in Ask.
+  await alice.locator('#btn-ask').click();
+  await alice.locator('#chat-input').fill('What should I focus on next?');
+  const chat = alice.waitForResponse((response) => response.url().endsWith('/api/chat') && response.request().method() === 'POST');
+  await alice.locator('#btn-send').click();
+  const chatted = await chat;
+  assert.equal(chatted.status(), 200);
+  await alice.locator('#chat-messages').getByText('Alice, continue with Game Theory.').waitFor();
+  assert.equal(modelCalls('chat'), 1);
+  await alice.locator('#close-chat').click();
+  await alice.locator('#view-chat').waitFor({ state: 'hidden' });
+  console.log('Ask received Alice’s profile and active course and showed the tailored reply.');
+
   await pickCourse(alice, radio);
   await pickCourse(alice, economics);
   await pickCourse(alice, auction);

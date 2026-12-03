@@ -22,8 +22,9 @@ const WELCOME_CONTEXT_QUESTIONS = [
 ];
 
 export function extractConfirmedTopic(text) {
-  const match = text.match(/<b>Topic:<\/b>\s*([^\n<]+)/i);
-  const topic = match?.[1]?.trim();
+  // #290: the prompt asks for **Topic:**; the older <b>Topic:</b> still counts for a model that keeps the habit.
+  const match = text.match(/\*\*Topic:\*\*([^\r\n]+)|<b>Topic:<\/b>([^\r\n<]+)/i);
+  const topic = (match?.[1] ?? match?.[2])?.trim().replace(/^(\*{1,3})(?!\*)(\S(?:.*\S)?)\1$/, '$2');
   return topic && topic.length > 2 && topic.length < 100 ? topic : null;
 }
 
@@ -34,7 +35,7 @@ export function isOnboarding() {
 
 function sendOnboardingResponse(channel, chatId, text) {
   const buttons = buildNumberChoiceButtons(text);
-  return sendStructuredMessage(channel, chatId, text, buttons.length ? { buttons } : {});
+  return sendStructuredMessage(channel, chatId, text, { markdown: true, ...(buttons.length && { buttons }) });
 }
 
 export async function startOnboarding(chatId, channel, _skills) {
@@ -84,14 +85,14 @@ export async function handleOnboarding(text, chatId, channel, skills) {
       }
     });
 
-    // Only an explicit HTML marker can finalize onboarding. Never infer a topic
+    // Only an explicit marker (**Topic:**) can finalize onboarding. Never infer a topic
     // from ordinary prose; phrases such as "build a curriculum" are ambiguous.
     const detectedTopic = extractConfirmedTopic(response.text);
 
     if (detectedTopic) {
-      const levelLine = /^<b>Level:<\/b>[ \t]*(beginner|intermediate|advanced)[ \t]*$/im;
+      const levelLine = /^(?:\*\*Level:\*\*|<b>Level:<\/b>)[ \t]*(beginner|intermediate|advanced)[ \t]*$/im;
       const level = response.text.match(levelLine)?.[1].toLowerCase();
-      await sendStructuredMessage(channel, chatId, response.text.replace(levelLine, ''));
+      await sendStructuredMessage(channel, chatId, response.text.replace(levelLine, ''), { markdown: true });
       await channel.sendTyping(chatId);
 
       try {
@@ -111,7 +112,7 @@ export async function handleOnboarding(text, chatId, channel, skills) {
 
         // Send mini-wiki intro
         if (intro) {
-          await channel.sendMessage(chatId, intro);
+          await channel.sendMessage(chatId, intro, { markdown: true });
           await channel.sendMessage(chatId, '🔬 Researching and building your full curriculum — I\'ll let you know when it\'s ready.');
         } else if (intro === null) {
           await channel.sendMessage(chatId, existingCourseMessage(getTopicProgress(slug)));
