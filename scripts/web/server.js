@@ -98,6 +98,7 @@ const SECURITY_HEADERS = {
 };
 
 const server = http.createServer(async (req, res) => {
+  const requestStartedAt = performance.now();
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) res.setHeader(name, value);
   // #313: Node accepts targets that URL() rejects ('//', 'http://'). Thrown here,
   // in an async handler, that ended the process for every user.
@@ -110,7 +111,7 @@ const server = http.createServer(async (req, res) => {
 
   // API routes
   if (url.pathname.startsWith('/api/')) {
-    return handleAPI(req, res, url);
+    return handleAPI(req, res, url, requestStartedAt);
   }
 
   // Static files (served from root public/)
@@ -251,7 +252,7 @@ async function studentStats(student) {
 
 // ── API handlers ────────────────────────────────────────────
 
-async function handleAPI(req, res, url) {
+async function handleAPI(req, res, url, requestStartedAt) {
   res.setHeader('Content-Type', 'application/json');
   res.setHeader('Cache-Control','private, no-store');
 
@@ -275,14 +276,14 @@ async function handleAPI(req, res, url) {
 
   try {
     const rootState = state;
-    return await handleStudentAPI(req, res, url, auth.userId == null ? rootState : rootState.forStudent(auth.userId, auth.account?.generation), auth.account);
+    return await handleStudentAPI(req, res, url, auth.userId == null ? rootState : rootState.forStudent(auth.userId, auth.account?.generation), auth.account, requestStartedAt);
   } catch (err) {
     console.error('[api]', err.message);
     return fail(res, 500, 'The tutor is unavailable right now. Please try again.');
   }
 }
 
-async function handleStudentAPI(req, res, url, state, account) {
+async function handleStudentAPI(req, res, url, state, account, requestStartedAt) {
   try {
     // GET /api/topics — list all topics with progress
     if (req.method === 'GET' && url.pathname === '/api/topics') {
@@ -330,7 +331,7 @@ async function handleStudentAPI(req, res, url, state, account) {
       const ctx = { state, skills, getAdapter: (use) => adapterFor({ state, use, host: () => chatAdapter }) };
 
       if (!wantsStream) {
-        const { status, body } = await lessonTurn(ctx, payload);
+        const { status, body } = await lessonTurn(ctx, payload, { requestStartedAt });
         res.writeHead(status);
         return res.end(JSON.stringify(body, null, 2));
       }
@@ -347,7 +348,7 @@ async function handleStudentAPI(req, res, url, state, account) {
         const { status, body } = await lessonTurn(
           ctx,
           payload,
-          { onToken: (t) => send('token', t) },
+          { requestStartedAt, onToken: (t) => send('token', t) },
         );
         send(status === 200 ? 'done' : 'error', body);
       } catch (err) {
