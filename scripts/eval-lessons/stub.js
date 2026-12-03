@@ -49,12 +49,16 @@ export const stubAdapter = {
     else if (system.startsWith('## Lesson Planner')) text = JSON.stringify(plan(BROKEN.test(system)));
     else if (system.startsWith('Give one short Socratic hint')) text = 'Start with one detail from the question.';
     else if (system.startsWith('## Socratic Tutor')) {
-      const next = BROKEN.test(system) || system.includes('This is the final step') ? 'That is the idea.' : 'What would change if one condition failed?';
+      const next = BROKEN.test(system) || system.includes('This is the final step')
+        || system.includes('The web lesson presents the next question after your feedback.')
+        ? 'That is the idea.' : 'What would change if one condition failed?';
       const said = messages.at(-1).content;
       const grade = [STUDENT.minimal, STUDENT['confused-novice']].includes(said)
         ? { score: 0, clue: 'Start with one detail that looks familiar.' }
-        : { score: system.includes('score is below 0.7') ? 0.8 : 0.6 };
-      text = `<assessment>${JSON.stringify(grade)}</assessment>\nOne part of that holds. ${next}`;
+        : { score: 0.6 };
+      const feedback = system.includes('Walk through the key reasoning in a short worked example')
+        ? 'For example, both conditions have to hold at the same time.' : 'One part of that holds.';
+      text = `<assessment>${JSON.stringify(grade)}</assessment>\n${feedback} ${next}`;
     } else throw new Error('Stub adapter: unknown role');
     return { text, model: 'stub', usage: { input_tokens: 0, output_tokens: 0 } };
   },

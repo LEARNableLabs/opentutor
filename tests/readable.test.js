@@ -132,7 +132,8 @@ function demoLesson({ diagnostic = 'Why?', feedback = null, resources = [RESOURC
     generate: vi.fn(async (system) => {
       prompts.push(system);
       if (!system.includes('## Current Step:')) return { text: JSON.stringify({ ...PLAN, diagnostic, glossary }) };
-      return { text: `<assessment>{"score":0.8}</assessment>\n${reply}` };
+      const feedback = typeof reply === 'function' ? reply(system) : reply;
+      return { text: `<assessment>{"score":0.8}</assessment>\n${feedback}` };
     }),
   };
   return { kv, prompts, ctx: { state, getAdapter: async () => adapter, skills: new Map() } };
@@ -158,7 +159,9 @@ it('lets a lesson link its own resources and nothing invented', async () => {
 });
 
 it('recovers lesson resource links from a completion receipt written before #290', async () => {
-  const { ctx, kv } = demoLesson();
+  const { ctx, kv } = demoLesson({
+    reply: (system) => system.includes('This is the final step') ? `To review, see [the notes](${RESOURCE}).` : 'Good start.',
+  });
   const { body: opened } = await lessonTurn(ctx, { topicSlug: 'demo' });
   const turn = { topicSlug: 'demo', lessonId: opened.lessonId, answer: 'because' };
   for (let step = 0; step < opened.totalSteps; step++) await lessonTurn(ctx, { ...turn, step });

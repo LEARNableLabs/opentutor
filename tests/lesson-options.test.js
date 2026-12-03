@@ -218,7 +218,7 @@ describe('grading a tapped answer (#255)', () => {
   it.each([
     ['Because it compounds', 1, undefined, 'Give an example of alpha'],
     ['Because it is fast', 0, label, PLAN.diagnostic],
-    ["I'm not sure — explain it to me", 0, undefined, PLAN.diagnostic],
+    ["I'm not sure — explain it to me", 0, undefined, PLAN.followUp],
   ])('uses the saved key after shuffling and resuming (%s)', async (answer, score, misconception, next) => {
     const start = (await lessonTurn(ctx, { topicSlug: 'demo' })).body;
     const revealed = await hint({ body: start });
@@ -236,9 +236,11 @@ describe('grading a tapped answer (#255)', () => {
     expect(active.assessments[0].score).toBe(score);
     expect(active.assessments[0].misconception).toBe(misconception);
     expect(active.history.at(-1).content).toContain(`"score":${score}`);
-    expect(ctx.getAdapterCalls()).toHaveLength(3);
-    expect(ctx.getAdapterCalls().at(-1).includes('<assessment>')).toBe(!score);
-    if (misconception) expect(ctx.getAdapterCalls().at(-1)).toContain(misconception);
+    const calls = ctx.getAdapterCalls();
+    expect(calls).toHaveLength(misconception ? 4 : 3);
+    expect(calls[2].includes('<assessment>')).toBe(!!misconception);
+    if (misconception) expect(calls[2]).toContain(misconception);
+    if (!score && !misconception) expect(calls[2]).toContain('worked example');
     expect(ctx.state.recordLearningEvents.mock.calls.at(-1)[0][0].data).toMatchObject({
       grade: score, answered_by: 'button', assisted: true, ...(misconception && { misconception }),
     });
