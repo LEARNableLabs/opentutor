@@ -289,6 +289,6 @@ it.each([
   expect(laterPractice).toContain('- Shaky: gamma');
   expect(laterPractice).toContain('**REVISIT** [high]: gamma');
 
-  await completeLesson({ state, topicSlug: 'demo', lesson: curriculum.lessons[4], session: { assessments: [{ score: 1 }] } });
+  await completeLesson({ state, topicSlug: 'demo', lesson: curriculum.lessons[4], session: { assessments: [{ concept: 'gamma', score: 1 }] } });
   expect(state.readDomainFile('demo', 'practice-feedback.md')).not.toContain('- Shaky: gamma');
 });
