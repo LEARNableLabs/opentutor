@@ -1322,7 +1322,7 @@ function speakerPrefix(speaker) {
   return `<span class="visually-hidden">${speaker}: </span>`;
 }
 
-function appendLessonMsg(classes, text, container, { visual, glossary, explainer, resourceFirst, linkResources } = {}) {
+function appendLessonMsg(classes, text, container, { visual, glossary, explainer, resourceFirst, resourceSummary, linkResources } = {}) {
   const div = document.createElement('div');
   div.className = `lesson-msg ${classes}`;
   if (classes === 'tutor') {
@@ -1331,12 +1331,23 @@ function appendLessonMsg(classes, text, container, { visual, glossary, explainer
     const reply = sources ? text.slice(0, sources.index) : text;
     div.innerHTML = speakerPrefix('Tutor') + '<span class="tutor-avatar" aria-hidden="true">✦</span><div>' + md(reply, { links: true, glossary, linkResources }) + '</div>';
     if (glossary?.length) bindGlossary(div);
-    if (explainer || visual) {
+    if (explainer || visual || resourceSummary) {
       const body = div.querySelector('div') || div;
       if (explainer) appendLessonExplainer(body, explainer, visual, sources?.[1], linkResources);
-      else if (resourceFirst) {
+      else if (resourceFirst || resourceSummary) {
         const resource = document.createElement('div');
-        appendLessonVisual(resource, visual);
+        if (visual) appendLessonVisual(resource, visual);
+        if (resourceSummary) {
+          // #516: Keep the facts available without loading or operating the player.
+          const details = document.createElement('details');
+          const label = document.createElement('summary');
+          label.textContent = 'Text version';
+          const paragraph = document.createElement('p');
+          paragraph.textContent = resourceSummary;
+          details.appendChild(label);
+          details.appendChild(paragraph);
+          resource.appendChild(details);
+        }
         body.prepend(resource);
       } else appendLessonVisual(body, visual);
     }
@@ -1387,7 +1398,7 @@ function appendLessonImage(container, { url, caption, attribution }) {
   card.className = 'lesson-image';
   const img = document.createElement('img');
   img.loading = 'lazy';
-  img.alt = caption || 'Lesson illustration';
+  img.alt = ''; // #516: The visible caption describes the image without repeating it to screen readers.
   img.src = url;
   card.appendChild(img);
 

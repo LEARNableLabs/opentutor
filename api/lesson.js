@@ -35,7 +35,7 @@ import { learningEvent, recordLearningEvents } from '../lib/core/learning-events
 import { recallEvent } from '../lib/core/recall.js';
 import { finishedCourse, nextCourses, priorCourseConcept } from '../lib/core/course-continuation.js';
 
-import { MODE_STEPS, lessonPlanningOptions, resolveLessonDelivery, selectMode } from '../lib/core/lesson-mode.js';
+import { MODE_STEPS, lessonPlanningOptions, resolveLessonDelivery, resourceSummaryForStep, selectMode } from '../lib/core/lesson-mode.js';
 
 const STEPS = MODE_STEPS.standard;
 // Review lessons in a row before the next lesson goes ahead (#149), whichever concepts they
@@ -808,8 +808,7 @@ export async function lessonTurn({ state, getAdapter, skills, timeZone }, { topi
   const videoResources = lessonVideoResources(lessonResources);
   const prebuiltScene = selectSceneVisual(lesson.visual);
   const sceneVisual = !prebuiltScene && scenePilotEnabled(topicSlug);
-  // #469: A video can illustrate the web lesson, but availability alone doesn't establish captions or a transcript.
-  const planning = lessonPlanningOptions(scene ? {} : lesson, curriculum, mode, lessonResources, { allowVideo: false });
+  const planning = lessonPlanningOptions(scene ? {} : lesson, curriculum, mode, lessonResources);
   // Practice retests and scheduled concepts both precede cross-course retrieval (#213).
   const directedRetest = directives.find((d) => d.type === 'REVISIT') || block;
   const progress = directedRetest ? null : await safely(() => state.readProgress?.(), null, 'read progress');
@@ -902,6 +901,8 @@ export async function lessonTurn({ state, getAdapter, skills, timeZone }, { topi
   const article = delivery.resource?.visual ? undefined : delivery.resource?.url;
   if (delivery.resource) plan.resourceUrl = delivery.resource.url;
   else delete plan.resourceUrl;
+  if (delivery.resource?.summary) plan.resourceSummary = delivery.resource.summary;
+  else delete plan.resourceSummary;
   const reply = keepTrustedLinks(await keepVerifiedSources(openingQuestion(plan, plan[lessonSteps[0]], article), lessonResources), lessonResources);
   const started = {
     id: randomUUID(),
@@ -994,7 +995,7 @@ function activeLesson(record) {
   if (active.scheduledReview) active.scheduledReviewNote ||= scheduledReviewReason(active.reviewConcept);
   // A lesson saved before explainer prompt validation can still be resumed.
   if (active.explainer && explainerHasPrompt(active.explainer)) delete active.explainer;
-  if (active.deliveryType === 'resource-drop' && Array.isArray(active.steps) && active.lesson
+  if (active.deliveryType === 'resource-drop' && !hasText(active.plan.resourceSummary) && Array.isArray(active.steps) && active.lesson
     && (active.visual?.kind === 'video' || isVideoResourcePage(active.article))) {
     // #469: Existing video-dependent questions also need a text route. Keep saved progress
     // and give the replacement prompt a revision so a draft for the clip can't grade against it.
@@ -1086,6 +1087,8 @@ const FAILED = Symbol('failed');
 // The controls and activity for the question the student is about to answer.
 function lessonStepView(active, step) {
   const options = offeredAnswers(active, step);
+  // #516: Give every resource question its written context, including on reload and recovery.
+  const resourceSummary = resourceSummaryForStep(active.plan, step);
   // #284: Show the saved card just after the diagnostic, including on resume.
   const explainer = (active.steps || STEPS)[active.step - 1] === 'diagnostic' && active.explainer;
   const showVisual = explainer || (active.step === 0 && !active.explainer);
@@ -1100,6 +1103,7 @@ function lessonStepView(active, step) {
     ...(explainer && { explainer }),
     ...(showVisual && active.visual && { visual: active.visual }),
     ...(showVisual && active.visual && active.deliveryType === 'resource-drop' && { resourceFirst: true }),
+    ...(resourceSummary && { resourceSummary }),
     ...(scene && { scene: { id: moonPhases.id, stage: step } }),
     ...confidenceAsk(step),
   };
@@ -1168,7 +1172,7 @@ const scaffoldPrompt = (lesson, extra = false) => extra
 const confidenceAsk = (step) => (step === 'application' ? { askConfidence: true } : {});
 
 const withGoal = (plan, question) => (plan.goal ? `**Goal:** ${plan.goal}\n\n` : '') + question;
-const resourceLink = (article) => `[Read the lesson resource](${article})\n\n`;
+const resourceLink = (article) => `[${isVideoResourcePage(article) ? 'Watch the lesson video' : 'Read the lesson resource'}](${article})\n\n`;
 const openingQuestion = (plan, question, article) =>
   (article ? resourceLink(article) : '') + withGoal(plan, question);
 

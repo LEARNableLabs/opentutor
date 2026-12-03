@@ -554,7 +554,7 @@ it.each([
   expect(getActiveLesson(289).steps).toEqual(['diagnostic', 'followUp', 'application']);
 });
 
-it('plays the verified resource before the single quick-mode question (#289)', async () => {
+it('sends the verified video and its written facts before the quick-mode question (#516)', async () => {
   const resourceUrl = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=90';
   const check = vi.fn(async () => ({ ok: true }));
   vi.stubGlobal('fetch', check);
@@ -563,12 +563,27 @@ it('plays the verified resource before the single quick-mode question (#289)', a
   fs.writeFileSync(path.join(runtimeDir, 'learning.md'), '✓ ✓ ◐ ✓ ✓');
   generate.mockResolvedValueOnce({ text: JSON.stringify({
     ...PLAN, resourceUrl, resourceQuestion: 'What claim does the video make?',
+    resourceSummary: 'Alpha fell from 10 to 6 when the valve opened.',
   }) });
   await deliverNextLesson(TOPIC, 289, channel, new Map());
   expect(getActiveLesson(289)).toMatchObject({ mode: 'quick', steps: ['resourceQuestion'] });
   expect(channel.sendMessage.mock.calls[0]).toEqual([289, resourceUrl, { disablePreview: false }]);
-  expect(channel.sendMessage.mock.calls[1][1]).toContain('What claim does the video make?');
+  const reply = channel.sendMessage.mock.calls[1][1];
+  expect(reply).toMatch(/^<b>Text version:<\/b> Alpha fell from 10 to 6 when the valve opened\./);
+  expect(reply).toContain('What claim does the video make?');
   expect(check).toHaveBeenCalledTimes(1);
+});
+
+it('starts a mini-lesson on Telegram when a video plan has no written facts (#516)', async () => {
+  const resourceUrl = 'https://vimeo.com/123456';
+  writeCurriculum([lesson(1, ['alpha'], { type: 'resource-drop', resources: [resourceUrl] })]);
+  generate.mockResolvedValueOnce({ text: JSON.stringify({
+    ...PLAN, resourceUrl, resourceQuestion: 'What did you hear?', resourceFollowUp: 'What evidence did you see?',
+    resourceSummary: '   ',
+  }) });
+  await deliverNextLesson(TOPIC, 289, channel, new Map());
+  expect(getActiveLesson(289).deliveryType).toBe('mini-lesson');
+  expect(channel.sendMessage.mock.calls.flat()).not.toContain(resourceUrl);
 });
 
 it('keeps a missed retrieval opener out of the new lesson grade (#214)', async () => {

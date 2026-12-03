@@ -52,7 +52,7 @@ async function showTurn(chatId, channel, { status, body }) {
   const listedOptions = numbered && options.map((text, i) => `${i + 1}\\. ${escapeMarkdown(text)}`).join('\n');
   const visualLink = body.visual?.kind === 'video' && `[Watch the lesson video](https://www.youtube.com/watch?v=${body.visual.id})`;
   const reply = [body.hint && escapeMarkdown(body.hint), body.note, body.resourceFirst && visualLink, body.scene?.id === moonPhases.id && moonPhasesText,
-    body.reply, !body.resourceFirst && visualLink,
+    body.resourceSummary && `**Text version:** ${escapeMarkdown(body.resourceSummary)}`, body.reply, !body.resourceFirst && visualLink,
     explainerText(body.explainer), listedOptions,
     !body.done && body.askConfidence && 'Optionally include your confidence, for example “4/5”, with your answer.',
     body.message, body.warning].filter(Boolean).join('\n\n');
