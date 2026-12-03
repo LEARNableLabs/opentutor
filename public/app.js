@@ -782,6 +782,7 @@ async function startLesson({ reviewTopic } = {}) {
   const choice = newChoice();
   const mine = ++lessonStart;
   const current = () => mine === lessonStart && choice === latestChoice;
+  const loading = $('#lesson-loading');
   let loadingTimer;
   cancelPendingStart = () => {
     if (mine !== lessonStart) return;
@@ -789,7 +790,7 @@ async function startLesson({ reviewTopic } = {}) {
     cancelPendingStart = null;
     clearTimeout(loadingTimer);
     $('#btn-next').disabled = false;
-    $('#lesson-loading').classList.add('hidden');
+    loading.classList.add('hidden');
     $('#lesson-area').classList.add('hidden');
     $('#empty-state').classList.remove('hidden');
     showReviewAction();
@@ -817,9 +818,11 @@ async function startLesson({ reviewTopic } = {}) {
   $('#lesson-conversation').replaceChildren();
   $('#lesson-history').open = false;
   $('#lesson-history').classList.add('hidden');
-  $('#btn-next').disabled = true;
-  $('#lesson-loading').classList.remove('hidden');
   $('#lesson-loading-detail').textContent = 'The tutor is planning your questions. This can take a few seconds.';
+  // #469: move off the starting control before it is disabled or hidden.
+  loading.classList.remove('hidden');
+  if (!openPanel) loading.focus();
+  $('#btn-next').disabled = true;
   // #464: acknowledge the wait without claiming progress the planner hasn't reported.
   loadingTimer = setTimeout(() => {
     if (current()) $('#lesson-loading-detail').textContent = 'Still planning your questions. The first one will appear here when it’s ready.';
@@ -877,9 +880,12 @@ async function startLesson({ reviewTopic } = {}) {
       cancelPendingStart = null;
       if (!recoveryDraft) clearLessonPreview();
       $('#btn-next').disabled = false;
-      $('#lesson-loading').classList.add('hidden');
+      if (document.activeElement === loading) {
+        if (recoveryDraft) $('#btn-lesson-recover').focus();
+        else focusLessonPrompt();
+      }
+      loading.classList.add('hidden');
       showReviewAction();
-      focusLessonPrompt();
     }
     loadKeyStatus().catch(() => {});
   }
@@ -933,6 +939,8 @@ function showLessonPrompt(text, options) {
   lessonQuestion = text || '';
   $('#lesson-area').classList.remove('hidden');
   const prompt = $('#lesson-prompt');
+  // #469: on the closing turn, announce the completion message alongside the feedback.
+  prompt.setAttribute('aria-atomic', String(Boolean(options?.done)));
   prompt.replaceChildren();
   appendLessonMsg('tutor', text, prompt, options);
   if (!options?.done) appendLessonResources(prompt, options?.linkResources);
@@ -970,9 +978,9 @@ function appendLessonResources(container, resources) {
   container.appendChild(details);
 }
 
-function focusLessonPrompt() {
+function focusLessonPrompt(options) {
   // #364: focusing the answer box here would pull the question away and open a phone keyboard.
-  if (!openPanel) $('#lesson-prompt').focus();
+  if (!openPanel) $('#lesson-prompt').focus(options);
 }
 
 function setLessonRequestPending(pending) {
@@ -1065,9 +1073,12 @@ async function checkInterruptedAnswer() {
   const topic = activeTopicSlug;
   const started = lessonStart;
   const status = $('#lesson-status');
+  const checkingFromButton = document.activeElement === button;
+  status.textContent = 'Checking saved lesson…';
+  // #469: keep a focus target while the recovery button is disabled.
+  if (checkingFromButton) status.focus({ preventScroll: true });
   button.disabled = true;
   setLessonRequestPending(true);
-  status.textContent = 'Checking saved lesson…';
   try {
     const { lessonId, step, revision, text, submitted, confidence } = draft;
     const question = { lessonId, step, ...(revision && { revision }) };
@@ -1106,7 +1117,14 @@ async function checkInterruptedAnswer() {
   } catch {
     if (started === lessonStart) status.textContent = 'Could not check your answer. Your draft is still here. Check again when connected.';
   } finally {
-    if (started === lessonStart) button.disabled = false;
+    if (started === lessonStart) {
+      button.disabled = false;
+      if (checkingFromButton && document.activeElement === status) {
+        if (recoveryDraft) button.focus();
+        else if (lessonActive && status.textContent) $('#lesson-input').focus();
+        else focusLessonPrompt();
+      }
+    }
   }
 }
 
@@ -1181,13 +1199,14 @@ async function sendLessonAnswer(text, choice = null) {
     return;
   }
 
-  setLessonRequestPending(true);
   const command = choice == null ? answer.trim().toLowerCase() : '';
   const deeper = command === 'go deeper' || command === 'explain more';
   const skip = command === 'skip' || command === 'move on';
   companion(deeper ? 'deeper' : skip ? null : 'thinking');
+  // #469: keep focus on the waiting status until the next prompt is ready to read.
   status.textContent = deeper ? 'Opening a deeper question…' : skip ? 'Skipping question…' : 'Sending answer…';
-  focusLessonPrompt();
+  if (!openPanel) status.focus({ preventScroll: true });
+  setLessonRequestPending(true);
 
   // Keep the draft until the committed reply is known (#364, #194).
   const topic = activeTopicSlug;
@@ -1201,13 +1220,14 @@ async function sendLessonAnswer(text, choice = null) {
   try {
     const data = await streamLesson({ topicSlug: topic, answer, choice, ...lessonAt, ...rated }, (chunk) => {
       if (!current()) return;
-      status.textContent = 'Tutor reply in progress…';
+      if (status.textContent !== 'Tutor reply in progress…') status.textContent = 'Tutor reply in progress…';
       $('#lesson-preview-status').classList.remove('hidden');
       appendToBubble($('#lesson-preview'), chunk);
     }, request.signal);
     if (!current()) return;
     if (data.done && !data.lessonId && draft.lessonId) throw new Error('Check the saved lesson to continue.');
     applyLessonAnswer(topic, answer, data, draft);
+    if (document.activeElement === status) focusLessonPrompt({ preventScroll: true });
   } catch (err) {
     if (current()) {
       companion(null);
@@ -1216,6 +1236,7 @@ async function sendLessonAnswer(text, choice = null) {
       status.textContent = partial ? 'Tutor reply interrupted. The preview below is incomplete. Check your answer to continue.'
         : ['Answer interrupted.', err.message, 'Check your answer to continue.'].filter(Boolean).join(' ');
       showAnswerRecovery(draft);
+      if (document.activeElement === status) $('#btn-lesson-recover').focus();
     }
   } finally {
     if (answerRequest === request) answerRequest = null;
@@ -1401,6 +1422,8 @@ function showCelebration(topic, warning) {
   // #292: show the streak this lesson kept going once the server has counted it.
   loadProgress().then((data) => {
     const streak = streakText(data?.streak);
+    // #497: the closing reply was announced whole; only the status text may speak now.
+    if (streak) $('#lesson-prompt').setAttribute('aria-atomic', 'false');
     if (streak) status.innerHTML = `<strong>Lesson complete.</strong> ${streak} in a row.`;
   }).catch(() => {});
 }
@@ -1762,13 +1785,19 @@ function renderChatAccess() {
   const status = !chatAccess ? 'Checking chat availability…'
     : reason ? chatUnavailable[reason]
     : Number.isInteger(remaining) ? `${remaining} free chat turn${remaining === 1 ? '' : 's'} left.` : '';
-  $('#chat-status').textContent = status;
+  const notice = $('#chat-status');
+  notice.textContent = status;
   const action = $('#btn-chat-key');
+  const focused = document.activeElement;
+  if (!reason && !allowed && focused === action) notice.focus({ preventScroll: true });
   action.textContent = retry ? 'Retry' : reason === 'reconnect' || reason === 'no_credits' ? 'Manage key' : 'Add a provider key';
   action.classList.toggle('hidden', !reason);
+  // #469: when Ask runs out, move off controls that are about to become disabled.
+  if (reason && (focused === notice || focused?.parentElement === $('#chat-input-area'))) action.focus({ preventScroll: true });
   $('#chat-input').disabled = !allowed;
   $('#btn-chat-voice').disabled = !allowed;
   $('#btn-send').disabled = !allowed || chatSending;
+  if (allowed && (focused === notice || focused === action)) $('#chat-input').focus({ preventScroll: true });
   if (!allowed) chatVoice.stop();
   showCompanion('chat');
 }
@@ -1801,6 +1830,7 @@ async function sendChat() {
   companion('chat-thinking', 'chat'); // first: it takes room from the messages, which then scroll past it
   chatVoice.stop(); // #25: a late result must not refill the box
   input.value = '';
+  if (document.activeElement === $('#btn-send')) input.focus({ preventScroll: true });
   const wasTrial = Number.isInteger(chatAccess.remaining);
   chatSending = true;
   $('#btn-send').disabled = true;
@@ -1840,12 +1870,10 @@ async function sendChat() {
     appendChat('assistant', `Error: ${err.message}`);
   } finally {
     companion(null, 'chat');
-    if (wasTrial && !refused) await refreshChatAccess();
+    // #469: keep the draft field focusable while refreshing. Send is still guarded by chatSending.
+    if (wasTrial && !refused) await loadKeyStatus();
     chatSending = false;
     renderChatAccess();
-    if (canChat() && openPanel === 'chat' && (document.activeElement === document.body || document.activeElement === $('#btn-send'))) {
-      input.focus({ preventScroll: true });
-    }
   }
 }
 
@@ -2085,13 +2113,16 @@ function showOnboarding(name) {
     studentName = name;
     const question = 'What brings you here?';
     const options = ['School', 'Work', 'Pure curiosity'];
-    appendOnboardMsg('assistant', `Hi, ${name}! ${question}`, { plain: true });
+    appendOnboardMsg('assistant', `Hi, ${name}! ${question}`, { plain: true }).id = 'onboarding-opening';
     onboardingHistory = [{ role: 'assistant', content: `${question}\n<OPTIONS>${options.join(' | ')}</OPTIONS>` }];
     showOnboardOptions(options);
   } else {
-    appendOnboardMsg('assistant', "Hi! I'm OpenTutor 👋 What's your name?");
+    appendOnboardMsg('assistant', "Hi! I'm OpenTutor 👋 What's your name?").id = 'onboarding-opening';
   }
-  $('#onboarding-input').focus();
+  const input = $('#onboarding-input');
+  // #469: a log revealed with its first entry may not announce that entry on open.
+  input.setAttribute('aria-describedby', 'onboarding-opening');
+  input.focus();
 }
 
 async function sendOnboard() {
@@ -2101,9 +2132,12 @@ async function sendOnboard() {
   if (!message || $('#btn-onboard-send').disabled) return;
   if (message.length > TURN_LIMIT) return appendOnboardMsg('assistant', tooLong(message));
 
+  input.value = '';
+  // #469: the picked option is about to disappear. The log announces the next reply.
+  input.setAttribute('aria-describedby', '');
+  input.focus({ preventScroll: true });
   appendOnboardMsg('user', message);
   showOnboardOptions(null);
-  input.value = '';
   $('#btn-onboard-send').disabled = true;
   $('#btn-onboard-browse').disabled = true; // closing the card now would leave the reply nowhere to land
 
@@ -2139,7 +2173,6 @@ async function sendOnboard() {
   } finally {
     $('#btn-onboard-send').disabled = false;
     $('#btn-onboard-browse').disabled = false;
-    if ($('#onboarding-tour').classList.contains('hidden')) input.focus(); // the tour keeps its own focus
   }
 }
 

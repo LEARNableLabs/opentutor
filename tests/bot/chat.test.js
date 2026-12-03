@@ -37,4 +37,17 @@ describe('handleChat', () => {
     });
     expect(history.filter((turn) => turn.content === 'Topology')).toHaveLength(1);
   });
+
+  // #290: the chat prompt asks for markdown, so the reply is converted here, once.
+  it('converts the model\'s markdown reply to Telegram HTML', async () => {
+    getRecentHistory.mockReturnValue([{ role: 'user', content: 'Explain' }]);
+    generate.mockResolvedValue({ text: '**Key idea:** use `a < b` & <b>not raw</b>' });
+    const channel = { sendTyping: vi.fn().mockResolvedValue(), sendMessage: vi.fn().mockResolvedValue() };
+
+    await handleChat('Explain', 42, channel, new Map());
+
+    expect(channel.sendMessage).toHaveBeenCalledExactlyOnceWith(
+      42, '<b>Key idea:</b> use <code>a &lt; b</code> &amp; &lt;b&gt;not raw&lt;/b&gt;', {},
+    );
+  });
 });

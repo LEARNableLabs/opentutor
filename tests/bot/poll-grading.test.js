@@ -134,7 +134,7 @@ describe('owner reviews with shared lessons', () => {
       generate.mockResolvedValueOnce({ text: 'What is a dominant strategy?' });
       await deliverFlashcards(STUDENT, channel, new Map());
       expect.soft(channel.sendMessage).toHaveBeenCalledWith(
-        STUDENT, '🔁 What is a dominant strategy?', expect.objectContaining({ buttons: expect.any(Array) }),
+        STUDENT, '🔁 What is a dominant strategy?', expect.objectContaining({ markdown: true, buttons: expect.any(Array) }),
       );
       expect.soft(generate.mock.calls[0]?.[1][0].content).toContain(legacyOnly);
 

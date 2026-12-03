@@ -229,7 +229,7 @@ async function cmdAdd(chatId, channel, skills, topic) {
 
     // Send the mini-wiki intro
     if (intro) {
-      await channel.sendMessage(chatId, intro);
+      await channel.sendMessage(chatId, intro, { markdown: true }); // #290
       await channel.sendMessage(chatId, '🔬 Researching and building your full curriculum now — I\'ll let you know when it\'s ready.');
     } else if (intro === null) {
       await channel.sendMessage(chatId, existingCourseMessage(getTopicProgress(slug)));

@@ -4,6 +4,7 @@
  */
 
 import { createHash } from 'node:crypto';
+import { markdownToTelegramHTML } from './markdown.js';
 
 const ANCHORS = ['🧭', '🎯', '🧠', '💡', '❓', '✏️', '📌'];
 const TELEGRAM_SAFE_LIMIT = 3_900;
@@ -11,6 +12,7 @@ const NUMBERED_OPTION = /^\s*(?:[1-9](?:\ufe0f?\u20e3)?[.)]?|[A-D][.)])\s+/i;
 const NUMBERED_CHOICE = /^\s*([1-9])(?:\ufe0f?\u20e3|[.)])\s+(.+)/;
 // Match whole Telegram tags so operators and type names survive HTML and its fallback (#324).
 const TELEGRAM_TAG = /<\/?(?:b|strong|i|em|u|ins|s|strike|del|a|code|pre|span|tg-spoiler|tg-emoji|blockquote)(?:[ \t]+(?:[^"'<>\n]|"[^"]*"|'[^']*')*)?\/?>/gi;
+const BOLD_MARKERS = new RegExp(`${TELEGRAM_TAG.source}|\\*\\*([^*\\n]+)\\*\\*|__([^_\\n]+)__`, 'gi');
 const BARE_AMPERSAND = /&(?!(?:lt|gt|amp|quot|#\d+|#x[\da-fA-F]+);)/g;
 const TAG_OR_LESS_THAN = new RegExp(`${TELEGRAM_TAG.source}|<`, 'gi');
 const NAMED_ENTITIES = { lt: '<', gt: '>', amp: '&', quot: '"' };
@@ -51,7 +53,8 @@ export function buildNumberChoiceButtons(text) {
 /** The words of the option a tapped button stands for, or null when it isn't one of this question's (#255). */
 export function chosenOptionText(question, data) {
   const chosen = numberedChoices(question).find(({ number }) => choiceData(String(question), number) === data);
-  return chosen ? stripTelegramHtml(normalizeTelegramText(chosen.label)).trim() : null;
+  // #290: the label is the model's markdown; the student's turn carries its plain words.
+  return chosen ? stripTelegramHtml(modelHtml(chosen.label)).trim() : null;
 }
 
 /** The reply when a student asks for a course that already exists: nothing is built, so say where they are (#316). */
@@ -65,9 +68,9 @@ export function existingCourseMessage({ topic, completed, total, percent, curren
 }
 
 export function normalizeTelegramText(text) {
+  // #290: Markers inside a tag (a link target) are not emphasis; tags match first and pass through.
   const html = String(text)
-    .replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>')
-    .replace(/__([^_\n]+)__/g, '<b>$1</b>')
+    .replace(BOLD_MARKERS, (match, star, under) => star !== undefined ? `<b>${star}</b>` : under !== undefined ? `<b>${under}</b>` : match)
     .replace(BARE_AMPERSAND, '&amp;')
     .replace(TAG_OR_LESS_THAN, (tag) => tag === '<' ? '&lt;' : tag);
   const lines = html.split('\n');
@@ -96,13 +99,64 @@ export function stripTelegramHtml(text) {
     });
 }
 
+const HTML_TOKEN = new RegExp(`${TELEGRAM_TAG.source}|&(?:lt|gt|amp|quot|#\\d+|#x[\\da-fA-F]+);|[\\s\\S]`, 'giu');
+
+/**
+ * #290: A part cut out of converted HTML must stand alone: close what its text left open and
+ * reopen it at the start of the next part, or Telegram refuses it and the reader gets plain text.
+ */
+export function balanceHtmlParts(parts) {
+  let open = []; // [{ name, tag }]
+  // A part left with only markup (closing tags that fell past the cut) is not a message Telegram accepts.
+  return parts.map((part) => {
+    const prefix = open.map((entry) => entry.tag).join('');
+    open = []; // the prefix reopens them, so scanning it below rebuilds the stack
+    for (const [tag] of (prefix + part).matchAll(TELEGRAM_TAG)) {
+      const [, closing, rawName] = tag.match(/^<(\/?)([\w-]+)/);
+      const name = rawName.toLowerCase();
+      if (!closing) { open.push({ name, tag }); continue; }
+      const at = open.findLastIndex((entry) => entry.name === name);
+      if (at >= 0) open = open.slice(0, at);
+    }
+    const suffix = [...open].reverse().map((entry) => `</${entry.name}>`).join('');
+    return prefix + part + suffix;
+  }).filter((part) => stripTelegramHtml(part).trim());
+}
+
+// Prefer whitespace, and keep tags, entities and Unicode characters whole.
+function cutPoint(text, limit, visibleOnly) {
+  let length = 0;
+  let boundary = 0;
+  let whitespace;
+  for (const { 0: token, index } of text.matchAll(HTML_TOKEN)) {
+    const tag = token.length > 1 && token.startsWith('<');
+    let width = token.length;
+    if (visibleOnly) {
+      if (tag) width = 0;
+      else if (token.startsWith('&')) width = stripTelegramHtml(token).length;
+    }
+    if (boundary && (token === '\n' || token === ' ')) whitespace = index;
+    if (length + width > limit) {
+      if (boundary) return whitespace ?? boundary;
+      // If leading markup used up the raw budget, still include the text it formats.
+      if (!visibleOnly) return cutPoint(text, limit, true);
+      return index + limit; // an invalid numeric reference being treated as text
+    }
+    length += width;
+    if (!tag || (boundary && token.startsWith('</'))) boundary = index + token.length;
+  }
+  return text.length;
+}
+
 function splitForTelegram(text) {
   const parts = [];
   let remaining = text.trim();
+  if (remaining.length <= TELEGRAM_SAFE_LIMIT) return remaining ? [remaining] : [];
+  // Keep the raw-size budget for ordinary messages. An oversized tag needs Telegram's visible-text budget.
+  const visibleOnly = Array.from(remaining.matchAll(TELEGRAM_TAG), ([tag]) => tag.length)
+    .some((length) => length >= TELEGRAM_SAFE_LIMIT);
   while (remaining.length > TELEGRAM_SAFE_LIMIT) {
-    const window = remaining.slice(0, TELEGRAM_SAFE_LIMIT + 1);
-    const boundary = Math.max(window.lastIndexOf('\n'), window.lastIndexOf(' '));
-    const index = boundary > 0 ? boundary : TELEGRAM_SAFE_LIMIT;
+    const index = cutPoint(remaining, TELEGRAM_SAFE_LIMIT, visibleOnly);
     parts.push(remaining.slice(0, index).trim());
     remaining = remaining.slice(index).trim();
   }
@@ -130,9 +184,23 @@ export function splitStructuredMessage(text) {
   return chunks.length ? chunks : [{ anchor: null, text: text.trim() }];
 }
 
-export async function sendStructuredMessage(channel, chatId, text, options = {}) {
-  const chunks = splitStructuredMessage(normalizeTelegramText(text));
-  const messages = chunks.flatMap((chunk) => splitForTelegram(chunk.text));
+/** One normalized, tag-balanced list of messages for an HTML reply that may pass the limit (#290). */
+export function splitHtmlMessage(html) {
+  return balanceHtmlParts(splitForTelegram(normalizeTelegramText(html)));
+}
+
+/** Model markdown to Telegram HTML, once. Bot-written HTML never goes through here (#290). */
+// * and _ in its text become entities, so the normalize pass that follows (the legacy **bold**
+// rule, #328) can never read a literal marker as emphasis. Tags are matched first and left alone.
+const TAG_OR_MARKER = new RegExp(`${TELEGRAM_TAG.source}|([*_])`, 'gi');
+export const modelHtml = (markdown) => markdownToTelegramHTML(markdown)
+  .replace(TAG_OR_MARKER, (match, marker) => marker ? (marker === '*' ? '&#42;' : '&#95;') : match);
+
+export async function sendStructuredMessage(channel, chatId, text, { markdown = false, ...options } = {}) {
+  // #290: `markdown` says the text is a model's reply; it is converted here and nowhere else.
+  const chunks = splitStructuredMessage(normalizeTelegramText(markdown ? modelHtml(text) : text));
+  // A section break or a long section can cut across a quote or emphasis: rebalance across all parts.
+  const messages = balanceHtmlParts(chunks.flatMap((chunk) => splitForTelegram(chunk.text)));
   let sentCount = 0;
   for (let index = 0; index < messages.length; index += 1) {
     const messageOptions = { ...options };
