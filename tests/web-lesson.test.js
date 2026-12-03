@@ -3,6 +3,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { TutorStore } from '../lib/core/store.js';
+import { learnerRequest } from '../lib/core/learner-record.js';
 import { lessonTurn } from '../api/lesson.js';
 import { progressView } from '../lib/core/progress-stats.js';
 import { completeLesson } from '../lib/core/lesson-completion.js';
@@ -741,6 +742,7 @@ describe('after a web course ends (#213)', () => {
 
   it('suggests unfinished courses with the final answer when no BLOCK remains', async () => {
     setUpCourses();
+    await learnerRequest(state, { method: 'POST', body: { contextOptIn: true } }); // #467: life context is opt-in
     state.markLessonComplete('game-theory', 1, 'correct');
     const { body: opening } = await lessonTurn(ctx, { topicSlug: 'networks' });
     let result;

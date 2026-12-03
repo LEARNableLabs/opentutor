@@ -209,7 +209,7 @@ describe('plus aliases (#196)', () => {
       await handler({
         method: 'POST',
         headers: { host: 'localhost:3000', origin: 'http://localhost:3000' },
-        body: { action: 'signup', email: ` ${email} `, password: 'a-long-test-password' },
+        body: { action: 'signup', ageStatement: true, email: ` ${email} `, password: 'a-long-test-password' },
       }, res);
     }
     expect(signUp.mock.calls.map(([args]) => args.email)).toEqual(emails);

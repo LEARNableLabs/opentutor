@@ -14,7 +14,7 @@ const user = (name, n) => ({
   id: `${String(n).padStart(8, '0')}-1111-4111-8111-111111111111`,
   email: `${name.toLowerCase()}@example.test`,
   email_confirmed_at: '2026-01-01T00:00:00Z',
-  user_metadata: { name },
+  user_metadata: { name, age_statement_accepted_at: '2026-01-01T00:00:00Z' },
 });
 const ada = user('Ada', 1);
 const bob = user('Bob', 2);

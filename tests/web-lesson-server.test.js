@@ -22,7 +22,7 @@ const PLAN = { goal: 'Spot a game', retrieval: null, diagnostic: 'What makes a s
 const HINT = 'Think about how one player’s choices can affect another.';
 // #180: self-signup accounts, signed in through the same fake answering Supabase Auth.
 const USERS = Object.fromEntries(['a', 'b', 'own'].map((name, i) => [`tok-${name}`, {
-  id: `${String(i + 1).repeat(8)}-1111-4111-8111-111111111111`, email: `${name}@example.test`, email_confirmed_at: '2026-01-01T00:00:00Z',
+  id: `${String(i + 1).repeat(8)}-1111-4111-8111-111111111111`, email: `${name}@example.test`, email_confirmed_at: '2026-01-01T00:00:00Z', user_metadata: { age_statement_accepted_at: '2026-01-01T00:00:00Z' },
 }]));
 const BLOCKED = ['acoustic-engineering', 'additive-manufacturing'];
 const blockFeedback = (concept) => formatPracticeFeedback({

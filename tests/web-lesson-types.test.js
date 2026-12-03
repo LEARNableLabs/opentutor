@@ -7,6 +7,7 @@ import { buildStudentModel } from '../lib/core/student-model.js';
 import { parseRetested } from '../lib/core/deliberate-practice.js';
 import { completeLesson } from '../lib/core/lesson-completion.js';
 import { lessonTurn } from '../api/lesson.js';
+import { learnerRequest } from '../lib/core/learner-record.js';
 
 const article = 'https://ocw.mit.edu/alpha';
 const video = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=90';
@@ -236,6 +237,7 @@ it.each([
 
 it('grades the module quiz per concept and completes the curriculum lesson (#289)', async () => {
   seed('review');
+  await learnerRequest(state, { method: 'POST', body: { contextOptIn: true } }); // #467: the call at -2 below is the opt-in life-context read
   const { lessonId } = (await turn()).body;
   expect(generate.mock.lastCall[0]).toContain('mixed quiz');
   expect(generate.mock.lastCall[0]).not.toContain('delta');

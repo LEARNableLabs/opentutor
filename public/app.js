@@ -1431,15 +1431,28 @@ function showCelebration(topic, warning) {
 // ── Learner record (#211) ───────────────────────────────────
 // Everything is set as text: the correction is the student's own words.
 $('#learner').addEventListener('toggle', () => { if ($('#learner').open) learnerCall(); });
+$('#learner-context-optin').addEventListener('change', (event) => {
+  const on = event.target.checked;
+  return learnerCall('POST', { contextOptIn: on }, on ? 'The tutor will note what you say about yourself.' : 'The tutor will stop noting it. What is already here stays until you remove it.');
+});
 $('#btn-learner-save').addEventListener('click', () => learnerCall('POST', { note: $('#learner-note').value }, 'Correction saved.'));
 $('#btn-learner-delete').addEventListener('click', () => {
   if (!confirm('Delete what the tutor has noticed about you, your correction included? Your lessons and progress stay.')) return;
   return learnerCall('DELETE', undefined, 'Deleted. New lessons start a new record.');
 });
 
-async function learnerCall(method = 'GET', body, said = '') {
+// One request at a time, in the order asked, so an older response can never overwrite a newer choice (#467).
+let learnerQueue = Promise.resolve();
+function learnerCall(...args) {
+  const run = learnerQueue.then(() => learnerRequest(...args));
+  learnerQueue = run.catch(() => {});
+  return run;
+}
+
+async function learnerRequest(method = 'GET', body, said = '') {
   const status = $('#learner-status');
   status.textContent = '';
+  let answered = false; // the server's own refusal is definite; a dropped connection is not (#467)
   try {
     const res = await fetch('/api/user?learner=1', {
       method,
@@ -1447,16 +1460,34 @@ async function learnerCall(method = 'GET', body, said = '') {
       ...(body && { body: JSON.stringify(body) }),
     });
     const data = await res.json();
+    answered = res.status < 500; // a 5xx can follow a write that already committed
     if (!res.ok) throw new Error(data.error);
     // Opening or removing a finding keeps a correction still being typed.
     showLearner(data, method === 'DELETE' || body?.note !== undefined || !$('#learner-note').value);
     status.textContent = said;
   } catch (err) {
     status.textContent = err.message || 'Could not reach the tutor. Please try again.';
+    if (typeof body?.contextOptIn === 'boolean') await reconcileConsent(body.contextOptIn, answered);
   }
 }
 
-function showLearner({ lessons, courses, findings, note }, replaceNote) {
+// #467: after a failed consent write, show what is saved, not what was asked. If the write may have landed, read it back.
+async function reconcileConsent(asked, answered) {
+  const box = $('#learner-context-optin');
+  if (answered) { box.checked = !asked; return; }
+  try {
+    const res = await fetch('/api/user?learner=1');
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    box.checked = data.contextOptIn === true;
+    $('#learner-status').textContent = `Could not confirm the change. It is saved as ${box.checked ? 'on' : 'off'}.`;
+  } catch {
+    $('#learner-status').textContent = 'Could not confirm whether this was saved. Reopen this section to check.';
+  }
+}
+
+function showLearner({ lessons, courses, findings, note, contextOptIn }, replaceNote) {
+  $('#learner-context-optin').checked = contextOptIn === true; // #467
   $('#learner-count').textContent = lessons
     ? `From ${plural(lessons, 'lesson')} in ${plural(courses, 'course')}.`
     : 'Nothing yet. Finish a lesson and it will show here.';
