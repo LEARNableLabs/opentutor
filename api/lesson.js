@@ -29,7 +29,7 @@ import { parseFirstJson } from '../lib/core/json.js';
 import { dueConcepts } from '../lib/core/spaced-repetition.js';
 import { moonPhases } from '../public/lessons/moon-phases-script.js';
 import { isVideoResourcePage, lessonVideoResources, videoIsAvailable } from '../lib/core/lesson-video.js';
-import { selectLessonVisual } from '../lib/core/lesson-visual.js';
+import { selectLessonVisual, selectSceneVisual } from '../lib/core/lesson-visual.js';
 import { scenePilotEnabled } from '../lib/core/lesson-scene.js';
 import { learningEvent, recordLearningEvents } from '../lib/core/learning-events.js';
 import { recallEvent } from '../lib/core/recall.js';
@@ -793,7 +793,8 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
 
   const lessonResources = lessonLinks(lesson.resources);
   const videoResources = lessonVideoResources(lessonResources);
-  const sceneVisual = scenePilotEnabled(topicSlug);
+  const prebuiltScene = selectSceneVisual(lesson.visual);
+  const sceneVisual = !prebuiltScene && scenePilotEnabled(topicSlug);
   // #469: A video can illustrate the web lesson, but availability alone doesn't establish captions or a transcript.
   const planning = lessonPlanningOptions(scene ? {} : lesson, curriculum, mode, lessonResources, { allowVideo: !openRecall });
   // Practice retests and scheduled concepts both precede cross-course retrieval (#213).
@@ -810,7 +811,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   const planPrompt = buildLessonPlanPrompt(skills, lesson, {
     teacherConfig, teachingNotes, conceptMap, resources, user, studentModel: modelText, web: true,
     directives: scheduledRetest ? [...directives, scheduledRetest] : directives,
-    videoResources, sceneVisual, priorConcept, mode: scene ? undefined : mode, ...planning,
+    videoResources, sceneVisual, prebuiltScene: prebuiltScene?.visual.scene, priorConcept, mode: scene ? undefined : mode, ...planning,
   });
   const adapter = await getAdapter('lesson-start');
   const planResponse = await adapter.generate(
@@ -879,7 +880,8 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   const explainer = delivery.type === 'mini-lesson' ? await keepVerifiedExplainer(plan.explainer) : null;
   delete plan.explainer;
   // #285, #286, #287: Save only validated visuals so a resumed lesson needs no lookup.
-  const selected = delivery.resource ? null : await selectLessonVisual(plan.visual, videoResources, { sceneVisual });
+  const selected = delivery.resource ? null
+    : prebuiltScene ?? await selectLessonVisual(plan.visual, videoResources, { sceneVisual });
   delete plan.visual;
   const resolvedVisual = selected && (selected.visual.kind !== 'video' || await videoIsAvailable(selected.visual.id))
     ? selected.visual : null;

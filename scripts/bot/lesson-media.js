@@ -1,4 +1,5 @@
 import { log } from './logger.js';
+import { escapeMarkdown } from './markdown.js';
 
 export const escapeHtml = (text) => String(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
@@ -13,6 +14,23 @@ export async function sendConceptPhoto(channel, chatId, visual) {
   } catch {
     // #285: The concept and its question were already delivered.
     log.warn('lesson photo could not be delivered');
+  }
+}
+
+export async function sendSceneCaptions(channel, chatId, visual) {
+  if (visual?.kind !== 'scene') return;
+  const captions = visual.scene.timeline.map(({ caption }) => escapeMarkdown(caption)).join('\n');
+  await channel.sendMessage(chatId, captions, { markdown: true });
+}
+
+export async function sendSceneAnimation(channel, chatId, visual) {
+  if (visual?.kind !== 'scene') return;
+  // #287: The text turn is already delivered. Browser, encoder, and upload failures
+  // must leave its question and captions usable.
+  try {
+    await channel.sendSceneAnimation?.(chatId, visual.scene);
+  } catch {
+    log.warn('lesson animation could not be delivered');
   }
 }
 
