@@ -142,7 +142,7 @@ describe('batch 3 (#481)', () => {
     ["sourdough-science", "research.md", "\"The Sourdough Microflome\" (Minervini et al., 2014)", "\"Ecological parameters influencing microbial diversity and stability of traditional sourdough\" (Minervini et al., 2014)"],
     ["sourdough-science", "research.md", "**\"Bread Science\"** (Corriher, 1997)", "**\"Bread Science: The Chemistry and Craft of Making Bread\"** (Emily Buehler)"],
     ["sourdough-science", "resources.md", "De Vuyst et al. (2009): \"The Sourdough Microflora: Biodiversity and Metabolic Interactions\"", "De Vuyst & Neysens (2005): \"The Sourdough Microflora: Biodiversity and Metabolic Interactions\""],
-    ["speleology", "research.md", "\"Introduction to Karst Aquifers\"** by Charles S. Spirakis", "by Eve L. Kuniansky, Charles J. Taylor, John H. Williams, and Frederick Paillet (The Groundwater Project, 2023)"],
+    ["speleology", "research.md", "\"Introduction to Karst Aquifers\"** by Charles S. Spirakis", "by Eve L. Kuniansky, Charles J. Taylor, John H. Williams, and Frederick Paillet (The Groundwater Project, 2022)"],
     ["taxidermy", "resources.md", "\"Taxidermy: A Complete Manual\" by Gerald J. Grantz", "\"Home Book of Taxidermy and Tanning\" by Gerald J. Grantz"],
     ["tea", "resources.md", "\"Tea: Bioactivity and Therapeutic Potential\"** (Victor R. Preedy, ed.)", "\"Tea: Bioactivity and Therapeutic Potential\"** (Yong-Su Zhen, ed.)"],
     ["tracking-and-trailing", "research.md", "\"A Field Guide to Mammal Tracking in North America\" by James Halfpenny** (2008, Johnson Books)", "\"A Field Guide to Mammal Tracking in North America\" by James Halfpenny** (1986, Johnson Books)"],
