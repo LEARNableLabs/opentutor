@@ -36,7 +36,9 @@ async function twoLessons(state, earlier = []) {
   await state.writeProgress({ active_topics: ['game-theory'], schedule: {}, history: earlier });
   await state.markLessonComplete('game-theory', 1, 'correct');
   await state.markLessonComplete('game-theory', 2, 'incorrect');
-  await state.writeDomainFile('game-theory', 'learning.md', LEARNING);
+  const evidence = state.readCurriculum('game-theory').lessons.slice(0, 2)
+    .map((lesson, index) => `- ${JSON.stringify([lesson.lesson, lesson.concepts.map((concept) => [concept, index ? 0.2 : 1])])}`);
+  await state.writeDomainFile('game-theory', 'learning.md', [LEARNING, '## Concept scores', ...evidence].join('\n'));
 }
 
 afterEach(() => {

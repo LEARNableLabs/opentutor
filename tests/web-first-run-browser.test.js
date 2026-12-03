@@ -108,7 +108,10 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
       pending.resolve({ reply: 'Which course?', options: ['Game Theory'] });
       await page.getByRole('button', { name: 'Game Theory', exact: true }).waitFor();
       expect(await focused()).toBe('onboarding-input');
-      expect(await page.getByRole('log', { name: 'Onboarding conversation' }).textContent()).toContain('Which course?');
+      const log = page.getByRole('log', { name: 'Onboarding conversation' });
+      expect(await log.textContent()).toContain('Which course?');
+      // #517: both speakers need to be distinguishable in the live log.
+      expect(await log.ariaSnapshot()).toContain('Tutor: Hi, Aisha! What brings you here? You: School Tutor: Which course?');
     } finally {
       pending.resolve({ reply: 'Which course?' });
     }
@@ -131,8 +134,10 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
       const action = await shown('#btn-chat-key');
       expect.soft(await focused()).toBe('btn-chat-key');
       expect(await action.textContent()).toBe('Add a provider key');
-      expect(await page.getByRole('log', { name: 'Conversation' }).textContent()).toContain('Here is the explanation.');
+      const log = page.getByRole('log', { name: 'Conversation' });
+      expect(await log.textContent()).toContain('Here is the explanation.');
       expect(await page.locator('#chat-status[role="status"]').textContent()).toMatch(/run out/);
+      expect(await log.ariaSnapshot()).toContain('You: A question Tutor: Here is the explanation.'); // #517
     } finally {
       pending.resolve({ reply: 'Here is the explanation.' });
     }
@@ -367,6 +372,42 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
     } finally {
       recovery.resolve({ recovery: 'ready' });
     }
+  });
+
+  it('exposes the interrupted tutor preview described by the recovery status (#517)', async () => {
+    await open();
+    await page.route('**/api/lesson', (route) => {
+      const { answer, recover } = route.request().postDataJSON();
+      if (recover) return route.fulfill({ json: { recovery: 'ready' } });
+      if (!answer) return route.fallback();
+      return route.fulfill({
+        contentType: 'text/event-stream',
+        body: 'event: token\ndata: "Here is the start of the reply."\n\n',
+      });
+    });
+    await start();
+    await submit('#lesson-input', 'My answer');
+    const recovery = page.getByRole('button', { name: 'Check answer' });
+    await recovery.waitFor();
+    expect(await page.locator('#lesson-status').textContent()).toContain('The preview below is incomplete.');
+    const preview = page.locator('#lesson-preview');
+    expect(await preview.isVisible()).toBe(true);
+    expect.soft(await preview.ariaSnapshot()).toContain('Here is the start of the reply.');
+    await recovery.click();
+    await preview.waitFor({ state: 'hidden' });
+    expect(await preview.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('identifies the speakers in the lesson prompt and expanded history (#517)', async () => {
+    await open({ routes: { '/api/lesson': (request) => request.postDataJSON().answer
+      ? question('Second question?', 1, 3)
+      : question('First question?', 0, 3) } });
+    await start();
+    expect.soft(await page.locator('#lesson-prompt').ariaSnapshot()).toContain('Tutor: First question?');
+    await submit('#lesson-input', 'My answer');
+    await page.getByText('Second question?', { exact: true }).waitFor();
+    await page.locator('#lesson-history summary').click();
+    expect(await page.locator('#lesson-conversation').ariaSnapshot()).toContain('Tutor: First question? You: My answer');
   });
 
   it('leaves an all-skip lesson without a completion celebration', async () => {

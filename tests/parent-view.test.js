@@ -158,7 +158,12 @@ it('shares only linked students and only the progress summary (#300)', async () 
     state.writeProgress({ active_topics: [slug], history: [], notes: 'PRIVATE_PROGRESS' });
     state.markLessonComplete(slug, 1, 'correct');
     state.markLessonComplete(slug, 2, 'incorrect');
-    state.writeDomainFile(slug, 'learning.md', 'PRIVATE_TRANSCRIPT and PRIVATE_ANSWER');
+    state.writeDomainFile(slug, 'learning.md', [
+      'PRIVATE_TRANSCRIPT and PRIVATE_ANSWER',
+      '## Concept scores',
+      '- [1,[["remembered concept",1]]]',
+      '- [2,[["needs reinforcement",0.2]]]',
+    ].join('\n'));
     const event = (id, event, total_seconds, ts = Date.now() - 1) => ({
       id, event, occurred_at: new Date(ts).toISOString(), data: { total_seconds, answer: 'PRIVATE_EVENT' },
     });
