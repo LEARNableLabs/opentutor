@@ -380,3 +380,45 @@ describe('ClaudeCLIAdapter failure', () => {
     await failed;
   });
 });
+
+// #533: The visual tier selects Fable where available and the strong tier elsewhere.
+describe('visual model tier', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    ['', 'fable', 'claude-fable-5-2'],
+    ['visual-override', 'visual-override', 'visual-override'],
+  ])('selects the Claude models with OPENTUTOR_VISUAL_MODEL=%s', async (override, cliModel, sdkModel) => {
+    vi.stubEnv('OPENTUTOR_VISUAL_MODEL', override);
+    const child = new EventEmitter();
+    child.stdout = new EventEmitter();
+    child.stderr = new EventEmitter();
+    spawn.mockReturnValueOnce(child);
+    const pending = new ClaudeCLIAdapter({ cheapModel: 'cheap' }).generate('system', [], { model: 'visual' });
+    child.stdout.emit('data', 'ok');
+    child.emit('close', 0);
+    await pending;
+    expect.soft(spawn.mock.lastCall[1].slice(-2)).toEqual(['--model', cliModel]);
+
+    const sdk = new ClaudeSDKAdapter();
+    const create = vi.fn().mockResolvedValue({ content: [{ type: 'text', text: 'ok' }] });
+    sdk._client = { messages: { create } };
+    await sdk.generate('system', [], { model: 'visual' });
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ model: sdkModel }), expect.any(Object));
+  });
+
+  it.each(['openai', 'openrouter', 'ollama', 'gemini'])('selects the strong model on %s', async (provider) => {
+    const fetchMock = vi.fn(async () => Response.json({
+      choices: [{ message: { content: 'ok' } }],
+      message: { content: 'ok' },
+      candidates: [{ content: { parts: [{ text: 'ok' }] } }],
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+    const result = await createAdapter(provider, { cheapModel: 'small', strongModel: 'big' })
+      .generate('system', [], { model: 'visual' });
+    expect(result.model).toBe('big');
+  });
+});

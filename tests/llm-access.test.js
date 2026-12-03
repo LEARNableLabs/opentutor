@@ -5,7 +5,7 @@ import path from 'node:path';
 import { TutorStore } from '../lib/core/store.js';
 import {
   sealKey, saveKey, readKey, deleteKey, adapterFor, trialLessonsLeft, trimHistory, turnText,
-  KeyRequired, TRIAL_LESSONS, ONBOARDING_MESSAGES, TRIAL_CALLS_PER_DAY,
+  KeyRequired, TRIAL_LESSONS, ONBOARDING_MESSAGES, TRIAL_CALLS_PER_DAY, trialChatStatus,
 } from '../lib/core/llm-access.js';
 
 let root, store, host;
@@ -209,6 +209,21 @@ it('claims a separate chat allowance and shares the daily cap with lessons (#462
   }));
   expect(host.generate).toHaveBeenCalledTimes(1);
   expect(store.listKV(`openrouter-trial-day:${day}:`)).toHaveLength(3);
+});
+
+it('spends one Ask turn per visual and shares the atomic cap with Ask (#533)', async () => {
+  vi.stubEnv('OPENTUTOR_TRIAL_CHAT_TURNS', '2');
+  const state = account();
+  host.generate.mockResolvedValue({ text: 'Answer' });
+  const call = async (use) => (await adapterFor({ state, use, host: () => host })).generate('question', []);
+  await call('lesson-visual');
+  expect(await trialChatStatus(state)).toEqual({ remaining: 1 });
+  const burst = await Promise.all(['lesson-visual', 'chat', 'lesson-visual'].map((use) => outcome(call(use))));
+  expect(burst.sort()).toEqual(['allowed', 'chat_limit', 'chat_limit']);
+  expect(await trialChatStatus(state)).toEqual({ remaining: 0, reason: 'chat_limit' });
+  expect(await trialLessonsLeft(state)).toBe(TRIAL_LESSONS);
+  expect(host.generate).toHaveBeenCalledTimes(2);
+  expect(store.listKV('openrouter-trial-day:')).toHaveLength(2);
 });
 
 it('gives a free lesson back when the provider refuses the call', async () => {

@@ -99,6 +99,32 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
   }
   const focused = () => page.evaluate(() => document.activeElement.id || document.activeElement.tagName);
 
+  it('shows the current step visual as an accessible data image and clears it on advance (#533)', async () => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle r="5"/></svg>';
+    const alt = 'A circle illustrates the idea.';
+    let requested;
+    await open({ routes: {
+      '/api/lesson': (request) => {
+        const body = request.postDataJSON();
+        if (body.visual) {
+          requested = body;
+          return { svg, alt };
+        }
+        return body.answer ? question('Second question?', 1, 3) : question('First question?', 0, 3);
+      },
+    } });
+    await start();
+    await page.getByRole('button', { name: 'Show me', exact: true }).click();
+    const image = page.getByRole('img', { name: alt });
+    await image.waitFor();
+    expect(requested).toEqual({ topicSlug: slug, lessonId: 'L1', step: 0, visual: true });
+    expect(await image.getAttribute('src')).toBe('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg));
+    expect(await image.evaluate(async (element) => { await element.decode(); return element.naturalWidth; })).toBeGreaterThan(0);
+    await submit('#lesson-input', 'An answer');
+    await page.getByText('Second question?', { exact: true }).waitFor();
+    expect(await image.count()).toBe(0);
+  });
+
   it('shows the weekly lesson estimate and suggested limit before connecting (#515)', async () => {
     await open();
     await page.getByRole('button', { name: 'Account', exact: true }).click();

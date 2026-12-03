@@ -1193,3 +1193,22 @@ describe('#291 adaptive lessons', () => {
     expect(next.reply).not.toContain('assessment');
   });
 });
+
+// #533: Use the saved question and keep the visual request outside the lesson's grading state.
+it('shows a visual only for the current saved lesson step', async () => {
+  const topicSlug = 'demo';
+  const { body: opened } = await lessonTurn(ctx, { topicSlug });
+  const request = { topicSlug, lessonId: opened.lessonId, step: opened.step, visual: true };
+  const before = state.readKV('web_lesson:demo');
+  ctx.getAdapter.mockClear();
+  expect((await lessonTurn(ctx, { ...request, step: opened.step + 1 })).status).toBe(409);
+  expect((await lessonTurn(ctx, { ...request, revision: 'previous' })).status).toBe(409);
+  expect(ctx.getAdapter).not.toHaveBeenCalled();
+
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg"><desc>Alpha expands.</desc><circle r="5"/></svg>';
+  adapter.generate.mockResolvedValueOnce({ text: svg });
+  expect(await lessonTurn(ctx, request)).toEqual({ status: 200, body: { svg, alt: 'Alpha expands.' } });
+  expect(ctx.getAdapter).toHaveBeenCalledWith('lesson-visual');
+  expect(JSON.parse(adapter.generate.mock.lastCall[1][0].content)).toEqual({ concept: 'alpha', context: opened.reply });
+  expect(state.readKV('web_lesson:demo')).toEqual(before);
+});
