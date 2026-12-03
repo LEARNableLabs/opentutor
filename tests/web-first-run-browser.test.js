@@ -172,6 +172,65 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
     expect(await page.locator('#catalog-status[role="status"]').textContent()).toBe('30 of 30 courses');
   });
 
+  const catalog = Array.from({ length: 55 }, (_, index) => ({
+    ...course, preview: [], slug: `sample-${index}`, topic: `Course ${index + 1}`,
+    level: index === 0 ? 'beginner' : 'intermediate',
+  }));
+
+  it.each([catalog[0], catalog[30]])('opens and scrolls to $slug from a course link (#519)', async (topic) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open({ path: `/?course=${topic.slug}`, routes: { '/api/catalog': catalog } });
+    await page.getByText('55 courses', { exact: false }).filter({ hasText: / of 55 courses/ }).waitFor();
+    const card = page.locator('.catalog-card').filter({
+      has: page.getByRole('heading', { name: topic.topic, exact: true }),
+    });
+    expect(await card.count()).toBe(1);
+    expect.soft(await card.getAttribute('open')).not.toBeNull();
+    const box = await card.locator('summary').boundingBox();
+    expect.soft(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize().height);
+    if (topic === catalog[30]) {
+      await page.getByRole('button', { name: 'Show more topics' }).click();
+      expect(await page.locator('.catalog-card').count()).toBe(catalog.length);
+      expect(await card.getAttribute('open')).not.toBeNull();
+    }
+  });
+
+  it('ignores unknown course slugs and keeps the normal catalog (#519)', async () => {
+    await open({ path: '/?course=%5Bunknown', routes: { '/api/catalog': catalog } });
+    await page.getByText('25 of 55 courses', { exact: true }).waitFor();
+    expect(await page.locator('.catalog-card[open]').count()).toBe(0);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+  });
+
+  it('copies a clean course URL using the keyboard (#519)', async () => {
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
+    try {
+      await open({ path: '/?campaign=example#topics', routes: { '/api/catalog': catalog } });
+      const card = page.locator('#catalog-first .catalog-card').first();
+      await card.locator('summary').focus();
+      await page.keyboard.press('Enter');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Tab');
+      const copy = card.getByRole('button', { name: 'Copy link', exact: true });
+      expect(await copy.count()).toBe(1);
+      expect(await copy.evaluate((el) => el === document.activeElement)).toBe(true);
+      await page.keyboard.press('Enter');
+      const feedback = card.getByRole('status');
+      await feedback.getByText('Link copied.', { exact: true }).waitFor();
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(origin + '/?course=sample-0');
+
+      await page.evaluate(() => {
+        navigator.clipboard.writeText = () => Promise.reject(new DOMException('Denied', 'NotAllowedError'));
+      });
+      await page.keyboard.press('Space');
+      await feedback.getByText(/Could not copy/).waitFor();
+      expect(await feedback.textContent()).toContain(origin + '/?course=sample-0');
+    } finally {
+      await page.context().clearPermissions();
+    }
+  });
+
   it('returns dictation to the named input with keyboard guidance (#469)', async () => {
     await open({ speech: true });
     await start();
