@@ -8,6 +8,7 @@ import { settleOptions } from '../../lib/core/answer-options.js';
 import { lessonTurn } from '../../api/lesson.js';
 import { TelegramChannel } from '../../scripts/bot/channels/telegram.js';
 import { stripTelegramHtml } from '../../scripts/bot/message.js';
+import { markdownToTelegramHTML } from '../../scripts/bot/markdown.js';
 import { log } from '../../scripts/bot/logger.js';
 
 vi.mock('../../scripts/bot/logger.js', async (importOriginal) => {
@@ -508,5 +509,25 @@ it('sends the planner’s scene captions as literal text before the Telegram que
     }
   } finally {
     vi.stubEnv('OPENTUTOR_VISUALS', '');
+  }
+});
+
+it('sends resource facts inline on Telegram and when the lesson resumes (#516)', async () => {
+  const topic = 'video-text';
+  const chatId = 516;
+  const resourceUrl = 'https://vimeo.com/123456';
+  const resourceSummary = 'Alpha fell from 10 to 6 when the valve opened.';
+  const resourceQuestion = 'What changed when the valve opened?';
+  write(path.join(data, 'domains', topic, 'curriculum.json'), {
+    topic: 'Video Text', slug: topic, lessons: [{ ...lesson(1), type: 'resource-drop', resources: [resourceUrl] }],
+  });
+  model.mockResolvedValueOnce(Response.json({ choices: [{ message: {
+    content: JSON.stringify({ ...plan, resourceUrl, resourceSummary, resourceQuestion, resourceFollowUp: 'What would you measure next?' }),
+  } }] }));
+  for (let turn = 0; turn < 2; turn++) {
+    await route(message(chatId, `/next ${topic}`), channel, skills);
+    const shown = stripTelegramHtml(markdownToTelegramHTML(lastReply()[1]));
+    expect(shown).toContain(`Text version: ${resourceSummary}`);
+    expect(shown).toContain(resourceQuestion);
   }
 });

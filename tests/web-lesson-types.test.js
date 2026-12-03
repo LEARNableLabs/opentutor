@@ -157,11 +157,35 @@ it.each([
   expect((await turn({ ...stale, revision: resumed.body.revision, answer: 'My text answer' })).body.done).toBe(true);
 });
 
+it.each(videoPages)('delivers and resumes a video resource with its written facts (%s, #516)', async (url) => {
+  seed('resource-drop', [url]);
+  vi.stubGlobal('fetch', async () => ({ ok: true }));
+  const resourceSummary = 'Alpha fell from 10 to 6 when the valve opened.';
+  generate.mockResolvedValueOnce({ text: JSON.stringify({ ...plan, resourceUrl: url, resourceSummary }) });
+  const opened = await turn();
+  expect(generate.mock.calls[0][0]).toMatch(/prefer captioned videos/i);
+  expect(generate.mock.calls[0][0]).toContain('"resourceSummary"');
+  expect(opened.body).toMatchObject({ reply: expect.stringContaining(plan.resourceQuestion), resourceSummary });
+  const presentation = url === video
+    ? { visual: { kind: 'video', start: 90 }, resourceFirst: true }
+    : { reply: expect.stringContaining(url) };
+  expect(opened.body).toMatchObject(presentation);
+  const { lessonId } = opened.body;
+  const answer = 'The valve opened.';
+  const next = await turn({ lessonId, step: 0, answer });
+  expect(next.body).toMatchObject({ reply: expect.stringContaining(plan.resourceFollowUp), resourceSummary });
+  expect(generate.mock.calls[1][0]).toContain(resourceSummary);
+  expect((await turn()).body).toMatchObject({ ...presentation, resumed: true, resourceSummary });
+  expect((await turn({ recover: true, lessonId, step: 0, answer })).body)
+    .toMatchObject({ recovery: 'advanced', matched: true, resourceSummary });
+  expect((await turn({ lessonId, step: 1, answer: 'The measurements.' })).body.resourceSummary).toBeUndefined();
+});
+
 it('falls back when the selected video is unavailable (#289)', async () => {
   const deadVideo = 'https://youtu.be/aircAruvnKk';
   seed('resource-drop', [deadVideo]);
   vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 404 })));
-  generate.mockResolvedValueOnce({ text: JSON.stringify({ ...plan, resourceUrl: deadVideo }) });
+  generate.mockResolvedValueOnce({ text: JSON.stringify({ ...plan, resourceUrl: deadVideo, resourceSummary: 'Written facts.' }) });
   const opened = await turn();
   expect(active().deliveryType).toBe('mini-lesson');
   expect(opened.body.visual).toBeUndefined();

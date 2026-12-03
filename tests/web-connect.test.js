@@ -48,7 +48,7 @@ function frontend(route, search = '', options = {}) {
   };
   const context = vm.createContext({
     document: {
-      documentElement: root, querySelector: $, createElement: () => element(), querySelectorAll: () => [],
+      documentElement: root, querySelector: $, createElement: (tag) => ({ ...element(), tagName: tag?.toUpperCase() }), querySelectorAll: () => [],
       get activeElement() { return focused; },
       set activeElement(element) { focused = element; },
     },
@@ -2261,6 +2261,25 @@ it.each([[62, false], [0, false], [undefined, false], [62, true]])('loads a less
   expect(card.children[0].src).toBe('https://www.youtube-nocookie.com/embed/aircAruvnKk' + (start === undefined ? '' : `?start=${start}`));
 });
 
+it('offers the written video facts in a collapsed disclosure without loading the player (#516)', async () => {
+  const [, opened] = lessonReply('alpha');
+  const resourceSummary = 'Alpha fell from <10> to 6.';
+  const visual = { kind: 'video', id: 'aircAruvnKk' };
+  const view = { ...opened, resourceSummary, visual, resourceFirst: true };
+  const { $ } = frontend((url) => url === '/api/lesson' ? [200, view] : null);
+  await settle();
+  $('#active-topic').value = 'alpha';
+  await $('#btn-next').click();
+  const [bubble] = $('#lesson-prompt').children;
+  const [resource] = bubble.children;
+  const [video, details] = resource.children;
+  expect(video.className).toBe('lesson-video');
+  expect(details).toMatchObject({ tagName: 'DETAILS' });
+  expect(details.getAttribute('open')).toBeFalsy();
+  expect(details.children[0]).toMatchObject({ tagName: 'SUMMARY', textContent: 'Text version' });
+  expect(details.children[1]).toMatchObject({ textContent: resourceSummary, innerHTML: '' });
+});
+
 // #252: one conversation carries across turns and a suggestion only opens Learn on a click.
 it('sends the previous chat exchange and opens an offered lesson only on click', async () => {
   const f = frontend((url, init) => {
@@ -2365,12 +2384,14 @@ it.each([false, true])('appends the escaped explainer and its sources on the con
   if (!resumed) expect(f.$('#lesson-conversation').children.at(-1).innerHTML).toBe('&lt;img src=x&gt;');
 });
 
-it.each([false, true])('renders literal Wikimedia caption and credit text with the lesson (explainer %s, #285)', async (withExplainer) => {
+it.each([
+  [false, '<img src=x> & paths'], [true, '<img src=x> & paths'], [false, ''],
+])('renders Wikimedia captions and credits as text (explainer %s, caption %j, #516)', async (withExplainer, text) => {
   const [, opened] = lessonReply('alpha');
   const visual = {
     kind: 'image',
     url: 'https://upload.wikimedia.org/wikipedia/commons/a/ab/Alpha.png',
-    caption: '<img src=x> & paths',
+    caption: text,
     attribution: {
       artist: '<b>Artist</b> & others',
       license: '<i>CC BY 4.0</i>',
@@ -2391,7 +2412,7 @@ it.each([false, true])('renders literal Wikimedia caption and credit text with t
   const figure = container.children.find((el) => el.className === 'lesson-image');
   expect(figure).toBeDefined();
   const [img, caption] = figure.children;
-  expect(img).toMatchObject({ src: visual.url, loading: 'lazy', alt: visual.caption });
+  expect(img).toMatchObject({ src: visual.url, loading: 'lazy', alt: '' });
   expect(caption.textContent).toBe(visual.caption);
   expect(caption.innerHTML).toBe('');
   const [credit] = caption.children;

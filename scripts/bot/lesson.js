@@ -20,7 +20,7 @@ import { gradeFromAssessments, lessonResultMark, stepScores, carryRatings, carry
 import { buildStudentModel, formatStudentModel, formatConfidence, isConfidence } from '../../lib/core/student-model.js';
 import { lessonVideoResources, videoIsAvailable } from '../../lib/core/lesson-video.js';
 import { selectLessonVisual, selectSceneVisual } from '../../lib/core/lesson-visual.js';
-import { lessonPlanningOptions, lessonSteps, resolveLessonDelivery, selectMode, assessEngagement } from '../../lib/core/lesson-mode.js';
+import { lessonPlanningOptions, lessonSteps, resolveLessonDelivery, resourceSummaryForStep, selectMode, assessEngagement } from '../../lib/core/lesson-mode.js';
 import { evaluatePractice, formatPracticeFeedback, parseDirectives, applyDirectives, reviewLesson, parseRetested, withRetest, retestOutcome, namesConcept } from '../../lib/core/deliberate-practice.js';
 import { getNextLesson, markLessonComplete, readCurriculum, readDomainFile, writeDomainFile, readUser, appendMemory, coreState } from './state.js';
 import { PATHS } from './config.js';
@@ -294,6 +294,8 @@ export async function deliverNextLesson(topicSlug, chatId, channel, skills) {
   delete lessonPlan.visual;
   if (resource) lessonPlan.resourceUrl = resource.url;
   else delete lessonPlan.resourceUrl;
+  if (resource?.summary) lessonPlan.resourceSummary = resource.summary;
+  else delete lessonPlan.resourceSummary;
 
   // Store active lesson state with dynamic steps
   const active = {
@@ -745,6 +747,8 @@ function getOptionsForStep(active, stepName) {
 // Telegram HTML here, once. The options list and the hint are the bot's own HTML.
 function appendOptionsHintAndButtons(text, active, stepName) {
   text = modelHtml(text);
+  const resourceSummary = resourceSummaryForStep(active.plan, stepName);
+  if (resourceSummary) text = `<b>Text version:</b> ${escapeHtml(resourceSummary)}\n\n${text}`;
   const options = getOptionsForStep(active, stepName);
   active.id ||= newLessonId(); // a lesson saved before ids existed gets one now
   const numbersOnly = !!options?.some((o) => o.length > BUTTON_TEXT);
