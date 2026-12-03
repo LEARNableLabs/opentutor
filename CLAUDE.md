@@ -226,6 +226,8 @@ npm run lint         # eslint over lib/, scripts/, api/
 npm run eval:lessons # Lesson-quality eval; paid model calls unless --stub or --dry-run (#297)
 ```
 
+Telegram owner dev mode uses the selected engine's dedicated key first, then its file-backed CLI login in the isolated run (#479, #510). See [deployment.md](docs/deployment.md#owner-dev-mode-479-510).
+
 ## Research pipeline
 
 8 sources queried in parallel: arxiv, Semantic Scholar, OpenAlex, Wikipedia summary, MIT OCW / Coursera / edX syllabi, YouTube (Invidious), GitHub repos, Wikipedia internal links (concept graph). URL verification runs before Critic review.
