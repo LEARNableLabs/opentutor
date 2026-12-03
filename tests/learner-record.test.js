@@ -229,7 +229,7 @@ describe('GET, POST and DELETE /api/user?learner=1', () => {
   });
 
   it('answers an empty record before any lesson', async () => {
-    expect((await call('GET')).body).toEqual({ lessons: 0, courses: 0, findings: [], note: '' });
+    expect((await call('GET')).body).toEqual({ lessons: 0, courses: 0, findings: [], note: '', contextOptIn: false });
   });
 
   it('saves a correction without touching the profile, and a lesson keeps it', async () => {
@@ -265,7 +265,7 @@ describe('GET, POST and DELETE /api/user?learner=1', () => {
     state.writeUser('**Name:** Ada');
     await complete('first');
     await call('POST', { body: { note: 'wrong' } });
-    expect((await call('DELETE')).body).toEqual({ lessons: 0, courses: 0, findings: [], note: '' });
+    expect((await call('DELETE')).body).toEqual({ lessons: 0, courses: 0, findings: [], note: '', contextOptIn: false });
     expect(state.readKV('learner_record')).toBeNull();
     expect(state.readUser()).toBe('**Name:** Ada');
     await complete('second');

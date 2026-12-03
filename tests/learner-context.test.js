@@ -12,7 +12,8 @@ import { adapterFor } from '../lib/core/llm-access.js';
 // #211: a finished lesson adds what the student said about their goals and work to the learner record.
 
 let root, state;
-beforeEach(() => {
+const optIn = (store, contextOptIn = true) => learnerRequest(store, { method: 'POST', body: { contextOptIn } });
+beforeEach(async () => {
   vi.stubEnv('OPENTUTOR_DATA_DIR', '');
   root = fs.mkdtempSync(path.join(os.tmpdir(), 'opentutor-context-'));
   const dir = path.join(root, 'skills', 'tutor', 'domains', 'stats');
@@ -21,6 +22,7 @@ beforeEach(() => {
     topic: 'stats', lessons: [{ lesson: 1, module: 'A', title: 'One', concepts: ['mean'], status: 'pending' }],
   }));
   state = new TutorStore(root);
+  await optIn(state); // #467: off by default, so the #211 tests turn it on first
 });
 afterEach(() => { state.close(); fs.rmSync(root, { recursive: true, force: true }); vi.unstubAllEnvs(); });
 
@@ -58,6 +60,7 @@ describe('extractLifeContext', () => {
     ['the file store', () => [new TutorState(root), new TutorState(root)]],
   ])('asks at most once per lesson on %s, including concurrent finishes and retries', async (_name, stores) => {
     const [first, second] = stores();
+    await optIn(first); // the file store is a separate record from the beforeEach one
     const adapter = { generate: vi.fn(async () => reply('Works as a data analyst')) };
     const args = { topicSlug: 'stats', session: session(), getAdapter: getter(adapter) };
     await Promise.all([extractLifeContext({ ...args, state: first }), extractLifeContext({ ...args, state: second })]);
@@ -243,5 +246,85 @@ describe('for a self-signup account', () => {
     const second = await adapterFor({ state: acct, use: 'learner-context', host: () => host });
     await expect(second.generate('s', [])).rejects.toMatchObject({ body: expect.objectContaining({ error: expect.any(String) }) });
     expect(host.generate).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('life context is opt-in (#467)', () => {
+  const run = async (adapter) => {
+    const getAdapter = vi.fn(async () => adapter);
+    await extractLifeContext({ state, topicSlug: 'stats', session: session(), getAdapter });
+    return getAdapter;
+  };
+
+  it('is off by default: no claim, no model call, nothing sent', async () => {
+    const fresh = new TutorStore(root, { userId: 'acct-fresh' });
+    const adapter = { generate: vi.fn() };
+    const getAdapter = vi.fn(async () => adapter);
+    await extractLifeContext({ state: fresh, topicSlug: 'stats', session: session(), getAdapter });
+    expect(getAdapter).not.toHaveBeenCalled();
+    expect(await readLearnerRecord(fresh)).toBeNull();
+    expect((await learnerRequest(fresh, { method: 'GET' })).body.contextOptIn).toBe(false);
+    fresh.close();
+  });
+
+  it('stops when switched off, keeps what is there, and a pending call is dropped', async () => {
+    await run({ generate: async () => reply('Works as a data analyst') });
+    expect((await optIn(state, false)).body.contextOptIn).toBe(false);
+    expect((await readLearnerRecord(state)).context).toHaveLength(1); // still visible and deletable
+    const adapter = { generate: vi.fn() };
+    expect(await run(adapter)).not.toHaveBeenCalled();
+
+    await optIn(state, true);
+    let release;
+    const gate = new Promise((r) => { release = r; });
+    const pending = extractLifeContext({
+      state, topicSlug: 'stats', session: session({ id: 'late' }),
+      getAdapter: async () => ({ generate: async () => { await gate; return reply('Builds hobby robots every weekend'); } }),
+    });
+    await new Promise((r) => setTimeout(r, 20));
+    await optIn(state, false);
+    release();
+    await pending;
+    expect((await readLearnerRecord(state)).context.map((c) => c.text)).toEqual(['Works as a data analyst']);
+  });
+
+  it('rejects a non-boolean switch', async () => {
+    expect((await learnerRequest(state, { method: 'POST', body: { contextOptIn: 'yes' } })).status).toBe(400);
+  });
+});
+
+describe('consent is rechecked before the text is sent (#493)', () => {
+  it('does not call the model when the student opts out while the adapter is being prepared', async () => {
+    const adapter = { generate: vi.fn(async () => reply('Is learning statistics for a data analyst job')) };
+    const getAdapter = vi.fn(async () => {
+      await optIn(state, false);
+      return adapter;
+    });
+    const got = await extractLifeContext({ state, topicSlug: 'stats', session: session(), getAdapter });
+    expect(got).toBeNull();
+    expect(adapter.generate).not.toHaveBeenCalled();
+  });
+});
+
+describe('consent is rechecked after the trial claim (#467)', () => {
+  it('sends nothing when the student opts out while the daily-budget claim is pending', async () => {
+    const acct = state.forStudent('acct-22222222-2222-4222-8222-222222222222');
+    await optIn(acct);
+    const root = await state.forStudent(null);
+    let release;
+    const gate = new Promise((r) => { release = r; });
+    const listKV = root.listKV.bind(root);
+    vi.spyOn(root, 'listKV').mockImplementation(async (...a) => { await gate; return listKV(...a); });
+    const forStudent = acct.forStudent.bind(acct);
+    vi.spyOn(acct, 'forStudent').mockImplementation((id) => (id === null ? root : forStudent(id)));
+    const host = { generate: vi.fn(async () => reply('Works as a data analyst')) };
+    const getAdapter = (use) => adapterFor({ state: acct, use, host: () => host });
+    const done = extractLifeContext({ state: acct, topicSlug: 'stats', session: session(), getAdapter });
+    await new Promise((r) => setTimeout(r, 50));
+    await optIn(acct, false); // opted out while the claim is pending
+    release();
+    await done;
+    expect(host.generate).not.toHaveBeenCalled();
+    expect((await readLearnerRecord(acct)).context || []).toEqual([]);
   });
 });

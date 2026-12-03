@@ -18,6 +18,7 @@ const topicQuery = topic && /^[a-z0-9-]{1,80}$/.test(topic) ? `topic=${encodeURI
 const next = `/learn.html${topicQuery ? `?${topicQuery}` : ''}`;
 const code = params.get('code');
 if (code) history.replaceState(null, '', `/login.html?mode=${mode}`);
+let needsAge = false; // #493: a login the server asked to confirm the age statement
 function configure() {
   const signup = mode === 'signup',
     forgot = mode === 'forgot',
@@ -50,6 +51,9 @@ function configure() {
           ? 'For students invited with a token, or a self-hosted instance.'
           : 'Welcome back. Pick up where you left off.';
   $('#name-field').hidden = !signup;
+  $('#age-field').hidden = !signup && !needsAge; // #467
+  $('#age-statement').required = signup || needsAge;
+  $('#parents-note').hidden = !signup;
   $('#email-field').hidden = legacy || reset;
   $('#email').required = !legacy && !reset;
   $('#password-field').hidden = forgot || legacy;
@@ -88,7 +92,7 @@ async function action(body) {
     body: JSON.stringify(body),
   });
   const data = await res.json();
-  if (!res.ok) throw Error(data.error || 'Please try again.');
+  if (!res.ok) throw Object.assign(Error(data.error || 'Please try again.'), { code: data.code });
   return data;
 }
 function signupFieldError(field, message) {
@@ -124,6 +128,7 @@ $('#account-form').addEventListener('submit', async (event) => {
       name: $('#name').value,
       password: $('#password').value,
       credential: $('#credential').value,
+      ...((mode === 'signup' || needsAge) && { ageStatement: $('#age-statement').checked }),
     });
     $('#password').value = '';
     $('#credential').value = '';
@@ -134,6 +139,10 @@ $('#account-form').addEventListener('submit', async (event) => {
     clearOldPassword();
     location.replace(next); // #193: Back from the lessons doesn't return to a spent sign-in form
   } catch (error) {
+    if (error.code === 'age_statement_required' && mode === 'login') {
+      needsAge = true; // show the statement; accepting it and logging in again completes the account
+      configure();
+    }
     $('#auth-status').textContent = error.message;
   } finally {
     submit.disabled = false;
@@ -159,6 +168,7 @@ globalThis.addEventListener?.('pageshow', (event) => { if (event.persisted) loca
       $('#auth-status').textContent = 'Email verified. Enter your new password.';
     } catch (error) {
       $('#auth-status').textContent = error.message;
+      if (error.code === 'age_statement_required') { needsAge = true; configure(); }
     } finally {
       $('#auth-submit').disabled = false;
     }

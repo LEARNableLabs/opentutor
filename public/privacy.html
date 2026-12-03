@@ -55,7 +55,10 @@
           where you live. The code also removes statements that touch those subjects, but no filter
           is perfect, so please check the record. The tutor uses it to choose examples and goals.
           Under <strong>Topics</strong> you can see it, remove the statements, correct it in your
-          own words, or delete it; deleting your account deletes it too. There is no switch to stop new statements being added yet; you can remove them at any time.
+          own words, or delete it; deleting your account deletes it too. The statements about your
+          goals, work and interests are <strong>off by default</strong>: nothing is read for them
+          until you turn them on under Topics, for everyone of any age. Turning them off stops new
+          ones; the ones already there stay until you remove them.
         </li>
         <li>
           <strong>Your API key,</strong> if you connect OpenRouter or save an OpenRouter, Anthropic,
@@ -75,7 +78,7 @@
         service and its administrators. We prune records after 90 days, including for deleted accounts.
       </p>
 
-      <h2>What goes to AI models</h2>
+      <h2 id="what-goes-to-ai-models">What goes to AI models</h2>
       <p>
         To write the tutor’s replies, your answers and messages are sent, together with the lesson’s
         context and your profile, to an AI model through
@@ -116,7 +119,7 @@
         activity report shows aggregate counts and rates. We send no events to third-party trackers.
       </p>
 
-      <h2>The example on the home page</h2>
+      <h2 id="the-example-on-the-home-page">The example on the home page</h2>
       <p>
         If you try the example lesson, your answer is sent to an AI model for one reply and is not
         stored. To limit abuse we count replies per visitor per day, using a scrambled (hashed)
@@ -152,7 +155,7 @@
         sign-in, and <a href="https://vercel.com/legal/privacy-policy">Vercel</a> for the website.
       </p>
 
-      <h2>Deleting your data</h2>
+      <h2 id="deleting-your-data">Deleting your data</h2>
       <p>
         Sign in, open the learning app, choose <strong>Delete account</strong> next to Log out, and
         type DELETE to confirm. That deletes your sign-in (your email address and password), your
@@ -171,13 +174,54 @@
         from that queue.
       </p>
 
+      <h2 id="children-and-parents">Children and parents</h2>
+      <p>
+        <strong>Minimum age.</strong> OpenTutor is for people aged 13 and older. To create an account
+        you confirm, in a box you must tick, that you are 13 or older and, if you are under 18, that
+        a parent or guardian has given permission. This is a statement you make; we don’t ask for
+        your birth date or check it. We keep only that you accepted the statement and when. If we
+        learn that an account belongs to a child under 13, we delete it. Rules for children differ
+        by country (for example, COPPA in the United States and the age of digital consent under
+        the GDPR); 13 is the lowest age at which we invite signup.
+      </p>
+      <p>
+        <strong>What is stored about a young learner</strong> is the same as for anyone: see “What we
+        keep about you” above. We ask for a name, email address and password, and no school, address
+        or phone number. The optional statements about goals, work and interests are off until the
+        student turns them on, and the model is told to leave out health, religion, politics,
+        sexuality, ethnicity, finances and where they live.
+      </p>
+      <p>
+        <strong>Which providers receive text.</strong> A student’s answers and chat messages go,
+        with the lesson’s context and their profile, to an AI model through OpenRouter during the
+        free trial, or through the provider whose key they saved (OpenRouter, Anthropic or OpenAI).
+        The same applies to topics they ask for. Those providers handle the text under their own
+        terms, so a young learner should not type names, schools, addresses or other personal
+        details. Supabase stores the account and learning data, and Vercel serves the site. We send
+        nothing to advertising or analytics trackers.
+      </p>
+      <p>
+        <strong>The parent view.</strong> A student can give a parent or guardian a one-time invite
+        code (it expires in 24 hours) from their sharing settings. The parent signs in with their own
+        account at <a href="/parent.html">the parent page</a>, enters the code, and sees a summary:
+        the learning streak, lessons this week, time spent, each course’s progress, and the ideas
+        going well or needing review. It never shows the student’s answers, their conversations with
+        the tutor, or their learner record. The student can end the access at any time.
+      </p>
+      <p>
+        <strong>Deleting.</strong> A student with a self-signup account can delete it themselves (see
+        “Deleting your data”). For accounts the team set up, a parent or student asks the team to
+        remove the account. Account deletion removes the profile,
+        progress, notes, learner record and our copy of any API key.
+      </p>
+
       <h2>Questions</h2>
       <p>
         Open an issue on
         <a href="https://github.com/LEARNableLabs/opentutor/issues">GitHub</a>. Please don’t put
         personal information in a public issue.
       </p>
-      <p class="quiet">Last updated 1 December 2026.</p>
+      <p class="quiet">Last updated 2 December 2026.</p>
     </main>
     <footer>
       <a class="brand" href="/">Open<span>Tutor</span></a><span>Made by <a href="https://learnablelabs.github.io/learnable-labs/">LEARNable Labs</a></span
