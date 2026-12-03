@@ -14,7 +14,7 @@
   - Strong on armor construction and battlefield evolution
   - Well-illustrated with museum pieces
 
-- **"Japanese Armour: The Complete Guide"** by Trevor Absolon
+- **"Samurai Armour, Volume I: The Japanese Cuirass"** by Trevor Absolon
   - Detailed breakdown of armor components, construction, and historical variants
   - Exceptional illustrations and photographs
   - Good for lessons 12-17 (armor construction module)

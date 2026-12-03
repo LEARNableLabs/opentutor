@@ -33,7 +33,7 @@
 
 ### Academic Textbooks
 - **Gropper & Smith, "Advanced Nutrition and Human Metabolism"** (8th ed, 2021) — comprehensive coverage of biochemical pathways and nutrient metabolism
-- **Gibney et al., "Introduction to Human Nutrition"** (3rd ed, 2019) — Nutrition Society textbook, intermediate level
+- **Lanham-New, Hill, Gallagher & Vorster (eds.), "Introduction to Human Nutrition"** (3rd ed, 2019) — Nutrition Society textbook, intermediate level
 - **Berg, Tymoczko & Stryer, "Biochemistry"** (9th ed, 2019) — canonical reference for metabolic pathways
 
 ### Open Educational Resources

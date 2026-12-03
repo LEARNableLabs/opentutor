@@ -4,7 +4,6 @@
 
 ### Textbooks & Books
 - **"Synthetic Biology: A Primer" by Paul S. Freemont et al.** — Excellent intermediate-level textbook covering foundations through applications. Well-structured for self-study.
-- **"Engineering the Biosphere: How Synthetic Biology Can Shape Our World" by Ron Weiss et al.** — Application-focused, great for motivation and real-world context.
 - **"Synthetic Aesthetics: Investigating Synthetic Biology's Designs on Nature"** — Interdisciplinary perspective connecting art, design, and synthetic biology. Good for rabbit holes.
 
 ### Key Papers (Foundational)

@@ -74,7 +74,7 @@
 - **Douglas Hofstadter — "Gödel, Escher, Bach"** (1979) — Deep dive into self-reference, formal systems, and strange loops
 
 ### Game Theory
-- **Elwyn Berlekamp, John Conway, Richard Guy — "Winning Ways for Your Mathematical Plays"** (1982, 4 volumes) — Comprehensive combinatorial game theory. Advanced but essential.
+- **Elwyn Berlekamp, John Conway, Richard Guy — "Winning Ways for Your Mathematical Plays"** (1982, 2 volumes) — Comprehensive combinatorial game theory. Advanced but essential.
 - **John Conway — "On Numbers and Games"** (1976) — Surreal numbers and game theory foundations
 - **Albert and Nowakowski — "Lessons in Play"** (2019) — Modern introduction to combinatorial game theory
 

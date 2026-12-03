@@ -36,7 +36,7 @@
 
 ### Books and Texts
 
-- **"Scientific Glass Blowing" by Wheeler and Wheeler** — Classic text on glass properties and technique. Covers lessons 1-4 material in depth.
+- **"Scientific Glassblowing" by E. L. Wheeler** — Classic text on glass properties and technique. Covers lessons 1-4 material in depth.
 
 - **"Neon Techniques" (Handbook series)** — Trade publication series covering practical neon work. Hard to find but authoritative.
 

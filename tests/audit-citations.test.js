@@ -79,9 +79,9 @@ describe('parseCitations (#301)', () => {
     expect(one('- Gerald Early: "Tuxedo Junction"')).toEqual(['Tuxedo Junction', ['Gerald Early'], null]);
   });
 
-  it('reads the four books in tea/resources.md and neither the search terms nor the documentary', () => {
+  it('reads the three books in tea/resources.md and neither the search terms nor the documentary', () => {
     const file = path.resolve(import.meta.dirname, '../skills/tutor/domains/tea/resources.md');
-    expect(parseCitations(fs.readFileSync(file, 'utf8'), 'resources.md').map((c) => c.line)).toEqual([7, 11, 15, 19]);
+    expect(parseCitations(fs.readFileSync(file, 'utf8'), 'resources.md').map((c) => c.line)).toEqual([7, 11, 15]);
   });
 
   it('does not take a parenthesis in a bold head for authors when it names no one', () => {

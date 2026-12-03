@@ -6,7 +6,7 @@
 - **The Nature and Properties of Soils** (Brady & Weil, 15th ed.) — comprehensive soil science textbook, covers physical, chemical, and biological properties. Gold standard for intermediate-level soil science.
   - https://www.pearson.com/
 
-- **Soil Biology and Ecology** (Eldor Paul, 2014) — focused on biological aspects, food webs, microbial ecology. Perfect depth for intermediate students.
+- **Soil Microbiology, Ecology and Biochemistry** (Eldor Paul, ed., 2014) — focused on biological aspects, food webs, microbial ecology. Perfect depth for intermediate students.
   - https://www.wiley.com/
 
 - **Teaming with Microbes** (Jeff Lowenfels & Wayne Lewis) — accessible introduction to soil food web. Great gateway for gardeners transitioning to deeper understanding.

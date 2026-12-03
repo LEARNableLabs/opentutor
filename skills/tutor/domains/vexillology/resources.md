@@ -4,7 +4,6 @@
 
 ### Books
 - **Good Flag, Bad Flag** (NAVA, 2006) — the 24-page pamphlet that codified modern flag design principles. Essential reading, available free.
-- **The Art of the Flag** by Whitney Smith — comprehensive introduction to vexillology by the discipline's founder
 - **Flags Through the Ages and Across the World** by Whitney Smith — visual encyclopedia with historical context
 - **A Flag Worth Dying For** by Tim Marshall — geopolitics and flag symbolism, engaging narrative style
 - **The Flag Book** by Lonely Planet — world flags with compact cultural explanations
@@ -143,11 +142,10 @@
 5. Study NAVA survey results (best/worst flags)
 
 ### Goal: Understand flag history
-1. *The Art of the Flag* (Smith)
-2. FOTW historical sections
-3. *A Flag Worth Dying For* (Marshall)
-4. "Vexillology Revisited" podcast
-5. Specific country flag evolution timelines
+1. FOTW historical sections
+2. *A Flag Worth Dying For* (Marshall)
+3. "Vexillology Revisited" podcast
+4. Specific country flag evolution timelines
 
 ### Goal: Analyze flag symbolism
 1. Color symbolism cross-cultural guide

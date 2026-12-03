@@ -35,7 +35,6 @@
 ### Advanced Academic
 - **Helen Nissenbaum, *Privacy in Context: Technology, Policy, and the Integrity of Social Life*** — theoretical framework for privacy; influential
 - **Shoshana Zuboff, *The Age of Surveillance Capitalism*** — critical analysis of data-driven business models
-- **Omer Tene & Jules Polonetsky (eds), *The Oxford Handbook of Cyberspace and Data Law*** — comprehensive academic overview
 
 ## Video Lectures & Courses
 

@@ -20,7 +20,7 @@
 - **Langdon Winner - "Do Artifacts Have Politics?"** (1980) — [PDF available](https://faculty.cc.gatech.edu/~beki/cs4001/Winner.pdf) | [JSTOR](https://www.jstor.org/stable/20024652)
 - **Trevor Pinch & Wiebe Bijker - "The Social Construction of Facts and Artifacts"** (1984) — Foundational SCOT paper. [JSTOR](https://www.jstor.org/stable/285956)
 - **Michel Callon - "Some Elements of a Sociology of Translation"** (1984) — Scallops and fishermen. ANT classic. [PDF](http://www.bruno-latour.fr/sites/default/files/P-67%20ACTOR-NETWORK.pdf)
-- **Thomas Hughes - "The Evolution of Large Technical Systems"** (1987) — LTS framework. [JSTOR](https://www.jstor.org/stable/3105173)
+- **Thomas Hughes - "The Evolution of Large Technological Systems"** (1987) — LTS framework. [JSTOR book and chapter listing](https://www.jstor.org/stable/j.ctt5vjrsq)
 
 ## Course Materials (MIT OCW and beyond)
 

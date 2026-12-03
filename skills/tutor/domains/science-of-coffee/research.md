@@ -74,7 +74,6 @@
 
 ### Papers & Technical Documents
 - "The Chemical Components of Coffee" (Clarke)
-- "Volatile Compounds in Coffee: A Review" (Flament)
 - SCA Water Quality Handbook
 - SCA Cupping Protocols
 

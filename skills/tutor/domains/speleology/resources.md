@@ -8,10 +8,6 @@
   The definitive comprehensive textbook on cave formation processes. Covers karst hydrogeology, speleogenesis models, cave morphology, and speleothems in detail. Appropriate for intermediate to advanced students. Dense but authoritative.  
   Available through National Speleological Society bookstore: https://caves.org/pub/bookstore/
 
-- **"Introduction to Caves and Karst" by Gary K. Sopper** (online resource)  
-  Accessible introduction with good diagrams. Covers basic karst processes, cave types, and formation mechanisms at an introductory level.  
-  https://caves.org/pub/bookstore/ (NSS educational materials)
-
 - **"Speleology: Caves and the Cave Environment" by George W. Moore and G. Nicholas Sullivan** (1997)  
   Classic textbook, somewhat dated but still excellent for fundamental concepts. Strong on speleothem formation and cave biology. Good for intermediate students.
 

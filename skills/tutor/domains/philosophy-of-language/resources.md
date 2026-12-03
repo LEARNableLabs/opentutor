@@ -53,7 +53,7 @@
   - Historical approach covering Frege through Kripke
   - Excellent for context and connections
 
-- **Martinich, A.P. & Sosa, D. (eds.) *The Philosophy of Language* (7th ed., Oxford, 2021)**
+- **Martinich, A.P. & Sosa, D. (eds.) *The Philosophy of Language* (6th ed., Oxford, 2013)**
   - Anthology with original papers and helpful introductions
   - Good for assigning specific chapters
   - Available: https://global.oup.com/ushe/product/the-philosophy-of-language-9780190698317

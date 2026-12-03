@@ -47,8 +47,8 @@
 ## Key Educational Resources
 
 ### Textbooks
-- **Graham, Graham & Wilcox - Algae (3rd Edition, 2016)** — comprehensive undergraduate/graduate text, excellent phylogenetic framework
-- **Lee - Phycology (4th Edition, 2018)** — detailed coverage of all groups, strong on cell biology
+- **Graham, Graham, Wilcox & Cook - Algae (3rd Edition, 2016)** — comprehensive undergraduate/graduate text, excellent phylogenetic framework
+- **Lee - Phycology (5th Edition, 2018)** — detailed coverage of all groups, strong on cell biology
 - **Van den Hoek, Mann & Jahns - Algae: An Introduction to Phycology (1995)** — classic text, excellent illustrations
 
 ### Online Courses and Syllabi

@@ -44,7 +44,7 @@
 ### Academic Textbooks
 - **"Cave Geology"** by Arthur N. Palmer (2007) — comprehensive text on speleogenesis, standard reference
 - **"Speleology: Caves and the Cave Environment"** by George W. Moore and G. Nicholas Sullivan (1997) — classic introductory text
-- **"Introduction to Karst Aquifers"** by Charles S. Spirakis (online resource, USGS)
+- **"Introduction to Karst Aquifers"** by Eve L. Kuniansky, Charles J. Taylor, John H. Williams, and Frederick Paillet (The Groundwater Project, 2023)
 
 ### Educational Courses
 - **NSS Mapping Class** — National Speleological Society standardized survey training
