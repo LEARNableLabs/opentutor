@@ -33,8 +33,8 @@ async function handler(req, res) {
 
 /**
  * One turn of web onboarding. Shared by this route and the local server
- * (scripts/web/server.js), the way lessonTurn is. `getAdapter` is called after
- * the message is checked, so a bad message is a 400 before any key is chosen.
+ * (scripts/web/server.js), like `lessonTurn` in lib/core/lesson-turn.js.
+ * `getAdapter` is called after the message is checked, so a bad message is a 400 before any key is chosen.
  */
 export async function onboardTurn({ state, skills, getAdapter }, { message, history }) {
   const text = turnText(message);

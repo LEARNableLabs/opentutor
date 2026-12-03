@@ -3,7 +3,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { TutorStore } from '../lib/core/store.js';
-import { lessonTurn } from '../api/lesson.js';
+import { lessonTurn } from '../lib/core/lesson-turn.js';
 
 // #106 — the web/serverless path delivered lessons but skipped everything that
 // makes the tutor adaptive: no learning.md, no practice directives, no

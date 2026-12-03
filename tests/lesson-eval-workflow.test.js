@@ -40,7 +40,7 @@ function shell(step, tool, env, body = '') {
 describe('lesson eval workflow (#297)', () => {
   it('runs on pull requests that touch the prompts, the lesson turn or the references', () => {
     const on = workflow().match(/^on:\n((?:[ \t]+.*\n|\n)+)/m)[1].trim().split('\n').map((l) => l.trim());
-    expect(on).toEqual(['pull_request:', 'paths:', '- lib/core/prompts.js', '- api/lesson.js', "- 'skills/tutor/references/**'"]);
+    expect(on).toEqual(['pull_request:', 'paths:', '- lib/core/prompts.js', '- lib/core/lesson-turn.js', "- 'skills/tutor/references/**'"]);
     // pull_request_target would hand the secrets and a write token to a fork's code.
     expect(workflow()).not.toContain('pull_request_target');
   });

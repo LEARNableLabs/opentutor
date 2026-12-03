@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, expect, it, vi } from 'vitest';
-import { lessonTurn, readActiveLessonView } from '../../api/lesson.js';
+import { lessonTurn, readActiveLessonView } from '../../lib/core/lesson-turn.js';
 import { TutorStore } from '../../lib/core/store.js';
 import { progressView } from '../../lib/core/progress-stats.js';
 

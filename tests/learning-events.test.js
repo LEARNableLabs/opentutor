@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { TutorStore } from '../lib/core/store.js';
-import { lessonTurn } from '../api/lesson.js';
+import { lessonTurn } from '../lib/core/lesson-turn.js';
 import { accountHandler } from '../api/account.js';
 import { addTopic } from '../lib/core/topic-service.js';
 import { decommissionStudent, provisionStudent } from '../lib/core/students.js';

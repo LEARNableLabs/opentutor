@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import lesson, { lessonTurn } from '../api/lesson.js';
+import lesson from '../api/lesson.js';
+import { lessonTurn } from '../lib/core/lesson-turn.js';
 import { TutorStore } from '../lib/core/store.js';
 import { conceptKey, registerConcepts } from '../lib/core/spaced-repetition.js';
 import { describeLearner, readLearnerRecord } from '../lib/core/learner-record.js';

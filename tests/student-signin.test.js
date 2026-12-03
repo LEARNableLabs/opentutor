@@ -6,7 +6,7 @@ import { TutorStore } from '../lib/core/store.js';
 import { provisionStudent, decommissionStudent, listStudents } from '../lib/core/students.js';
 import { issueStudentToken } from '../lib/core/student-auth.js';
 import { authenticateRequest, authFailure } from '../api/_lib/auth.js';
-import { lessonTurn } from '../api/lesson.js';
+import { lessonTurn } from '../lib/core/lesson-turn.js';
 
 let root, store;
 beforeEach(() => {

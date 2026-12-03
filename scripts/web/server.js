@@ -26,7 +26,7 @@ import { readCostReport } from '../../lib/core/cost-report.js';
 import { readChatReports, reportChatReply } from '../../lib/core/chat-reports.js';
 import { readLearningReport } from '../../lib/core/learning-report.js';
 import { progressView } from '../../lib/core/progress-stats.js';
-import { lessonTurn } from '../../api/lesson.js';
+import { lessonTurn } from '../../lib/core/lesson-turn.js';
 import { chatTurn } from '../../api/chat.js';
 import { onboardTurn } from '../../api/onboard.js';
 import { authenticateRequest, authFailure } from '../../api/_lib/auth.js';

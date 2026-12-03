@@ -4,7 +4,7 @@ import os from 'os';
 import path from 'path';
 import { TutorStore } from '../lib/core/store.js';
 import { evaluatePractice, formatPracticeFeedback, parseDirectives, parseRetested } from '../lib/core/deliberate-practice.js';
-import { lessonTurn } from '../api/lesson.js';
+import { lessonTurn } from '../lib/core/lesson-turn.js';
 
 // #149 — the bot holds a student back while a BLOCK is open; the web only steered the next
 // lesson's plan and moved on. Six lessons are done here, and the first one's concept, alpha,

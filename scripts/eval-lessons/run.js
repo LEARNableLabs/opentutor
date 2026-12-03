@@ -71,8 +71,11 @@ export function checkoutTree(ref, scratch, mode = 'web') {
 
 async function loadTree(dir) {
   const load = (file) => import(pathToFileURL(path.join(dir, file)).href);
+  // Older base refs still define the lesson turn in the Vercel route (#521).
+  const coreTurn = 'lib/core/lesson-turn.js';
+  const turnFile = fs.existsSync(path.join(dir, coreTurn)) ? coreTurn : 'api/lesson.js';
   const [{ lessonTurn }, { TutorStore }, { openDatabase }] = await Promise.all([
-    load('api/lesson.js'), load('lib/core/store.js'), load('lib/core/db.js'),
+    load(turnFile), load('lib/core/store.js'), load('lib/core/db.js'),
   ]);
   const references = path.join(dir, 'skills', 'tutor', 'references');
   const skills = new Map(fs.readdirSync(references).filter((f) => f.endsWith('.md'))

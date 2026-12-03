@@ -1,7 +1,7 @@
 import { it, expect, beforeEach, vi } from 'vitest';
 import fs from 'fs';
 import path from 'path';
-import { lessonTurn } from '../api/lesson.js';
+import { lessonTurn } from '../lib/core/lesson-turn.js';
 import { tmpRoot } from './helpers/tmp.js';
 
 // #263: the companion reacts to a right answer and to a second miss in a row. The route says which

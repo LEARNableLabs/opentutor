@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { lessonTurn } from '../api/lesson.js';
+import { lessonTurn } from '../lib/core/lesson-turn.js';
 
 const file = 'File:Lorenz attractor yb.svg';
 const url = 'https://upload.wikimedia.org/wikipedia/commons/5/5b/Lorenz_attractor_yb.svg';

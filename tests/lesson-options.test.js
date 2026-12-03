@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import fs from 'fs';
 import path from 'path';
-import { lessonTurn } from '../api/lesson.js';
+import { lessonTurn } from '../lib/core/lesson-turn.js';
 import { buildLessonPlanPrompt } from '../lib/core/prompts.js';
 import { tmpRoot } from './helpers/tmp.js';
 

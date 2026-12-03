@@ -7,7 +7,7 @@ import { TutorState } from '../lib/core/state.js';
 import { createClient } from '@supabase/supabase-js';
 import { SupabaseStore } from '../lib/core/supabase-store.js';
 import { recordLesson, readLearnerRecord } from '../lib/core/learner-record.js';
-import { lessonTurn } from '../api/lesson.js';
+import { lessonTurn } from '../lib/core/lesson-turn.js';
 import { completeLesson } from '../lib/core/lesson-completion.js';
 import { buildStudentModel, formatStudentModel } from '../lib/core/student-model.js';
 import { decommissionStudent, provisionStudent } from '../lib/core/students.js';
