@@ -2,6 +2,7 @@ import { getState } from '../../api/_lib/init.js';
 import { recordLearningEvents } from '../../lib/core/learning-events.js';
 import { recallEvent } from '../../lib/core/recall.js';
 import { conceptKey, registerConcepts, recordReviewResult } from '../../lib/core/spaced-repetition.js';
+import { SCHEDULE } from './config.js';
 import { readCurriculum, updateProgress } from './state.js';
 import { recordReview } from './spaced-repetition.js';
 
@@ -37,8 +38,9 @@ export async function recordCardAnswer(card, grade, source = card.source ?? 'pol
       p.shared_review_cards = cards.filter(({ id }) => id !== card.id);
       if (!graded) return;
       const records = (p.spaced_repetition ??= {});
-      if (taught) registerConcepts(records, card.topic, [card.concept], now);
-      recordReviewResult(records, card.topic, card.concept, quality, now);
+      const timeZone = p.schedule?.timezone || SCHEDULE.timezone;
+      if (taught) registerConcepts(records, card.topic, [card.concept], now, timeZone);
+      recordReviewResult(records, card.topic, card.concept, quality, now, timeZone);
     });
     if (!consumed) return false;
   } else if (!graded) {
