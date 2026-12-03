@@ -310,6 +310,19 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
     expect(await page.locator('#stats-line').isVisible()).toBe(false);
   });
 
+  it('stops announcing the whole closing reply when the streak arrives late (#497)', async () => {
+    await open({ routes: {
+      '/api/lesson': (request) => request.postDataJSON().answer
+        ? question('Well done.', 1, 1, { done: true })
+        : question('First question?', 0, 1),
+      '/api/progress': () => ({ active_topics: [slug], streak: 3 }),
+    } });
+    await start();
+    await submit('#lesson-input', 'My answer');
+    await page.getByText('3 days in a row', { exact: false }).waitFor();
+    expect(await page.locator('#lesson-prompt').getAttribute('aria-atomic')).toBe('false');
+  });
+
   it('puts the previous question away when Go deeper replaces it', async () => {
     await open({ routes: { '/api/lesson': (request) => {
       const { answer } = request.postDataJSON();

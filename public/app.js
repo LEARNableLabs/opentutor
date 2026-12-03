@@ -1422,6 +1422,8 @@ function showCelebration(topic, warning) {
   // #292: show the streak this lesson kept going once the server has counted it.
   loadProgress().then((data) => {
     const streak = streakText(data?.streak);
+    // #497: the closing reply was announced whole; only the status text may speak now.
+    if (streak) $('#lesson-prompt').setAttribute('aria-atomic', 'false');
     if (streak) status.innerHTML = `<strong>Lesson complete.</strong> ${streak} in a row.`;
   }).catch(() => {});
 }
