@@ -35,17 +35,23 @@ help in the conversation, using the same persona as the web run.
 
 The default tutor is `claude -p` with an appended system prompt and file read and edit
 tools. Real tutor runs require Linux with Bubblewrap (`bwrap`) and enabled namespaces.
-The sandbox mounts the host and the skill copy read-only and gives the CLI its own
-writable case directory for workspace state, home and temp files. The harness removes
-the case after scoring and compares the checkout's Git status before and after the run,
-excluding transcript output directories. Provide CLI authentication through the
-environment, for example `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN`. The simulated
-student and judge still use the configured OpenTutor adapter and its cheap and strong
-model settings.
+The sandbox mounts system executables, libraries, DNS and TLS configuration, the
+selected executable, and the skill copy read-only. The case workspace is writable
+and survives across turns. Each turn gets a fresh home and temporary directory.
+The harness removes the case after scoring and compares the checkout's Git status
+before and after the run, excluding transcript output directories. Provide CLI
+authentication through the environment with `ANTHROPIC_API_KEY` or
+`CLAUDE_CODE_OAUTH_TOKEN`. Without either, the Claude command gets a private copy
+of the host's login file for the turn. The eval redacts the supplied credential
+values from replies and reports a fixed message for recognized login failures.
+The simulated student and judge still use the configured OpenTutor adapter and
+its cheap and strong model settings.
 
 Set `OPENTUTOR_EVAL_SKILL_COMMAND` to a JSON array of an executable and arguments
-to use another headless CLI or a wrapper. The harness runs the command directly in the
-case directory on each turn. It receives the conversation so far on stdin as a JSON
+to use another headless CLI or a wrapper. Use a standalone executable or a script
+with a shebang for an available system interpreter. The harness Node binary is
+available through `#!/usr/bin/env node`. The command runs in the case directory on
+each turn and receives the conversation so far on stdin as a JSON
 array of `{role, text}` objects with roles `student` and `tutor`. The case's `CLAUDE.md`
 contains the task and protocol. The command should return the next tutor message on
 stdout and append `<lesson-complete />` on its own last line when the lesson closes.

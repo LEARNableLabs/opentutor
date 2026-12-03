@@ -9,7 +9,7 @@ import { PERSONAS } from '../scripts/eval-lessons/personas.js';
 import { DIMENSIONS, checkLinks, judgeLesson } from '../scripts/eval-lessons/judge.js';
 import { summarize, buildReport } from '../scripts/eval-lessons/report.js';
 import { stubAdapter } from '../scripts/eval-lessons/stub.js';
-import { createSkillAgent, redactedReason } from '../scripts/eval-lessons/skill.js';
+import { createSkillAgent } from '../scripts/eval-lessons/skill.js';
 
 const SET = readLessonSet();
 const ALL = Object.keys(PERSONAS);
@@ -172,6 +172,10 @@ describe('running the lessons (#297)', () => {
 });
 
 describe('running the portable skill (#297)', () => {
+  const bwrapOk = () => spawnSync('bwrap', ['--ro-bind', '/usr', '/usr',
+    '--ro-bind-try', '/lib', '/lib', '--ro-bind-try', '/lib64', '/lib64',
+    '--unshare-pid', '--unshare-ipc', '--', '/usr/bin/true']).status === 0;
+
   it('replays only the conversation in the same seeded workspace and stops at the answer cap', async () => {
     const lesson = entry('game-theory', 'mid');
     const seen = [];
@@ -202,20 +206,21 @@ describe('running the portable skill (#297)', () => {
   });
 
   it('allows writes inside the case and blocks direct and symlink writes outside it', async ({ skip }) => {
-    const probe = spawnSync('bwrap', ['--ro-bind', '/', '/', '--unshare-pid', '--unshare-ipc', '--', 'true']);
-    if (probe.status !== 0) skip('Bubblewrap namespaces are unavailable');
+    if (!bwrapOk()) skip('Bubblewrap namespaces are unavailable');
     const cwd = fs.realpathSync(tmpRoot('ot-eval-skill-'));
     const outside = path.join(tmpRoot('ot-eval-outside-'), 'fixture');
     fs.writeFileSync(outside, 'original');
     fs.mkdirSync(path.join(cwd, 'skills'));
     fs.symlinkSync(outside, path.join(cwd, 'shortcut'));
+    vi.stubEnv('UNRELATED_EVAL_SECRET', 'synthetic');
     const script = `
       const fs = require('node:fs');
       const assert = require('node:assert/strict');
-      assert.equal(process.cwd(), ${JSON.stringify(cwd)});
-      for (const file of [${JSON.stringify(outside)}, 'shortcut', 'skills/fixture']) {
-        assert.throws(() => fs.writeFileSync(file, 'changed'), { code: 'EROFS' });
-      }
+      assert.equal(fs.existsSync(${JSON.stringify(outside)}), false, 'outside fixture is visible');
+      assert.equal(fs.existsSync('shortcut'), false);
+      assert.equal(process.env.UNRELATED_EVAL_SECRET, undefined);
+      assert.throws(() => fs.writeFileSync('shortcut', 'changed'), { code: 'ENOENT' });
+      assert.throws(() => fs.writeFileSync('skills/fixture', 'changed'), { code: 'EROFS' });
       fs.writeFileSync('fixture', fs.readFileSync(0, 'utf8'));
       console.log('isolated');
     `;
@@ -227,12 +232,11 @@ describe('running the portable skill (#297)', () => {
   });
 
   describe('the CLI login inside the sandbox (#297)', () => {
-    const bwrapOk = () => spawnSync('bwrap', ['--ro-bind', '/', '/', '--unshare-pid', '--unshare-ipc', '--', 'true']).status === 0;
     // A stand-in named `claude`, so the agent treats it as the real CLI. `body` is its JavaScript.
     const fakeClaude = (body) => {
       const dir = fs.realpathSync(tmpRoot('ot-eval-fake-'));
       const file = path.join(dir, 'claude');
-      fs.writeFileSync(file, `#!${process.execPath}\n${body}\n`, { mode: 0o755 });
+      fs.writeFileSync(file, `#!/usr/bin/env node\n${body}\n`, { mode: 0o755 });
       return JSON.stringify([file]);
     };
     const hostLogin = (contents) => {
@@ -240,38 +244,94 @@ describe('running the portable skill (#297)', () => {
       fs.writeFileSync(path.join(dir, '.credentials.json'), contents, { mode: 0o600 });
       vi.stubEnv('CLAUDE_CONFIG_DIR', dir);
     };
-    const caseDir = () => { const d = fs.realpathSync(tmpRoot('ot-eval-case-')); fs.mkdirSync(path.join(d, 'skills')); return d; };
+    const caseDir = () => {
+      const dir = path.join(fs.realpathSync(tmpRoot('ot-eval-case-')), 'case');
+      fs.mkdirSync(path.join(dir, 'skills'), { recursive: true });
+      return dir;
+    };
     const conversation = [{ role: 'student', text: 'hi' }];
+
+    it('leaves files outside the case intact when a case config path is a symlink', async ({ skip }) => {
+      if (!bwrapOk()) skip('Bubblewrap namespaces are unavailable');
+      vi.stubEnv('ANTHROPIC_API_KEY', 'synthetic-key');
+      const outside = tmpRoot('ot-eval-config-fixture-');
+      const fixture = path.join(outside, '.credentials.json');
+      fs.writeFileSync(fixture, '{}');
+      const cwd = caseDir();
+      fs.mkdirSync(path.join(cwd, '.agent'));
+      fs.symlinkSync(outside, path.join(cwd, '.agent/.claude'));
+      const agent = createSkillAgent(JSON.stringify([process.execPath, '-e', "console.log('finished')"]));
+      await expect(agent({ cwd, conversation })).resolves.toBe('finished\n');
+      expect(fs.existsSync(fixture)).toBe(true);
+    });
+
+    it('redacts the supplied key before judging and saving a successful tutor reply', async ({ skip }) => {
+      if (!bwrapOk()) skip('Bubblewrap namespaces are unavailable');
+      const key = 'synthetic_key_7';
+      vi.stubEnv('ANTHROPIC_API_KEY', key);
+      const adapter = recording();
+      const out = tmpRoot('ot-eval-out-');
+      const skillAgent = createSkillAgent(fakeClaude(`
+        console.log('Tutor said ' + process.env.ANTHROPIC_API_KEY);
+        console.log('<lesson-complete />');
+      `));
+      const { runs } = await evaluate({ lessons: [entry('game-theory', 'first')], personas: ['minimal'], skillAgent, adapter, out });
+      const [result] = runs.head;
+      const report = fs.readFileSync(path.join(out, 'head', result.id + '.md'), 'utf8');
+      expect(result.ended).toBe(true);
+      expect(report.includes(key)).toBe(false);
+      expect(result.transcript).toEqual([{ role: 'tutor', text: 'Tutor said [redacted]' }]);
+      expect(JSON.stringify(adapter.calls)).toContain('Tutor said [redacted]');
+      expect(JSON.stringify(adapter.calls).includes(key)).toBe(false);
+    });
+
+    it('keeps quoted JSON credentials out of failure reports', async ({ skip }) => {
+      if (!bwrapOk()) skip('Bubblewrap namespaces are unavailable');
+      vi.stubEnv('ANTHROPIC_API_KEY', 'synthetic-key');
+      const agent = createSkillAgent(fakeClaude(`
+        console.error('error ' + JSON.stringify({ password: 'sample word', accessToken: 'abc123' }));
+        process.exit(1);
+      `));
+      const err = await agent({ cwd: caseDir(), conversation }).catch((e) => e);
+      expect(err.message.startsWith('Skill CLI failed (1)')).toBe(true);
+      expect(err.message.includes('sample word') || err.message.includes('abc123')).toBe(false);
+    });
 
     it('copies the host login in for the case with mode 0600 and removes it after', async ({ skip }) => {
       if (!bwrapOk()) skip('Bubblewrap namespaces are unavailable');
       vi.stubEnv('ANTHROPIC_API_KEY', '');
-      hostLogin('{"fake":"login"}');
+      vi.stubEnv('CLAUDE_CODE_OAUTH_TOKEN', '');
+      hostLogin('{"oauth":{"accessToken":"short-sample","refreshToken":"sample\\"with-quote"}}');
       const cwd = caseDir();
       const agent = createSkillAgent(fakeClaude(`
         const fs = require('node:fs');
         const file = process.env.CLAUDE_CONFIG_DIR + '/.credentials.json';
-        console.log(fs.readFileSync(file, 'utf8') + ' ' + (fs.statSync(file).mode & 0o777).toString(8));
+        const fileContents = fs.readFileSync(file, 'utf8');
+        const { accessToken, refreshToken } = JSON.parse(fileContents).oauth;
+        console.log(fileContents, accessToken, refreshToken, JSON.stringify(refreshToken), (fs.statSync(file).mode & 0o777).toString(8));
       `));
-      await expect(agent({ cwd, conversation })).resolves.toBe('{"fake":"login"} 600\n');
-      expect(fs.existsSync(path.join(cwd, '.agent/.claude/.credentials.json'))).toBe(false);
+      await expect(agent({ cwd, conversation })).resolves.toBe('[redacted] [redacted] [redacted] "[redacted]" 600\n');
+      expect(fs.readdirSync(path.dirname(cwd))).toEqual(['case']);
     });
 
-    it('passes an API key through, copies no login, and keeps the config empty', async ({ skip }) => {
-      if (!bwrapOk()) skip('Bubblewrap namespaces are unavailable');
-      vi.stubEnv('ANTHROPIC_API_KEY', 'sk-ant-test-key-0000');
-      hostLogin('{"fake":"login"}');
-      const cwd = caseDir();
-      const agent = createSkillAgent(fakeClaude(`
-        const fs = require('node:fs');
-        console.log(process.env.ANTHROPIC_API_KEY + ' ' + fs.existsSync(process.env.CLAUDE_CONFIG_DIR + '/.credentials.json'));
-      `));
-      await expect(agent({ cwd, conversation })).resolves.toBe('sk-ant-test-key-0000 false\n');
-    });
+    for (const variable of ['ANTHROPIC_API_KEY', 'CLAUDE_CODE_OAUTH_TOKEN']) {
+      it(`passes ${variable} through and copies no login`, async ({ skip }) => {
+        if (!bwrapOk()) skip('Bubblewrap namespaces are unavailable');
+        vi.stubEnv(variable, 'test-key-0000');
+        hostLogin('{"fake":"login"}');
+        const cwd = caseDir();
+        const agent = createSkillAgent(fakeClaude(`
+          const fs = require('node:fs');
+          console.log(process.env[${JSON.stringify(variable)}] + ' ' + fs.existsSync(process.env.CLAUDE_CONFIG_DIR + '/.credentials.json'));
+        `));
+        await expect(agent({ cwd, conversation })).resolves.toBe('[redacted] false\n');
+      });
+    }
 
-    it('removes the copied login even when the CLI fails, and says why without a secret', async ({ skip }) => {
+    it('removes the copied login when the CLI fails and reports the known login error', async ({ skip }) => {
       if (!bwrapOk()) skip('Bubblewrap namespaces are unavailable');
       vi.stubEnv('ANTHROPIC_API_KEY', '');
+      vi.stubEnv('CLAUDE_CODE_OAUTH_TOKEN', '');
       hostLogin('{"fake":"login"}');
       const cwd = caseDir();
       const agent = createSkillAgent(fakeClaude(`
@@ -280,24 +340,15 @@ describe('running the portable skill (#297)', () => {
         process.exit(1);
       `));
       const err = await agent({ cwd, conversation }).catch((e) => e);
-      expect(err.message).toBe('Skill CLI failed (1): Not logged in [redacted] token=[redacted] Bearer [redacted]');
-      expect(fs.existsSync(path.join(cwd, '.agent/.claude/.credentials.json'))).toBe(false);
+      expect(err.message).toBe('Skill CLI failed (1): Not logged in · Please run /login');
+      expect(fs.readdirSync(path.dirname(cwd))).toEqual(['case']);
     });
 
     it('falls back to stdout for the reason, where claude prints its login error', async ({ skip }) => {
       if (!bwrapOk()) skip('Bubblewrap namespaces are unavailable');
-      vi.stubEnv('ANTHROPIC_API_KEY', '');
+      vi.stubEnv('ANTHROPIC_API_KEY', 'unused-test-key');
       const agent = createSkillAgent(fakeClaude("console.log('Not logged in · Please run /login'); process.exit(1);"));
       await expect(agent({ cwd: caseDir(), conversation })).rejects.toThrow('Skill CLI failed (1): Not logged in · Please run /login');
-    });
-
-    it('redacts keys, tokens and long opaque strings and shortens the line', () => {
-      vi.stubEnv('ANTHROPIC_API_KEY', 'plainsecret');
-      expect(redactedReason('', 'x plainsecret y')).toBe('x [redacted] y');
-      expect(redactedReason(`api_key: ${'a'.repeat(10)}`)).toBe('api_key: [redacted]');
-      expect(redactedReason(`id ${'A1b2'.repeat(10)}`)).toBe('id [redacted]');
-      expect(redactedReason('z'.repeat(500)).length).toBeLessThan(200);
-      expect(redactedReason('', '  ')).toBe('');
     });
   });
 });
