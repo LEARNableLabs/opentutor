@@ -36,7 +36,6 @@
 
 ### Academic Textbooks
 - **"Fish Population Dynamics"** by John A. Gulland (classic stock assessment)
-- **"Ecology of Fishes"** by Brian R. Murphy and David W. Willis
 - **"Aquaculture: Principles and Practices"** by T.V.R. Pillay and M.N. Kutty
 - **"The Economics of Fisheries Management"** by Lee G. Anderson
 

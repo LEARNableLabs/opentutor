@@ -4,9 +4,9 @@
 
 ### Textbooks and Comprehensive Works
 
-- **Aveni, Anthony F. (2001). _Skywatchers_. Yale University Press.**
+- **Aveni, Anthony F. (2001). _Skywatchers_. University of Texas Press.**
   - Comprehensive global survey of archaeoastronomy from the leading North American scholar. Accessible intermediate-level writing. Covers Mesoamerica, North America, Europe, and beyond. Excellent for cultural context and case studies.
-  - https://yalebooks.yale.edu/book/9780300090031/skywatchers/
+  - https://utpress.utexas.edu/9780292705029/
 
 - **Ruggles, Clive (2005). _Ancient Astronomy: An Encyclopedia of Cosmologies and Myth_. ABC-CLIO.**
   - Reference work with entries on sites, concepts, and cultures worldwide. Good for looking up specific topics. More Eurocentric than Aveni but strong on British Isles.

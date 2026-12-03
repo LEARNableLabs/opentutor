@@ -16,7 +16,7 @@
 
 ## Textbooks by Topic
 
-- **Microbiology**: *Food Microbiology: Fundamentals and Frontiers* (Doyle & Buchanan, 2020) — Chapter on fermented dairy products
+- **Microbiology**: *Food Microbiology: Fundamentals and Frontiers* (5th ed., edited by Michael P. Doyle, Francisco Diez-Gonzalez, and Colin Hill, 2020) — Chapter on fermented dairy products
 - **Biochemistry**: *Biochemistry of Foods* (Eskin & Shahidi, 2013) — Sections on milk protein and lipid chemistry
 - **Sensory**: *Sensory Evaluation of Food: Principles and Practices* (Lawless & Heymann, 2010) — Methods applicable to cheese evaluation
 

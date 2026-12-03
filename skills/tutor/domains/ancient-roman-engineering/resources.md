@@ -15,13 +15,11 @@
 - **Coursera: Roman Architecture (University of Michigan)** — https://www.coursera.org/learn/roman-architecture — includes modules on engineering, materials, and construction techniques.
 
 ### Textbooks & Monographs
-- **_Roman Engineering_ by L. A. Hamey and J. A. Hamey** — accessible overview of roads, aqueducts, bridges, harbors, and building techniques.
+- **_The Roman Engineers_ by L. A. Hamey and J. A. Hamey** — accessible overview of Roman roads, aqueducts, and bridges.
 
-- **_The Roman Aqueducts_ by Trevor Hodge** — comprehensive technical analysis of aqueduct engineering, gradients, and construction methods.
+- **_Roman Aqueducts and Water Supply_ by A. Trevor Hodge** — comprehensive technical analysis of aqueduct engineering, gradients, and construction methods.
 
-- **_Building in the Roman World_ by Janet DeLaine** — scholarly examination of Roman construction techniques, labor organization, and materials.
-
-- **_Ancient Concrete Technology_ by Heinz-Otto Lamprecht** — detailed analysis of opus caementicium chemistry and applications.
+- **_Opus Caementicium: Bautechnik der Römer_ by Heinz-Otto Lamprecht** — detailed analysis of opus caementicium chemistry and applications.
 
 ## Supplementary (for engagement)
 

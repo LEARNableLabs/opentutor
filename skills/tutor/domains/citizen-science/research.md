@@ -43,7 +43,7 @@
 - *Citizen Science: Public Participation in Environmental Research* (Dickinson & Bonney, 2012)
 - *The Rightful Place of Science: Citizen Science* (Cavalier & Kennedy, 2016)
 - *Citizen Science: Innovation in Open Science, Society and Policy* (Hecker et al., 2018)
-- *Participatory Action Research* (Kindon, Pain & Kesby, 2007)
+- *Participatory Action Research Approaches and Methods: Connecting People, Participation and Place* (Kindon, Pain & Kesby, eds., 2007)
 
 ### Major Platforms & Databases
 - CitizenScience.gov — US federal catalog

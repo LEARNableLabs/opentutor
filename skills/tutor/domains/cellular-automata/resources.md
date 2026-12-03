@@ -8,7 +8,7 @@
 
 - **Andrew Ilachinski, "Cellular Automata: A Discrete Universe"** (2001) — thorough textbook covering theory, applications, and implementation. Best technical introduction for intermediate learners.
 
-- **Elwyn Berlekamp, John H. Conway, Richard K. Guy, "Winning Ways for Your Mathematical Games, Vol. 2"** (1982) — includes Conway's own analysis of Game of Life. Classic source.
+- **Elwyn Berlekamp, John H. Conway, Richard K. Guy, "Winning Ways for Your Mathematical Plays, Vol. 2"** (1982) — includes Conway's own analysis of Game of Life. Classic source.
 
 - **Paul Rendell, "Turing Machine Universality of the Game of Life"** (2016) — detailed construction of a Turing machine in Life. For computational theory deep dive.
 

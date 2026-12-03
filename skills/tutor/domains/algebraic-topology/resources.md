@@ -28,7 +28,7 @@ Comprehensive lecture notes (~400 pages) from winter 2018/19 course. Detailed pr
 https://web.ma.utexas.edu/users/perutz/PDF_files/AlgTop.pdf
 Lecture notes covering fundamental group and homology. Concise but complete. Good supplement to main textbook for alternative perspective on core topics.
 
-**Robert Ghrist - Homology: An Applied Perspective** (UPenn)
+**Robert Ghrist - Homological Algebra and Data** (UPenn)
 https://www2.math.upenn.edu/~ghrist/preprints/HAD.pdf
 Applications-focused introduction connecting homology to sensor networks, data analysis, and engineering. Excellent for students wanting to see practical applications. Less comprehensive on theory, more emphasis on computation and TDA (topological data analysis).
 

@@ -22,7 +22,7 @@
   - Best for: international perspectives and policy applications
   - https://www.uclpress.co.uk/products/107613
 
-- **Participatory Action Research** (Kindon, Pain & Kesby, 2007)
+- **Participatory Action Research Approaches and Methods: Connecting People, Participation and Place** (Kindon, Pain & Kesby, eds., 2007)
   - Broader than citizen science, covers participatory research methods
   - Critical geographic and social science perspectives
   - Best for: power dynamics, co-creation, community-based research

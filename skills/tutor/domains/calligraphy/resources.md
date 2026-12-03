@@ -16,10 +16,6 @@
 - **Yujiro Nakata, *The Art of Japanese Calligraphy*** — Internet Archive
   Comprehensive survey of Japanese calligraphic traditions (kaisho, gyosho, sosho, kana). Well-illustrated, translated.
 
-- **Hassan Massoudy, *Calligraphy: The Rhythm of Writing*** — Contemporary Arabic calligraphy from a master artist. Emphasizes creative expression while respecting tradition.
-
-- **Ou-yang Hsun, *Structure of Regular Script Characters*** — Classical Chinese text on kaishu (regular script) structure. Detailed stroke analysis. Pairs well with modern commentary.
-
 ### Online Courses & Syllabi
 
 - **IAMPETH (International Association of Master Penmen)**

@@ -22,12 +22,6 @@
   - Best resource for understanding material science of machining
   - https://www.routledge.com/Metal-Cutting-Theory-and-Practice/Stephenson-Agapiou/p/book/9781574446593
 
-- **"CAM Express" by Stephen F. Krar** (2009)
-  - Practical CAM software training
-  - Good introduction to toolpath strategies
-  - Somewhat dated software-wise but principles remain
-  - https://www.amazon.com/CAM-Express-Stephen-F-Krar/dp/0831134011
-
 ### Academic Courses (Free Online)
 
 - **MIT 2.008 Design and Manufacturing II**
