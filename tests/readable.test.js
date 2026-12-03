@@ -4,7 +4,7 @@ import path from 'node:path';
 import { inventedLink, keepTrustedLinks, keepVerifiedSources, sourceFilter } from '../lib/core/links.js';
 import { buildLessonPlanPrompt, buildSocraticResponsePrompt, buildOnboardingPrompt, FORMAT, LINKS, SOURCES } from '../lib/core/prompts.js';
 import { chatTurn } from '../api/chat.js';
-import { lessonTurn } from '../api/lesson.js';
+import { lessonTurn } from '../lib/core/lesson-turn.js';
 import { formatPracticeFeedback } from '../lib/core/deliberate-practice.js';
 import { withoutInvented } from '../scripts/check-resource-links.js';
 import { tmpRoot } from './helpers/tmp.js';

@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import fs from 'fs';
 import path from 'path';
-import { lessonTurn } from '../api/lesson.js';
+import { lessonTurn } from '../lib/core/lesson-turn.js';
 import { tmpRoot } from './helpers/tmp.js';
 
 // SupabaseStore's methods are async and it has no `.db`. The lesson route used to

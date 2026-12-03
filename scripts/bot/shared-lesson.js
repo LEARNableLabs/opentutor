@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { getAdapter } from '../../api/_lib/init.js';
-import { lessonTurn, readActiveLessonView } from '../../api/lesson.js';
+import { lessonTurn, readActiveLessonView } from '../../lib/core/lesson-turn.js';
 import { turnText } from '../../lib/core/llm-access.js';
 import { moonPhases, moonPosition, sequenceAngles } from '../../public/lessons/moon-phases-script.js';
 import { SCHEDULE } from './config.js';

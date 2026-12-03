@@ -62,6 +62,15 @@ describe('the lesson set (#297)', () => {
 });
 
 describe('running the lessons (#297)', () => {
+  it('teaches through the shared lesson turn without the Vercel route (#521)', async () => {
+    const lessons = [entry('game-theory', 'first')];
+    const dir = copyTree(lessons);
+    fs.rmSync(path.join(dir, 'api/lesson.js'));
+
+    const { runs } = await evaluate({ lessons, personas: ['strong'], trees: [{ name: 'head', dir }] });
+    expect(runs.head[0]).toMatchObject({ ended: true, scores: { diagnose: { score: 5 } } });
+  });
+
   it('teaches every lesson to every student through lessonTurn, within the printed bound', async () => {
     const dataDir = tmpRoot('ot-eval-data-');
     vi.stubEnv('OPENTUTOR_DATA_DIR', dataDir);
@@ -160,7 +169,7 @@ describe('running the lessons (#297)', () => {
   it('stops a lesson that would call the model more than the bound allows', async () => {
     const lessons = [entry('game-theory', 'first')];
     const dir = copyTree(lessons);
-    fs.writeFileSync(path.join(dir, 'api/lesson.js'), `export async function lessonTurn({ getAdapter }) {
+    fs.writeFileSync(path.join(dir, 'lib/core/lesson-turn.js'), `export async function lessonTurn({ getAdapter }) {
       const adapter = await getAdapter();
       for (let i = 0; i < 100; i++) await adapter.generate('## Lesson Planner', []);
     }\n`);

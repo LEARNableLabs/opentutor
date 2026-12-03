@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import fs from 'fs';
-import { lessonTurn } from '../api/lesson.js';
+import { lessonTurn } from '../lib/core/lesson-turn.js';
 import { buildLessonPlanPrompt } from '../lib/core/prompts.js';
 import { onboardingProfile } from '../lib/core/onboarding-profile.js';
 

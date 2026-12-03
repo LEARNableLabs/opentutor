@@ -4,7 +4,7 @@ import os from 'os';
 import path from 'path';
 import { TutorStore } from '../lib/core/store.js';
 import { formatPracticeFeedback } from '../lib/core/deliberate-practice.js';
-import { lessonTurn } from '../api/lesson.js';
+import { lessonTurn } from '../lib/core/lesson-turn.js';
 
 // #146 — the web lesson planner was handed the store and read it synchronously.
 // SupabaseStore's reads are async, so on production every section it read was

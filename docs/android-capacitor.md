@@ -298,4 +298,4 @@ one emulator and one physical device, then repeat the sign-in, redirect and Back
 ## Related
 
 The issue asks to track teaching gaps through #56 and #149. Both are closed, and the shell changes no
-teaching logic: lessons still run through `lessonTurn` in `api/lesson.js`.
+teaching logic: lessons still run through `lessonTurn` in `lib/core/lesson-turn.js`.

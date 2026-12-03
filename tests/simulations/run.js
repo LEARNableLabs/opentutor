@@ -12,7 +12,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { STUDENTS, STUDENT_LIST } from './students.js';
 import { ROOT, withStudentStore } from './store.js';
-import { lessonTurn } from '../../api/lesson.js';
+import { lessonTurn } from '../../lib/core/lesson-turn.js';
 import { getSkills } from '../../api/_lib/init.js';
 import { buildStudentModel } from '../../lib/core/student-model.js';
 import { selectMode } from '../../lib/core/lesson-mode.js';

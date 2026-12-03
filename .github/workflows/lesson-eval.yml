@@ -10,7 +10,7 @@ on:
   pull_request:
     paths:
       - lib/core/prompts.js
-      - api/lesson.js
+      - lib/core/lesson-turn.js
       - 'skills/tutor/references/**'
 
 permissions:

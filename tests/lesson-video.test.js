@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { lessonTurn } from '../api/lesson.js';
+import { lessonTurn } from '../lib/core/lesson-turn.js';
 
 const watch = 'https://www.youtube.com/watch?v=aircAruvnKk&t=1m2s';
 const short = 'https://youtu.be/aircAruvnKk?t=62';

@@ -115,7 +115,7 @@ afterwards.
 ## On pull requests
 
 `.github/workflows/lesson-eval.yml` runs the whole set when a pull request touches
-`lib/core/prompts.js`, `api/lesson.js` or `skills/tutor/references/`. It compares the pull
+`lib/core/prompts.js`, `lib/core/lesson-turn.js` or `skills/tutor/references/`. It compares the pull
 request merged into its base with that base, and keeps one comment up to date with the mode,
 the cost bound and the per-dimension difference. The report and transcripts are the run's
 `lesson-eval` artifact (14 days). It never fails the check for low scores or unscored runs.

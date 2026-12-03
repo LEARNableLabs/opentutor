@@ -19,6 +19,7 @@ opentutor/
 │   │   ├── pipeline.js               # CurriculumPipeline — Builder/Critic loop (max 3 iterations)
 │   │   ├── research.js               # 8-source research; the pipeline falls back to it when a caller passes none
 │   │   ├── prompts.js                # Agent prompt builders (no platform assumptions)
+│   │   ├── lesson-turn.js            # Shared Socratic lesson turn and active lesson view (#521)
 │   │   ├── student-model.js          # Accuracy trends, difficulty adjustment, engagement signals
 │   │   ├── learner-record.js         # What lessons across all topics showed about one student; GET/POST/DELETE /api/user?learner=1 (#211)
 │   │   ├── calibration.js            # Confidence against score (#210), for the student model and the learner record
@@ -43,7 +44,7 @@ opentutor/
 │   ├── admin/students.js             # Provision / list / inspect / decommission students (#80)
 │   ├── _lib/openrouter.js            # Student key settings and OpenRouter OAuth; served by account.js via the /api/openrouter rewrite
 │   ├── _lib/demo.js                  # The landing page's one-reply demo on the deployment's key (#153): 3 per IP and 300 a day, claimed before the call; served by catalog.js via the /api/demo rewrite
-│   ├── lesson.js                     # lessonTurn() — the Socratic turn, shared with the web server
+│   ├── lesson.js                     # Vercel JSON and SSE handler for the shared lesson turn
 │   └── chat.js, onboard.js, topics.js, progress.js, user.js, add-topic.js
 ├── public/                           # Vanilla JS frontend (served by scripts/web/server.js)
 │   ├── index.html, app.js, style.css, favicon.png
@@ -259,7 +260,7 @@ Vercel uses the private `api/build-topic.js` queue consumer in `iad1`. The stand
 - `lib/core/` is the single source of truth for pipeline, state, and prompts. Bot and web both import from it.
 - Never write runtime state into `skills/tutor/domains/` — it is tracked content. Use `lib/core/progress.js`.
 - All adapters implement the `BaseLLMAdapter.generate()` interface.
-- The local web server and the Vercel route share one lesson implementation (`lessonTurn` in `api/lesson.js`). Don't fork it.
+- The local web server, Vercel route, Telegram bot, and lesson eval share `lessonTurn` in `lib/core/lesson-turn.js`. Don't fork it.
 
 ## Working in this repo
 

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import handler, { lessonTurn } from '../../api/lesson.js';
+import handler from '../../api/lesson.js';
+import { lessonTurn } from '../../lib/core/lesson-turn.js';
 
 let routeState;
 vi.mock('../../api/_lib/init.js', () => ({ getState: async () => routeState, getAdapter: () => adapter, getSkills: () => new Map() }));

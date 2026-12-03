@@ -10,7 +10,7 @@ import { parseArgs } from 'node:util';
 import { STUDENTS, STUDENT_LIST } from './students.js';
 import { withStudentStore } from './store.js';
 import { createAdapter } from '../../lib/adapters/index.js';
-import { lessonTurn } from '../../api/lesson.js';
+import { lessonTurn } from '../../lib/core/lesson-turn.js';
 import { getSkills } from '../../api/_lib/init.js';
 
 const MAX_CALLS = 24;

@@ -5,7 +5,7 @@ import { afterAll, expect, it, vi } from 'vitest';
 import { TutorStore } from '../../lib/core/store.js';
 import { provisionStudent } from '../../lib/core/students.js';
 import { settleOptions } from '../../lib/core/answer-options.js';
-import { lessonTurn } from '../../api/lesson.js';
+import { lessonTurn } from '../../lib/core/lesson-turn.js';
 import { TelegramChannel } from '../../scripts/bot/channels/telegram.js';
 import { stripTelegramHtml } from '../../scripts/bot/message.js';
 import { markdownToTelegramHTML } from '../../scripts/bot/markdown.js';

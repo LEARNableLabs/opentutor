@@ -4,7 +4,7 @@ import os from 'os';
 import path from 'path';
 import { TutorStore } from '../lib/core/store.js';
 import { learnerRequest } from '../lib/core/learner-record.js';
-import { lessonTurn } from '../api/lesson.js';
+import { lessonTurn } from '../lib/core/lesson-turn.js';
 import { progressView } from '../lib/core/progress-stats.js';
 import { completeLesson } from '../lib/core/lesson-completion.js';
 import { buildStudentModel } from '../lib/core/student-model.js';

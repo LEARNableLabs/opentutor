@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { lessonTurn } from '../api/lesson.js';
+import { lessonTurn } from '../lib/core/lesson-turn.js';
 import { buildLessonPlanPrompt } from '../lib/core/prompts.js';
 
 const diagnostic = 'How does the diagram change?';

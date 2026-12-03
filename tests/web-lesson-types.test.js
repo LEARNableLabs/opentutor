@@ -6,7 +6,7 @@ import { TutorStore } from '../lib/core/store.js';
 import { buildStudentModel } from '../lib/core/student-model.js';
 import { parseRetested } from '../lib/core/deliberate-practice.js';
 import { completeLesson } from '../lib/core/lesson-completion.js';
-import { lessonTurn } from '../api/lesson.js';
+import { lessonTurn } from '../lib/core/lesson-turn.js';
 import { learnerRequest } from '../lib/core/learner-record.js';
 
 const article = 'https://ocw.mit.edu/alpha';
