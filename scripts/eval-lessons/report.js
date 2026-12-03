@@ -52,7 +52,7 @@ function table(summary, compared) {
 
 // `inComment`: for a pull request comment, where a relative link leads nowhere and a backend's error
 // text is not repeated in public; both are in the run's artifact (#297).
-export function buildReport({ runs, usage, bound, notes = [], inComment = false }) {
+export function buildReport({ runs, usage, bound, notes = [], inComment = false, stub = false }) {
   const { head, base } = runs;
   const personas = [...new Set(head.map((c) => c.persona))];
   const worst = head.filter((c) => c.scores).sort((a, b) => caseMean(a) - caseMean(b)).slice(0, 5);
@@ -71,5 +71,6 @@ export function buildReport({ runs, usage, bound, notes = [], inComment = false 
     '## Run',
     `Lessons that reached the end: ${ended}.`,
     `Model calls: ${usage.calls} of at most ${bound.totalCalls}. Tokens reported by the backend: ${usage.input} input, ${usage.output} output.`,
+    ...(bound.agentCalls === undefined ? [] : [`Tutor CLI invocations: ${usage.agent} of at most ${bound.agentCalls}${stub ? ' (simulated in stub mode)' : ''}.`]),
   ].join('\n\n') + '\n';
 }

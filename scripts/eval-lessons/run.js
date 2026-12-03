@@ -9,6 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { studentPrompt } from './personas.js';
 import { judgeLesson } from './judge.js';
 import { transcriptMarkdown } from './report.js';
+import { MAX_AGENT_TURNS, teachSkill } from './skill.js';
 
 export const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 // The longest lesson any surface runs today (the bot's deep mode); the web runs four steps.
@@ -22,38 +23,49 @@ export const lessonId = (e) => `${e.topic}-L${e.lesson}-${e.state}`;
 export const readLessonSet = () => JSON.parse(fs.readFileSync(new URL('./lesson-set.json', import.meta.url), 'utf-8'));
 
 /** The most a run can ask of the models. The harness fails a case rather than pass it. */
-export function costBound(lessons, personas, trees = 1) {
+export function costBound(lessons, personas, trees = 1, mode = 'web') {
   const cases = lessons.length * personas.length * trees;
   const perPersonaPlans = lessons.filter((e) => e.state !== 'block').length; // a BLOCK review plans nothing
   const planner = perPersonaPlans * personas.length * trees;
   const hints = personas.includes('confused-novice') ? lessons.length * trees : 0;
   const calls = { planner, tutor: cases * MAX_TUTOR_CALLS + hints, student: cases * MAX_TURNS, judge: cases };
+  if (mode === 'skill') {
+    calls.planner = 0;
+    calls.tutor = 0;
+  }
   const outputTokens = Object.entries(calls).reduce((sum, [role, n]) => sum + n * OUTPUT_TOKENS[role], 0);
-  return { lessons: lessons.length, personas: personas.length, trees, maxTurns: MAX_TURNS, cases, calls, totalCalls: Object.values(calls).reduce((a, b) => a + b, 0), outputTokens };
+  const agent = mode === 'skill' ? { agentCalls: cases * (MAX_TURNS + 1), maxAgentTurns: MAX_AGENT_TURNS } : {};
+  return { lessons: lessons.length, personas: personas.length, trees, maxTurns: MAX_TURNS, cases, calls, totalCalls: Object.values(calls).reduce((a, b) => a + b, 0), outputTokens, ...agent };
 }
 
 export function formatBound(b) {
   const { planner, tutor, student, judge } = b.calls;
   return [
     `Cost bound: ${b.lessons} lessons × ${b.personas} personas × at most ${b.maxTurns} turns × ${b.trees} tree(s) = ${b.cases} lesson runs`,
-    `  at most ${b.totalCalls} model calls: ${planner} planner (strong), ${tutor} tutor (cheap), ${student} student (cheap), ${judge} judge (strong)`,
-    `  at most ${b.outputTokens} output tokens on a backend that applies token limits; input tokens are reported after the run`,
+    ...(b.agentCalls === undefined ? [
+      `  at most ${b.totalCalls} model calls: ${planner} planner (strong), ${tutor} tutor (cheap), ${student} student (cheap), ${judge} judge (strong)`,
+    ] : [
+      `  at most ${b.agentCalls} tutor CLI invocations (up to ${b.maxAgentTurns} agent turns each with the default CLI)`,
+      `  at most ${b.totalCalls} separate model calls: ${student} student (cheap), ${judge} judge (strong)`,
+    ]),
+    `  at most ${b.outputTokens} output tokens${b.agentCalls === undefined ? '' : ' for the student and judge'} on a backend that applies token limits; input tokens are reported after the run`,
   ].join('\n');
 }
 
 /** The base branch's code and content, unpacked into a temporary directory. The repo is only read. */
-export function checkoutTree(ref, scratch) {
+export function checkoutTree(ref, scratch, mode = 'web') {
   const git = (...args) => execFileSync('git', ['-C', ROOT, ...args], { encoding: 'utf-8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
   const sha = git('rev-parse', '--verify', '--end-of-options', `${ref}^{commit}`);
   const dir = fs.mkdtempSync(path.join(scratch, 'base-'));
   const archive = `${dir}.tar`;
   // public/lessons holds scripts the lesson route shares with the browser (#363); older refs lack it.
   const exists = (item) => { try { git('cat-file', '-e', `${sha}:${item}`); return true; } catch { return false; } };
-  const items = ['package.json', 'api', 'lib', 'skills/tutor', 'workspace/templates', 'public/lessons', 'public/markdown-links.js'].filter(exists);
+  const items = (mode === 'skill' ? ['skills', 'workspace/templates']
+    : ['package.json', 'api', 'lib', 'skills/tutor', 'workspace/templates', 'public/lessons', 'public/markdown-links.js']).filter(exists);
   git('archive', '--format=tar', `--output=${archive}`, sha, '--', ...items);
   execFileSync('tar', ['-xf', archive, '-C', dir]);
   fs.rmSync(archive);
-  fs.symlinkSync(fs.realpathSync(path.join(ROOT, 'node_modules')), path.join(dir, 'node_modules'), 'dir');
+  if (mode === 'web') fs.symlinkSync(fs.realpathSync(path.join(ROOT, 'node_modules')), path.join(dir, 'node_modules'), 'dir');
   return { dir, ref, sha };
 }
 
@@ -105,11 +117,21 @@ function metered(adapter, limit, usage) {
   };
 }
 
-async function teach({ tree, entry, persona, adapter, usage, dir, result }) {
+async function studentReply(student, persona, result) {
+  const system = studentPrompt(persona, { title: result.title, misconception: result.misconception });
+  const seen = result.transcript.map((t) => ({
+    role: t.role === 'tutor' ? 'user' : 'assistant',
+    content: `${t.hint ? 'Hint: ' : ''}${t.text}${t.options ? `\n[Buttons: ${t.options.join(' | ')}]` : ''}`,
+  }));
+  const said = (await student.generate(system, seen, { model: 'cheap', outputMode: 'student', maxTokens: OUTPUT_TOKENS.student })).text.trim().slice(0, 4_000);
+  if (!said) throw new Error('The simulated student said nothing');
+  return said;
+}
+
+async function teachWeb({ tree, entry, persona, adapter, usage, dir, result, reply }) {
   const { store, db } = await seedStudent(tree, entry, dir);
   try {
     const tutor = metered(adapter, MAX_TUTOR_CALLS + (entry.state === 'block' ? 0 : 1) + Number(persona === 'confused-novice'), usage);
-    const student = metered(adapter, MAX_TURNS, usage);
     const ctx = { state: store, skills: tree.skills, getAdapter: () => tutor };
     const turn = async (input) => {
       const { status, body } = await tree.lessonTurn(ctx, { topicSlug: entry.topic, ...input });
@@ -133,17 +155,11 @@ async function teach({ tree, entry, persona, adapter, usage, dir, result }) {
     result.misconception = fromPlan ? planned.trim() : entry.misconception;
     result.misconceptionSource = fromPlan ? 'plan' : 'lesson set';
 
-    const system = studentPrompt(persona, { title: body.lesson.title, misconception: result.misconception });
     for (let turns = 0; turns < MAX_TURNS && !body.done; turns++) {
       const question = { lessonId: body.lessonId, step: body.step, revision: body.revision };
       // #465: Let the novice ask for a hint on the question shown after their first answer.
       if (turns === 1 && persona === 'confused-novice') await turn({ ...question, hint: true });
-      const seen = result.transcript.map((t) => ({
-        role: t.role === 'tutor' ? 'user' : 'assistant',
-        content: `${t.hint ? 'Hint: ' : ''}${t.text}${t.options ? `\n[Buttons: ${t.options.join(' | ')}]` : ''}`,
-      }));
-      const said = (await student.generate(system, seen, { model: 'cheap', outputMode: 'student', maxTokens: OUTPUT_TOKENS.student })).text.trim().slice(0, 4_000);
-      if (!said) throw new Error('The simulated student said nothing');
+      const said = await reply();
       result.transcript.push({ role: 'student', text: said });
       body = await turn({ ...question, answer: said });
     }
@@ -153,10 +169,22 @@ async function teach({ tree, entry, persona, adapter, usage, dir, result }) {
   }
 }
 
-async function runCase({ tree, entry, persona, adapter, usage, scratch, teachingMethod }) {
+async function runCase({ tree, entry, persona, adapter, usage, scratch, teachingMethod, skillAgent }) {
   const result = { id: `${lessonId(entry)}--${persona}`, lesson: lessonId(entry), persona, type: entry.type, state: entry.state, subject: entry.subject, ended: false, transcript: [], warnings: [] };
+  let dir;
   try {
-    await teach({ tree, entry, persona, adapter, usage, dir: fs.mkdtempSync(path.join(scratch, 'case-')), result });
+    dir = fs.mkdtempSync(path.join(scratch, 'case-'));
+    const student = metered(adapter, MAX_TURNS, usage);
+    const reply = () => studentReply(student, persona, result);
+    if (skillAgent) {
+      const agent = (input) => {
+        usage.agent++;
+        return skillAgent(input);
+      };
+      await teachSkill({ tree, entry, dir, result, agent, reply, maxTurns: MAX_TURNS });
+    } else {
+      await teachWeb({ tree, entry, persona, adapter, usage, dir, result, reply });
+    }
     const { scores, measured } = await judgeLesson({
       adapter: metered(adapter, 1, usage),
       teachingMethod,
@@ -170,6 +198,8 @@ async function runCase({ tree, entry, persona, adapter, usage, scratch, teaching
     Object.assign(result, { scores, measured });
   } catch (err) {
     result.error = err.message; // one broken case must not lose the rest of a paid run
+  } finally {
+    if (skillAgent && dir) fs.rmSync(dir, { recursive: true, force: true });
   }
   return result;
 }
@@ -178,18 +208,24 @@ async function runCase({ tree, entry, persona, adapter, usage, scratch, teaching
  * `trees`: [{ name: 'head'|'base', dir }]. Writes <out>/<tree>/<case>.md as each case finishes,
  * and returns { runs: { head: [case], base?: [case] }, usage }.
  */
-export async function runEval({ trees, lessons, personas, adapter, out, concurrency = 4, onCase = () => {} }) {
+export async function runEval({ trees, lessons, personas, adapter, out, concurrency = 4, onCase = () => {}, skillAgent }) {
   const teachingMethod = fs.readFileSync(path.join(ROOT, 'skills', 'tutor', 'references', 'teaching-method.md'), 'utf-8');
-  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'ot-eval-'));
+  // Reports can be requested inside the checkout, so omit only their generated tree directories.
+  const reportPaths = trees.map(({ name }) => path.relative(ROOT, path.resolve(out, name)))
+    .filter((dir) => !dir.startsWith('../') && dir !== '..' && dir !== '');
+  const status = () => execFileSync('git', ['--no-optional-locks', 'status', '--porcelain=v1', '--untracked-files=all', '--', '.',
+    ...reportPaths.map((dir) => `:(exclude,literal)${dir}`)], { cwd: ROOT, encoding: 'utf8' });
+  const before = skillAgent ? status() : null;
+  const scratch = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'ot-eval-'));
   // The store puts its workspace under OPENTUTOR_DATA_DIR when set: a real student's data (#297).
   const dataDir = process.env.OPENTUTOR_DATA_DIR;
-  delete process.env.OPENTUTOR_DATA_DIR;
+  if (!skillAgent) delete process.env.OPENTUTOR_DATA_DIR;
   try {
-    const usage = { calls: 0, input: 0, output: 0 };
+    const usage = { calls: 0, input: 0, output: 0, ...(skillAgent && { agent: 0 }) };
     const runs = {};
     const queue = [];
     for (const { name, dir } of trees) {
-      const tree = await loadTree(dir);
+      const tree = skillAgent ? { dir } : await loadTree(dir);
       runs[name] = [];
       fs.mkdirSync(path.join(out, name), { recursive: true });
       lessons.forEach((entry) => personas.forEach((persona) => queue.push({ name, tree, entry, persona, at: queue.length })));
@@ -198,7 +234,7 @@ export async function runEval({ trees, lessons, personas, adapter, out, concurre
     const worker = async () => {
       while (next < queue.length) {
         const { name, tree, entry, persona, at } = queue[next++];
-        const result = await runCase({ tree, entry, persona, adapter, usage, scratch, teachingMethod });
+        const result = await runCase({ tree, entry, persona, adapter, usage, scratch, teachingMethod, skillAgent });
         fs.writeFileSync(path.join(out, name, `${result.id}.md`), transcriptMarkdown(result));
         runs[name][at % (lessons.length * personas.length)] = result;
         onCase(name, result);
@@ -207,7 +243,8 @@ export async function runEval({ trees, lessons, personas, adapter, out, concurre
     await Promise.all(Array.from({ length: Math.max(1, concurrency) }, worker));
     return { runs, usage };
   } finally {
-    if (dataDir !== undefined) process.env.OPENTUTOR_DATA_DIR = dataDir;
+    if (!skillAgent && dataDir !== undefined) process.env.OPENTUTOR_DATA_DIR = dataDir;
     fs.rmSync(scratch, { recursive: true, force: true });
+    if (skillAgent && status() !== before) throw new Error('The repository git status changed during the skill eval');
   }
 }

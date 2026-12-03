@@ -9,6 +9,7 @@ import { PERSONAS } from '../scripts/eval-lessons/personas.js';
 import { DIMENSIONS, checkLinks, judgeLesson } from '../scripts/eval-lessons/judge.js';
 import { summarize, buildReport } from '../scripts/eval-lessons/report.js';
 import { stubAdapter } from '../scripts/eval-lessons/stub.js';
+import { createSkillAgent, redactedReason } from '../scripts/eval-lessons/skill.js';
 
 const SET = readLessonSet();
 const ALL = Object.keys(PERSONAS);
@@ -170,7 +171,147 @@ describe('running the lessons (#297)', () => {
   });
 });
 
+describe('running the portable skill (#297)', () => {
+  it('replays only the conversation in the same seeded workspace and stops at the answer cap', async () => {
+    const lesson = entry('game-theory', 'mid');
+    const seen = [];
+    let workspace;
+    const { runs, usage } = await evaluate({
+      lessons: [lesson], personas: ['minimal'],
+      skillAgent: async ({ cwd, conversation }) => {
+        if (!workspace) {
+          workspace = cwd;
+          expect(cwd.startsWith(ROOT)).toBe(false);
+          expect(fs.existsSync(path.join(cwd, 'api'))).toBe(false);
+          expect(fs.existsSync(path.join(cwd, 'skills/tutor/references/lesson-loop.md'))).toBe(true);
+          const completed = JSON.parse(fs.readFileSync(path.join(cwd, 'workspace/tutor/completions.json'), 'utf8'));
+          expect(Object.keys(completed[lesson.topic])).toHaveLength(lesson.lesson - 1);
+          expect(fs.readFileSync(path.join(cwd, 'workspace/tutor/domains', lesson.topic, 'practice-feedback.md'), 'utf8')).toContain('**REVISIT**');
+          fs.writeFileSync(path.join(cwd, 'workspace/fixture'), 'kept across turns');
+        }
+        expect(cwd).toBe(workspace);
+        expect(fs.readFileSync(path.join(cwd, 'workspace/fixture'), 'utf8')).toBe('kept across turns');
+        seen.push(conversation);
+        return 'Can you say more?';
+      },
+    });
+    expect(runs.head[0]).toMatchObject({ ended: false, scores: { ending: { score: 1 } } });
+    expect(seen[1].slice(1)).toEqual([{ role: 'tutor', text: 'Can you say more?' }, { role: 'student', text: 'idk' }]);
+    expect(usage).toMatchObject({ calls: 7, agent: 7 });
+    expect(fs.existsSync(workspace)).toBe(false);
+  });
+
+  it('allows writes inside the case and blocks direct and symlink writes outside it', async ({ skip }) => {
+    const probe = spawnSync('bwrap', ['--ro-bind', '/', '/', '--unshare-pid', '--unshare-ipc', '--', 'true']);
+    if (probe.status !== 0) skip('Bubblewrap namespaces are unavailable');
+    const cwd = fs.realpathSync(tmpRoot('ot-eval-skill-'));
+    const outside = path.join(tmpRoot('ot-eval-outside-'), 'fixture');
+    fs.writeFileSync(outside, 'original');
+    fs.mkdirSync(path.join(cwd, 'skills'));
+    fs.symlinkSync(outside, path.join(cwd, 'shortcut'));
+    const script = `
+      const fs = require('node:fs');
+      const assert = require('node:assert/strict');
+      assert.equal(process.cwd(), ${JSON.stringify(cwd)});
+      for (const file of [${JSON.stringify(outside)}, 'shortcut', 'skills/fixture']) {
+        assert.throws(() => fs.writeFileSync(file, 'changed'), { code: 'EROFS' });
+      }
+      fs.writeFileSync('fixture', fs.readFileSync(0, 'utf8'));
+      console.log('isolated');
+    `;
+    const agent = createSkillAgent(JSON.stringify([process.execPath, '-e', script]));
+    const conversation = [{ role: 'student', text: 'hello' }];
+    await expect(agent({ cwd, conversation })).resolves.toBe('isolated\n');
+    expect(JSON.parse(fs.readFileSync(path.join(cwd, 'fixture'), 'utf8'))).toEqual(conversation);
+    expect(fs.readFileSync(outside, 'utf8')).toBe('original');
+  });
+
+  describe('the CLI login inside the sandbox (#297)', () => {
+    const bwrapOk = () => spawnSync('bwrap', ['--ro-bind', '/', '/', '--unshare-pid', '--unshare-ipc', '--', 'true']).status === 0;
+    // A stand-in named `claude`, so the agent treats it as the real CLI. `body` is its JavaScript.
+    const fakeClaude = (body) => {
+      const dir = fs.realpathSync(tmpRoot('ot-eval-fake-'));
+      const file = path.join(dir, 'claude');
+      fs.writeFileSync(file, `#!${process.execPath}\n${body}\n`, { mode: 0o755 });
+      return JSON.stringify([file]);
+    };
+    const hostLogin = (contents) => {
+      const dir = tmpRoot('ot-eval-host-');
+      fs.writeFileSync(path.join(dir, '.credentials.json'), contents, { mode: 0o600 });
+      vi.stubEnv('CLAUDE_CONFIG_DIR', dir);
+    };
+    const caseDir = () => { const d = fs.realpathSync(tmpRoot('ot-eval-case-')); fs.mkdirSync(path.join(d, 'skills')); return d; };
+    const conversation = [{ role: 'student', text: 'hi' }];
+
+    it('copies the host login in for the case with mode 0600 and removes it after', async ({ skip }) => {
+      if (!bwrapOk()) skip('Bubblewrap namespaces are unavailable');
+      vi.stubEnv('ANTHROPIC_API_KEY', '');
+      hostLogin('{"fake":"login"}');
+      const cwd = caseDir();
+      const agent = createSkillAgent(fakeClaude(`
+        const fs = require('node:fs');
+        const file = process.env.CLAUDE_CONFIG_DIR + '/.credentials.json';
+        console.log(fs.readFileSync(file, 'utf8') + ' ' + (fs.statSync(file).mode & 0o777).toString(8));
+      `));
+      await expect(agent({ cwd, conversation })).resolves.toBe('{"fake":"login"} 600\n');
+      expect(fs.existsSync(path.join(cwd, '.agent/.claude/.credentials.json'))).toBe(false);
+    });
+
+    it('passes an API key through, copies no login, and keeps the config empty', async ({ skip }) => {
+      if (!bwrapOk()) skip('Bubblewrap namespaces are unavailable');
+      vi.stubEnv('ANTHROPIC_API_KEY', 'sk-ant-test-key-0000');
+      hostLogin('{"fake":"login"}');
+      const cwd = caseDir();
+      const agent = createSkillAgent(fakeClaude(`
+        const fs = require('node:fs');
+        console.log(process.env.ANTHROPIC_API_KEY + ' ' + fs.existsSync(process.env.CLAUDE_CONFIG_DIR + '/.credentials.json'));
+      `));
+      await expect(agent({ cwd, conversation })).resolves.toBe('sk-ant-test-key-0000 false\n');
+    });
+
+    it('removes the copied login even when the CLI fails, and says why without a secret', async ({ skip }) => {
+      if (!bwrapOk()) skip('Bubblewrap namespaces are unavailable');
+      vi.stubEnv('ANTHROPIC_API_KEY', '');
+      hostLogin('{"fake":"login"}');
+      const cwd = caseDir();
+      const agent = createSkillAgent(fakeClaude(`
+        console.error('\\nNot logged in sk-ant-oat01-abcdefghijklmnop token=abc123 Bearer eyJhbGciOi');
+        console.error('second line');
+        process.exit(1);
+      `));
+      const err = await agent({ cwd, conversation }).catch((e) => e);
+      expect(err.message).toBe('Skill CLI failed (1): Not logged in [redacted] token=[redacted] Bearer [redacted]');
+      expect(fs.existsSync(path.join(cwd, '.agent/.claude/.credentials.json'))).toBe(false);
+    });
+
+    it('falls back to stdout for the reason, where claude prints its login error', async ({ skip }) => {
+      if (!bwrapOk()) skip('Bubblewrap namespaces are unavailable');
+      vi.stubEnv('ANTHROPIC_API_KEY', '');
+      const agent = createSkillAgent(fakeClaude("console.log('Not logged in · Please run /login'); process.exit(1);"));
+      await expect(agent({ cwd: caseDir(), conversation })).rejects.toThrow('Skill CLI failed (1): Not logged in · Please run /login');
+    });
+
+    it('redacts keys, tokens and long opaque strings and shortens the line', () => {
+      vi.stubEnv('ANTHROPIC_API_KEY', 'plainsecret');
+      expect(redactedReason('', 'x plainsecret y')).toBe('x [redacted] y');
+      expect(redactedReason(`api_key: ${'a'.repeat(10)}`)).toBe('api_key: [redacted]');
+      expect(redactedReason(`id ${'A1b2'.repeat(10)}`)).toBe('id [redacted]');
+      expect(redactedReason('z'.repeat(500)).length).toBeLessThan(200);
+      expect(redactedReason('', '  ')).toBe('');
+    });
+  });
+});
+
 describe('judging and reporting (#297)', () => {
+  it('calls the tutor CLI invocations simulated only in stub mode', () => {
+    const bound = costBound([entry('game-theory', 'first')], ['strong'], 1, 'skill');
+    const arg = { runs: { head: [] }, usage: { calls: 0, input: 0, output: 0, agent: 3 }, bound };
+    expect(buildReport({ ...arg, stub: true })).toContain(`${bound.agentCalls} (simulated in stub mode).`);
+    const real = buildReport(arg);
+    expect(real).toContain(`of at most ${bound.agentCalls}.`);
+    expect(real).not.toContain('simulated');
+  });
+
   const transcript = [{ role: 'tutor', text: 'What is a game?' }, { role: 'student', text: 'chess' }];
   const judged = (persona, text) => judgeLesson({ adapter: { generate: async () => ({ text }) }, teachingMethod: '', lesson: {}, persona, transcript, ended: true, resources: [] });
   const verdict = (dimensions, score = 4) => JSON.stringify(Object.fromEntries(dimensions.map((d) => [d, { score, reason: 'because' }])));
@@ -223,6 +364,38 @@ describe('judging and reporting (#297)', () => {
 
 describe('npm run eval:lessons (#297)', () => {
   const cli = (...args) => spawnSync('npm', ['run', '--silent', 'eval:lessons', '--', ...args], { cwd: ROOT, encoding: 'utf-8', timeout: 60_000 });
+
+  it('prints the skill agent and model bounds without starting either (#297)', () => {
+    vi.stubEnv('OPENTUTOR_EVAL_SKILL_COMMAND', 'invalid JSON');
+    const out = path.join(tmpRoot('ot-eval-cli-'), 'run');
+    const result = cli('--tree', 'skill', '--dry-run', '--lessons', 'game-theory', '--personas', 'confused', '--out', out);
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).toContain('14 tutor CLI invocations');
+    expect(result.stdout).toContain('12 student (cheap), 2 judge (strong)');
+    expect(fs.existsSync(out)).toBe(false);
+  });
+
+  it('scores isolated first, mid-course and BLOCK skill cases offline on both refs (#297)', () => {
+    vi.stubEnv('OPENTUTOR_EVAL_SKILL_COMMAND', 'invalid JSON');
+    const cases = [entry('game-theory', 'first'), entry('game-theory', 'mid'), SET.find((e) => e.state === 'block')];
+    const out = path.join(tmpRoot('ot-eval-cli-'), 'run');
+    const status = () => spawnSync('git', ['--no-optional-locks', 'status', '--porcelain', '--untracked-files=all'], { cwd: ROOT, encoding: 'utf-8' }).stdout;
+    const before = status();
+    const result = cli('--tree', 'skill', '--stub', '--base', 'HEAD', '--lessons', cases.map(lessonId).join(','), '--personas', 'confused', '--out', out);
+    expect(result.status, result.stderr + result.stdout).toBe(0);
+    const saved = JSON.parse(fs.readFileSync(path.join(out, 'scores.json'), 'utf-8'));
+    expect(saved.usage.agent).toBe(24);
+    for (const name of ['head', 'base']) {
+      expect(saved.runs[name]).toHaveLength(3);
+      expect(fs.readdirSync(path.join(out, name))).toHaveLength(3);
+      for (const [i, run] of saved.runs[name].entries()) {
+        expect(run).toMatchObject({ ended: true, misconception: cases[i].misconception, scores: { diagnose: { score: 5 } } });
+        expect(run.transcript.map((t) => t.role)).toEqual(['tutor', 'student', 'tutor', 'student', 'tutor', 'student', 'tutor']);
+        if (cases[i].priorConcept) expect(run.transcript[0].text).toContain(cases[i].priorConcept);
+      }
+    }
+    expect(status()).toBe(before);
+  }, 60_000);
 
   it('prints the cost bound and stops on --dry-run', () => {
     const out = path.join(tmpRoot('ot-eval-cli-'), 'run');
