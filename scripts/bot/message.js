@@ -107,6 +107,7 @@ const HTML_TOKEN = new RegExp(`${TELEGRAM_TAG.source}|&(?:lt|gt|amp|quot|#\\d+|#
  */
 export function balanceHtmlParts(parts) {
   let open = []; // [{ name, tag }]
+  // A part left with only markup (closing tags that fell past the cut) is not a message Telegram accepts.
   return parts.map((part) => {
     const prefix = open.map((entry) => entry.tag).join('');
     open = []; // the prefix reopens them, so scanning it below rebuilds the stack
@@ -119,7 +120,7 @@ export function balanceHtmlParts(parts) {
     }
     const suffix = [...open].reverse().map((entry) => `</${entry.name}>`).join('');
     return prefix + part + suffix;
-  });
+  }).filter((part) => stripTelegramHtml(part).trim());
 }
 
 // Prefer whitespace, and keep tags, entities and Unicode characters whole.

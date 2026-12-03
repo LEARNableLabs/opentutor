@@ -118,3 +118,14 @@ describe('modelHtml', () => {
     expect(normalizeTelegramText(html)).toBe(html);
   });
 });
+
+describe('markup-only trailing parts (#495)', () => {
+  it('never produces a part with no visible text', () => {
+    const parts = splitHtmlMessage(modelHtml(`**${'x'.repeat(3896)}**`));
+    expect(parts.length).toBeGreaterThan(0);
+    for (const part of parts) {
+      expect(stripTelegramHtml(part).trim()).not.toBe('');
+      expect(validHtml(part)).toBe(true);
+    }
+  });
+});
