@@ -2,7 +2,6 @@ import { createHash } from 'node:crypto';
 import { getAdapter } from '../../api/_lib/init.js';
 import { lessonTurn, readActiveLessonView } from '../../api/lesson.js';
 import { turnText } from '../../lib/core/llm-access.js';
-import { recordLessonRetest } from '../../lib/core/spaced-repetition.js';
 import { moonPhases, moonPosition, sequenceAngles } from '../../public/lessons/moon-phases-script.js';
 import { getSharedLessonState, getTelegramStudentState, isScopedLessonChat, validTopicSlug } from './shared-lesson-state.js';
 import { sendConceptPhoto, sendLessonGlossary, sendSceneCaptions, sendSceneAnimation } from './lesson-media.js';
@@ -28,15 +27,6 @@ function buttonData(view, action) {
   return `sl:${key}:${action}`;
 }
 
-function spacedReview(state, topicSlug) {
-  return {
-    quality: (score, seconds) => score < 0.4 ? 'wrong' : score < 0.7 || seconds > 30 ? 'hard' : 'easy',
-    record: ({ concept, quality, answeredAt }, attemptId) => state.updateProgress((p) => {
-      recordLessonRetest(p.spaced_repetition ??= {}, topicSlug, concept, quality, attemptId, answeredAt);
-    }),
-  };
-}
-
 async function showTurn(chatId, channel, { status, body }) {
   if (status !== 200) {
     await channel.sendMessage(chatId, status === 409 && body.stale ? PASSED : body.error, { markdown: true });
@@ -53,12 +43,13 @@ async function showTurn(chatId, channel, { status, body }) {
     const canGoDeeper = body.canGoDeeper !== false && !body.lesson?.review && !body.scene;
     buttons.push([
       ...(canGoDeeper ? [{ text: 'Go deeper', callback_data: buttonData(body, 'deeper') }] : []),
+      ...(body.hint || options.length ? [] : [{ text: 'Hint', callback_data: buttonData(body, 'hint') }]),
       { text: 'Skip', callback_data: buttonData(body, 'skip') },
     ]);
   }
   const listedOptions = numbered && options.map((text, i) => `${i + 1}\\. ${escapeMarkdown(text)}`).join('\n');
   const visualLink = body.visual?.kind === 'video' && `[Watch the lesson video](https://www.youtube.com/watch?v=${body.visual.id})`;
-  const reply = [body.note, body.resourceFirst && visualLink, body.scene?.id === moonPhases.id && moonPhasesText,
+  const reply = [body.hint && escapeMarkdown(body.hint), body.note, body.resourceFirst && visualLink, body.scene?.id === moonPhases.id && moonPhasesText,
     body.reply, !body.resourceFirst && visualLink,
     explainerText(body.explainer), listedOptions,
     !body.done && body.askConfidence && 'Optionally include your confidence, for example “4/5”, with your answer.',
@@ -125,7 +116,7 @@ async function deliver(topicSlug, chatId, channel, skills, telegramGroupId) {
   const progress = await state.readProgress();
   await channel.sendTyping(chatId);
   const result = await lessonTurn({ state, getAdapter, skills }, { topicSlug },
-    { spacedReview: spacedReview(state, topicSlug), telegramGroupId });
+    { surface: 'telegram', telegramGroupId });
   await showTurn(chatId, channel, result);
   if (result.status === 200 && !result.body.done) {
     if (!progress.active_topics?.includes(topicSlug)) {
@@ -159,13 +150,15 @@ async function answer(text, chatId, channel, { callbackData, messageId } = {}) {
   if (!active && !callbackData) return false;
 
   let choice;
+  let hint;
   if (callbackData) {
     const action = callbackData.split(':').at(-1);
     if (!active || callbackData !== buttonData(active, action)) {
       await channel.sendMessage(chatId, PASSED);
       return true;
     }
-    if (action === 'skip' || action === 'deeper') text = action === 'skip' ? 'skip' : 'go deeper';
+    if (action === 'hint') hint = true;
+    else if (action === 'skip' || action === 'deeper') text = action === 'skip' ? 'skip' : 'go deeper';
     else if (/^[0-4]$/.test(action) && active.options?.[Number(action)]) {
       choice = Number(action);
       text = active.options[choice];
@@ -174,17 +167,20 @@ async function answer(text, chatId, channel, { callbackData, messageId } = {}) {
       return true;
     }
   }
-  const answer = turnText(text.toLowerCase() === 'next' && choice == null ? 'skip' : text);
-  if (answer == null) {
+  const answer = hint ? undefined : turnText(text.toLowerCase() === 'next' && choice == null ? 'skip' : text);
+  if (!hint && answer == null) {
     await channel.sendMessage(chatId, 'An answer must be text of 1 to 4,000 characters.');
     return true;
   }
 
   await channel.sendTyping(chatId);
   const result = await lessonTurn({ state, getAdapter }, {
-    topicSlug, answer, choice, lessonId: active.lessonId, step: active.step, revision: active.revision,
-    confidence: active.askConfidence && choice == null ? statedConfidence(answer) : undefined,
-  }, { spacedReview: spacedReview(state, topicSlug) });
+    topicSlug, answer, choice, hint, lessonId: active.lessonId, step: active.step, revision: active.revision,
+    confidence: !hint && active.askConfidence && choice == null ? statedConfidence(answer) : undefined,
+  }, { surface: 'telegram' });
+  if (hint && result.status === 200) {
+    result.body = { ...active, ...result.body };
+  }
   if (callbackData && result.status === 200) {
     try { await channel.editMessageButtons(chatId, messageId, []); } catch { /* The turn is already saved. */ }
   }

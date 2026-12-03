@@ -26,7 +26,7 @@ import { assessSuggestedAnswer, suggestedAnswers, settleOptions } from '../lib/c
 import { parseDirectives, parseRetested, reviewLesson, namesConcept } from '../lib/core/deliberate-practice.js';
 import { parseAssessment, assessmentFilter, asksForExplanation, stripGrades, withoutRepeat } from '../lib/core/assessment.js';
 import { parseFirstJson } from '../lib/core/json.js';
-import { dueConcepts } from '../lib/core/spaced-repetition.js';
+import { dueConcepts, lessonRetestQuality, recordLessonRetest } from '../lib/core/spaced-repetition.js';
 import { moonPhases } from '../public/lessons/moon-phases-script.js';
 import { isVideoResourcePage, lessonVideoResources, videoIsAvailable } from '../lib/core/lesson-video.js';
 import { selectLessonVisual, selectSceneVisual } from '../lib/core/lesson-visual.js';
@@ -112,9 +112,8 @@ async function handler(req, res, requestStartedAt) {
  * `getAdapter` is called only for a model call, the way onboardTurn does it.
  */
 export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, answer, choice, lessonId, step: at, hint, confidence, recover, revision, review }, {
-  onToken, spacedReview, telegramGroupId, requestStartedAt = performance.now(),
+  onToken, surface = 'web', telegramGroupId, requestStartedAt = performance.now(),
 } = {}) {
-  const openRecall = !spacedReview;
   if (typeof topicSlug !== 'string' || !/^[a-z0-9][a-z0-9-]{0,79}$/.test(topicSlug)) {
     return { status: 400, body: { error: 'A valid topicSlug is required' } };
   }
@@ -137,8 +136,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   const kvKey = `web_lesson:${topicSlug}`;
   const readRecord = () => readLessonRecord(state, topicSlug);
   let record = await readRecord();
-  let active = activeLesson(record, openRecall);
-  if (active) active.openRecall = openRecall;
+  let active = activeLesson(record);
   // A lesson saved before #148 has no step list of its own.
   let steps = active?.steps || STEPS;
 
@@ -365,7 +363,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
         if (!clue) return { status: 502, body: { error: 'The tutor could not give a hint. Please try again.' } };
         // #322: publish the hint only while this request still owns the question.
         if (!await state.compareAndSetLesson(kvKey, claim, {
-          ...record, openRecall, hintUsed: true, turnVersion: randomUUID(), turnExpires: null,
+          ...record, hintUsed: true, turnVersion: randomUUID(), turnExpires: null,
         })) return { status: 409, body: STALE };
         claim = null;
         const revealed = suggestedAnswers(active.plan, stepName);
@@ -380,6 +378,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
         if (active.deeper?.step === active.step && active.deeper.hintUsed) active.hintUsed = true;
         else delete active.hintUsed;
         active.skippedQuestions = (active.skippedQuestions || 0) + 1;
+        active.openRecall = true;
         const nextStep = steps[++active.step];
         if (!nextStep) {
           // #464: advance the course after its last question, but only answers count toward a streak.
@@ -412,7 +411,9 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
         active.steps = steps;
         active.mode = 'deep';
         delete active.hintUsed;
-        active.deeper = { step: active.step, revision: randomUUID(), answerHash: answerHash(said), ...(claimed.hintUsed && { hintUsed: true }) };
+        const hadHelp = claimed.hintUsed || (claimed.openRecall === false && options);
+        active.deeper = { step: active.step, revision: randomUUID(), answerHash: answerHash(said), ...(hadHelp && { hintUsed: true }) };
+        active.openRecall = true;
         active.reply = keepTrustedLinks(withoutSources(active.step === 0 ? openingQuestion(active.plan, question, active.article) : question), active.resources);
         active.history = [...active.history, { role: 'assistant', content: active.reply }];
         if (!await publish()) return { status: 409, body: STALE };
@@ -421,9 +422,9 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
 
       const previousReply = lastShown(active)?.trim() || '';
       const previousUsedCue = previousReply.startsWith(STARTING_CUE);
-      const wantsExplanation = openRecall && asksForExplanation(said);
+      const wantsExplanation = asksForExplanation(said);
       // #498: Saved holds and the planned challenge retry both use up the question's retry.
-      const usedRetry = !!active.retry || (openRecall && stepName === 'retry');
+      const usedRetry = !!active.retry || stepName === 'retry';
       const teachAnswer = wantsExplanation || usedRetry;
       if (wantsExplanation && stepName === 'challenge' && steps[active.step + 1] === 'retry') {
         steps = steps.filter((_step, index) => index !== active.step + 1);
@@ -432,13 +433,12 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       const final = active.step === steps.length - 1;
       const question = keepTrustedLinks(currentQuestion(active), active.resources);
       const afterScaffold = active.deeper?.step === active.step;
-      const retryBelow = openRecall && !teachAnswer ? 0.4 : undefined;
+      const retryBelow = !teachAnswer ? 0.4 : undefined;
       const answeredByButton = tapped || (choice === undefined && options?.includes(answer.trim()));
       // #465: A saved hint or retry stays assisted when the learner switches surfaces.
       // Older saved questions may already have shown their chips under the previous rules.
-      const legacyChoices = record.openRecall == null && suggestedAnswers(active.plan, stepName);
-      const assisted = !!(active.hintUsed || active.retry ||
-        (openRecall && (stepName === 'retry' || answeredByButton || legacyChoices)));
+      const legacyChoices = record.openRecall !== true && suggestedAnswers(active.plan, stepName);
+      const assisted = !!(active.hintUsed || active.retry || stepName === 'retry' || answeredByButton || legacyChoices);
       active.history = [...active.history, { role: 'user', content: said }];
 
       const user = await safely(() => state.readUser(), '');
@@ -462,7 +462,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       const responsePrompt = buildSocraticResponsePrompt(active.plan, said, stepName, user, {
         final, markdown: true, course, nextStep, askAsPlanned, deferQuestion, explainer,
         resources: active.resources || [], type, reviewConcept, keyedAssessment, retryBelow, teachAnswer,
-        ...((openRecall || teachAnswer) && { currentQuestion: withoutSources(question) }),
+        currentQuestion: withoutSources(question),
       });
       const adapter = await getAdapter('lesson-continue');
       const known = keyedAssessment?.score;
@@ -562,6 +562,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
         else delete active.hintUsed;
         active.step++;
       }
+      active.openRecall = true;
 
       const done = active.step >= steps.length;
       const result = {
@@ -578,8 +579,8 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       const retestConcept = active.retestConcept || active.spacedReviewConcept;
       const gradedRetest = stepName === 'retrieval' && retestConcept && grade && !assisted;
       if (gradedRetest) {
-        const quality = spacedReview?.quality(assessment.score, elapsed(claimed.questionAt, now))
-          ?? (assessment.score >= 0.7 ? 'easy' : 'wrong');
+        // #295: Both channels apply the same grade and timing to a course retest.
+        const quality = lessonRetestQuality(assessment.score, now - (claimed.questionAt ?? now));
         // Completion uses the answer time to preserve any newer review of this concept.
         active.retrievalReview = { concept: retestConcept, quality, answeredAt: now };
       }
@@ -598,16 +599,18 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
         const curriculum = await safely(() => state.readCurriculum(topic), null, 'read recall history');
         rows.push(recallEvent(`${eventId}:recall:${claimed.step}`, {
           topic, concept: scheduledRecall ? active.reviewConcept : retestConcept || active.priorRecall?.concept,
-          grade: assessment?.score, surface: spacedReview ? 'telegram' : 'web',
+          grade: assessment?.score, surface,
           source: scheduledRecall ? 'spaced_repetition' : 'retrieval', curriculum, question: active.plan[stepName], now,
         }));
       }
       if (done) return await finish(result, rows);
       // An expired worker can no longer publish over a retry that took ownership (#322).
       if (!await publish()) return { status: 409, body: STALE };
-      if (gradedRetest && spacedReview) {
-        // #295: Telegram records a retest after the turn commits. Completion can retry it.
-        await safely(() => spacedReview.record(active.retrievalReview, eventId), null, 'spaced review recall');
+      if (gradedRetest) {
+        // #295: Record only after the turn commits. Completion can retry the same attempt.
+        await safely(() => state.updateProgress((progress) => {
+          recordLessonRetest(progress.spaced_repetition ??= {}, topicSlug, retestConcept, active.retrievalReview.quality, eventId, now);
+        }), null, 'spaced review recall');
       }
       await recordLearningEvents(state, ...rows);
 
@@ -629,7 +632,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     if (receipt?.topicSlug === topicSlug) {
       await state.compareAndSetLesson(kvKey, active.turnVersion ?? null, closedLesson(active));
       record = await readRecord();
-      active = activeLesson(record, openRecall);
+      active = activeLesson(record);
     }
   }
   const resumed = resumeLesson(active);
@@ -663,7 +666,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     if (telegramGroupId != null) started.telegramGroupId = telegramGroupId;
     const version = record == null ? undefined : record.turnVersion ?? null;
     if (!await state.compareAndSetLesson(kvKey, version, started)) {
-      const winner = activeLesson(await readRecord(), openRecall);
+      const winner = activeLesson(await readRecord());
       if (differentGroup(winner)) return otherConversation;
       if (review === true && winner && !winner.scheduledReview) return unfinished;
       return resumeLesson(winner) ?? { status: 409, body: STALE };
@@ -736,7 +739,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
       isReview: true,
       reviewConcept: concept,
       scheduledReview,
-      openRecall,
+      openRecall: true,
       ...(scheduledReview && { scheduledReviewNote: note }),
       course,
       reviews,
@@ -796,7 +799,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
   const prebuiltScene = selectSceneVisual(lesson.visual);
   const sceneVisual = !prebuiltScene && scenePilotEnabled(topicSlug);
   // #469: A video can illustrate the web lesson, but availability alone doesn't establish captions or a transcript.
-  const planning = lessonPlanningOptions(scene ? {} : lesson, curriculum, mode, lessonResources, { allowVideo: !openRecall });
+  const planning = lessonPlanningOptions(scene ? {} : lesson, curriculum, mode, lessonResources, { allowVideo: false });
   // Practice retests and scheduled concepts both precede cross-course retrieval (#213).
   const directedRetest = directives.find((d) => d.type === 'REVISIT') || block;
   const progress = directedRetest ? null : await safely(() => state.readProgress?.(), null, 'read progress');
@@ -897,7 +900,7 @@ export async function lessonTurn({ state, getAdapter, skills }, { topicSlug, ans
     lessonDay,
     lesson: { day: lessonDay, title: lesson.title, module: lesson.module, concepts: lesson.concepts, ...(scene && { scene: moonPhases.id }) },
     deliveryType: delivery.type,
-    openRecall,
+    openRecall: true,
     plan,
     ...(explainer && { explainer }),
     ...(visual && { visual }),
@@ -973,7 +976,7 @@ function closedLesson(active) {
 
 const scheduledReviewReason = (concept) => `You're due to revisit ${concept}. Recalling it after a break helps you remember it longer.`;
 
-function activeLesson(record, textOnly = false) {
+function activeLesson(record) {
   if (!record?.plan) return null;
   const active = { ...record };
   // Reviews saved on either side of the merge can carry just one of these fields.
@@ -981,7 +984,7 @@ function activeLesson(record, textOnly = false) {
   if (active.scheduledReview) active.scheduledReviewNote ||= scheduledReviewReason(active.reviewConcept);
   // A lesson saved before explainer prompt validation can still be resumed.
   if (active.explainer && explainerHasPrompt(active.explainer)) delete active.explainer;
-  if (textOnly && active.deliveryType === 'resource-drop' && Array.isArray(active.steps) && active.lesson
+  if (active.deliveryType === 'resource-drop' && Array.isArray(active.steps) && active.lesson
     && (active.visual?.kind === 'video' || isVideoResourcePage(active.article))) {
     // #469: Existing video-dependent questions also need a text route. Keep saved progress
     // and give the replacement prompt a revision so a draft for the clip can't grade against it.
@@ -1099,7 +1102,7 @@ const questionRevision = (active) => active.retry?.revision ?? (active.deeper?.s
   ?? (textAlternativePending(active) ? 'text-alternative' : undefined);
 const answerSlot = (step, revision) => `${step}:${revision || ''}`;
 const offeredAnswers = (active, step) =>
-  (!active.openRecall || active.hintUsed || active.retry) ? suggestedAnswers(active.plan, step) : null;
+  (active.openRecall === false || active.hintUsed || active.retry) ? suggestedAnswers(active.plan, step) : null;
 const currentQuestion = (active) => {
   if (active.retry) return active.retry.question;
   const shown = lastShown(active);

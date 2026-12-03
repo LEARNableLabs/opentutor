@@ -99,7 +99,8 @@ it('uses the learner’s scoped profile and completion history, and keeps the co
 
 it('keeps taps bound to the saved question and uses the shared key, completion and closing turn', async () => {
   await route(message(22, '/next alpha'), channel, skills);
-  const old = button('Right');
+  expect(buttons().map(({ text }) => text)).not.toContain('Right');
+  const old = button('Hint');
   const other = button('Go deeper');
   expect(Buffer.byteLength(old)).toBeLessThanOrEqual(64);
   const count = model.mock.calls.length;
@@ -112,16 +113,22 @@ it('keeps taps bound to the saved question and uses the shared key, completion a
   expect(lastReply()[1]).toContain('That question has passed');
   expect(model).toHaveBeenCalledTimes(count);
 
+  model.mockResolvedValueOnce(Response.json({ choices: [{ message: {
+    content: '<assessment>{"score":0.8}</assessment>Scaffolding feedback.',
+  } }] }));
   await route(message(22, 'An example'), channel, skills);
+  model.mockResolvedValueOnce(Response.json({ choices: [{ message: { content: 'Think about a small example.' } }] }));
+  await route(tap(22, button('Hint')), channel, skills);
+  expect(lastReply()[1]).toContain('Think about a small example');
   const fresh = button('Right');
   await route(tap(22, fresh), channel, skills);
   const { getSharedLessonState } = await import('../../scripts/bot/shared-lesson-state.js');
   const state = await getSharedLessonState(22);
   const active = JSON.parse(state.readKV('web_lesson:alpha'));
-  expect(active.assessments.find(({ step }) => step === 'diagnostic')?.score).toBe(1);
+  expect(active.assessments.find(({ step }) => step === 'diagnostic')).toMatchObject({ score: 1, assisted: true });
   expect(lastReply()[1]).toContain('**Feedback**');
 
-  for (let i = 0; i < 5 && buttons().length; i++) {
+  for (let i = 0; i < 8 && buttons().length; i++) {
     await route(message(22, 'A considered response'), channel, skills);
   }
   expect(lastReply()[2]).toEqual({ markdown: true });
@@ -283,6 +290,8 @@ it.each(['hint', 'retry'])('keeps a web retrieval %s assisted when answered in T
   else expect(helped.body).toMatchObject({ step: open.step, revision: expect.any(String) });
   const recall = () => state.readLearningEvents().filter(({ event }) => event === 'recall_checked').map(({ data }) => data);
   const before = recall();
+  const beforeSchedule = state.readProgress().spaced_repetition[key];
+  expect(beforeSchedule.reps).toBe(help === 'hint' ? 0 : 1);
 
   await route(message(chatId, '/next'), channel, skills);
   model.mockResolvedValueOnce(Response.json({ choices: [{ message: {
@@ -298,7 +307,7 @@ it.each(['hint', 'retry'])('keeps a web retrieval %s assisted when answered in T
   }).toEqual({
     assessment: expect.objectContaining({ step: 'retrieval', score: 1, assisted: true }),
     recall: before,
-    card,
+    card: beforeSchedule,
   });
 });
 
@@ -429,6 +438,11 @@ it('shows the four Moon positions before each authored question on Telegram', as
     ['The lit side points toward the Sun.', 'Compare 0° and 180°'],
   ]) {
     send.mockClear();
+    if (!input.startsWith('/')) {
+      model.mockResolvedValueOnce(Response.json({ choices: [{ message: {
+        content: '<assessment>{"score":0.8}</assessment>Scene feedback.',
+      } }] }));
+    }
     await route(message(chatId, input), telegram, skills);
     const messages = send.mock.calls.filter(([method]) => method === 'sendMessage').map(([, body]) => body);
     const visible = messages.map(({ text }) => stripTelegramHtml(text)).join('\n');
@@ -442,7 +456,7 @@ it('shows the four Moon positions before each authored question on Telegram', as
       '180° · Full Moon · 100% lit from Earth',
       '270° · Third quarter · 50% lit from Earth',
     ].join('\n'));
-    expect(messages.at(-1).reply_markup.inline_keyboard.flat().map(({ text }) => text)).toEqual(['Skip']);
+    expect(messages.at(-1).reply_markup.inline_keyboard.flat().map(({ text }) => text)).toEqual(['Hint', 'Skip']);
   }
 });
 
