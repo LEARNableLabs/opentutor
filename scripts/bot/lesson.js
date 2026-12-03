@@ -15,7 +15,7 @@ import { generate } from './claude.js';
 import { buildLessonPlanPrompt, buildSocraticResponsePrompt, TELEGRAM_MARKDOWN, untrustedData, withoutSuggestedAnswers } from '../../lib/core/prompts.js';
 import { parseFirstJson } from '../../lib/core/json.js';
 import { keepVerifiedGlossary, lessonLinks } from '../../lib/core/links.js';
-import { parseAssessment } from '../../lib/core/assessment.js';
+import { parseAssessment, readSafetyReply } from '../../lib/core/assessment.js';
 import { gradeFromAssessments, lessonResultMark, stepScores, carryRatings, carryQuizScores } from '../../lib/core/lesson-completion.js';
 import { buildStudentModel, formatStudentModel, formatConfidence, isConfidence } from '../../lib/core/student-model.js';
 import { lessonVideoResources, videoIsAvailable } from '../../lib/core/lesson-video.js';
@@ -421,6 +421,13 @@ export async function handleLessonAnswer(text, chatId, channel, choice) {
     type: active.deliveryType, reviewConcept, keyedAssessment,
   });
   const response = await generate(responsePrompt.system, history, { model: responsePrompt.model, outputMode: responsePrompt.outputMode });
+
+  const safetyReply = readSafetyReply(response.text);
+  if (safetyReply) {
+    // #514: Keep the current question and avoid committing a disclosure to teaching history.
+    if (activeLessons[chatId] === active) await sendLessonReply(channel, chatId, modelHtml(safetyReply));
+    return true;
+  }
 
   const { assessment: modelAssessment, visible: visibleText } = parseAssessment(response.text);
   const assessment = keyedAssessment ?? modelAssessment;

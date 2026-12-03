@@ -108,6 +108,7 @@ async function refresh() {
     $('#cost-report').textContent = 'Could not load model call costs.';
     const learning = $('#learning-report');
     if (learning) learning.textContent = 'Could not load learning activity.';
+    $('#chat-reports').textContent = 'Could not load reply reports.';
     return;
   }
 
@@ -115,6 +116,7 @@ async function refresh() {
   showWorkspace(true);
   refreshCosts();
   refreshLearning();
+  refreshChatReports();
   if (!students.length) {
     $('#students').innerHTML = '<p class="admin-empty">No students yet. Add one above.</p>';
     return;
@@ -195,6 +197,24 @@ async function refreshLearning() {
       `<li>${escape(topic)} · ${count(abandoned)} / ${count(started)}</li>`).join('')}</ul>` : ''}`;
   } catch {
     panel.textContent = 'Could not load learning activity.';
+  }
+}
+
+async function refreshChatReports() {
+  const panel = $('#chat-reports');
+  try {
+    const res = await api('/api/admin/students?view=reports');
+    if (!res.ok) throw new Error('Reply reports unavailable');
+    const { reports } = await res.json();
+    // #514: The submitted text is untrusted, even when it looks like tutor Markdown.
+    panel.innerHTML = reports.length ? reports.map(({ studentId, at, reply }) =>
+      `<article class="admin-card">
+        <header><strong>${escape(studentId ?? 'Local or shared workspace')}</strong>
+          <time datetime="${escape(at)}">${escape(new Date(at).toLocaleString())}</time></header>
+        <p class="reported-reply">${escape(reply)}</p>
+      </article>`).join('') : '<p>No replies reported.</p>';
+  } catch {
+    panel.textContent = 'Could not load reply reports.';
   }
 }
 

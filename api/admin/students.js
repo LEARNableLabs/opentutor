@@ -18,6 +18,7 @@ import { checkAdmin, adminFailure, adminSessionAction, handleAdminSession } from
 import { listStudents, findStudent, provisionStudent, decommissionStudent, reenableAccount } from '../../lib/core/students.js';
 import { readCostReport } from '../../lib/core/cost-report.js';
 import { readLearningReport } from '../../lib/core/learning-report.js';
+import { readChatReports } from '../../lib/core/chat-reports.js';
 import { RequestError } from '../../lib/core/errors.js';
 
 const idFrom = (req) => req.query?.id ?? new URL(req.url || '/', 'http://x').searchParams.get('id');
@@ -29,7 +30,7 @@ export default (req, res) => {
   const action = actionFrom(req);
   if (adminSessionAction(action)) return handleAdminSession(req, res, action);
   const report = reportFrom(req);
-  return ['cost', 'learning'].includes(report) ? handler(req, res, report) : studentHandler(req, res);
+  return ['cost', 'learning', 'reports'].includes(report) ? handler(req, res, report) : studentHandler(req, res);
 };
 
 async function handler(req, res, report) {
@@ -43,9 +44,14 @@ async function handler(req, res, report) {
   if (report) {
     if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
     try {
+      if (report === 'reports') return res.status(200).json(await readChatReports(await getState()));
       const readReport = report === 'learning' ? readLearningReport : readCostReport;
       return res.status(200).json(await readReport(await getState()));
     } catch {
+      if (report === 'reports') {
+        console.error('[chat-report] Could not read reply reports.');
+        return res.status(500).json({ error: 'Could not load reply reports.' });
+      }
       if (report === 'learning') {
         console.error('[learning-events] Could not read learning report.');
         return res.status(500).json({ error: 'Could not load learning activity.' });

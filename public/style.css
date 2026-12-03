@@ -1463,6 +1463,28 @@ html:has(.learner-panel:modal) {
   .companion * { animation: none !important; }
 }
 
+.chat-msg.assistant:has(> .chat-report-actions) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  row-gap: 4px;
+}
+
+.chat-report-actions {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.chat-report {
+  font-size: 0.875rem;
+}
+
+.chat-report[aria-disabled="true"] {
+  cursor: default;
+}
+
 /* #273: a course offered in the chat */
 .course-offer { display: flex; }
 .course-start { text-align: left; }
