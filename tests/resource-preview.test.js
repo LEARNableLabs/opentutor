@@ -126,7 +126,9 @@ describe.skipIf(!CHROME)('previews in a real browser (#461)', () => {
       expect(await page.evaluate(() => window.cspViolations), route).toEqual([]);
     }
     await page.close();
-  });
+    // It loads every public page in one browser, so its cost grows with each page added: about
+    // half a second apiece on a CI runner, past vitest's 5 s default (#469). Like its siblings.
+  }, 30000);
 
   it('blocks inline scripts in Chromium (#468)', async () => {
     const page = await browser.newPage();

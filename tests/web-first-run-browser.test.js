@@ -16,6 +16,8 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
   let server, browser, page, origin;
   beforeAll(async () => {
     server = http.createServer((req, res) => {
+      // A same-origin blank page, to empty the storage between tests.
+      if (req.url === '/__blank') return res.setHeader('content-type', 'text/html').end('<!doctype html>');
       const pathname = new URL(req.url, 'http://localhost').pathname.replace(/^\/$/, '/index.html');
       const file = new URL(`../public${pathname}`, import.meta.url);
       try {
@@ -29,24 +31,35 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
     await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
     origin = `http://127.0.0.1:${server.address().port}`;
     browser = await chromium.launch({ executablePath, args: ['--no-sandbox'] });
+    // One page for the file: opening a renderer costs about half a second on a CI runner, and
+    // the 390 px tests were timing out at 5 s on it (#469). Each test gets a clean page instead.
+    page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    page.on('dialog', (dialog) => dialog.dismiss());
+    page.setDefaultTimeout(5000);
+    await page.addInitScript(() => {
+      if (!document.cookie.includes('test-speech=1')) return;
+      window.SpeechRecognition = class {
+        start() { this.onstart(); window.recognition = this; }
+        abort() {}
+      };
+    });
   }, 30_000);
-  afterEach(async () => { await page?.close(); });
+  afterEach(async () => {
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await page.emulateMedia({ colorScheme: null, reducedMotion: null });
+    await page.context().clearCookies();
+    await page.goto(`${origin}/__blank`);
+    await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+  });
   afterAll(async () => {
+    await page?.close();
     await browser?.close();
     await new Promise((resolve) => server?.close(resolve));
   });
 
   async function open({ fresh = false, selected = !fresh, path = '/learn.html', routes = {}, speech = false } = {}) {
     let active = selected;
-    page = await browser.newPage({ viewport: { width: 390, height: 844 } });
-    page.on('dialog', (dialog) => dialog.dismiss());
-    page.setDefaultTimeout(5000);
-    if (speech) await page.addInitScript(() => {
-      window.SpeechRecognition = class {
-        start() { this.onstart(); window.recognition = this; }
-        abort() {}
-      };
-    });
+    if (speech) await page.context().addCookies([{ name: 'test-speech', value: '1', url: origin }]);
     const defaults = {
       '/api/account': { available: true, user: path.includes('login') ? null : { id: 'acct-a', name: 'Aisha' } },
       '/api/progress': () => ({ active_topics: active ? [slug] : [] }),
