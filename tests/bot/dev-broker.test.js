@@ -20,7 +20,7 @@ let git;
 let upstream;
 
 async function call(url, body = {}, method = 'POST') {
-  const payload = Buffer.isBuffer(body) ? body : JSON.stringify(body);
+  const payload = Buffer.isBuffer(body) || typeof body === 'string' ? body : JSON.stringify(body);
   return new Promise((resolve, reject) => {
     const req = http.request({ socketPath, path: url, method }, (res) => {
       let data = '';
@@ -84,7 +84,7 @@ it('rejects GitHub merge, generic requests, model egress and unauthorized method
 
 it('verifies the saved Codex workspace route before forwarding inference (#510)', async () => {
   await broker.close();
-  upstream.mockResolvedValue(Response.json({ accounts: [{
+  upstream.mockImplementation(async () => Response.json({ accounts: [{
     id: 'fixture-account', workspace_backend_origin: 'https://regional.example', account_routing_override: 'us',
   }] }));
   broker = await openDevBroker({
@@ -99,10 +99,12 @@ it('verifies the saved Codex workspace route before forwarding inference (#510)'
     call('/backend-api/ps/mcp'),
   ]);
   expect(results.map(({ status }) => status)).toEqual(Array(5).fill(403));
-  expect(upstream).toHaveBeenCalledExactlyOnceWith('https://chatgpt.com/backend-api/wham/accounts/check', {
+  expect(upstream).toHaveBeenCalled();
+  const check = ['https://chatgpt.com/backend-api/wham/accounts/check', {
     headers: { Authorization: 'Bearer fake-login', 'ChatGPT-Account-Id': 'fixture-account' },
     redirect: 'error', signal: expect.any(AbortSignal),
-  });
+  }];
+  for (const call of upstream.mock.calls) expect(call).toEqual(check);
 });
 
 it('uses server-owned routing, credentials and PR refs (#479)', async () => {
@@ -149,4 +151,47 @@ it('rejects publication if the target is not a public fork of the upstream repos
   }));
   expect(await call('/opentutor/pr', { title: 'test', body: 'summary' })).toMatchObject({ status: 403 });
   expect(upstream).toHaveBeenCalledOnce();
+});
+
+it.each(['/opentutor/issue', '/opentutor/pr', '/opentutor/push'])('rejects a saved credential in %s before contacting GitHub (#510)', async (route) => {
+  await broker.close();
+  const token = 'fixture-model-login';
+  const idToken = 'header.claims.fixture-id-signature';
+  broker = await openDevBroker({
+    engine: 'codex', login: { token, idToken }, githubToken, githubFork, githubPushToken, repo, branch, baseline,
+    scratch, socketPath, trustedGit, git, request: upstream, signal: new AbortController().signal,
+  });
+  let body = String.raw`{"title":"review","body":"fixture-model-\u006cogin"}`;
+  if (route === '/opentutor/pr') body = { title: 'review', body: idToken };
+  if (route === '/opentutor/push') {
+    const bundle = path.join(scratch, 'credential.bundle');
+    await fs.writeFile(path.join(repo, 'fixture.txt'), token);
+    await devGit(['add', 'fixture.txt'], { cwd: repo });
+    await devGit(['-c', 'user.name=Dev Test', '-c', 'user.email=dev@example.com', 'commit', '-m', 'fixture'], { cwd: repo });
+    await devGit(['bundle', 'create', bundle, `${baseline}..refs/heads/${branch}`], { cwd: repo });
+    body = await fs.readFile(bundle);
+    expect(body.includes(token)).toBe(false);
+  }
+  expect(await call(route, body)).toEqual({ status: 403, data: '{"error":"Credentials are not allowed in publication requests"}' });
+  expect(upstream).not.toHaveBeenCalled();
+  expect(git.mock.calls.some(([args]) => args.includes('push'))).toBe(false);
+});
+
+it.each(['non-OK', 'network error'])('retries a workspace check after a %s (#510)', async (failure) => {
+  await broker.close();
+  upstream.mockReset();
+  if (failure === 'non-OK') upstream.mockResolvedValueOnce(new Response(null, { status: 503 }));
+  else upstream.mockRejectedValueOnce(new Error('fixture network error'));
+  upstream.mockResolvedValueOnce(Response.json({ accounts: [{
+    id: 'fixture-account', workspace_backend_origin: 'NO_CONSTRAINT', account_routing_override: 'NO_CONSTRAINT',
+  }] }));
+  broker = await openDevBroker({
+    engine: 'codex', login: { chatgpt: true, token: 'fake-login', accountId: 'fixture-account' },
+    socketPath, request: upstream, signal: new AbortController().signal,
+  });
+  const check = () => call('/backend-api/wham/accounts/check', {}, 'GET');
+  expect((await check()).status).toBe(failure === 'non-OK' ? 403 : 502);
+  expect((await check()).status).toBe(200);
+  expect((await check()).status).toBe(200);
+  expect(upstream).toHaveBeenCalledTimes(2);
 });

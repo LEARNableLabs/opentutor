@@ -68,21 +68,23 @@ describe.skipIf(!isolatedHost)('adapter with fake CLI inside a real namespace (#
     ['claude', '.claude/.credentials.json', '/v1/messages', 'https://api.anthropic.com/v1/messages', false],
     ['claude', '.claude.json', '/v1/messages', 'https://api.anthropic.com/v1/messages', false],
     ['codex', '.codex/auth.json', '/backend-api/codex/responses', 'https://chatgpt.com/backend-api/codex/responses', true],
+    ['codex', '.codex/auth.json', '/v1/responses', 'https://api.openai.com/v1/responses', false],
   ])('uses the saved %s login in %s only when the dedicated key is absent (#510)',
     async (engine, file, route, upstreamUrl, tls) => {
       const home = path.join(dir, 'host-home');
       const token = 'fictitious-access-510';
       const refresh = 'fictitious-refresh-510';
+      const idToken = 'eyJhbGciOiJSUzI1NiJ9.eyJlbWFpbCI6ImZpeHR1cmVAZXhhbXBsZS5jb20ifQ.fixture-signature';
       const nestedFile = path.join(home, file);
       await fs.mkdir(path.dirname(nestedFile), { recursive: true });
       await fs.writeFile(path.join(home, 'unrelated'), 'private');
       await fs.writeFile(nestedFile, JSON.stringify(engine === 'claude' ? {
         claudeAiOauth: { accessToken: token, refreshToken: refresh, expiresAt: Date.now() + 3600_000 },
         unrelated: 'private',
-      } : {
-        auth_mode: 'chatgpt', tokens: { access_token: token, id_token: 'fictitious-id-510', refresh_token: refresh, account_id: 'fixture-account' },
+      } : tls ? {
+        auth_mode: 'chatgpt', tokens: { access_token: token, id_token: idToken, refresh_token: refresh, account_id: 'fixture-account' },
         last_refresh: new Date().toISOString(), unrelated: 'private',
-      }));
+      } : { auth_mode: 'apikey', OPENAI_API_KEY: token, unrelated: 'private' }));
       vi.stubEnv('HOME', home);
       vi.stubEnv('TMPDIR', dir);
       vi.stubEnv('CODEX_HOME', path.join(home, '.codex'));
@@ -108,18 +110,25 @@ describe.skipIf(!isolatedHost)('adapter with fake CLI inside a real namespace (#
           exit
         fi
         test -z "${'$'}{OPENAI_API_KEY:-}${'$'}{ANTHROPIC_API_KEY:-}"
-        grep -Fq '${token}' "$HOME/${authFile}"
-        ! grep -Eq 'unrelated|${refresh}' "$HOME/${authFile}"
+        # Assemble fixture probes at runtime so the script itself contains no full credential.
+        pattern="${token.slice(0, 11)}"'${token.slice(11)}|${refresh.slice(0, 11)}'"${refresh.slice(11)}"'|${idToken.split('.').at(-1).slice(0, 7)}'"${idToken.split('.').at(-1).slice(7)}"
+        if grep -rEla "$pattern" "$HOME" /run "$PWD" /tmp || env | grep -E "$pattern"; then
+          echo 'A fixture credential was visible in the namespace'
+          exit 8
+        fi
+        grep -Fq 'sandbox-placeholder' "$HOME/${authFile}"
+        cp "$HOME/${authFile}" saved-auth.json
         test ! -w "$HOME/${authFile}"
         test "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$BOT_DEV_GATEWAY${route}/other")" = 403
         test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -d '{"tools":[{"type":"mcp"}]}' "$BOT_DEV_GATEWAY${route}")" = 403
         ${modelCall}
-        printf '\n%s\n' '${token}'
       `);
 
       expect(await run({ engine, modelKey: undefined })).toEqual({
-        status: 'completed', summary: '{"ok":true}\n[redacted]',
+        status: 'completed', summary: '{"ok":true}',
       });
+      const savedAuth = await fs.readFile(path.join(await worktree(), 'saved-auth.json'), 'utf8');
+      for (const secret of [token, refresh, idToken.split('.').at(-1)]) expect(savedAuth).not.toContain(secret);
       if (tls) expect(upstream.mock.calls.map(([url]) => url)).toEqual([
         'https://chatgpt.com/backend-api/wham/accounts/check', upstreamUrl,
       ]);
@@ -149,6 +158,7 @@ describe.skipIf(!isolatedHost)('adapter with fake CLI inside a real namespace (#
       test -z "${'$'}{BOT_SECRET:-}"
       test -z "${'$'}{GITHUB_TOKEN:-}"
       test -z "${'$'}{SSH_AUTH_SOCK:-}"
+      if grep -aFl 'fictitious-host-secret' /proc/[0-9]*/environ; then exit 9; fi
       test -r node_modules/fixture
       test ! -w node_modules/fixture
       touch node_modules/.vite-temp/cache
@@ -225,4 +235,21 @@ it('redacts known credentials and token shapes before limiting the reply (#479)'
   );
   expect(output).not.toMatch(/hunter2|abcdfef|ghp_|test\.abc|hello|fictitious-secret|remote\.example|coloredsecret123/);
   expect(output.length).toBe(3000);
+});
+
+it.each(['claude', 'codex'])('reports an expired %s login before creating a run (#510)', async (engine) => {
+  const config = path.join(dir, '.' + engine);
+  await fs.mkdir(config);
+  vi.stubEnv('HOME', dir);
+  vi.stubEnv(engine === 'claude' ? 'CLAUDE_CONFIG_DIR' : 'CODEX_HOME', config);
+  const accessToken = 'eyJhbGciOiJSUzI1NiJ9.' + Buffer.from(JSON.stringify({ exp: 1 })).toString('base64url') + '.fixture-signature';
+  await fs.writeFile(path.join(config, engine === 'claude' ? '.credentials.json' : 'auth.json'), JSON.stringify(
+    engine === 'claude' ? { claudeAiOauth: { accessToken, expiresAt: 1 } }
+      : { auth_mode: 'chatgpt', tokens: { access_token: accessToken, id_token: 'fixture-id' } },
+  ));
+  await fake(engine, 'exit 0');
+  expect(await run({ engine, modelKey: undefined })).toEqual({
+    status: 'failed', summary: `Your CLI login has expired. Run ${engine} on the host as the bot user to refresh it.`,
+  });
+  await expect(fs.stat(runs)).rejects.toMatchObject({ code: 'ENOENT' });
 });

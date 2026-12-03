@@ -132,10 +132,11 @@ user that runs the bot. The bot looks for file-backed credentials in `~/.claude/
 `~/.codex/auth.json` (or the directory named by `CODEX_HOME`). Codex ChatGPT login also
 requires `openssl` on `PATH` and supports workspaces served by the default ChatGPT route.
 
-The CLI and its tools can read the selected login's auth fields from a read-only copy in
-the sandbox's private home. The gateway still limits network requests and the copy is
-discarded after the run. Refresh tokens, OS keyrings, the host home and the bot's repo
-`.env` stay outside the sandbox. Refresh an expired login in the host CLI before retrying.
+The sandbox's private home contains a read-only synthetic login so the CLI can select its
+authentication mode. The host broker applies the real credential to requests to the
+selected model provider and rejects GitHub publications containing known credentials.
+Refresh tokens, OS keyrings, the host home and the bot's repo `.env` stay outside the sandbox.
+Refresh an expired login in the host CLI before retrying.
 
 ### Voice messages
 

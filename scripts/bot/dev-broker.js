@@ -17,6 +17,8 @@ const CHATGPT_ACCOUNT = '/backend-api/wham/accounts/check';
 const GITHUB_REMOTE = /^(?:https:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)([\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/i;
 const BUNDLE_LIMIT = 64 * 1024 * 1024;
 
+class PublicationCredential extends Error {}
+
 function reject(res, status, error) {
   res.writeHead(status, { 'Content-Type': 'application/json' });
   res.end(JSON.stringify({ error }));
@@ -31,10 +33,37 @@ async function* bounded(req, limit) {
   }
 }
 
-async function jsonBody(req, limit) {
+async function jsonBody(req, limit, check) {
   const chunks = [];
   for await (const chunk of bounded(req, limit)) chunks.push(chunk);
-  return JSON.parse(Buffer.concat(chunks).toString());
+  const raw = Buffer.concat(chunks);
+  check?.(raw);
+  const body = JSON.parse(raw.toString());
+  if (check) {
+    // JSON escapes can hide a credential from the raw-byte check.
+    const pending = [body];
+    while (pending.length) {
+      const value = pending.pop();
+      if (typeof value === 'string') check(Buffer.from(value));
+      else if (value && typeof value === 'object') {
+        for (const [key, child] of Object.entries(value)) {
+          check(Buffer.from(key));
+          pending.push(child);
+        }
+      }
+    }
+  }
+  return body;
+}
+
+function streamMatcher(needles) {
+  const overlap = Math.max(1, ...needles.map((needle) => needle.length)) - 1;
+  let tail = Buffer.alloc(0);
+  return (chunk) => {
+    const bytes = tail.length ? Buffer.concat([tail, chunk]) : chunk;
+    tail = Buffer.from(bytes.subarray(Math.max(0, bytes.length - overlap)));
+    return needles.some((needle) => bytes.includes(needle));
+  };
 }
 
 function localModelInput(body, engine) {
@@ -64,12 +93,22 @@ function ghBody(body) {
 }
 
 export async function openDevBroker({
-  engine, modelKey, login, githubToken, githubFork, githubPushToken, repo, branch, baseline, scratch, socketPath, signal: runSignal, trustedGit, git, request = fetch,
+  engine, modelKey, login, githubToken, githubFork, githubPushToken, repo, branch, baseline,
+  scratch, socketPath, signal: runSignal, trustedGit, git, secrets = [], request = fetch,
 }) {
   const lifetime = new AbortController();
   const signal = AbortSignal.any([runSignal, lifetime.signal]);
   const model = login?.chatgpt ? { origin: CHATGPT, paths: [CHATGPT_RESPONSES] } : MODELS[engine];
   const modelToken = modelKey || login?.token;
+  const idSignature = login?.idToken?.split('.')[2];
+  const needles = [...new Set([
+    modelKey, login?.token, login?.idToken, idSignature, login?.refreshToken, githubToken, githubPushToken, ...secrets,
+  ])]
+    .filter((secret) => typeof secret === 'string' && secret.length)
+    .map((secret) => Buffer.from(secret));
+  const checkBody = (bytes) => {
+    if (needles.some((needle) => bytes.includes(needle))) throw new PublicationCredential();
+  };
   const bearer = { Authorization: 'Bearer ' + modelToken };
   if (login?.accountId) bearer['ChatGPT-Account-Id'] = login.accountId;
   // #479: Only this checkout's GitHub repository can receive a publication.
@@ -109,7 +148,16 @@ export async function openDevBroker({
     try {
       directory = await fs.mkdtemp(path.join(scratch, 'push-'));
       const bundle = path.join(directory, 'changes.bundle');
-      await pipeline(bounded(req, BUNDLE_LIMIT), createWriteStream(bundle), { signal });
+      const matches = streamMatcher(needles);
+      let containsCredential = false;
+      async function* inspect(chunks) {
+        for await (const chunk of chunks) {
+          containsCredential ||= matches(chunk);
+          yield chunk;
+        }
+      }
+      await pipeline(bounded(req, BUNDLE_LIMIT), inspect, createWriteStream(bundle), { signal });
+      if (containsCredential) throw new PublicationCredential();
       // #479: Git receiving credentials must never run against agent-writable config, hooks or refs.
       const options = { cwd: trustedGit, signal };
       const { stdout } = await git(['bundle', 'list-heads', bundle], options);
@@ -119,8 +167,22 @@ export async function openDevBroker({
       }
       await git(['bundle', 'unbundle', bundle], options);
       await git(['merge-base', '--is-ancestor', baseline, head], options);
+      // Bundles compress objects. Inspect the raw contents of every new object
+      // that Git could send, including historical commits and deleted files.
+      const { stdout: objects } = await git(['rev-list', '--objects', '--no-object-names', head, '^' + baseline], options);
+      await git(['cat-file', '--batch'], {
+        ...options, input: objects,
+        async consume(stdout) {
+          const matches = streamMatcher(needles);
+          for await (const chunk of stdout) {
+            if (matches(chunk)) throw new PublicationCredential();
+          }
+        },
+      });
+      if (!await verifiedFork()) return false;
       await git(['-c', 'push.followTags=false', 'push', '--no-verify',
         `https://github.com/${fork}.git`, `${head}:${ref}`], { ...options, token: githubPushToken });
+      return true;
     } finally {
       if (directory) await fs.rm(directory, { recursive: true, force: true });
       pushing = false;
@@ -130,14 +192,16 @@ export async function openDevBroker({
   async function github(req, res) {
     if (!repository) return reject(res, 403, 'GitHub publication is unavailable');
     const isIssue = req.url === '/opentutor/issue';
-    if (!isIssue && !await verifiedFork()) return reject(res, 403, 'A dedicated public fork is required');
     if (req.url === '/opentutor/push') {
-      await publish(req);
+      if (!fork || !githubPushToken || !trustedGit || !await publish(req)) {
+        return reject(res, 403, 'A dedicated public fork is required');
+      }
       res.writeHead(204).end();
       return;
     }
-    const body = ghBody(await jsonBody(req, 128 * 1024));
+    const body = ghBody(await jsonBody(req, 128 * 1024, checkBody));
     const isPr = !isIssue;
+    if (isPr && !await verifiedFork()) return reject(res, 403, 'A dedicated public fork is required');
     // #479: Construct the endpoint, method and PR refs here. Ignore caller-supplied refs and repo names.
     const result = await request(`https://api.github.com/repos/${repository}/${isPr ? 'pulls' : 'issues'}`, {
       method: 'POST',
@@ -207,7 +271,13 @@ export async function openDevBroker({
       const account = Array.isArray(accounts) && accounts.find((entry) => entry?.id === login.accountId);
       return account?.account_routing_override === 'NO_CONSTRAINT' &&
         ['NO_CONSTRAINT', CHATGPT].includes(account.workspace_backend_origin);
-    })();
+    })().then((allowed) => {
+      if (!allowed) workspaceRoute = undefined;
+      return allowed;
+    }, (err) => {
+      workspaceRoute = undefined;
+      throw err;
+    });
   }
 
   async function chatgptMetadata(res, url) {
@@ -237,8 +307,9 @@ export async function openDevBroker({
         return await github(req, res);
       }
       reject(res, 403, 'Operation denied');
-    } catch {
+    } catch (err) {
       if (res.headersSent) res.destroy();
+      else if (err instanceof PublicationCredential) reject(res, 403, 'Credentials are not allowed in publication requests');
       else reject(res, 502, 'Dev gateway request failed');
     }
   }
