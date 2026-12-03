@@ -17,9 +17,9 @@
 - **pitmanshorthand.homestead.com** — Practice exercises and speed building materials.
 
 ### Teeline Shorthand
-- **Teeline Gold: The Course Book** (Heinemann, 2018) — Official NCTJ (UK journalism) standard textbook; best structured Teeline course.
-- **Teeline Fast** (Heinemann, 2002) — Accelerated course for students with tight timelines.
-- **Handbook for Teeline Teachers** (NCTJ) — Pedagogical guide; useful for understanding common errors and teaching progressions.
+- **Teeline Gold: The Course Book** (Heinemann, 1991, ISBN 9780435453534) — Structured Teeline course.
+- **Teeline Fast** by Ann Dix (Heinemann, 1990) — Accelerated course for students with tight timelines.
+- **Handbook for Teeline Teachers** edited by Harry Butler (1983) — Pedagogical guide; useful for understanding common errors and teaching progressions.
 - **www.nctj.com/journalism-skills/teeline** — Official NCTJ Teeline resources and certification information.
 - **www.teeline.org.uk** — UK Teeline community site (if active; check archive.org if link is broken).
 

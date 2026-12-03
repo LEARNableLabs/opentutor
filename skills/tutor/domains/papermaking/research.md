@@ -39,9 +39,8 @@
 
 ### Textbooks & Primary References
 - *Papermaking: The History and Technique of an Ancient Craft* by Dard Hunter (historical overview)
-- *Hand Papermaking Manual* by Jules Heller (technical foundation)
+- *Papermaking* by Jules Heller (technical foundation)
 - *Japanese Papermaking: Traditions, Tools, and Techniques* by Barrett (washi methods)
-- *The Complete Guide to Papermaking* by Maureen Richardson (contemporary techniques)
 - *Fiber Science* papers from TAPPI (Technical Association of the Pulp and Paper Industry)
 
 ### Video & Interactive Resources

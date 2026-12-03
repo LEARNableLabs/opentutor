@@ -10,23 +10,16 @@
   - Accessible language, good for intermediate learners
   - https://www.doverpublications.com/papermaking-history-technique-ancient-craft
 
-- **Hand Papermaking Manual** by Jules Heller (Watson-Guptill, 1997)
+- **Papermaking** by Jules Heller (Watson-Guptill, 1978)
   - Technical foundation covering Western techniques in detail
   - Step-by-step fiber processing, formation, and troubleshooting
   - Strong on equipment design and DIY tools
-  - https://www.watsonguptill.com/hand-papermaking-manual
+  - https://www.julesheller.net/publications/books/papermaking
 
 - **Japanese Papermaking: Traditions, Tools, and Techniques** by Timothy Barrett (Weatherhill, 2005)
   - Definitive English-language resource on washi and nagashi-zuki
   - Covers kozo/gampi/mitsumata fiber preparation, neri chemistry, and traditional formation
   - Scholarly but readable; Barrett is one of the foremost Western washi practitioners
-
-
-- **The Complete Guide to Papermaking** by Maureen Richardson (Wellfleet Press, 2001)
-  - Contemporary techniques blending traditional and experimental approaches
-  - Strong on artistic applications: pulp painting, inclusions, sculptural work
-  - Good photography and visual examples
-  - https://www.quartoknows.com/complete-guide-to-papermaking
 
 ### Academic & Technical Resources
 

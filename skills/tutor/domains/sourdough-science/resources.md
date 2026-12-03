@@ -8,11 +8,7 @@
 
 - **"Bread: A Global History"** (Rubel, 2011) — Historical and cultural context for sourdough traditions worldwide. Light on science but excellent for understanding fermentation's role in human civilization. Reaktion Books.
 
-- **"The Art and Science of Sourdough"** (Suas, 2021) — Bridges scientific understanding with practical baking. Written for professional bakers; accessible to motivated home bakers. Covers microbiology, flour science, and technique.
-
-- **Minervini et al. (2014): "Drivers of Lactobacillus Dynamics in Sourdough"** — Key review paper on LAB species diversity and environmental factors. Open access. [Critical Reviews in Food Science and Nutrition](https://www.tandfonline.com/doi/full/10.1080/10408398.2011.586117)
-
-- **De Vuyst et al. (2009): "The Sourdough Microflora: Biodiversity and Metabolic Interactions"** — Foundational paper on syntrophy and community ecology. [Trends in Food Science & Technology](https://www.sciencedirect.com/science/article/abs/pii/S0924224409000582)
+- **De Vuyst & Neysens (2005): "The Sourdough Microflora: Biodiversity and Metabolic Interactions"** — Foundational paper on syntrophy and community ecology. [Trends in Food Science & Technology](https://doi.org/10.1016/j.tifs.2004.02.012)
 
 ### University Courses & Open Courseware
 

@@ -259,7 +259,7 @@ If student wants to specialize within oceanography:
 ## Further Reading (Beyond Curriculum)
 
 ### Popular Science Books
-- **"The World-Tides" by David George Bowers and Emyr Martyn Roberts** — accessible tides explanation
+- **"Tides: A Very Short Introduction" by David George Bowers and Emyr Martyn Roberts** — accessible tides explanation
 - **"Soundings" by Hali Felt** — history of ocean depth measurement
 - **"The Wave" by Susan Casey** — rogue waves and big wave surfing (some science, some adventure)
 - **"The Brilliant Abyss" by Helen Scales** — deep ocean exploration

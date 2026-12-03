@@ -23,15 +23,15 @@
   - Can be dense; use alongside secondary sources
   - Full text archive: https://dn790007.ca.archive.org/0/items/NarrativeDiscourseAnEssayInMethod/NarrativeDiscourse-AnEssayInMethod.pdf
 
-- **ResearchGate**: "Time Structure in the Story: Gerard Genette, 'Narrative Discourse'"
+- **José Ángel García Landa**: "Time Structure in the Story: Gerard Genette, 'Narrative Discourse'"
   - Academic paper explicating Genette's temporal framework
   - https://www.researchgate.net/publication/318041820_Time_Structure_in_the_Story_Gerard_Genette_'Narrative_Discourse'_Narrative_Theory_3
 
 ### Companions and Handbooks
-- **Routledge Companion to Narrative Theory** (Brian Richardson, ed.)
+- **The Routledge Companion to Narrative Theory** (Paul Dawson and Maria Mäkelä, eds.)
   - Comprehensive collection of essays on all major topics and debates
   - Good reference for deep dives
-  - https://campusstore.miamioh.edu/routledge-companion-narrative-theory/bk/9781003100157
+  - https://www.routledge.com/link/link/p/book/9780367569730
 
 ## University Course Materials
 

@@ -57,7 +57,6 @@
 
 ### Technical Literature
 - *Taxidermy: A Complete Manual* (various editions)
-- *The Complete Guide to Bird Taxidermy* by John Janelli
 - Museum conservation journals (JAIC, Studies in Conservation)
 - Chemical supplier technical sheets (BASF, McKenzie Supply)
 

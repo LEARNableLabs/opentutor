@@ -56,7 +56,7 @@
   - The canonical graduate textbook, comprehensive and rigorous
   - Strong theoretical foundation with practical examples
   
-- **Oppenheim, A. V., & Willsky, A. S.** (1997). *Signals and Systems* (2nd ed.)
+- **Oppenheim, A. V., & Willsky, A. S., with S. Hamid Nawab** (1997). *Signals and Systems* (2nd ed.)
   - Undergraduate level, covers both continuous and discrete
   - Excellent conceptual explanations
 

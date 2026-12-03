@@ -189,7 +189,6 @@ All major museums now have significant online collections accessible remotely.
 - **ACCG vs archaeological community** — Ongoing debates about collecting ancient coins
 - **Portable Antiquities Scheme model** — How legal frameworks can balance collecting and scholarship
 - **Readings**: 
-  - Brodie, N. *The Destruction and Plunder of Archaeological Heritage* (2002)
   - Renfrew, C. *Loot, Legitimacy and Ownership* (2000)
 
 **Teaching approach**: Present multiple perspectives. Many students enter numismatics through collecting; don't alienate, but raise awareness of ethical issues. Emphasize that **museum and database study is now as valuable as physical access**.

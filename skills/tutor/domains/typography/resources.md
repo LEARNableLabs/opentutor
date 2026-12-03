@@ -7,7 +7,6 @@
 - **The Elements of Typographic Style** by Robert Bringhurst — the definitive reference on typographic principles. Dense but essential. Intermediate students should read selectively (focus on chapters 2, 4, 6, 7).
 - **Practical Typography** by Matthew Butterick (https://practicaltypography.com/) — free online book. Opinionated, practical, immediately applicable. Great for students who learn by doing. Covers both legal writing and general design.
 - **Detail In Typography** by Jost Hochuli — slim, focused book on spacing and micro-typography. Perfect companion for lessons 5-9.
-- **The Art of Hand Lettering** by Shauna Lynn Panczyszyn — comprehensive lettering guide covering brush, pencil, and digital techniques. Good for lessons 19-23.
 - **Lettering & Type** by Bruce Willen and Nolen Strals — creates custom type using lettering as a gateway. Excellent for the lettering-to-type-design bridge (lessons 23-24).
 
 ### Online Courses
@@ -121,7 +120,7 @@
 
 - **WebAIM: Fonts** — evidence-based guidance on accessible typography
 - **WCAG 2.1 Understanding Docs** (https://www.w3.org/WAI/WCAG21/Understanding/) — official guidelines on contrast, text sizing, and readability
-- **Accessible Typography** by Gareth Ford Williams — comprehensive guide to inclusive type design
+- **A Guide to Understanding What Makes a Typeface Accessible, and How to Make Informed Decisions** by Gareth Ford Williams — comprehensive guide to inclusive type design
 - **The A11Y Project** (https://www.a11yproject.com/) — community-driven accessibility resources including typography
 
 ## Periodicals and Communities

@@ -6,7 +6,7 @@
 - **Neuroplasticity** by Moheb Costandi (MIT Press Essential Knowledge, 2016) — Accessible 200-page introduction covering history, mechanisms, and applications. Perfect for intermediate students who want a readable overview before diving into technical literature.
 - **The Brain That Changes Itself** by Norman Doidge (2007) — Popular science classic. Use for motivation and case studies, but supplement with rigorous sources for mechanisms. Good for lessons 1-2 (foundations).
 - **Principles of Neural Science** (6th ed.) by Kandel, Schwartz, Jessell, Siegelbaum, Hudspeth — Chapters 53-55 on learning, memory, and synaptic plasticity. Gold standard for LTP mechanisms (lesson 7). Available in most university libraries.
-- **Stroke Recovery and Rehabilitation** (2nd ed.) edited by Joel Stein et al. (2020) — Clinical textbook covering evidence-based rehabilitation. Essential for lessons 12-23.
+- **Stroke Recovery and Rehabilitation** (2nd ed.) edited by Joel Stein et al. (2014) — Clinical textbook covering evidence-based rehabilitation. Essential for lessons 12-23.
 
 ### University Courses (Open Access)
 - **MIT 9.01 Introduction to Neuroscience** (OpenCourseWare) — https://ocw.mit.edu/courses/9-01-introduction-to-neuroscience-fall-2007/ — Lectures 19-21 cover learning, memory, and plasticity. Video lectures, notes, and exams available.

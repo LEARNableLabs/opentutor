@@ -43,7 +43,7 @@
 
 ### Textbooks
 - **"Mammal Tracks & Sign" by Mark Elbroch** (2003, Stackpole Books) — comprehensive North American guide, gold standard for track identification
-- **"A Field Guide to Mammal Tracking in North America" by James Halfpenny** (2008, Johnson Books) — focuses on gait analysis and trailing
+- **"A Field Guide to Mammal Tracking in North America" by James Halfpenny** (1986, Johnson Books) — focuses on gait analysis and trailing
 - **"Peterson Field Guide to Animal Tracks" by Olaus Murie & Mark Elbroch** (3rd ed., 2005) — classic illustrated guide
 - **"The Art of Tracking: The Origin of Science" by Louis Liebenberg** (1990) — ecological intelligence and tracking evolution
 

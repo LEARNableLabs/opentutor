@@ -54,7 +54,6 @@
 - **Typewolf** (https://www.typewolf.com/) — type inspiration and resources for web typography
 
 ### Lettering-Specific Resources
-- **The Art of Hand Lettering** by Shauna Lynn Panczyszyn
 - **Lettering & Type** by Bruce Willen and Nolen Strals
 - **Skillshare** lettering courses (https://www.skillshare.com/browse/lettering)
 - **Domestika** typography courses
