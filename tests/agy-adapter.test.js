@@ -88,15 +88,39 @@ describe('local backend selection', () => {
     expect(createAdapterFromEnv().name).toBe('claude-sdk');
     vi.stubEnv('CLAUDE_BACKEND', 'cli');
     expect(createAdapterFromEnv().models).toEqual({ strong: undefined, cheap: undefined, visual: 'fable' });
+    expect(execFileSync).not.toHaveBeenCalled();
     vi.stubEnv('OPENTUTOR_LLM', 'agy');
     vi.stubEnv('OPENTUTOR_PIPELINE_LLM', 'ollama');
     expect(createAdapterFromEnv().name).toBe('agy');
     expect(createPipelineAdapterFromEnv().name).toBe('ollama');
-    expect(execFileSync).not.toHaveBeenCalled();
+    // #540: naming agy without model settings looks for a Neon model, once.
+    expect(execFileSync).toHaveBeenCalledExactlyOnceWith('agy', ['models'], expect.any(Object));
   });
 });
 
 describe('Agy CLI generation', () => {
+  // #540: an account without Neon must not be sent a model it cannot run.
+  it('omits --model when no model is configured or detected, and accepts the cli-gemini name', async () => {
+    execFileSync.mockReturnValue('gemini-4-hydrogen-low\tGemini 4 Hydrogen (Low)\n');
+    const { createAdapter } = await factories();
+    const adapter = createAdapter('cli-gemini');
+    expect(adapter.name).toBe('agy');
+    const child = mockChild();
+    const reply = adapter.generate('system', messages);
+    await Promise.resolve();
+    expect(spawn.mock.calls.at(-1)[1].slice(0, 3)).toEqual(['--output-format', 'text', '-p']);
+    child.stdout.emit('data', 'ok');
+    child.emit('close', 0);
+    await expect(reply).resolves.toMatchObject({ text: 'ok', model: 'agy-default' });
+    expect(createAdapter('cli-claude').name).toBe('claude-cli');
+  });
+
+  it('prefers a listed Neon model when cli-gemini is named without model settings', async () => {
+    execFileSync.mockReturnValue('gemini-4-Neon-fast\tGemini 4 Neon\n');
+    const { createAdapter } = await factories();
+    expect(createAdapter('cli-gemini').models).toEqual({ strong: 'gemini-4-Neon-fast', cheap: 'gemini-4-Neon-fast' });
+  });
+
   it.each(['strong', 'cheap', 'visual'])('sends the %s tier and prompt as arguments with -p last', async (tier) => {
     vi.stubEnv('OPENTUTOR_AGY_STRONG_MODEL', 'neon-high');
     vi.stubEnv('OPENTUTOR_AGY_CHEAP_MODEL', 'neon-low');
