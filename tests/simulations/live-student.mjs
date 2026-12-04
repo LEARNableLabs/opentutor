@@ -10,11 +10,12 @@ import { parseArgs } from 'node:util';
 import { STUDENTS, STUDENT_LIST } from './students.js';
 import { withStudentStore } from './store.js';
 import { createAdapter } from '../../lib/adapters/index.js';
+import { openRouterModels } from '../../lib/adapters/openrouter-models.js';
 import { lessonTurn } from '../../lib/core/lesson-turn.js';
 import { getSkills } from '../../api/_lib/init.js';
 
 const MAX_CALLS = 24;
-const tutorModel = 'deepseek/deepseek-v4.1-flash';
+const tutorModel = openRouterModels().strong; // #538: the same model the tutor runs on
 const studentModel = 'anthropic/claude-haiku-4.5';
 
 export async function runLiveStudent(student, tutor, studentLLM, { log = console.log, lessons = 1 } = {}) {

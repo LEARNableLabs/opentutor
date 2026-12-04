@@ -12,6 +12,7 @@ import {
   OllamaAdapter,
   BaseLLMAdapter,
 } from '../lib/adapters/index.js';
+import { openRouterModels } from '../lib/adapters/openrouter-models.js';
 
 // Keep Claude calls and the automatic Agy probe offline (#532).
 vi.mock('child_process', async (importOriginal) => ({
@@ -241,15 +242,29 @@ describe('OpenAI-compatible generate()', () => {
     });
   });
 
-  // #239: the model OpenTutor runs on. A deployment missing the two env vars must not
-  // quietly fall back to a far more expensive one.
-  it('OpenRouterAdapter defaults both roles to DeepSeek V4.1 Flash', () => {
+  // #239, #538: the models OpenTutor runs on. A deployment missing the two env vars must not
+  // quietly fall back to a far more expensive one, and every surface reads the same pair.
+  it('OpenRouterAdapter defaults both roles to DeepSeek V4.1 Flash 1017', () => {
     vi.stubEnv('OPENROUTER_CHEAP_MODEL', '');
     vi.stubEnv('OPENROUTER_STRONG_MODEL', '');
     const adapter = new OpenRouterAdapter({ apiKey: 'secret' });
+    expect(openRouterModels()).toEqual({ strong: 'deepseek/deepseek-v4.1-flash-1017', cheap: 'deepseek/deepseek-v4.1-flash-1017' });
     vi.unstubAllEnvs();
-    expect(adapter.cheapModel).toBe('deepseek/deepseek-v4.1-flash');
-    expect(adapter.strongModel).toBe('deepseek/deepseek-v4.1-flash');
+    expect(adapter.cheapModel).toBe('deepseek/deepseek-v4.1-flash-1017');
+    expect(adapter.strongModel).toBe('deepseek/deepseek-v4.1-flash-1017');
+    // The 1017 snapshot takes images, so screenshots reach the reviewer (#287).
+    expect(typeof adapter.withImages).toBe('function');
+  });
+
+  it('OpenRouterAdapter and openRouterModels follow the same env variables', () => {
+    vi.stubEnv('OPENROUTER_CHEAP_MODEL', 'deepseek/deepseek-v4.1-flash');
+    vi.stubEnv('OPENROUTER_STRONG_MODEL', 'anthropic/claude-sonnet-5');
+    const adapter = new OpenRouterAdapter({ apiKey: 'secret' });
+    expect(openRouterModels()).toEqual({ strong: adapter.strongModel, cheap: adapter.cheapModel });
+    vi.unstubAllEnvs();
+    expect(adapter.strongModel).toBe('anthropic/claude-sonnet-5');
+    // #287: the older text-only flash still gets scene descriptions, not screenshots.
+    expect(adapter.withImages).toBeUndefined();
   });
 
   it('OpenAIAdapter picks the strong model when asked', async () => {
