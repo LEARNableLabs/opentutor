@@ -99,6 +99,7 @@ if (process.env.BOT_DEV_MODE === '1' && TELEGRAM?.chatId > 0) {
   devMode = createDevMode({
     owner: TELEGRAM.chatId,
     channel: telegram,
+    agentName: engine === 'codex' ? 'Codex' : 'Claude Code',
     read: () => readProgress().dev_mode,
     write: (mode) => updateProgress((state) => {
       if (mode) state.dev_mode = mode;
