@@ -7,8 +7,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // #172: no page may be framed by another site (clickjacking on account actions),
-// sniffed into another content type, or leak its full URL as a referrer. Both
-// servers send the same headers: Vercel from vercel.json, the local one itself.
+// sniffed into another content type, or leak its full URL as a referrer. Vercel
+// reads vercel.json and the standalone server sets its own headers.
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const EXPECTED = {
@@ -17,6 +17,9 @@ const EXPECTED = {
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'strict-origin-when-cross-origin',
 };
+
+// #54: Vercel's static headers cannot read the deployment's visual provider.
+const VIDEO_CSP = EXPECTED['content-security-policy'].replace("media-src 'self'", "media-src 'self' https://fal.media https://*.fal.media");
 
 function getFreePort() {
   return new Promise((resolve, reject) => {
@@ -42,7 +45,7 @@ describe('vercel.json', () => {
     const config = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8'));
     const all = (config.headers || []).find((h) => h.source === '/(.*)');
     const sent = Object.fromEntries((all?.headers || []).map(({ key, value }) => [key.toLowerCase(), value]));
-    expect(sent).toMatchObject(EXPECTED);
+    expect(sent).toMatchObject({ ...EXPECTED, 'content-security-policy': VIDEO_CSP });
   });
 });
 

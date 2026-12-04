@@ -125,6 +125,31 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
     expect(await image.count()).toBe(0);
   });
 
+  it.each([
+    ['image', 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aWuoAAAAASUVORK5CYII='],
+    ['video', 'https://v3b.fal.media/files/alpha.mp4'],
+  ])('renders a generated %s with a text alternative (#54)', async (kind, src) => {
+    const alt = 'Alpha grows from left to right.';
+    await page.route(/^https:\/\/(?:[^/]+\.)?fal\.media\//, (route) => route.abort());
+    await open({ routes: {
+      '/api/lesson': (request) => request.postDataJSON().visual
+        ? { [kind]: src, alt } : question('First question?', 0, 3),
+    } });
+    await start();
+    await page.getByRole('button', { name: 'Show me', exact: true }).click();
+    const media = await shown(`#lesson-generated-visual ${kind === 'image' ? 'img' : 'video'}`);
+    expect(await media.getAttribute('src')).toBe(src);
+    if (kind === 'image') {
+      expect(await media.getAttribute('alt')).toBe(alt);
+      expect(await media.evaluate(async (element) => { await element.decode(); return element.naturalWidth; })).toBeGreaterThan(0);
+    } else {
+      expect(await media.evaluate(({ muted, loop, playsInline, controls }) => [muted, loop, playsInline, controls]))
+        .toEqual([true, true, true, true]);
+      const caption = await media.getAttribute('aria-describedby');
+      expect(await page.locator(`#${caption}`).textContent()).toBe(alt);
+    }
+  });
+
   it('shows the weekly lesson estimate and suggested limit before connecting (#515)', async () => {
     await open();
     await page.getByRole('button', { name: 'Account', exact: true }).click();

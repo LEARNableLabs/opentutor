@@ -1099,13 +1099,28 @@ async function requestLessonVisual() {
   setLessonRequestPending(true);
   status.textContent = 'Creating a visual…';
   try {
-    const { svg, alt } = await streamLesson({ topicSlug: activeTopicSlug, ...lessonAt, visual: true });
+    const { svg, image, video, alt } = await streamLesson({ topicSlug: activeTopicSlug, ...lessonAt, visual: true });
     if (started !== lessonStart) return;
-    // #533: SVG from the model stays in the browser's image context.
-    const image = document.createElement('img');
-    image.alt = alt;
-    image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-    $('#lesson-generated-visual').replaceChildren(image);
+    const container = $('#lesson-generated-visual');
+    if (video) {
+      // #54: Keep a text alternative available even when the clip cannot play.
+      const player = document.createElement('video');
+      player.defaultMuted = player.muted = true;
+      player.loop = player.playsInline = player.controls = true;
+      player.preload = 'none';
+      player.src = video;
+      const description = document.createElement('p');
+      description.id = 'lesson-generated-video-description';
+      description.textContent = alt;
+      player.setAttribute('aria-describedby', description.id);
+      container.replaceChildren(player, description);
+    } else {
+      // #533: SVG from the model stays in the browser's image context.
+      const img = document.createElement('img');
+      img.alt = alt;
+      img.src = image || 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      container.replaceChildren(img);
+    }
     status.textContent = 'Visual ready.';
   } catch (err) {
     if (started === lessonStart) status.textContent = `Error: ${err.message}`;

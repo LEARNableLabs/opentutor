@@ -721,7 +721,8 @@ html:has(.learner-panel:modal) {
   margin-top: 6px;
 }
 
-.lesson-image img {
+.lesson-image img,
+#lesson-generated-visual video {
   display: block;
   max-width: 100%;
   height: auto;

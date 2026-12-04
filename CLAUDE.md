@@ -31,14 +31,15 @@ opentutor/
 │   ├── adapters/
 │   │   ├── base.js                   # BaseLLMAdapter interface
 │   │   ├── claude-sdk.js             # Anthropic API
-│   │   ├── claude-cli.js             # Claude Code CLI (claude -p)
-│   │   ├── agy.js                    # Antigravity CLI (agy --model … --output-format text -p …)
+│   │   ├── claude-cli.js             # Claude Code CLI (claude -p): OPENTUTOR_LLM=cli-claude
+│   │   ├── agy.js                    # Antigravity CLI (agy -p, Gemini): OPENTUTOR_LLM=cli-gemini (#532, #540)
 │   │   ├── openai.js                 # OpenAI-compatible HTTP (native fetch, no SDK dependency)
 │   │   ├── openrouter.js             # OpenRouter (200+ models) — extends OpenAIAdapter
 │   │   ├── ollama.js                 # Local models
 │   │   ├── gemini.js                 # Google Gemini, text only (native fetch, no SDK, #54)
 │   │   ├── whisper.js                # Speech-to-text for the bot's voice messages: Groq or OpenAI (#25)
 │   │   └── index.js                  # createAdapter(), createAdapterFromEnv(), createPipelineAdapterFromEnv()
+│   ├── media/                        # Show me: sanitized SVG (#533) and optional fal image/video generation (#54)
 ├── api/                              # Vercel serverless routes
 │   ├── _lib/init.js                  # Shared store / adapter / skill-file resolution
 │   ├── _lib/admin-auth.js            # OPENTUTOR_ADMIN_PASSWORD — a second secret, never the student's
@@ -196,11 +197,11 @@ So `lesson.status` and `lesson.engagement` still exist on the object every reade
 
 ## LLM backends
 
-Set `OPENTUTOR_LLM` to `claude-sdk`, `cli`, `agy`, `openai`, `openrouter`, `ollama`, or `gemini`. With neither `OPENTUTOR_LLM` nor `CLAUDE_BACKEND` set, the factory checks `ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY`, then `OPENAI_API_KEY`.
+Set `OPENTUTOR_LLM` to `claude-sdk`, `cli-claude`, `cli-gemini`, `openai`, `openrouter`, `ollama`, or `gemini`. `cli-claude` runs `claude -p` (also `cli`, `claude-cli`) and `cli-gemini` runs Antigravity's `agy -p` (also `agy`), each on the local CLI login (#540). With neither `OPENTUTOR_LLM` nor `CLAUDE_BACKEND` set, the factory checks `ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY`, then `OPENAI_API_KEY`.
 
-The no-key fallback (#532) runs `agy models` at most once per process with a short timeout. If it lists a model ID containing `neon` (case-insensitive), Antigravity uses that ID for both tiers. Setting either `OPENTUTOR_AGY_STRONG_MODEL` or `OPENTUTOR_AGY_CHEAP_MODEL` selects Agy without discovery and supplies the default for the other tier. Agy needs to be installed on `PATH` and signed in. Explicit `OPENTUTOR_LLM=agy` uses `neon` when both overrides are unset.
+The no-key fallback (#532) runs `agy models` at most once per process with a short timeout. If it lists a model ID containing `neon` (case-insensitive), Antigravity uses that ID for both tiers. Setting either `OPENTUTOR_AGY_STRONG_MODEL` or `OPENTUTOR_AGY_CHEAP_MODEL` selects Agy without discovery and supplies the default for the other tier. Agy needs to be installed on `PATH` and signed in. A named `cli-gemini` / `agy` with both overrides unset uses a listed Neon ID too, and otherwise omits `--model` so agy picks its own default (#540).
 
-If Agy is unavailable or discovery finds no Neon ID, the automatic fallback uses Claude Code with `sonnet` for each tier unless `OPENTUTOR_CLI_STRONG_MODEL` or `OPENTUTOR_CLI_CHEAP_MODEL` sets that tier. Explicit `OPENTUTOR_LLM=cli` defers unset tiers to Claude Code.
+If Agy is unavailable or discovery finds no Neon ID, the automatic fallback uses Claude Code with `sonnet` for each tier unless `OPENTUTOR_CLI_STRONG_MODEL` or `OPENTUTOR_CLI_CHEAP_MODEL` sets that tier. Explicit `OPENTUTOR_LLM=cli-claude` (or `cli`) defers unset tiers to Claude Code.
 
 `gemini` (#54) is only used when named: it needs `GEMINI_API_KEY`, runs `gemini-3.5-flash-lite` (cheap) and `gemini-3.8-flash` (strong) unless `GEMINI_CHEAP_MODEL` / `GEMINI_STRONG_MODEL` say otherwise, and handles text only (no image input, image generation or web search).
 The pipeline can use a separate backend: `OPENTUTOR_PIPELINE_LLM=claude-sdk`. Without one it resolves exactly as lessons do, key included (#207).
@@ -208,6 +209,14 @@ The pipeline can use a separate backend: `OPENTUTOR_PIPELINE_LLM=claude-sdk`. Wi
 The web server, the Vercel routes, the curriculum pipeline and the Telegram bot all honour this. `CLAUDE_BACKEND` (`sdk` | `cli`) is an older name: model calls read it only when `OPENTUTOR_LLM` is unset, but the bot's startup check (`scripts/bot/config.js`) reads it on its own and exits without `ANTHROPIC_API_KEY` when it is `sdk` (#98).
 
 Self-signup accounts (`acct-…`) are the exception: `lib/core/llm-access.js` decides each of their model calls. They get 3 free lessons and a separate Ask allowance (`OPENTUTOR_TRIAL_CHAT_TURNS`, default 10, #462) on the deployment's key and can connect OpenRouter or save their own OpenRouter, Anthropic or OpenAI key (#132, #240). Every trial call also claims one of the day's shared trial calls (`OPENTUTOR_TRIAL_CALLS_PER_DAY`, default 300, #180). Anything a student triggers asks `adapterFor()`, never `getAdapter()` directly. The direct model pairs in `.env.example` need a short `npm run eval:lessons` run (#297) before rollout.
+
+### Lesson media
+
+`OPENTUTOR_VISUAL_PROVIDER` controls **Show me**. It defaults to `svg` and uses the adapter's visual tier (#533). The `fal-image` and `fal-video` options require the server-only `FAL_KEY`. An unknown provider or a missing key selects SVG. Both fal options use the lesson adapter's cheap tier to turn the current concept and step into a classroom-safe media prompt and text description. A trial request spends one Ask turn and one shared daily trial call through `adapterFor()`, as for SVG. fal generation is billed to the deployment's fal account.
+
+`lib/media/fal.js` uses FLUX schnell for images. It downloads HTTPS images from `fal.media` or its subdomains, accepts PNG, JPEG and WebP up to 2 MiB, and sends a data URI to the browser. Videos default to a five-second, silent FLUX 3 Max clip. `FAL_VIDEO_MODEL` can select another fal text-to-video endpoint that accepts `prompt` and returns `video.url`. The server polls the fal queue within the lesson request deadline. A timed-out video may still finish on fal.
+
+Video playback loads directly from `fal.media` or its subdomains. The standalone server adds those origins to `media-src` only when `fal-video` is active. Vercel serves static CSP headers from `vercel.json`, so its `media-src` includes those origins on every deployment. Image CSP stays the same on both.
 
 ## Deployment boundaries
 

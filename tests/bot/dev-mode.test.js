@@ -59,11 +59,24 @@ afterEach(() => {
 });
 
 describe('Telegram owner dev routing (#479)', () => {
+  it('introduces the engine by name when dev mode turns on, and stays short once it is on (#536)', async () => {
+    controller = createDevMode({ owner, channel, read: () => state, write: (value) => { state = value; }, run, agentName: 'Codex' });
+    await dispatch(message('[dev]'));
+    const [, intro] = channel.sendMessage.mock.calls.at(-1);
+    expect(intro).toMatch(/^Dev mode on 👋 I'm Codex, your coding agent for OpenTutor\./);
+    expect(intro).toContain('[dev] status');
+    expect(intro).toContain('[/dev]');
+    await dispatch(message('[dev]'));
+    expect(channel.sendMessage.mock.calls.at(-1)[1]).toBe('Dev mode is on. Send an instruction, or [/dev] to leave.');
+    await dispatch(message('[dev] build it'));
+    expect(channel.sendMessage).toHaveBeenCalledWith(owner, 'Working on it', expect.anything());
+  });
+
   it('enters, acknowledges and quotes an instruction before tutor logging, then exits', async () => {
     start();
     await dispatch(message('[dev] first instruction'));
     expect(channel.react).toHaveBeenCalledWith(owner, 11, '👀');
-    expect(channel.sendMessage).toHaveBeenCalledWith(owner, 'Working on it', expect.objectContaining({ replyTo: 11 }));
+    expect(channel.sendMessage).toHaveBeenCalledWith(owner, expect.stringMatching(/^Dev mode on 👋 I'm Claude Code,[\s\S]*\[\/dev\][\s\S]*Working on it\.$/), expect.objectContaining({ replyTo: 11 }));
     expect(run).toHaveBeenCalledWith(expect.objectContaining({ instruction: 'first instruction' }));
     expect(handleChat).not.toHaveBeenCalled();
     expect(JSON.stringify(log.info.mock.calls)).not.toContain('first instruction');
