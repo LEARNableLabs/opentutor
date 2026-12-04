@@ -117,7 +117,14 @@ footer a:hover {
    column they would widen the page (#365), so the headline clips them sideways; they are blank there. */
 .hero h1 {
   overflow-x: clip;
-  font-size: clamp(2.4rem, 1.5rem + 3vw, 4rem); /* #466: a longer first line than the old brand phrase */
+}
+/* #545: the mission line, smaller, under the brand headline. */
+.hero-tagline {
+  font-family: var(--serif);
+  font-size: clamp(1.3rem, 1rem + 1vw, 1.75rem);
+  color: var(--text-dim);
+  line-height: 1.25;
+  margin: 18px 0 0;
 }
 h1 {
   font-size: clamp(2.65rem, 1.7rem + 3.5vw, 4.875rem);

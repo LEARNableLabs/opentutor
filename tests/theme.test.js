@@ -29,13 +29,13 @@ describe('theme.js (#459)', () => {
   it('follows the system until the visitor chooses, then cycles System → Light → Dark → System', () => {
     const { attrs, button, store } = page();
     expect(attrs.has('data-theme')).toBe(false);
-    expect(button.textContent).toBe('Theme: System');
+    expect([button.textContent, button.attrs['aria-label']]).toEqual(['◐', 'Theme: System']);
     button.click();
-    expect([attrs.get('data-theme'), store.get('theme'), button.textContent]).toEqual(['light', 'light', 'Theme: Light']);
+    expect([attrs.get('data-theme'), store.get('theme'), button.textContent, button.attrs['aria-label']]).toEqual(['light', 'light', '☀', 'Theme: Light']);
     button.click();
-    expect([attrs.get('data-theme'), store.get('theme'), button.textContent]).toEqual(['dark', 'dark', 'Theme: Dark']);
+    expect([attrs.get('data-theme'), store.get('theme'), button.textContent, button.attrs['aria-label']]).toEqual(['dark', 'dark', '☾', 'Theme: Dark']);
     button.click();
-    expect([attrs.has('data-theme'), store.has('theme'), button.textContent]).toEqual([false, false, 'Theme: System']);
+    expect([attrs.has('data-theme'), store.has('theme'), button.textContent, button.attrs['aria-label']]).toEqual([false, false, '◐', 'Theme: System']);
   });
 
   it('applies a saved choice at once, before the page body exists', () => {
