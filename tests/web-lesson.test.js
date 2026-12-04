@@ -1212,3 +1212,44 @@ it('shows a visual only for the current saved lesson step', async () => {
   expect(JSON.parse(adapter.generate.mock.lastCall[1][0].content)).toEqual({ concept: 'alpha', context: opened.reply });
   expect(state.readKV('web_lesson:demo')).toEqual(before);
 });
+
+it.each([
+  ['fal-image', { image: 'data:image/png;base64,cG5n', alt: 'Alpha grows from left to right.' }],
+  ['fal-video', { video: 'https://v3b.fal.media/files/alpha.mp4', alt: 'Alpha grows from left to right.' }],
+])('uses the cheap metered prompt and returns %s for the current step (#54)', async (provider, body) => {
+  vi.stubEnv('OPENTUTOR_VISUAL_PROVIDER', provider);
+  vi.stubEnv('FAL_KEY', 'fixture-key');
+  const { body: opened } = await lessonTurn(ctx, { topicSlug: 'demo' });
+  const before = state.readKV('web_lesson:demo');
+
+  const prompt = 'Illustrate alpha growing from left to right.';
+  adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({ prompt, alt: body.alt }) });
+  const fetch = vi.fn(async (url, _options) => {
+    if (url === 'https://fal.run/fal-ai/flux/schnell') {
+      return Response.json({ images: [{ url: 'https://v3b.fal.media/files/alpha.png' }] });
+    }
+    if (url === 'https://v3b.fal.media/files/alpha.png') {
+      return new Response('png', { headers: { 'Content-Type': 'image/png' } });
+    }
+    if (url === 'https://queue.fal.run/blackforestlabs/flux-3-max/text-to-video') {
+      return Response.json({ request_id: 'fixture-id' });
+    }
+    if (url === 'https://queue.fal.run/blackforestlabs/flux-3-max/requests/fixture-id/status') {
+      return Response.json({ status: 'COMPLETED' });
+    }
+    if (url === 'https://queue.fal.run/blackforestlabs/flux-3-max/requests/fixture-id') {
+      return Response.json({ video: { url: body.video } });
+    }
+    throw new Error('Unexpected fixture URL');
+  });
+  vi.stubGlobal('fetch', fetch);
+
+  const request = { topicSlug: 'demo', lessonId: opened.lessonId, step: opened.step, visual: true };
+  expect(await lessonTurn(ctx, request)).toEqual({ status: 200, body });
+  expect(ctx.getAdapter).toHaveBeenLastCalledWith('lesson-visual');
+  const [, messages, options] = adapter.generate.mock.lastCall;
+  expect(options.model).toBe('cheap');
+  expect(JSON.parse(messages[0].content)).toEqual({ concept: 'alpha', context: opened.reply });
+  expect(JSON.parse(fetch.mock.calls[0][1].body).prompt).toBe(prompt);
+  expect(state.readKV('web_lesson:demo')).toEqual(before);
+});
