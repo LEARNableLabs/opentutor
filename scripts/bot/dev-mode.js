@@ -4,7 +4,10 @@ import { readVoice } from './voice.js';
 
 const IDLE_MS = 60 * 60_000;
 
-export function createDevMode({ owner, read, write, run, channel }) {
+export function createDevMode({ owner, read, write, run, channel, agentName = 'Claude Code' }) {
+  // #536: Say who is listening when dev mode turns on; replies inside it stay short.
+  const intro = `Dev mode on 👋 I'm ${agentName}, your coding agent for OpenTutor. I work in a sandboxed copy of the repo and report back here. `
+    + 'Send what to build or fix. "[dev] status" shows the queue, "[dev] stop" cancels the current run, and "[/dev]" leaves dev mode.';
   let timer;
   let current;
   let closed = false;
@@ -111,11 +114,11 @@ export function createDevMode({ owner, read, write, run, channel }) {
           // #479: Claim the slot before awaiting Telegram, so concurrent updates keep arrival order.
           const id = new Date().toISOString().replace(/[-:.TZ]/g, '') + '-' + crypto.randomUUID().slice(0, 8);
           queue.push({ id, instruction, controller: new AbortController() });
-          const ack = send(owner, 'Working on it', reply);
+          const ack = send(owner, active ? 'Working on it' : `${intro}\n\nWorking on it.`, reply);
           void drain();
           await ack;
         } else {
-          await send(owner, tagged ? 'Dev mode on.' : 'Send a text instruction or type [/dev] to leave dev mode.', reply);
+          await send(owner, tagged ? (active ? 'Dev mode is on. Send an instruction, or [/dev] to leave.' : intro) : 'Send a text instruction or type [/dev] to leave dev mode.', reply);
         }
       } catch {
         await send(owner, 'Could not process the dev message.', reply);
