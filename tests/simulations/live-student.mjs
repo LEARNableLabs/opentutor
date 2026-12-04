@@ -15,7 +15,8 @@ import { lessonTurn } from '../../lib/core/lesson-turn.js';
 import { getSkills } from '../../api/_lib/init.js';
 
 const MAX_CALLS = 24;
-const tutorModel = openRouterModels().strong; // #538: the same model the tutor runs on
+// #538: the same tiers the tutor runs on, each in its own role.
+const tutorModels = openRouterModels();
 const studentModel = 'anthropic/claude-haiku-4.5';
 
 export async function runLiveStudent(student, tutor, studentLLM, { log = console.log, lessons = 1 } = {}) {
@@ -55,7 +56,7 @@ Reply with only the student's answer in one or two sentences.`;
       return body;
     };
 
-    log(`Student: ${student.name} (${slug}) | Tutor: ${tutorModel} | Student model: ${studentModel}`);
+    log(`Student: ${student.name} (${slug}) | Tutor: ${tutorModels.strong} (strong), ${tutorModels.cheap} (cheap) | Student model: ${studentModel}`);
     let completed = 0;
     while (completed < lessons) {
       let current = await turn();
@@ -98,11 +99,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (!apiKey) {
       console.log('Skipped: STUDENT_PERSONAS_OPENROUTER_API_KEY is not configured.');
     } else {
-      const adapter = (model) => createAdapter('openrouter', {
+      const adapter = ({ strong, cheap }) => createAdapter('openrouter', {
         apiKey, studentKey: true, baseURL: 'https://openrouter.ai/api/v1',
-        cheapModel: model, strongModel: model, extraBody: { reasoning: { enabled: false } },
+        cheapModel: cheap, strongModel: strong, extraBody: { reasoning: { enabled: false } },
       });
-      await runLiveStudent(STUDENTS[values.student], adapter(tutorModel), adapter(studentModel), { lessons });
+      await runLiveStudent(STUDENTS[values.student], adapter(tutorModels),
+        adapter({ strong: studentModel, cheap: studentModel }), { lessons });
     }
   } catch (error) {
     // Discard upstream error text in logs and in the retained transcript.
