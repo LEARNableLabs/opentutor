@@ -27,6 +27,8 @@ import { readChatReports, reportChatReply } from '../../lib/core/chat-reports.js
 import { readLearningReport } from '../../lib/core/learning-report.js';
 import { progressView } from '../../lib/core/progress-stats.js';
 import { lessonTurn } from '../../lib/core/lesson-turn.js';
+import { FAL_MEDIA_CSP } from '../../lib/media/fal.js';
+import { visualProvider } from '../../lib/media/index.js';
 import { chatTurn } from '../../api/chat.js';
 import { onboardTurn } from '../../api/onboard.js';
 import { authenticateRequest, authFailure } from '../../api/_lib/auth.js';
@@ -91,8 +93,10 @@ const MIME = {
 // #172: the same headers vercel.json sends. No other site may frame a page, a
 // response is never sniffed into another type, and a referrer carries no path.
 // #468: KaTeX emits style attributes for layout while scripts remain same-origin.
+// #54: Only the video provider needs the browser to contact fal.
+const mediaSources = visualProvider() === 'fal-video' ? `'self' ${FAL_MEDIA_CSP}` : "'self'";
 const SECURITY_HEADERS = {
-  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: https://upload.wikimedia.org; media-src 'self'; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self' https://en.wikipedia.org https://export.arxiv.org; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+  'Content-Security-Policy': `default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: https://upload.wikimedia.org; media-src ${mediaSources}; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self' https://en.wikipedia.org https://export.arxiv.org; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`,
   'X-Frame-Options': 'DENY',
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',

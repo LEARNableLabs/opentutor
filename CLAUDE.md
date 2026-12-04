@@ -39,6 +39,7 @@ opentutor/
 │   │   ├── gemini.js                 # Google Gemini, text only (native fetch, no SDK, #54)
 │   │   ├── whisper.js                # Speech-to-text for the bot's voice messages: Groq or OpenAI (#25)
 │   │   └── index.js                  # createAdapter(), createAdapterFromEnv(), createPipelineAdapterFromEnv()
+│   ├── media/                        # Show me: sanitized SVG (#533) and optional fal image/video generation (#54)
 ├── api/                              # Vercel serverless routes
 │   ├── _lib/init.js                  # Shared store / adapter / skill-file resolution
 │   ├── _lib/admin-auth.js            # OPENTUTOR_ADMIN_PASSWORD — a second secret, never the student's
@@ -208,6 +209,14 @@ The pipeline can use a separate backend: `OPENTUTOR_PIPELINE_LLM=claude-sdk`. Wi
 The web server, the Vercel routes, the curriculum pipeline and the Telegram bot all honour this. `CLAUDE_BACKEND` (`sdk` | `cli`) is an older name: model calls read it only when `OPENTUTOR_LLM` is unset, but the bot's startup check (`scripts/bot/config.js`) reads it on its own and exits without `ANTHROPIC_API_KEY` when it is `sdk` (#98).
 
 Self-signup accounts (`acct-…`) are the exception: `lib/core/llm-access.js` decides each of their model calls. They get 3 free lessons and a separate Ask allowance (`OPENTUTOR_TRIAL_CHAT_TURNS`, default 10, #462) on the deployment's key and can connect OpenRouter or save their own OpenRouter, Anthropic or OpenAI key (#132, #240). Every trial call also claims one of the day's shared trial calls (`OPENTUTOR_TRIAL_CALLS_PER_DAY`, default 300, #180). Anything a student triggers asks `adapterFor()`, never `getAdapter()` directly. The direct model pairs in `.env.example` need a short `npm run eval:lessons` run (#297) before rollout.
+
+### Lesson media
+
+`OPENTUTOR_VISUAL_PROVIDER` controls **Show me**. It defaults to `svg` and uses the adapter's visual tier (#533). The `fal-image` and `fal-video` options require the server-only `FAL_KEY`. An unknown provider or a missing key selects SVG. Both fal options use the lesson adapter's cheap tier to turn the current concept and step into a classroom-safe media prompt and text description. A trial request spends one Ask turn and one shared daily trial call through `adapterFor()`, as for SVG. fal generation is billed to the deployment's fal account.
+
+`lib/media/fal.js` uses FLUX schnell for images. It downloads HTTPS images from `fal.media` or its subdomains, accepts PNG, JPEG and WebP up to 2 MiB, and sends a data URI to the browser. Videos default to a five-second, silent FLUX 3 Max clip. `FAL_VIDEO_MODEL` can select another fal text-to-video endpoint that accepts `prompt` and returns `video.url`. The server polls the fal queue within the lesson request deadline. A timed-out video may still finish on fal.
+
+Video playback loads directly from `fal.media` or its subdomains. The standalone server adds those origins to `media-src` only when `fal-video` is active. Vercel serves static CSP headers from `vercel.json`, so its `media-src` includes those origins on every deployment. Image CSP stays the same on both.
 
 ## Deployment boundaries
 
