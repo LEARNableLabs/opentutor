@@ -250,7 +250,7 @@ fetch('/api/account')
   .then((data) => {
     if (data?.user) {
       signedIn = true;
-      for (const id of ['#account-link', '#hero-signup', '#closing-signup']) {
+      for (const id of ['#account-link', '#hero-signup']) {
         const link = document.querySelector(id);
         link.href = learnLink();
         link.textContent = 'Continue learning';

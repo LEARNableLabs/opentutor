@@ -278,7 +278,7 @@ it('points every account call to action at the learning app once the visitor is 
   const catalog = [{ slug: 'game-theory', topic: 'Game theory', total: 29, preview: ['What is a game?'] }];
   const page = landing(() => Response.json({}), {}, '', { user: { id: 'acct-1' }, catalog });
   await settle();
-  for (const id of ['#account-link', '#hero-signup', '#closing-signup']) {
+  for (const id of ['#account-link', '#hero-signup']) {
     expect(page.$(id).href, id).toBe('/learn.html');
     expect(page.$(id).textContent, id).toBe('Continue learning');
   }

@@ -76,6 +76,23 @@ i {
   color: var(--accent);
   font-weight: 600;
 }
+/* "Open" hides behind the star until it is hovered, focused or tapped; the name stays whole
+   for screen readers. */
+.brand .brand-open {
+  display: inline-block;
+  vertical-align: bottom;
+  max-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  color: inherit;
+  font-weight: inherit;
+}
+.brand:hover .brand-open,
+.brand:focus-visible .brand-open,
+.brand:active .brand-open {
+  max-width: 3em;
+  opacity: 1;
+}
 .site-header nav {
   display: flex;
   align-items: center;
@@ -464,13 +481,7 @@ input {
   display: flex;
 }
 
-/* ── Closing and footer ─────────────────────────────── */
-.closing {
-  width: var(--content);
-  margin: auto;
-  padding: 90px 0 100px;
-  border-top: 1px solid var(--border);
-}
+/* ── Footer ─────────────────────────────── */
 /* Privacy and other plain-text pages: the page's left edge, a reading measure. */
 .legal {
   width: var(--content);
@@ -503,19 +514,39 @@ input {
 .legal li {
   margin-bottom: 10px;
 }
+/* #545: the summary first; each section folds under its heading. */
+.legal-section {
+  border-top: 1px solid var(--border);
+}
+.legal-section summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+}
+.legal-section summary::-webkit-details-marker {
+  display: none;
+}
+.legal-section summary::after {
+  content: '+';
+  color: var(--accent);
+  font-size: 24px;
+}
+.legal-section[open] summary::after {
+  content: '−';
+}
+.legal-section summary h2 {
+  font-size: 22px;
+  margin: 18px 0;
+}
+.legal-section[open] {
+  padding-bottom: 12px;
+}
 .legal a {
   color: var(--accent);
   text-decoration: underline;
-}
-.closing h2 {
-  font-size: clamp(32px, 4vw, 44px);
-  line-height: 1.2;
-  margin: 0 0 32px;
-}
-.closing p {
-  color: var(--text-dim);
-  font-size: 17px;
-  margin: 22px 0 0;
 }
 footer {
   width: var(--content);
@@ -715,9 +746,6 @@ footer .brand {
   .catalog-card h3 {
     font-size: 20px;
   }
-  .closing {
-    padding: 64px 0 72px;
-  }
   footer {
     padding: 24px 0 32px;
     flex-wrap: wrap;
@@ -814,6 +842,14 @@ footer .brand {
   /* welcome.js adds the class when a sample message scrolls into view. */
   .conversation.is-seen .tutor-dot {
     animation: companion-twinkle 0.9s ease-in-out 1;
+  }
+}
+/* "Open" slides out from behind the star. */
+@media (prefers-reduced-motion: no-preference) {
+  .brand .brand-open {
+    transition:
+      max-width 0.45s cubic-bezier(0.3, 1.4, 0.5, 1),
+      opacity 0.3s ease-out;
   }
 }
 /* The companion's keyframes (style.css, which these pages don't load). */
