@@ -38,7 +38,11 @@ const { registerConcept } = await import('../../scripts/bot/spaced-repetition.js
 const STUDENT = 42; // a private chat: its id is the student's own
 const TOPIC = 'game-theory';
 const CONCEPT = 'Nash equilibrium';
-const TODAY = new Date().toISOString().split('T')[0];
+// #548: review dates are calendar days in the bot's time zone (#523), not UTC: from 7 pm in
+// New York until midnight, the UTC date is already tomorrow there.
+const { SCHEDULE } = await import('../../scripts/bot/config.js');
+const { dayIn } = await import('../../lib/core/calendar-day.js');
+const TODAY = dayIn(SCHEDULE.timezone)(Date.now());
 
 const channel = {
   sendMessage: vi.fn(async () => ({ message_id: 1 })),
