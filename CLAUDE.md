@@ -35,6 +35,8 @@ opentutor/
 │   │   ├── agy.js                    # Antigravity CLI (agy -p, Gemini): OPENTUTOR_LLM=cli-gemini (#532, #540)
 │   │   ├── openai.js                 # OpenAI-compatible HTTP (native fetch, no SDK dependency)
 │   │   ├── openrouter.js             # OpenRouter (200+ models) — extends OpenAIAdapter
+│   │   ├── venice.js                 # Venice chat completions — extends OpenAIAdapter
+│   │   ├── tiered.js                 # Routes model tiers to separate backends (#543)
 │   │   ├── ollama.js                 # Local models
 │   │   ├── gemini.js                 # Google Gemini, text only (native fetch, no SDK, #54)
 │   │   ├── whisper.js                # Speech-to-text for the bot's voice messages: Groq or OpenAI (#25)
@@ -197,14 +199,19 @@ So `lesson.status` and `lesson.engagement` still exist on the object every reade
 
 ## LLM backends
 
-Set `OPENTUTOR_LLM` to `claude-sdk`, `cli-claude`, `cli-gemini`, `openai`, `openrouter`, `ollama`, or `gemini`. `cli-claude` runs `claude -p` (also `cli`, `claude-cli`) and `cli-gemini` runs Antigravity's `agy -p` (also `agy`), each on the local CLI login (#540). With neither `OPENTUTOR_LLM` nor `CLAUDE_BACKEND` set, the factory checks `ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY`, then `OPENAI_API_KEY`.
+Set `OPENTUTOR_LLM` to `claude-sdk`, `cli-claude`, `cli-gemini`, `openai`, `openrouter`, `ollama`, `gemini`, or `venice`. `cli-claude` runs `claude -p` (also `cli`, `claude-cli`) and `cli-gemini` runs Antigravity's `agy -p` (also `agy`), each on the local CLI login (#540). With neither `OPENTUTOR_LLM` nor `CLAUDE_BACKEND` set, the factory checks `ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY`, then `OPENAI_API_KEY`.
 
 The no-key fallback (#532) runs `agy models` at most once per process with a short timeout. If it lists a model ID containing `neon` (case-insensitive), Antigravity uses that ID for both tiers. Setting either `OPENTUTOR_AGY_STRONG_MODEL` or `OPENTUTOR_AGY_CHEAP_MODEL` selects Agy without discovery and supplies the default for the other tier. Agy needs to be installed on `PATH` and signed in. A named `cli-gemini` / `agy` with both overrides unset uses a listed Neon ID too, and otherwise omits `--model` so agy picks its own default (#540).
 
 If Agy is unavailable or discovery finds no Neon ID, the automatic fallback uses Claude Code with `sonnet` for each tier unless `OPENTUTOR_CLI_STRONG_MODEL` or `OPENTUTOR_CLI_CHEAP_MODEL` sets that tier. Explicit `OPENTUTOR_LLM=cli-claude` (or `cli`) defers unset tiers to Claude Code.
 
 `gemini` (#54) is only used when named: it needs `GEMINI_API_KEY`, runs `gemini-3.5-flash-lite` (cheap) and `gemini-3.8-flash` (strong) unless `GEMINI_CHEAP_MODEL` / `GEMINI_STRONG_MODEL` say otherwise, and handles text only (no image input, image generation or web search).
-The pipeline can use a separate backend: `OPENTUTOR_PIPELINE_LLM=claude-sdk`. Without one it resolves exactly as lessons do, key included (#207).
+
+`venice` (#543) also requires explicit selection and uses `VENICE_API_KEY`. It defaults to Claude Sonnet 5 (`claude-sonnet-5`) for strong calls and Mistral Small 3.2 24B Instruct (`mistral-small-3-2-24b-instruct`) for cheap calls. Set `VENICE_STRONG_MODEL` or `VENICE_CHEAP_MODEL` to change them. [Venice Chat Completions documentation](https://docs.venice.ai/api-reference/endpoint/chat/completions)
+
+Set `OPENTUTOR_STRONG_LLM` or `OPENTUTOR_CHEAP_LLM` to choose deployment backends by tier (#543). For example, use `cli-claude:sonnet` for strong and `openrouter:deepseek/deepseek-v4.1-flash-1017` for cheap. The format is `<backend>:<model>`. The first colon separates the backend from the model, so a model ID can include a tag such as `llama3.1:70b`. A backend name by itself uses its usual tier model. An unset tier uses normal `OPENTUTOR_LLM` resolution, including key inference and the no-key fallback. In a split configuration, visual calls use the strong model, curriculum critique uses the cheap backend's image encoding when available, and resource search uses the strong backend's search options.
+
+The pipeline can use a separate backend with `OPENTUTOR_PIPELINE_LLM=claude-sdk` (#207). `OPENTUTOR_PIPELINE_STRONG_LLM` and `OPENTUTOR_PIPELINE_CHEAP_LLM` override their respective tiers. Each unset pipeline tier uses the pipeline backend if configured, including the legacy `CLAUDE_PIPELINE_BACKEND`, or inherits the corresponding lesson tier. Web and bot startup logs show the resolved backend and model for each tier.
 
 The web server, the Vercel routes, the curriculum pipeline and the Telegram bot all honour this. `CLAUDE_BACKEND` (`sdk` | `cli`) is an older name: model calls read it only when `OPENTUTOR_LLM` is unset, but the bot's startup check (`scripts/bot/config.js`) reads it on its own and exits without `ANTHROPIC_API_KEY` when it is `sdk` (#98).
 
