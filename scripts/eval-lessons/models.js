@@ -10,7 +10,9 @@ export function parseModelSpec(spec, what) {
   return { backend, model };
 }
 
-export function modelLabel(adapter, tier) {
+export function modelLabel(tutorOrJudge, tier) {
+  // A tiered tutor (#543) labels each tier by the backend that serves it, so it can match the judge.
+  const adapter = tutorOrJudge.forTier?.(tier) ?? tutorOrJudge;
   const model = tier === 'strong' ? adapter.strongModel ?? adapter.models?.strong : adapter.cheapModel ?? adapter.models?.cheap;
   return `${adapter.name} ${model || '(its default)'}`;
 }

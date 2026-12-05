@@ -522,5 +522,15 @@ describe('the judge and simulated student on their own models (#542)', () => {
     expect(() => parseModelSpec('Bad Backend:x', 'student')).toThrow(/--student must be/);
     expect(modelLabel({ name: 'openrouter', strongModel: 's', cheapModel: 'c' }, 'strong')).toBe('openrouter s');
     expect(modelLabel({ name: 'claude-cli', models: { cheap: 'sonnet' } }, 'cheap')).toBe('claude-cli sonnet');
+    // Codex on #550: a tiered tutor labels each tier by its own backend, so a judge on the tutor's
+    // strong model is caught.
+    const { TieredAdapter } = await import('../lib/adapters/tiered.js');
+    const tutor = new TieredAdapter({
+      strong: { name: 'openrouter', strongModel: 'anthropic/claude-sonnet-5', cheapModel: 'anthropic/claude-sonnet-5' },
+      cheap: { name: 'openrouter', strongModel: 'deepseek/deepseek-v4.1-flash-1017', cheapModel: 'deepseek/deepseek-v4.1-flash-1017' },
+    });
+    const judge = { name: 'openrouter', strongModel: 'anthropic/claude-sonnet-5', cheapModel: 'anthropic/claude-sonnet-5' };
+    expect(modelLabel(tutor, 'strong')).toBe(modelLabel(judge, 'strong'));
+    expect(modelLabel(tutor, 'cheap')).toBe('openrouter deepseek/deepseek-v4.1-flash-1017');
   });
 });
