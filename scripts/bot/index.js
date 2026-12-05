@@ -18,8 +18,13 @@ import { logger } from './logger.js';
 import { createDevMode } from './dev-mode.js';
 import { runDevAgent } from './dev-agent.js';
 import { scopedChatAllowed, sharedGroupChatAllowed } from './shared-lesson-state.js';
+import { createAdapterFromEnv, createPipelineAdapterFromEnv, describeAdapter } from '../../lib/adapters/index.js';
 
 logger.info('OpenTutor Gateway starting');
+logger.info({
+  lesson: describeAdapter(createAdapterFromEnv()),
+  pipeline: describeAdapter(createPipelineAdapterFromEnv()),
+}, 'LLM backends');
 
 // ── Load skill files ────────────────────────────────────────
 

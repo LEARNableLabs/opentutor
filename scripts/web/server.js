@@ -37,7 +37,7 @@ import { learnerRequest } from '../../lib/core/learner-record.js';
 import { dailyGreeting } from '../../lib/core/greeting.js';
 import { checkAdmin, adminFailure, adminSessionAction, handleAdminSession } from '../../api/_lib/admin-auth.js';
 import { listStudents, findStudent, provisionStudent, decommissionStudent, reenableAccount } from '../../lib/core/students.js';
-import { createAdapterFromEnv, createPipelineAdapterFromEnv } from '../../lib/adapters/index.js';
+import { createAdapterFromEnv, createPipelineAdapterFromEnv, describeAdapter } from '../../lib/adapters/index.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '../..');
@@ -578,9 +578,8 @@ function buildUserProfile(data) {
 server.listen(PORT, HOST, () => {
   console.log(`OpenTutor Web running at http://${HOST}:${PORT}`);
   // Which models answer, so a missing env var can't silently change them (#239).
-  const models = (a) => (a.strongModel ? ` (${[...new Set([a.strongModel, a.cheapModel])].join(', ')})` : '');
-  console.log(`LLM backend: ${chatAdapter.name}${models(chatAdapter)}`);
-  console.log(`Pipeline backend: ${pipelineAdapter.name}${models(pipelineAdapter)}`);
+  console.log(`LLM backend: ${chatAdapter.name} (${describeAdapter(chatAdapter)})`);
+  console.log(`Pipeline backend: ${pipelineAdapter.name} (${describeAdapter(pipelineAdapter)})`);
   console.log(`Store: sqlite`);
   console.log(`Topics loaded: ${state.listTopics().length}`);
 });

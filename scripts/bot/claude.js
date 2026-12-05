@@ -47,18 +47,19 @@ export function buildOutputBoundary(outputMode = 'student') {
 export async function generate(system, messages, options = {}) {
   const start = Date.now();
   const adapter = options.pipeline ? createPipelineAdapterFromEnv() : createAdapterFromEnv();
+  const backend = (adapter.forTier?.(options.model) ?? adapter).name;
   const guardedSystem = `${system}\n\n${buildOutputBoundary(options.outputMode)}`;
 
-  log.info({ backend: adapter.name, model: options.model || 'default', pipeline: !!options.pipeline }, 'llm generate start');
+  log.info({ backend, model: options.model || 'default', pipeline: !!options.pipeline }, 'llm generate start');
   try {
     const result = await retry(
       () => adapter.generate(guardedSystem, messages, options),
-      { maxAttempts: 3, baseDelay: 2000, label: `llm:${adapter.name}` },
+      { maxAttempts: 3, baseDelay: 2000, label: `llm:${backend}` },
     );
-    log.info({ backend: adapter.name, latency_ms: Date.now() - start, model: result.model }, 'llm generate done');
+    log.info({ backend, latency_ms: Date.now() - start, model: result.model }, 'llm generate done');
     return result;
   } catch (err) {
-    log.error({ err, backend: adapter.name, latency_ms: Date.now() - start }, 'llm generate failed');
+    log.error({ err, backend, latency_ms: Date.now() - start }, 'llm generate failed');
     throw err;
   }
 }
