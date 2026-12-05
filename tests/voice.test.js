@@ -10,7 +10,11 @@ const PLAN = { goal: 'g', diagnostic: 'd', followUp: 'f', application: 'a', comm
 
 it('names the voice once, with the wit, its limits and the engagement rules', () => {
   expect(VOICE).toMatch(/^## Voice/);
-  expect(VOICE).toMatch(/Charlie Munger/);
+  // #509: playful and charismatic, not dry or preachy.
+  expect(VOICE).toMatch(/playful/);
+  expect(VOICE).toMatch(/capable adult/);
+  expect(VOICE).toMatch(/Don't lecture, moralise/);
+  expect(VOICE).toMatch(/dry or playful/);
   expect(VOICE).toMatch(/Never more than one per reply/);
   expect(VOICE).toMatch(/frustrated/);
   expect(VOICE).toMatch(/never a definition/i);
@@ -23,7 +27,9 @@ it.each(['skills/tutor/SKILL.md', 'claude-web/SKILL.md', 'workspace/SOUL.md', 'h
   'the portable skill %s carries the wit and both of its limits',
   (file) => {
     const text = fs.readFileSync(file, 'utf8');
-    expect(text).toMatch(/Charlie Munger/);
+    expect(text).toMatch(/playful analogy/);
+    expect(text).toMatch(/capable adult/);
+    expect(text).toMatch(/dry or playful/);
     expect(text).toMatch(/frustrated/);
     expect(text).toMatch(/missed twice/);
     expect(text).not.toMatch(/memorable quote or aphorism/);
