@@ -14,10 +14,7 @@ it('leads with the brand headline and the mission line under it (#545)', () => {
   expect(html).not.toContain('id="trial-terms"');
 });
 
-it('states the trial plainly on signup (#466)', () => {
-  const js = read('login.js').replace(/\s+/g, ' ');
-  expect(js).toMatch(/3 free lessons/);
-  expect(js).toMatch(/(provider key|OpenRouter)/);
-  expect(js).toMatch(/up to 10 free Ask turns/);
+it('keeps trial terms off the signup intro for now (#545)', () => {
+  expect(read('login.js')).not.toMatch(/free Ask turns/);
 });
 
