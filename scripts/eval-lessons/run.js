@@ -172,12 +172,13 @@ async function teachWeb({ tree, entry, persona, adapter, usage, dir, result, rep
   }
 }
 
-async function runCase({ tree, entry, persona, adapter, usage, scratch, teachingMethod, skillAgent }) {
+async function runCase({ tree, entry, persona, adapter, judge = adapter, studentModel = adapter, usage, scratch, teachingMethod, skillAgent }) {
   const result = { id: `${lessonId(entry)}--${persona}`, lesson: lessonId(entry), persona, type: entry.type, state: entry.state, subject: entry.subject, ended: false, transcript: [], warnings: [] };
   let dir;
   try {
     dir = fs.mkdtempSync(path.join(scratch, 'case-'));
-    const student = metered(adapter, MAX_TURNS, usage);
+    // #542: the simulated student and the judge can run on models of their own.
+    const student = metered(studentModel, MAX_TURNS, usage);
     const reply = () => studentReply(student, persona, result);
     if (skillAgent) {
       const agent = (input) => {
@@ -189,7 +190,7 @@ async function runCase({ tree, entry, persona, adapter, usage, scratch, teaching
       await teachWeb({ tree, entry, persona, adapter, usage, dir, result, reply });
     }
     const { scores, measured } = await judgeLesson({
-      adapter: metered(adapter, 1, usage),
+      adapter: metered(judge, 1, usage),
       teachingMethod,
       lesson: { title: result.title, concepts: result.concepts, type: entry.type, start: entry.state },
       persona,
@@ -211,7 +212,7 @@ async function runCase({ tree, entry, persona, adapter, usage, scratch, teaching
  * `trees`: [{ name: 'head'|'base', dir }]. Writes <out>/<tree>/<case>.md as each case finishes,
  * and returns { runs: { head: [case], base?: [case] }, usage }.
  */
-export async function runEval({ trees, lessons, personas, adapter, out, concurrency = 4, onCase = () => {}, skillAgent }) {
+export async function runEval({ trees, lessons, personas, adapter, judge = adapter, student = adapter, out, concurrency = 4, onCase = () => {}, skillAgent }) {
   const teachingMethod = fs.readFileSync(path.join(ROOT, 'skills', 'tutor', 'references', 'teaching-method.md'), 'utf-8');
   // Reports can be requested inside the checkout, so omit only their generated tree directories.
   const reportPaths = trees.map(({ name }) => path.relative(ROOT, path.resolve(out, name)))
@@ -237,7 +238,7 @@ export async function runEval({ trees, lessons, personas, adapter, out, concurre
     const worker = async () => {
       while (next < queue.length) {
         const { name, tree, entry, persona, at } = queue[next++];
-        const result = await runCase({ tree, entry, persona, adapter, usage, scratch, teachingMethod, skillAgent });
+        const result = await runCase({ tree, entry, persona, adapter, judge, studentModel: student, usage, scratch, teachingMethod, skillAgent });
         fs.writeFileSync(path.join(out, name, `${result.id}.md`), transcriptMarkdown(result));
         runs[name][at % (lessons.length * personas.length)] = result;
         onCase(name, result);

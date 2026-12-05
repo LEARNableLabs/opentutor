@@ -491,3 +491,46 @@ describe('npm run eval:lessons (#297)', () => {
     expect(result.status).toBe(1);
   });
 });
+
+describe('the judge and simulated student on their own models (#542)', () => {
+  it('sends each role only to its own adapter', async () => {
+    const tutor = recording();
+    const judge = recording();
+    const student = recording();
+    const { runs } = await runEval({
+      trees: head, lessons: [entry('game-theory', 'first')], personas: ['minimal'],
+      adapter: tutor, judge, student, out: tmpRoot('ot-eval-out-'),
+    });
+    expect(runs.head[0].error).toBeUndefined();
+    const isJudge = (c) => c.system.includes('## Lesson judge');
+    const isStudent = (c) => c.options?.outputMode === 'student';
+    expect(judge.calls.length).toBe(1);
+    expect(judge.calls.every(isJudge)).toBe(true);
+    expect(student.calls.length).toBeGreaterThan(0);
+    expect(student.calls.every(isStudent)).toBe(true);
+    expect(tutor.calls.some((c) => isJudge(c) || isStudent(c))).toBe(false);
+    expect(tutor.calls.length).toBeGreaterThan(0);
+  });
+
+  it('parses <backend>:<model>, keeping later colons in the model id', async () => {
+    const { parseModelSpec, modelLabel } = await import('../scripts/eval-lessons/models.js');
+    expect(parseModelSpec(undefined, 'judge')).toBeNull();
+    expect(parseModelSpec('openrouter:deepseek/deepseek-v4.1-flash-1017:batch', 'judge'))
+      .toEqual({ backend: 'openrouter', model: 'deepseek/deepseek-v4.1-flash-1017:batch' });
+    expect(parseModelSpec('cli-claude', 'judge')).toEqual({ backend: 'cli-claude', model: '' });
+    expect(() => parseModelSpec('openrouter:', 'judge')).toThrow(/--judge must be/);
+    expect(() => parseModelSpec('Bad Backend:x', 'student')).toThrow(/--student must be/);
+    expect(modelLabel({ name: 'openrouter', strongModel: 's', cheapModel: 'c' }, 'strong')).toBe('openrouter s');
+    expect(modelLabel({ name: 'claude-cli', models: { cheap: 'sonnet' } }, 'cheap')).toBe('claude-cli sonnet');
+    // Codex on #550: a tiered tutor labels each tier by its own backend, so a judge on the tutor's
+    // strong model is caught.
+    const { TieredAdapter } = await import('../lib/adapters/tiered.js');
+    const tutor = new TieredAdapter({
+      strong: { name: 'openrouter', strongModel: 'anthropic/claude-sonnet-5', cheapModel: 'anthropic/claude-sonnet-5' },
+      cheap: { name: 'openrouter', strongModel: 'deepseek/deepseek-v4.1-flash-1017', cheapModel: 'deepseek/deepseek-v4.1-flash-1017' },
+    });
+    const judge = { name: 'openrouter', strongModel: 'anthropic/claude-sonnet-5', cheapModel: 'anthropic/claude-sonnet-5' };
+    expect(modelLabel(tutor, 'strong')).toBe(modelLabel(judge, 'strong'));
+    expect(modelLabel(tutor, 'cheap')).toBe('openrouter deepseek/deepseek-v4.1-flash-1017');
+  });
+});
