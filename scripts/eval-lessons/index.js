@@ -9,6 +9,7 @@ import { PERSONAS } from './personas.js';
 import { ROOT, MAX_TURNS, readLessonSet, lessonId, costBound, formatBound, checkoutTree, runEval } from './run.js';
 import { summarize, buildReport } from './report.js';
 import { createSkillAgent } from './skill.js';
+import { parseModelSpec, modelLabel } from './models.js';
 
 const USAGE = `Usage: npm run eval:lessons -- [options]
 
@@ -20,6 +21,10 @@ and costs money. The bound is printed first.
   --lessons <a,b>     only these lessons, by topic or id (default: all ${readLessonSet().length})
   --personas <a,b>    only these students: ${Object.keys(PERSONAS).join(', ')}
   --concurrency <n>   lesson runs at once (default 4)
+  --judge <b>:<model> score with this backend and model, e.g. openrouter:anthropic/claude-sonnet-5
+                      or cli-claude:opus (default OPENTUTOR_EVAL_JUDGE, else the tutor's strong model)
+  --student <b>:<model> simulate the student with this backend and model
+                      (default OPENTUTOR_EVAL_STUDENT, else the tutor's cheap model)
   --out <dir>         where transcripts, scores.json and report.md go (default eval/runs/<time>)
   --dry-run           print the cost bound and stop
   --stub              no model calls: a deterministic stand-in, for testing the harness
@@ -42,12 +47,14 @@ async function main() {
   try {
     ({ values: options } = parseArgs({ options: {
       tree: { type: 'string', default: 'web' }, base: { type: 'string' }, lessons: { type: 'string' }, personas: { type: 'string' }, concurrency: { type: 'string', default: '4' },
-      out: { type: 'string' }, 'dry-run': { type: 'boolean' }, stub: { type: 'boolean' }, help: { type: 'boolean' },
+      out: { type: 'string' }, judge: { type: 'string' }, student: { type: 'string' }, 'dry-run': { type: 'boolean' }, stub: { type: 'boolean' }, help: { type: 'boolean' },
     } }));
     if (options.help) return console.log(USAGE);
     if (!['web', 'skill'].includes(options.tree)) throw new Error('--tree must be web or skill');
     lessons = pick(options.lessons, readLessonSet(), (e, n) => e.topic === n || lessonId(e) === n, 'lesson');
     personas = pick(options.personas, Object.keys(PERSONAS), (p, n) => p === n, 'persona');
+    options.judgeSpec = parseModelSpec(options.judge ?? process.env.OPENTUTOR_EVAL_JUDGE, 'judge');
+    options.studentSpec = parseModelSpec(options.student ?? process.env.OPENTUTOR_EVAL_STUDENT, 'student');
     concurrency = Number(options.concurrency);
     if (!Number.isInteger(concurrency) || concurrency < 1) throw new Error('--concurrency must be a whole number above 0');
   } catch (err) {
@@ -69,19 +76,34 @@ async function main() {
     const base = options.base ? checkoutTree(options.base, scratch, options.tree) : null;
     const stub = options.stub ? await import('./stub.js') : null;
     let adapter;
-    if (stub) adapter = stub.stubAdapter;
-    else adapter = (await import('../../lib/adapters/index.js')).createAdapterFromEnv();
+    let judge;
+    let student;
+    if (stub) {
+      adapter = judge = student = stub.stubAdapter;
+    } else {
+      const { createAdapter, createAdapterFromEnv } = await import('../../lib/adapters/index.js');
+      adapter = createAdapterFromEnv();
+      const own = (spec) => spec && createAdapter(spec.backend, spec.model ? { strongModel: spec.model, cheapModel: spec.model } : {});
+      judge = own(options.judgeSpec) || adapter;
+      student = own(options.studentSpec) || adapter;
+    }
     const skillAgent = options.tree === 'skill' ? stub?.stubSkillAgent || createSkillAgent() : undefined;
 
     const trees = [{ name: 'head', dir: ROOT }, ...(base ? [{ name: 'base', dir: base.dir }] : [])];
     let finished = 0;
     const { runs, usage } = await runEval({
-      trees, lessons, personas, adapter, out, concurrency, skillAgent,
+      trees, lessons, personas, adapter, judge, student, out, concurrency, skillAgent,
       onCase: (name, c) => console.log(`[${++finished}/${bound.cases}] ${name} ${c.id}${c.error ? ` FAILED: ${c.error}` : ''}`),
     });
 
     const notes = [
       options.stub ? '**STUB RUN: no model was called. These scores say nothing about teaching.**' : `Backend: ${adapter.name} (cheap: ${adapter.cheapModel || 'its default'}, strong: ${adapter.strongModel || 'its default'}).`,
+      ...(options.stub ? [] : [
+        `Judge: ${modelLabel(judge, 'strong')}. Simulated student: ${modelLabel(student, 'cheap')}.`,
+        // #542: a model grading its own lessons tends to favour them, and comparisons need one yardstick.
+        ...(modelLabel(judge, 'strong') === modelLabel(adapter, 'strong') || modelLabel(judge, 'strong') === modelLabel(adapter, 'cheap')
+          ? ['**The judge is one of the tutor\'s own models: scores may favour it, and runs on different tutor models are not comparable. Pass --judge.**'] : []),
+      ]),
       options.tree === 'skill' ? 'Teaching path: file-based tutor skill.' : 'Teaching path: web lessonTurn.',
       base ? `Base: ${base.ref} (${base.sha.slice(0, 7)}). Head: the working tree.` : 'No base run (pass --base <ref> for a difference).',
       `${lessons.length} lessons, students: ${personas.join(', ')}, at most ${MAX_TURNS} turns each.`,
