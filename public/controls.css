@@ -181,3 +181,9 @@
     min-inline-size: 44px;
   }
 }
+
+/* #545: the theme control is a symbol; size it to read next to the nav text. */
+#theme-toggle {
+  font-size: 1.15rem;
+  line-height: 1;
+}

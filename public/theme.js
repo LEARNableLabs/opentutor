@@ -6,6 +6,8 @@
   try { localStorage.removeItem('opentutor-admin-password'); } catch { /* storage blocked */ }
   const KEY = 'theme', root = document.documentElement, ORDER = ['system', 'light', 'dark'];
   const LABEL = { system: 'Theme: System', light: 'Theme: Light', dark: 'Theme: Dark' };
+  // #545: a symbol on the button; the label stays its accessible name and tooltip.
+  const ICON = { system: '◐', light: '☀', dark: '☾' };
   const read = () => {
     try {
       // opentutor-theme is the admin page's old key (#323).
@@ -17,7 +19,11 @@
     if (mode === 'system') root.removeAttribute('data-theme');
     else root.setAttribute('data-theme', mode);
     const button = document.querySelector('#theme-toggle');
-    if (button) button.textContent = LABEL[mode];
+    if (button) {
+      button.textContent = ICON[mode];
+      button.setAttribute('aria-label', LABEL[mode]);
+      button.setAttribute('title', `${LABEL[mode]}. Click for ${LABEL[ORDER[(ORDER.indexOf(mode) + 1) % ORDER.length]].slice(7)}.`);
+    }
   };
   let mode = read();
   show(mode);
@@ -25,7 +31,6 @@
     const button = document.querySelector('#theme-toggle');
     if (!button) return;
     show(mode);
-    button.setAttribute('title', 'Change the colour theme: System, Light or Dark');
     button.addEventListener('click', () => {
       mode = ORDER[(ORDER.indexOf(mode) + 1) % ORDER.length];
       show(mode);

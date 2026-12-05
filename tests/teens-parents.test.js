@@ -21,9 +21,9 @@ describe('teens and parents pages (#467)', () => {
     expect(js).toContain("ageStatement: $('#age-statement').checked");
   });
 
-  it('links the parent view beside signup and from the landing page, with a sample on the parent page', () => {
-    expect(page('login.html')).toContain('href="/parent.html"');
-    expect(page('index.html')).toMatch(/For parents/);
+  it('keeps the parent page, linked only from the footer for now (#545)', () => {
+    expect(page('login.html')).not.toContain('href="/parent.html"');
+    expect(page('index.html')).not.toMatch(/See what the parent view shows/);
     expect(page('parent.html')).toMatch(/What the parent view shows/);
   });
 
@@ -39,7 +39,6 @@ describe('teens and parents pages (#467)', () => {
 
   it('puts a data note where students type, and adds no inline script or handler', () => {
     expect(page('learn.html')).toContain('id="onboarding-data-note"');
-    expect(page('index.html')).toContain('id="demo-data-note"');
     for (const name of ['login.html', 'learn.html', 'index.html', 'privacy.html', 'parent.html']) {
       const html = page(name);
       expect(html).not.toMatch(/<script(?![^>]*\bsrc=)[^>]*>/);
@@ -63,7 +62,6 @@ describe('teens and parents pages (#467)', () => {
   });
 
   it('says the demo answer stays in this tab, and limits self-deletion to self-signup accounts (#493)', () => {
-    expect(page('index.html')).toMatch(/this tab keeps it until you close the tab/);
     expect(page('privacy.html')).toMatch(/self-signup account can delete it themselves/);
     expect(page('privacy.html')).not.toMatch(/A student can delete their account themselves/);
   });

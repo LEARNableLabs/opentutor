@@ -42,7 +42,7 @@ function configure() {
   document.title = `${mode === 'login' ? 'Log in' : $('#auth-title').textContent} · OpenTutor`;
   $('#auth-eyebrow').textContent = signup ? 'Make space for curiosity' : 'Your learning, continued';
   $('#auth-description').textContent = signup
-    ? 'Start with a question. Your account includes 3 free lessons and up to 10 free Ask turns, subject to a shared daily limit. Connect OpenRouter or add a provider key to keep going.'
+    ? 'Start with a question.'
     : forgot
       ? 'We’ll email you a link to choose a new password.'
       : reset
@@ -53,7 +53,6 @@ function configure() {
   $('#name-field').hidden = !signup;
   $('#age-field').hidden = !signup && !needsAge; // #467
   $('#age-statement').required = signup || needsAge;
-  $('#parents-note').hidden = !signup;
   $('#email-field').hidden = legacy || reset;
   $('#email').required = !legacy && !reset;
   $('#password-field').hidden = forgot || legacy;

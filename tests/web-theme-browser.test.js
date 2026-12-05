@@ -68,12 +68,13 @@ describe.skipIf(!executablePath)('in a browser (#459)', () => {
     const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     expect(await bg()).toBe('rgb(29, 25, 22)');
     await page.click('#theme-toggle');
-    expect(await page.textContent('#theme-toggle')).toBe('Theme: Light');
+    expect(await page.getAttribute('#theme-toggle', 'aria-label')).toBe('Theme: Light');
+    expect(await page.textContent('#theme-toggle')).toBe('☀');
     expect(await bg()).toBe('rgb(245, 241, 232)');
     await page.click('#theme-toggle');
     expect(await bg()).toBe('rgb(29, 25, 22)');
     await page.click('#theme-toggle');
-    expect(await page.textContent('#theme-toggle')).toBe('Theme: System');
+    expect(await page.getAttribute('#theme-toggle', 'aria-label')).toBe('Theme: System');
     expect(await page.evaluate(() => localStorage.getItem('theme'))).toBeNull();
     await context.close();
   });

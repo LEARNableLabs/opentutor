@@ -65,7 +65,7 @@ afterEach(() => vi.useRealTimers());
 describe('the markup and styles (#304)', () => {
   it('keeps the phrase as real text in the h1, with no cover until a script adds one', () => {
     const h1 = read('index.html').match(/<h1>([\s\S]*?)<\/h1>/)[1];
-    expect(h1).toBe('Make elite education ordinary<br /><em id="curious" class="curious"><span id="curious-words">deliberate curiosity</span></em>'); // #466
+    expect(h1).toBe('Compounding<br /><em id="curious" class="curious"><span id="curious-words">deliberate curiosity</span></em>'); // #466
     expect(read('index.html')).not.toContain('is-covered');
   });
 

@@ -13,22 +13,27 @@
   </head>
   <body>
     <header class="site-header">
-      <a class="brand" href="/"><svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C13 7 17 11 24 12C17 13 13 17 12 24C11 17 7 13 0 12C7 11 11 7 12 0Z" /></svg>Open<span>Tutor</span></a>
+      <a class="brand" href="/"><svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C13 7 17 11 24 12C17 13 13 17 12 24C11 17 7 13 0 12C7 11 11 7 12 0Z" /></svg><span class="brand-open">Open</span><span>Tutor</span></a>
       <nav aria-label="Main navigation">
-        <a href="/#topics">Explore topics</a><a href="/login.html">Log in</a><button id="theme-toggle" type="button">Theme: System</button>
+        <a href="/#topics">Explore topics</a><a href="/login.html">Log in</a><button id="theme-toggle" type="button" aria-label="Theme: System" title="Theme: System">◐</button>
       </nav>
     </header>
     <main class="legal">
       <p class="eyebrow">Privacy</p>
       <h1>Your data, in plain words</h1>
-      <p>
-        OpenTutor is open source. This page says what the hosted OpenTutor at this address keeps
-        about you, why, and who can see it. The code that does all of this is
-        <a href="https://github.com/LEARNableLabs/opentutor">public on GitHub</a>, so you can check
-        it.
+      <ul class="legal-summary">
+        <li>We keep your account and your learning, so the tutor can pick up where you left off.</li>
+        <li>Your answers go to an AI model to write the tutor’s replies.</li>
+        <li>We don’t sell your data, and there are no advertising or analytics trackers.</li>
+        <li>You can download your data and delete your account (if the team set it up, ask them). A few usage records expire on their own; see <a href="#deleting-your-data">Deleting your data</a>.</li>
+        <li>OpenTutor is for people aged 13 and older.</li>
+      </ul>
+      <p class="quiet">
+        The details are below. The code is <a href="https://github.com/LEARNableLabs/opentutor">public on GitHub</a>, so you can check it.
       </p>
 
-      <h2>What we keep about you</h2>
+      <details class="legal-section">
+        <summary><h2>What we keep about you</h2></summary>
       <ul>
         <li>
           <strong>Your account.</strong> Your email address and password, handled by
@@ -66,8 +71,9 @@
           lessons and topics you ask it to build. Choose <strong>Remove key</strong> to delete our stored copy.
         </li>
       </ul>
-
-      <h2>Reporting an Ask reply</h2>
+      </details>
+      <details class="legal-section">
+        <summary><h2>Reporting an Ask reply</h2></summary>
       <p>
         When you choose <strong>Report this reply</strong>, OpenTutor saves that reply, the time,
         and the student workspace it came from. Only the OpenTutor team can review reports.
@@ -76,7 +82,9 @@
 
       <!-- Describes this deployment's provider (OpenRouter, via OPENTUTOR_LLM / OPENROUTER_API_KEY).
            If the hosted instance switches to another AI provider, update this section and the list below. -->
-      <h2>Model usage and cost</h2>
+      </details>
+      <details class="legal-section">
+        <summary><h2>Model usage and cost</h2></summary>
       <p>
         To estimate model costs, we record when each web model call happened, its purpose,
         the model and provider, reported input and output token counts, which kind of key paid,
@@ -84,8 +92,9 @@
         These records contain no prompts, replies, or API keys. Access is restricted to the
         service and its administrators. We prune records after 90 days, including for deleted accounts.
       </p>
-
-      <h2 id="what-goes-to-ai-models">What goes to AI models</h2>
+      </details>
+      <details class="legal-section" id="what-goes-to-ai-models">
+        <summary><h2>What goes to AI models</h2></summary>
       <p>
         To write the tutor’s replies, your answers and messages are sent, together with the lesson’s
         context and your profile, to an AI model through
@@ -104,16 +113,18 @@
         material, such as a Wikipedia summary, may also be included; a failed or timed-out search
         may contribute no results.
       </p>
-
-      <h2>Speaking your answers</h2>
+      </details>
+      <details class="legal-section">
+        <summary><h2>Speaking your answers</h2></summary>
       <p>
         The microphone button uses your browser’s own speech recognition. OpenTutor never receives the
         audio, only the text that appears in the answer box, which you can edit before sending. Some
         browsers send the audio to their maker’s speech service to turn it into text (Chrome does), under
         that company’s terms. If you’d rather not, type instead: the button is optional.
       </p>
-
-      <h2>Learning activity</h2>
+      </details>
+      <details class="legal-section">
+        <summary><h2>Learning activity</h2></summary>
       <p>
         OpenTutor records when you use the web app, the topics and lessons you work on, which steps
         you answer, your grades and named misconceptions, and the results of concept reviews. It
@@ -126,8 +137,9 @@
         and help the team understand where learners get stuck and whether they return. The learning
         activity report shows aggregate counts and rates. We send no events to third-party trackers.
       </p>
-
-      <h2 id="the-example-on-the-home-page">The example on the home page</h2>
+      </details>
+      <details class="legal-section" id="the-example-on-the-home-page">
+        <summary><h2>The example on the home page</h2></summary>
       <p>
         If you try the example lesson, your answer is sent to an AI model for one reply and is not
         stored. To limit abuse we count replies per visitor per day, using a scrambled (hashed)
@@ -135,8 +147,9 @@
         example is first used on a later day. If cleanup fails, old counts may
         remain until a later cleanup succeeds.
       </p>
-
-      <h2>Readings and videos in a lesson</h2>
+      </details>
+      <details class="legal-section">
+        <summary><h2>Readings and videos in a lesson</h2></summary>
       <p>
         A lesson’s reading list can show a preview in the page. Nothing is requested from another
         site until you press Preview. Then your browser contacts, directly and without cookies,
@@ -145,8 +158,9 @@
         sees your IP address and browser, as it would if you opened the link. OpenTutor’s servers
         are not involved and keep no record of it. “Open” always opens the full page in a new tab.
       </p>
-
-      <h2>Cookies and your browser</h2>
+      </details>
+      <details class="legal-section">
+        <summary><h2>Cookies and your browser</h2></summary>
       <p>
         We use cookies only to keep you signed in and to complete sign-in and OpenRouter connections
         safely. Page scripts can’t read them. Your browser also remembers a few small preferences,
@@ -154,23 +168,26 @@
         example. The admin page, used only by the OpenTutor team, keeps its admin password in that
         browser. There are no advertising or analytics trackers.
       </p>
-
-      <h2>Who can see it</h2>
+      </details>
+      <details class="legal-section">
+        <summary><h2>Who can see it</h2></summary>
       <p>
         The OpenTutor team, to run the service: for example, an admin view shows each student’s
         name, topics and progress. We don’t sell your data or share it with anyone else, apart from
         the AI processing above and the services that host OpenTutor: Supabase for the database and
         sign-in, and <a href="https://vercel.com/legal/privacy-policy">Vercel</a> for the website.
       </p>
-
-      <h2 id="downloading-your-data">Downloading your data</h2>
+      </details>
+      <details class="legal-section" id="downloading-your-data">
+        <summary><h2>Downloading your data</h2></summary>
       <p>
         Sign in as a student and choose <strong>Download my data</strong> under <strong>Account</strong>
         in the learning app. The JSON file includes your profile, progress, learner record, lesson
         notes and activity, any unfinished lesson, and topics you asked OpenTutor to build.
       </p>
-
-      <h2 id="deleting-your-data">Deleting your data</h2>
+      </details>
+      <details class="legal-section" id="deleting-your-data">
+        <summary><h2>Deleting your data</h2></summary>
       <p>
         Sign in, open the learning app, choose <strong>Delete account</strong> next to Log out, and
         type DELETE to confirm. That deletes your sign-in (your email address and password), your
@@ -188,8 +205,9 @@
         stops the pending request from starting a new build, but does not immediately remove it
         from that queue.
       </p>
-
-      <h2 id="children-and-parents">Children and parents</h2>
+      </details>
+      <details class="legal-section" id="children-and-parents">
+        <summary><h2>Children and parents</h2></summary>
       <p>
         <strong>Minimum age.</strong> OpenTutor is for people aged 13 and older. To create an account
         you confirm, in a box you must tick, that you are 13 or older and, if you are under 18, that
@@ -229,7 +247,7 @@
         remove the account. Account deletion removes the profile,
         progress, notes, learner record and our copy of any API key.
       </p>
-
+      </details>
       <h2>Questions</h2>
       <p>
         Open an issue on
