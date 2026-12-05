@@ -14,7 +14,7 @@ it('names the voice once, with the wit, its limits and the engagement rules', ()
   expect(VOICE).toMatch(/playful/);
   expect(VOICE).toMatch(/capable adult/);
   expect(VOICE).toMatch(/Don't lecture, moralise/);
-  expect(VOICE).not.toMatch(/Charlie Munger|dry, plain-spoken/);
+  expect(VOICE).toMatch(/dry or playful/);
   expect(VOICE).toMatch(/Never more than one per reply/);
   expect(VOICE).toMatch(/frustrated/);
   expect(VOICE).toMatch(/never a definition/i);
@@ -29,7 +29,7 @@ it.each(['skills/tutor/SKILL.md', 'claude-web/SKILL.md', 'workspace/SOUL.md', 'h
     const text = fs.readFileSync(file, 'utf8');
     expect(text).toMatch(/playful analogy/);
     expect(text).toMatch(/capable adult/);
-    expect(text).not.toMatch(/Charlie Munger|dry, plain-spoken/);
+    expect(text).toMatch(/dry or playful/);
     expect(text).toMatch(/frustrated/);
     expect(text).toMatch(/missed twice/);
     expect(text).not.toMatch(/memorable quote or aphorism/);
