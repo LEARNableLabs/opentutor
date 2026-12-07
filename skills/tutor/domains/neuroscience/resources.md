@@ -181,7 +181,7 @@
 ## Research Portals & Advanced Resources
 
 - **Simons Foundation — Systems and Computational Neuroscience Resources**
-  - https://www.simonsfoundation.org/collaborations/global-brain/online-resources-for-systems-and-computational-neuroscience/
+
   - Curated links to courses, tools, datasets
   - **Best for**: Students ready to explore research-level material
 

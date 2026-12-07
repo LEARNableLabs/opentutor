@@ -267,7 +267,7 @@
 
 - **Anthropology and Psychology** — WEIRD psychology replication crisis
   - Henrich, Heine, Norenzayan, "Most people are not WEIRD" (2010)
-  - https://www.apa.org/pubs/journals/releases/amp-a0018413.pdf
+
 
 - **Anthropology and Neuroscience** — Neuroanthropology
   - Whitehouse's ritual and memory research

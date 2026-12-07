@@ -77,7 +77,7 @@
 
 - **OSA (Optica) Educational Videos**
   - Tutorials on optical concepts and technologies
-  - https://www.optica.org/en-us/education/
+
 
 ### Interactive Tools
 

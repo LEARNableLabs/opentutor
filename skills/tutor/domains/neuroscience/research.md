@@ -77,7 +77,7 @@
 
 ### Research Institutions & Online Resources
 - Simons Foundation — Online resources for systems and computational neuroscience
-  - https://www.simonsfoundation.org/collaborations/global-brain/online-resources-for-systems-and-computational-neuroscience/
+
 
 ## Notes for Curriculum Design
 

@@ -74,7 +74,7 @@
 
 
 - **Glass Cut Optimizer** — Minimize waste when cutting multiple pieces from a sheet
-  - https://www.glassattic.com/cut-optimizer (web-based)
+  (web-based)
 
 ## People to Follow
 

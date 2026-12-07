@@ -116,7 +116,7 @@
 
 - **Draw Force Curve Simulators**
   - Various online calculators for comparing traditional vs. compound draw curves
-  - Example: https://www.archerytalk.com/threads/draw-force-curve-calculator
+  - Example:
 
 - **Archery Form Check Subreddit**
   - https://www.reddit.com/r/Archery/

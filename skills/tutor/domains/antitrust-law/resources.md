@@ -55,7 +55,7 @@
 - **FTC Case Database** — [https://www.ftc.gov/legal-library/browse/cases-proceedings](https://www.ftc.gov/legal-library/browse/cases-proceedings)  
   Full complaints, settlements, and administrative decisions. Includes expert reports and economic analysis.
 
-- **DOJ Antitrust Case Filings** — [https://www.justice.gov/atr/antitrust-case-filings](https://www.justice.gov/atr/antitrust-case-filings)  
+- **DOJ Antitrust Case Filings**
   Complaints, proposed final judgments, and competitive impact statements. See Google, AT&T/Time Warner, American Airlines/US Airways.
 
 ## Supplementary (for engagement)
@@ -90,7 +90,7 @@
 - **FTC Merger Challenge Data** — [https://www.ftc.gov/news-events/data-visualizations/merger-challenges](https://www.ftc.gov/news-events/data-visualizations/merger-challenges)  
   Dataset of mergers challenged by FTC 2004-present. Good for empirical exercises.
 
-- **DOJ Antitrust Division Press Releases** — [https://www.justice.gov/atr/press-releases](https://www.justice.gov/atr/press-releases)  
+- **DOJ Antitrust Division Press Releases**
   Scrape for case announcements, settlement amounts, and enforcement trends.
 
 - **OECD Competition Statistics** — [https://www.oecd.org/competition/mergers.htm](https://www.oecd.org/competition/mergers.htm)  

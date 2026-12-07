@@ -42,7 +42,7 @@
 - **LessWrong: Bayes' Theorem interactive** — https://www.lesswrong.com/posts/RTt59BtFLqQbsSiqd/a-visual-explanation-of-bayes-theorem
 - **Tyler Vigen: Spurious Correlations** — https://www.tylervigen.com/spurious-correlations — Humorous demonstration of correlation ≠ causation
 - **dagitty** — http://www.dagitty.net/ — Draw and analyze causal diagrams
-- **Statcheck** — https://statcheck.io/ — Detect inconsistencies in statistical reporting
+- **Statcheck** — Detect inconsistencies in statistical reporting
 
 ### Books for Deeper Dives
 

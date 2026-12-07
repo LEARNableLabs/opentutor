@@ -18,19 +18,19 @@ Every URL below is taken from the lesson `resources` arrays in curriculum.json (
 - **Hart 1975, QJRAS 16, 128** — the argument that no extraterrestrials are here; L4 (verify V18). Read it as the source of the claim, not as settled fact.
 - **Newman & Sagan 1981, Icarus 46, 293; Carroll-Nellenback et al. 2019, AJ 158, 117** — settlement timescales; L5 (verify V12).
 - **SETI Institute, Drake equation page; Tarter 2001, ARA&A 39, 511** — the Drake equation and SETI's history; L7, L12 (verify V17).
-- **Petigura, Howard & Marcy 2013, PNAS, https://doi.org/10.1073/pnas.1319909110** — the frequency of Earth-size planets; L8 (verify V9; fallback arXiv:1311.6806).
+- **Petigura, Howard & Marcy 2013, PNAS,  — the frequency of Earth-size planets; L8 (verify V9; fallback arXiv:1311.6806).
 - **Sandberg, Drexler & Ord 2018, "Dissolving the Fermi Paradox", arXiv:1806.02404** — read the abstract and the figure showing the distribution of N on a log axis; L10 (V10).
 - **Wright, Kanodia & Lubar 2018, AJ 156, 260** — how much of the search space SETI has covered; L12 (verify V17).
 - **Carter 1983, Phil. Trans. R. Soc. A 310, 347** — the original hard-steps argument; L16 (verify V8).
-- **Snyder-Beattie, Sandberg, Drexler & Bonsall 2021, Astrobiology 21(3), https://doi.org/10.1089/ast.2019.2149** — a modern hard-steps analysis; L16 (BLOCK V6; fallback arXiv preprint).
+- **Snyder-Beattie, Sandberg, Drexler & Bonsall 2021, Astrobiology 21(3),  — a modern hard-steps analysis; L16 (BLOCK V6; fallback arXiv preprint).
 - **Mills, Macalady, Frank & Wright 2025, hard-steps reassessment, Science Advances** — the counter-view. Read the Penn State release in L16 or the preprint in L19 (V7 verified).
-- **Bostrom 2008, "Where Are They?", https://nickbostrom.com/extraterrestrial.pdf** — why finding fossils on Mars would be bad news; L15, L17, L29 (BLOCK V1; fallback the MIT Technology Review original, May/June 2008).
+- **Bostrom 2008, "Where Are They?",  — why finding fossils on Mars would be bad news; L15, L17, L29 (BLOCK V1; fallback the MIT Technology Review original, May/June 2008).
 - **Hanson, Martin, McCarter & Paulson 2021, ApJ 922, 182** — grabby aliens; L18 (verify V11; fallback arXiv:2102.01522).
 - **Schwieterman et al. 2018, Astrobiology 18(6)** — review of biosignatures; L20 (verify V14; fallback arXiv:1705.05791).
 - **Madhusudhan et al. 2023, ApJL** — the earlier K2-18b observations; L21 pairs these with the linked Luque et al. and Stevenson et al. reanalyses of the DMS/DMDS evidence.
 - **NASA UAP page, https://science.nasa.gov/uap/** — the NASA UAP Independent Study Team report; L22, L23 (BLOCK V2; fallbacks the final report PDF on nasa.gov, or https://www.aaro.mil/).
-- **Stanford Encyclopedia of Philosophy, "Prisoner's Dilemma", https://plato.stanford.edu/entries/prisoner-dilemma/** — game theory for the dark forest; L25 (V15).
-- **Jervis 1978, "Cooperation under the Security Dilemma", World Politics 30(2), https://doi.org/10.2307/2009958** — why defensive uncertainty drives pre-emption; L25 (verify V16; if the DOI is mislabeled, drop it and cite SEP alone).
+- **Stanford Encyclopedia of Philosophy, "Prisoner's Dilemma",  — game theory for the dark forest; L25 (V15).
+- **Jervis 1978, "Cooperation under the Security Dilemma", World Politics 30(2),  — why defensive uncertainty drives pre-emption; L25 (verify V16; if the DOI is mislabeled, drop it and cite SEP alone).
 - **Ball 1973, Icarus 19, 347** — the zoo hypothesis; L26 (verify V19).
 - **Sandberg, Armstrong & Ćirković 2017, arXiv:1705.03394** — aestivation; L27 (V19).
 - **Brin 1983, "The Great Silence", QJRAS 24, 283** — survey of the explanations, including Berserkers and self-destruction; L28, L29 (verify V20).

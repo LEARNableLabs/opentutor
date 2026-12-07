@@ -49,7 +49,7 @@ All three are challenging but essential for intermediate students:
 - **Wireless Philosophy (Wi-Phi)** — https://www.wi-phi.com
   - Short (5-8 min) animated videos by professional philosophers
   - Kant's Categorical Imperative:
-  - Aristotle's Virtue Ethics: https://www.wi-phi.com/video/aristotles-virtue-ethics
+  - Aristotle's Virtue Ethics:
   - Moral Disagreement:
   - The Repugnant Conclusion:
 

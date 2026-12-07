@@ -233,7 +233,7 @@
   - Haptic feedback using piezoelectric actuators and electroactive polymers
   - Adaptive game controllers with variable stiffness (magnetorheological fluids, SMAs)
   - Ultrasonic metamaterial lenses for mid-air haptics (e.g., Ultraleap technology)
-  - https://www.ultraleap.com/
+
 
 - **Space Exploration**
   - Deployable structures using shape memory polymers (solar sails, antennas)

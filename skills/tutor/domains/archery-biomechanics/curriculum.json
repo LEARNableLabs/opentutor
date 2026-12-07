@@ -204,9 +204,7 @@
       ],
       "difficulty": 3,
       "type": "mini-lesson",
-      "resources": [
-        "https://www.archerytalk.com/threads/cam-system-biomechanics"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -236,9 +234,7 @@
       ],
       "difficulty": 3,
       "type": "question",
-      "resources": [
-        "https://www.archerytalk.com/wall-contact-techniques"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
