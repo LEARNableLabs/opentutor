@@ -6,7 +6,9 @@ export function initCelestialBg() {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
-  const reducedMotion = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const motionMedia = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  let reducedMotion = !!motionMedia?.matches;
+  let rafId = 0;
   const darkMedia = window.matchMedia?.('(prefers-color-scheme: dark)');
   const isDarkTheme = () => {
     const t = document.documentElement?.getAttribute?.('data-theme');
@@ -217,7 +219,9 @@ export function initCelestialBg() {
     ctx.fillRect(0, 0, w, h);
 
     if (!reducedMotion && typeof window.requestAnimationFrame === 'function') {
-      window.requestAnimationFrame(draw);
+      rafId = window.requestAnimationFrame(draw);
+    } else {
+      rafId = 0;
     }
   }
 
@@ -230,15 +234,30 @@ export function initCelestialBg() {
     }
   });
   window.addEventListener?.('resize', resize);
-  if (reducedMotion && typeof MutationObserver === 'function') {
-    new MutationObserver(() => draw(0)).observe(document.documentElement, {
+  if (typeof MutationObserver === 'function') {
+    new MutationObserver(() => {
+      if (reducedMotion) draw(0);
+    }).observe(document.documentElement, {
       attributes: true,
       attributeFilter: ['data-theme'],
     });
   }
+  darkMedia?.addEventListener?.('change', () => {
+    if (reducedMotion) draw(0);
+  });
+  motionMedia?.addEventListener?.('change', (e) => {
+    reducedMotion = !!e.matches;
+    if (reducedMotion) {
+      if (rafId && typeof window.cancelAnimationFrame === 'function') window.cancelAnimationFrame(rafId);
+      rafId = 0;
+      draw(0);
+    } else if (!rafId && typeof window.requestAnimationFrame === 'function') {
+      rafId = window.requestAnimationFrame(draw);
+    }
+  });
   resize();
   if (!reducedMotion && typeof window.requestAnimationFrame === 'function') {
-    window.requestAnimationFrame(draw);
+    rafId = window.requestAnimationFrame(draw);
   }
 }
 

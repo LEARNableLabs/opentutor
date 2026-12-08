@@ -1188,6 +1188,10 @@ body.landing-page .lesson-preview {
   padding: 0;
   text-align: left;
   overflow: hidden;
+  transition: border-color 0.15s;
+}
+body.landing-page .lesson-preview:focus-within {
+  border-color: var(--accent);
 }
 body.landing-page .chat-bar {
   padding: 11px 18px;
@@ -1307,11 +1311,13 @@ body.landing-page .demo-form {
 body.landing-page .demo-form input {
   border: 0;
   background: transparent;
-  padding: 0.45em 0.25em;
+  padding: 0.45em 0.4em;
+  border-radius: var(--radius-sm);
   min-block-size: 2.5rem;
 }
-body.landing-page .demo-form input:focus {
-  outline: none;
+body.landing-page .demo-form input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 body.landing-page .demo-next {
   margin: 0;
