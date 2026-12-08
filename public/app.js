@@ -779,6 +779,10 @@ function newChoice() {
 
 // #193: courses with a question waiting, as the server's welcome or an opened lesson showed them.
 const unfinished = new Set();
+// #562: stay in a neutral loading state until /api/user resolves so returning learners never see
+// first-lesson copy flash before saved progress and in-flight lessons arrive.
+let savedStateReady = false;
+const homeStatePending = () => !savedStateReady && !lessonActive && !latestChoice;
 
 function dueReviewTopics() {
   return (progressStats.topics || []).filter(({ scheduledReviews }) => counted(scheduledReviews));
@@ -788,7 +792,7 @@ function showReviewAction() {
   const button = $('#btn-review');
   const topics = dueReviewTopics();
   const count = topics.reduce((total, { scheduledReviews }) => total + scheduledReviews, 0);
-  button.classList.toggle('hidden', !count);
+  button.classList.toggle('hidden', homeStatePending() || !count);
   button.textContent = count ? `Review ${plural(count, 'concept')}` : '';
   // #357: keep the same-topic question available for Continue while other courses can be reviewed.
   const available = topics.some(({ slug }) => !unfinished.has(slug));
@@ -799,18 +803,24 @@ function showReviewAction() {
 // #460: the switcher picks the course, and the home shows the next action for that choice.
 function showLessonAction() {
   const picked = $('#active-topic').value;
+  const loadingHome = homeStatePending();
   $('#btn-next').textContent = unfinished.has(picked) ? 'Continue lesson' : 'Next lesson';
-  const showNext = picked && !(lessonActive && picked === activeTopicSlug);
+  const showNext = Boolean(picked && !loadingHome && !(lessonActive && picked === activeTopicSlug));
   $('#btn-next').classList.toggle('hidden', !showNext);
   $('#selected-course').classList.toggle('hidden', !showNext);
   $('#selected-course').textContent = picked ? formatSlug(picked) : '';
   const title = $('#empty-title'); // absent once an error message has replaced the empty state
   if (title && $('#welcome').classList.contains('hidden')) {
-    const started = progressStats.history?.some(({ topic }) => topic === picked);
-    title.textContent = !picked ? 'What are you curious about today?'
-      : unfinished.has(picked) ? 'Pick up where you left off.'
-        : started ? 'Ready for your next lesson?' : 'Ready for your first lesson?';
-    $('#empty-hint').classList.toggle('hidden', Boolean(picked));
+    if (loadingHome) {
+      title.textContent = 'Loading your progress…';
+      $('#empty-hint').classList.add('hidden');
+    } else {
+      const started = progressStats.history?.some(({ topic }) => topic === picked);
+      title.textContent = !picked ? 'What are you curious about today?'
+        : unfinished.has(picked) ? 'Pick up where you left off.'
+          : started ? 'Ready for your next lesson?' : 'Ready for your first lesson?';
+      $('#empty-hint').classList.toggle('hidden', Boolean(picked));
+    }
   }
   showChatContext();
   showReviewAction();
@@ -2222,10 +2232,14 @@ async function checkOnboarding() {
     const res = await fetch('/api/user');
     if (!res.ok) return; // unknown is not "no profile": never onboard a returning student by mistake
     const data = await res.json();
+    savedStateReady = true;
     // A student with topics was onboarded, whatever the profile says (#155).
     if (!data.hasProfile && !data.onboarded && !openPanel) showOnboarding(data.welcome?.name);
     else if (data.welcome) showWelcome(data.welcome, data.hasProfile);
-  } catch { /* server might not support it yet */ }
+  } catch { /* server might not support it yet */ } finally {
+    savedStateReady = true;
+    showLessonAction();
+  }
 }
 
 // #278: where each course stands, and a button for each thing the student can do next.
@@ -2624,6 +2638,12 @@ async function restoreTopicBuild() {
   } catch { /* Topics remains available if status cannot be fetched. */ }
 }
 async function initializeLearning() {
+  // #562: show a neutral loading label before saved progress and welcome state resolve.
+  const loadingTitle = $('#empty-title');
+  if (loadingTitle) {
+    loadingTitle.textContent = 'Loading your progress…';
+    $('#empty-hint').classList.add('hidden');
+  }
   // A 5xx is an outage, not a sign-out: stay here and say so (the catch below) instead of going to login.
   const current = await nativeFetch('/api/account');
   if (current.status >= 500) throw new Error('Sign-in is unavailable');
@@ -2677,6 +2697,10 @@ async function initializeLearning() {
     else showPanel(panel);
   }
   if (!demoRecap) checkOnboarding();
+  else {
+    savedStateReady = true;
+    showLessonAction();
+  }
 }
 initializeLearning().catch(()=>{ $('#empty-state').textContent='Could not load your workspace. Please refresh to try again.'; });
 

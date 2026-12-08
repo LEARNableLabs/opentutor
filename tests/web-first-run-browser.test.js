@@ -646,4 +646,95 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
     await shown('#confidence');
     expect(await page.textContent('#confidence')).toMatch(/compare.*confidence.*how well you answered/i);
   });
+
+  it('never flashes first-lesson copy while saved progress is still loading (#562)', async () => {
+    const cases = [
+      {
+        name: 'fresh account',
+        progress: { active_topics: [], topics: [], history: [], streak: 0 },
+        user: { hasProfile: false, onboarded: false, welcome: { name: 'Ada', courses: [] } },
+        check: async () => {
+          await shown('#onboarding-overlay');
+        },
+      },
+      {
+        name: 'unfinished lesson',
+        progress: { active_topics: [slug], topics: [{ slug, completed: 0, total: 5, scheduledReviews: 0 }], history: [], streak: 0 },
+        user: {
+          hasProfile: true,
+          onboarded: true,
+          welcome: {
+            name: 'Ada',
+            courses: [{ slug, topic: 'Game Theory', completed: 0, total: 5, inFlight: { day: 1, step: 1, title: 'Cooperation' } }],
+          },
+        },
+        check: async () => {
+          await shown('#welcome-courses .primary');
+          expect(await page.textContent('#welcome-courses .primary')).toBe('▶ Continue');
+          expect(await page.textContent('#welcome-courses')).toContain('step 2 in lesson 1');
+          expect(await page.textContent('#btn-next')).toBe('Continue lesson');
+        },
+      },
+      {
+        name: 'completed lesson',
+        progress: { active_topics: [slug], topics: [{ slug, completed: 1, total: 5, scheduledReviews: 0 }], history: [{ topic: slug, day: 1 }], streak: 1 },
+        user: {
+          hasProfile: true,
+          onboarded: true,
+          welcome: {
+            name: 'Ada',
+            courses: [{ slug, topic: 'Game Theory', completed: 1, total: 5, next: { day: 2, title: 'Equilibrium' } }],
+          },
+        },
+        check: async () => {
+          await shown('#welcome-courses .primary');
+          expect(await page.textContent('#welcome-courses .primary')).toBe('▶ Next lesson');
+          expect(await page.textContent('#btn-next')).toBe('Next lesson');
+        },
+      },
+      {
+        name: 'unfinished lesson plus due review',
+        progress: { active_topics: [slug], topics: [{ slug, completed: 1, total: 5, scheduledReviews: 2 }], history: [{ topic: slug, day: 1 }], streak: 1 },
+        user: {
+          hasProfile: true,
+          onboarded: true,
+          welcome: {
+            name: 'Ada',
+            courses: [{ slug, topic: 'Game Theory', completed: 1, total: 5, inFlight: { day: 2, step: 1, title: 'Equilibrium' } }],
+          },
+        },
+        check: async () => {
+          await shown('#welcome-courses .primary');
+          expect(await page.textContent('#welcome-courses .primary')).toBe('▶ Continue');
+          expect(await page.locator('#btn-review').isVisible()).toBe(true);
+          expect(await page.locator('#btn-review').isDisabled()).toBe(true);
+          expect(await page.getAttribute('#btn-review', 'title')).toMatch(/Continue your lesson/i);
+        },
+      },
+    ];
+
+    for (const c of cases) {
+      let releaseUser;
+      const userGate = new Promise((resolve) => { releaseUser = resolve; });
+      let userRequested;
+      const gotUserReq = new Promise((resolve) => { userRequested = resolve; });
+      await open({
+        routes: {
+          '/api/progress': c.progress,
+          '/api/user': async () => {
+            userRequested();
+            await userGate;
+            return c.user;
+          },
+        },
+      });
+      await gotUserReq;
+      // While /api/user is in flight, no first-lesson copy or premature Next/Review actions appear.
+      expect(await page.textContent('#empty-title'), c.name).toBe('Loading your progress…');
+      expect(await page.locator('#btn-next').isVisible(), c.name).toBe(false);
+      expect(await page.locator('#btn-review').isVisible(), c.name).toBe(false);
+      releaseUser();
+      await c.check();
+    }
+  });
 });
