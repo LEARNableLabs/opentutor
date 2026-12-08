@@ -1,0 +1,69 @@
+import { describe, it, expect } from 'vitest';
+import { parsePayoffMatrix, analyze2x2, checkPayoffConsistency } from '../lib/core/payoff-check.js';
+
+// #558: Fixed Ask evaluation fixtures for technical and teacher game-theory replies.
+describe('2×2 payoff table consistency checker (#558)', () => {
+  const CHICKEN_TABLE = `
+| | Other waters | Other skips |
+|---|---:|---:|
+| I water | (2,2) | (2,3) |
+| I skip | (3,2) | (0,0) |
+`;
+
+  const PD_TABLE = `
+| | Water | Skip |
+|---|---|---|
+| **Water** | 3, 3 | 0, 5 |
+| **Skip** | 5, 0 | 1, 1 |
+`;
+
+  it('analyzes the exact #558 garden table as non-dominant with two asymmetric pure Nash equilibria', () => {
+    const matrix = parsePayoffMatrix(CHICKEN_TABLE);
+    expect(matrix).not.toBeNull();
+    const analysis = analyze2x2(matrix);
+    expect(analysis.rowBRvsCol0).toEqual([1]); // Skip beats Water against Water (3 > 2)
+    expect(analysis.rowBRvsCol1).toEqual([0]); // Water beats Skip against Skip (2 > 0)
+    expect(analysis.row0StrictlyDominates).toBe(false);
+    expect(analysis.row1StrictlyDominates).toBe(false);
+    expect(analysis.isPrisonersDilemma).toBe(false);
+    expect(analysis.mutualSecondIsNash).toBe(false);
+    expect(analysis.pureNash).toEqual([[0, 1], [1, 0]]);
+  });
+
+  it('rejects technical prose that mislabels the #558 table as a Prisoner’s Dilemma or (Skip, Skip) Nash equilibrium', () => {
+    const badReply = `${CHICKEN_TABLE}\nSkipping always wins because 0>2, so (Skip, Skip) is the unique Nash equilibrium in this Prisoner's Dilemma.`;
+    const { issues } = checkPayoffConsistency(badReply);
+    expect(issues.length).toBeGreaterThanOrEqual(3);
+    expect(issues.join(' ')).toMatch(/strictly dominates/i);
+    expect(issues.join(' ')).toMatch(/Prisoner's Dilemma/i);
+    expect(issues.join(' ')).toMatch(/Nash equilibrium/i);
+  });
+
+  it('accepts consistent technical prose for the #558 table', () => {
+    const goodReply = `${CHICKEN_TABLE}\nIf the other waters, skipping earns 3 > 2. If the other skips, watering earns 2 > 0. Neither action dominates; the two pure-strategy Nash equilibria are (Water, Skip) and (Skip, Water).`;
+    const { issues } = checkPayoffConsistency(goodReply);
+    expect(issues).toEqual([]);
+  });
+
+  it('accepts a true Prisoner’s Dilemma table with consistent prose', () => {
+    const goodPD = `${PD_TABLE}\nSkipping strictly dominates watering (5 > 3 and 1 > 0), so (Skip, Skip) is the unique Nash equilibrium of this one-shot Prisoner's Dilemma.`;
+    const { analysis, issues } = checkPayoffConsistency(goodPD);
+    expect(analysis.isPrisonersDilemma).toBe(true);
+    expect(analysis.pureNash).toEqual([[1, 1]]);
+    expect(issues).toEqual([]);
+  });
+
+  it('also parses slash-formatted payoff cells (e.g. 3 / 3) from teacher answer keys', () => {
+    const slashReply = `
+| | Water | Skip |
+|---|---|---|
+| Water | 3 / 3 | 1 / 4 |
+| Skip | 4 / 1 | 0 / 0 |
+
+Skipping always wins, so (Skip, Skip) is the unique Nash equilibrium.
+`;
+    const { analysis, issues } = checkPayoffConsistency(slashReply);
+    expect(analysis.mutualSecondIsNash).toBe(false);
+    expect(issues.length).toBeGreaterThanOrEqual(2);
+  });
+});
