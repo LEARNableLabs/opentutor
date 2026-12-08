@@ -83,6 +83,18 @@ function coverHeadline() {
   }
 }
 coverHeadline();
+// Dip-pen mask write-on for the calligraphic "Tutor" wordmark.
+function writeWordmark() {
+  const svg = document.querySelector?.('#tutor-ink-svg');
+  if (!svg || !window.matchMedia?.('(prefers-reduced-motion: no-preference)').matches) return;
+  for (const path of svg.querySelectorAll?.('.ink-mask-stroke') ?? []) {
+    if (typeof path.getTotalLength === 'function') {
+      path.style.setProperty('--len', String(Math.ceil(path.getTotalLength()) + 2));
+    }
+  }
+  svg.classList.add('is-writing');
+}
+writeWordmark();
 // #303: each sample message's star twinkles once, as the message scrolls into view. The motion is
 // welcome.css's, which leaves it out when the visitor asked for reduced motion.
 function twinkleMessages() {
@@ -103,6 +115,7 @@ function twinkleMessages() {
 twinkleMessages();
 const search = document.querySelector('#catalog-search'),
   category = document.querySelector('#catalog-category'),
+  surprise = document.querySelector('#catalog-surprise'),
   categoryDescription = document.querySelector('#catalog-category-description'),
   recommendations = document.querySelector('#catalog-recommendations'),
   first = document.querySelector('#catalog-first'),
@@ -225,6 +238,17 @@ function filterCatalog() {
 }
 search.addEventListener('input', filterCatalog);
 category.addEventListener('change', filterCatalog);
+surprise?.addEventListener('click', () => {
+  if (!loaded) return;
+  search.value = '';
+  category.value = '';
+  limit = catalogPageSize;
+  for (let i = topics.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [topics[i], topics[j]] = [topics[j], topics[i]];
+  }
+  render();
+});
 more.addEventListener('click', () => {
   limit += catalogPageSize;
   render({ append: true });
@@ -297,27 +321,39 @@ function tutorSays(text) {
   demoThread.append(row);
   return line;
 }
-const demoSample = document.querySelector('#demo-sample');
+const demoSample = document.querySelector('#demo-sample'),
+  demoChips = document.querySelector('#demo-chips');
 demoSample.hidden = true;
 let savedDemo = false;
 try { savedDemo = !!sessionStorage.getItem(DEMO_DRAFT); } catch { /* the demo can still run */ }
 if (savedDemo) demoSignup.textContent = 'Save my progress and continue';
 demoNext.hidden = !(savedDemo || demoUsed());
 demoForm.hidden = !demoNext.hidden;
+if (demoChips) {
+  demoChips.hidden = demoForm.hidden;
+  for (const chip of demoChips.querySelectorAll?.('.reply-chip') ?? []) {
+    chip.addEventListener('click', () => {
+      demoAnswer.value = chip.textContent.trim();
+      if (typeof demoForm.requestSubmit === 'function') demoForm.requestSubmit();
+      else demoForm.dispatchEvent?.(new Event('submit', { cancelable: true }));
+    });
+  }
+}
 demoForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   const answer = demoAnswer.value.trim();
   if (!answer) return;
+  if (demoChips) demoChips.hidden = true;
   const mine = document.createElement('div');
   mine.className = 'sample-answer';
   mine.textContent = answer;
   demoThread.append(mine);
-  const reply = tutorSays('Waiting for the tutor’s reply…');
+  const reply = tutorSays('Waiting for Tutor’s reply…');
   // #469: the form goes away after one send. Focus the live reply in its place.
   reply.tabIndex = -1;
   reply.focus();
   demoForm.hidden = true;
-  let text = 'The tutor could not reply just now.',
+  let text = 'Tutor could not reply just now.',
     live = false;
   try {
     const res = await fetch('/api/demo', {

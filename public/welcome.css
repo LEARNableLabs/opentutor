@@ -1,5 +1,13 @@
 @import url('/controls.css');
 
+@font-face {
+  font-family: 'Pinyon Script';
+  src: url('/fonts/pinyon-script-latin.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --gutter: 40px;
   --content: min(1120px, 100% - 2 * var(--gutter)); /* one left edge for every section */
@@ -908,4 +916,489 @@ footer .brand {
 }
 #demo-sample .sample-answer:first-of-type {
   margin-top: 10px;
+}
+
+/* ── Quiet Studio Landing Page (#564) ────────────────────── */
+body.landing-page {
+  --bg: light-dark(#faf9f6, #0c0d0d);
+  --surface: light-dark(#ffffff, #141716);
+  --surface-2: light-dark(#f3f2ed, #1a1e1c);
+  --bubble-tutor: light-dark(#f5f4ef, #191d1b);
+  --border: light-dark(rgba(20, 24, 21, 0.09), rgba(255, 255, 255, 0.085));
+  --border-strong: light-dark(rgba(20, 24, 21, 0.17), rgba(255, 255, 255, 0.16));
+  --text: light-dark(#161816, #ecefed);
+  --text-dim: light-dark(#575e58, #97a09b);
+  --text-faint: light-dark(#89908a, #646e69);
+  --accent: light-dark(#00693e, #6cc79a);
+  --accent-dim: light-dark(#005230, #83d4ac);
+  --accent-soft: light-dark(rgba(0, 105, 62, 0.1), rgba(108, 199, 154, 0.13));
+  --accent-glow: light-dark(rgba(0, 105, 62, 0.32), rgba(108, 199, 154, 0.42));
+  --on-accent: light-dark(#ffffff, #0a1d14);
+  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --shadow: light-dark(0 14px 40px rgba(0, 0, 0, 0.055), 0 18px 48px rgba(0, 0, 0, 0.55));
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  overflow-x: clip;
+  position: relative;
+}
+
+/* Scholar Folio cotton-paper grain + delicate double-hairline frame */
+body.landing-page::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+body.landing-page .folio-frame {
+  position: fixed;
+  inset: 14px 18px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  pointer-events: none;
+  z-index: 1;
+}
+body.landing-page .folio-frame::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  opacity: 0.45;
+}
+body.landing-page #bg-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Edge-to-edge header + Astrolabe + dip-pen ink Tutor masthead */
+body.landing-page .site-header {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  max-width: 1320px;
+  padding: 18px 32px;
+}
+body.landing-page .site-header .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  text-decoration: none;
+}
+body.landing-page .astrolabe-wrap {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+body.landing-page .astrolabe-wrap::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
+  opacity: 0.22;
+  pointer-events: none;
+}
+body.landing-page .brand .astrolabe-svg {
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  color: var(--accent);
+  fill: none;
+  position: relative;
+  z-index: 1;
+}
+body.landing-page .brand-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1;
+}
+body.landing-page .tutor-ink-svg {
+  display: block;
+  height: 48px;
+  width: auto;
+  overflow: visible;
+}
+body.landing-page .wordmark-open-glyph {
+  font-family: var(--serif);
+  font-size: 34px;
+  font-weight: 400;
+  fill: var(--text);
+  letter-spacing: -0.4px;
+}
+body.landing-page .tutor-ink-glyph {
+  font-family: 'Pinyon Script', var(--serif);
+  font-size: 48px;
+  font-weight: 400;
+  fill: var(--accent);
+  stroke: var(--accent);
+  stroke-width: 0.75px;
+  paint-order: stroke fill;
+}
+body.landing-page .brand-tagline {
+  font-family: var(--sans);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: var(--text-dim);
+  margin-top: -5px;
+  padding-left: 1px;
+}
+body.landing-page .tutor-ink-svg .ink-mask-stroke {
+  fill: none;
+  stroke: #ffffff;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@keyframes ink-write {
+  from {
+    stroke-dashoffset: var(--len);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes astrolabe-breathe {
+  0%,
+  100% {
+    opacity: 0.16;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 0.4;
+    transform: scale(1.1);
+  }
+}
+@keyframes astrolabe-spark {
+  0%,
+  100% {
+    opacity: 0.88;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.07);
+  }
+}
+@keyframes astrolabe-orbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body.landing-page .astrolabe-wrap::before {
+    animation: astrolabe-breathe 5.5s ease-in-out infinite;
+  }
+  body.landing-page .astrolabe-svg .spark-core {
+    transform-origin: center;
+    animation: astrolabe-spark 5.5s ease-in-out infinite;
+  }
+  body.landing-page .astrolabe-svg .light-ring {
+    transform-origin: center;
+    animation: astrolabe-orbit 16s linear infinite;
+  }
+  body.landing-page .tutor-ink-svg.is-writing .ink-mask-stroke {
+    stroke-dasharray: var(--len);
+    stroke-dashoffset: var(--len);
+    animation: ink-write var(--dur) cubic-bezier(0.32, 0.04, 0.22, 1) var(--delay) forwards;
+  }
+}
+
+/* Venice-style centered hero */
+body.landing-page main,
+body.landing-page footer {
+  position: relative;
+  z-index: 2;
+}
+body.landing-page .hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0;
+  max-width: 960px;
+  width: min(960px, 100% - 32px);
+  padding: 20px 0 44px;
+}
+body.landing-page .hero-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+body.landing-page .hero h1 {
+  font-size: clamp(2.15rem, 1.45rem + 2.3vw, 3.65rem);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+body.landing-page .hero h1 em {
+  margin-inline: auto;
+}
+@media (min-width: 720px) {
+  body.landing-page .hero h1 br {
+    display: none;
+  }
+  body.landing-page .hero h1 em {
+    display: inline-block;
+    margin-inline-start: 0.22em;
+    vertical-align: baseline;
+  }
+}
+body.landing-page .hero-tagline {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--accent);
+  margin: 10px 0 0;
+}
+body.landing-page .hero-description {
+  font-family: var(--serif);
+  font-size: clamp(1.12rem, 1rem + 0.35vw, 1.32rem);
+  line-height: 1.48;
+  color: var(--text-dim);
+  max-width: 52ch;
+  margin: 10px auto 22px;
+}
+
+/* Chat-style interactive Socratic demo card */
+body.landing-page .lesson-preview {
+  width: 100%;
+  max-width: 720px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  padding: 0;
+  text-align: left;
+  overflow: hidden;
+  transition: border-color 0.15s;
+}
+body.landing-page .lesson-preview:focus-within {
+  border-color: var(--accent);
+}
+body.landing-page .chat-bar {
+  padding: 11px 18px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+body.landing-page .chat-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+body.landing-page .live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+  flex: none;
+}
+body.landing-page .preview-top {
+  font-family: var(--sans);
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--text);
+  margin: 0;
+}
+body.landing-page .chat-bar-meta {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-faint);
+  flex: none;
+}
+body.landing-page .chat-body {
+  padding: 18px 20px 14px;
+}
+body.landing-page .conversation {
+  margin-top: 12px;
+  gap: 10px;
+}
+body.landing-page .conversation:first-child {
+  margin-top: 0;
+}
+body.landing-page .conversation .tutor-dot {
+  width: 24px;
+  height: 24px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11px;
+  margin-top: 2px;
+}
+body.landing-page .conversation.greeting p {
+  font-family: var(--sans);
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--text-dim);
+  padding-top: 2px;
+}
+body.landing-page .conversation:not(.greeting) p {
+  background: var(--bubble-tutor);
+  color: var(--text);
+  padding: 11px 15px;
+  border-radius: 4px 14px 14px 14px;
+  font-family: var(--serif);
+  font-size: 1.18rem;
+  line-height: 1.48;
+  max-width: 88%;
+}
+body.landing-page .sample-answer {
+  background: var(--accent);
+  color: var(--on-accent);
+  border: 0;
+  border-radius: 14px 14px 4px 14px;
+  font-family: var(--sans);
+  font-size: 0.92rem;
+  font-weight: 500;
+  padding: 10px 15px;
+  margin: 12px 0 12px auto;
+}
+body.landing-page .quick-replies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 12px 0 4px 34px;
+}
+body.landing-page .quick-replies[hidden] {
+  display: none;
+}
+body.landing-page .reply-chip {
+  padding: 6px 12px;
+  min-block-size: 2.25rem;
+  border-radius: 99px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text-dim);
+  font: 500 0.8rem / 1.15 var(--sans);
+  transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+}
+body.landing-page .reply-chip:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+body.landing-page .demo-form {
+  margin: 0;
+  padding: 11px 14px 11px 18px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  align-items: center;
+}
+body.landing-page .demo-form input {
+  border: 0;
+  background: transparent;
+  padding: 0.45em 0.4em;
+  border-radius: var(--radius-sm);
+  min-block-size: 2.5rem;
+}
+body.landing-page .demo-form input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+body.landing-page .demo-next {
+  margin: 0;
+  padding: 12px 18px;
+  background: var(--accent-soft);
+  border-top: 1px solid var(--border);
+  font-size: 0.88rem;
+}
+body.landing-page .hero .actions {
+  margin-top: 16px;
+  justify-content: center;
+  gap: 10px 18px;
+}
+body.landing-page .hero .actions .button {
+  min-block-size: 2.35rem;
+  padding: 0.45em 0.95em;
+  font-size: 0.85rem;
+}
+body.landing-page .hero .actions .text-link {
+  font-size: 0.88rem;
+}
+
+/* Method cards & Course Explorer */
+body.landing-page .how-section,
+body.landing-page .catalog-section {
+  padding: 52px 0;
+}
+body.landing-page .section-heading {
+  margin: 0 auto;
+  text-align: center;
+}
+body.landing-page .steps {
+  margin-top: 32px;
+  gap: 14px;
+}
+body.landing-page .steps article {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+}
+body.landing-page .step-num {
+  display: block;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  color: var(--accent);
+  letter-spacing: 0.06em;
+  margin-bottom: 6px;
+}
+body.landing-page .steps h3 {
+  font-size: 1.35rem;
+  margin-bottom: 8px;
+}
+body.landing-page .steps p {
+  font-family: var(--sans);
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+body.landing-page .surprise-btn {
+  align-self: flex-end;
+  white-space: nowrap;
+}
+body.landing-page .catalog-card {
+  background: var(--surface);
+  border-radius: 14px;
+}
+
+@media (max-width: 720px) {
+  body.landing-page .folio-frame {
+    display: none;
+  }
+  body.landing-page .site-header {
+    padding: 14px 16px;
+  }
+  body.landing-page .tutor-ink-svg {
+    height: 38px;
+  }
+  body.landing-page .quick-replies {
+    margin-left: 0;
+  }
+  body.landing-page .conversation:not(.greeting) p {
+    max-width: 100%;
+  }
 }

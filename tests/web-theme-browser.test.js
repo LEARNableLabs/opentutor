@@ -56,7 +56,10 @@ describe.skipIf(!executablePath)('in a browser (#459)', () => {
       await page.goto(`${origin}/${file}`);
       expect(await page.evaluate(() => document.documentElement.dataset.theme), file).toBe(stored);
       const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-      expect(bg, file).toBe(stored === 'dark' ? 'rgb(29, 25, 22)' : 'rgb(245, 241, 232)');
+      const expected = file === 'index.html'
+        ? (stored === 'dark' ? 'rgb(12, 13, 13)' : 'rgb(250, 249, 246)')
+        : (stored === 'dark' ? 'rgb(29, 25, 22)' : 'rgb(245, 241, 232)');
+      expect(bg, file).toBe(expected);
     }
     await context.close();
   });

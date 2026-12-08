@@ -184,6 +184,7 @@ it('swaps the sample for a form, sends the answer, renders the reply as text, th
   await settle();
   expect(page.$('#demo-sample').hidden).toBe(true);
   expect(page.$('#demo-form').hidden).toBe(false);
+  expect(page.$('#demo-chips').hidden).toBe(false);
   expect(page.$('#demo-next').hidden).toBe(true);
 
   await answer(page, '  What if they took turns?  ');
@@ -197,6 +198,7 @@ it('swaps the sample for a form, sends the answer, renders the reply as text, th
   expect(page.created.some((n) => n.tagName === 'IMG')).toBe(false);
 
   expect(page.$('#demo-form').hidden).toBe(true);
+  expect(page.$('#demo-chips').hidden).toBe(true);
   expect(page.$('#demo-next').hidden).toBe(false);
   expect(page.$('#demo-signup').href).toBe('/login.html?mode=signup&topic=game-theory&demo=1');
   expect(page.$('#demo-signup').textContent).toBe('Save my progress and continue');
@@ -207,6 +209,7 @@ it('shows the call to action instead of the form once this browser has had its r
   const page = landing(() => { throw new Error('the demo must not be called'); }, { 'opentutor-demo-used': '1' });
   await settle();
   expect(page.$('#demo-form').hidden).toBe(true);
+  expect(page.$('#demo-chips').hidden).toBe(true);
   expect(page.$('#demo-sample').hidden).toBe(true);
   expect(page.$('#demo-next').hidden).toBe(false);
   expect(page.calls.some((c) => c.url === '/api/demo')).toBe(false);
@@ -215,8 +218,8 @@ it('shows the call to action instead of the form once this browser has had its r
 it('shows a labelled recorded example, with signup second, when the demo is at its cap, fails, or cannot be reached (#463)', async () => {
   for (const [respond, note] of [
     [() => Response.json({ error: 'Busy.', signup: true }, { status: 429 }), /^The live demo is at its limit right now/],
-    [() => Response.json({ error: 'openrouter: HTTP 402' }, { status: 503 }), /^The tutor could not reply just now/],
-    [() => Promise.reject(new TypeError('Failed to fetch')), /^The tutor could not reply just now/],
+    [() => Response.json({ error: 'openrouter: HTTP 402' }, { status: 503 }), /^Tutor could not reply just now/],
+    [() => Promise.reject(new TypeError('Failed to fetch')), /^Tutor could not reply just now/],
   ]) {
     const page = landing(respond);
     await settle();
@@ -359,4 +362,8 @@ it('features full beginner courses and finds descriptions, concepts, and alterna
   page.$('#catalog-search').value = 'zzzz';
   page.$('#catalog-search').dispatch('input');
   expect(page.$('#catalog-status').textContent).toMatch(/No courses match.*Try/);
+
+  page.$('#catalog-surprise').click();
+  expect(page.$('#catalog-search').value).toBe('');
+  expect(page.$('#catalog-status').textContent).toMatch(/4 of 4 courses/);
 });

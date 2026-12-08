@@ -24,11 +24,41 @@
     <link rel="icon" href="/favicon.png" type="image/png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preload" href="/fonts/eb-garamond-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/pinyon-script-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/welcome.css" />
   </head>
-  <body>
+  <body class="landing-page">
+    <div class="folio-frame" aria-hidden="true"></div>
+    <canvas id="bg-canvas" aria-hidden="true"></canvas>
     <header class="site-header">
-      <a class="brand" href="/"><svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C13 7 17 11 24 12C17 13 13 17 12 24C11 17 7 13 0 12C7 11 11 7 12 0Z" /></svg><span class="brand-open">Open</span><span>Tutor</span></a>
+      <a class="brand" href="/" aria-label="OpenTutor">
+        <span class="astrolabe-wrap">
+          <svg class="brand-mark astrolabe-svg" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <g class="light-ring">
+              <circle cx="16" cy="16" r="12.2" stroke="currentColor" stroke-width="1.35" stroke-dasharray="54 22.6" stroke-linecap="round" opacity="0.65" />
+              <circle cx="16" cy="3.8" r="1.25" fill="currentColor" opacity="0.85" />
+            </g>
+            <circle cx="16" cy="16" r="9.4" stroke="currentColor" stroke-width="0.75" opacity="0.22" />
+            <path class="spark-core" d="M16 6.8C17 12.2 19.8 15 25.2 16C19.8 17 17 19.8 16 25.2C15 19.8 12.2 17 6.8 16C12.2 15 15 12.2 16 6.8Z" fill="currentColor" />
+          </svg>
+        </span>
+        <span class="brand-stack">
+          <svg class="tutor-ink-svg" id="tutor-ink-svg" viewBox="0 0 218 54" aria-hidden="true">
+            <defs>
+              <mask id="tutor-pen-mask" maskUnits="userSpaceOnUse">
+                <rect x="0" y="0" width="218" height="54" fill="black" />
+                <path class="ink-mask-stroke" style="--len:64; --dur:0.95s; --delay:0.20s" stroke-width="14" d="M70 14 C84 8, 102 8, 122 10" />
+                <path class="ink-mask-stroke" style="--len:56; --dur:0.85s; --delay:1.05s" stroke-width="16" d="M104 11 C99 22, 92 36, 84 46" />
+                <path class="ink-mask-stroke" style="--len:180; --dur:2.15s; --delay:1.80s" stroke-width="20" d="M102 38 C112 36, 121 38, 130 35 C137 29, 142 15, 147 12 C143 22, 139 38, 147 39 C158 39, 166 30, 177 36 C186 39, 195 33, 210 30" />
+                <path class="ink-mask-stroke" style="--len:34; --dur:0.55s; --delay:3.85s" stroke-width="12" d="M132 22 L158 19" />
+              </mask>
+            </defs>
+            <text class="wordmark-open-glyph" x="0" y="40">Open</text>
+            <text class="tutor-ink-glyph" x="72" y="40" mask="url(#tutor-pen-mask)">Tutor</text>
+          </svg>
+          <span class="brand-tagline">Make elite education ordinary.</span>
+        </span>
+      </a>
       <nav aria-label="Main navigation">
         <a href="#how-it-works">The method</a><a href="#topics">Explore topics</a
         ><a href="/login.html" id="login-link">Log in</a
@@ -46,42 +76,49 @@
           <p class="hero-description">
             A personal tutor that adapts to you, from game theory to a better loaf of bread.
           </p>
-          <div class="actions">
-            <a class="button" href="#demo">Try the demo</a>
-            <a class="text-link" href="#topics">Explore topics</a>
-            <a class="text-link" id="hero-signup" href="/login.html?mode=signup">Create a free account</a>
-          </div>
         </div>
         <div id="demo" class="lesson-preview" aria-label="Example of an OpenTutor lesson">
-          <p class="preview-top">Try a question from Game theory</p>
-          <h2>Why is cooperation<br />sometimes so hard?</h2>
-          <div class="conversation" id="demo-intro">
-            <span class="tutor-dot" aria-hidden="true">✦</span>
-            <p>
-              Hi, I’m OpenTutor, your AI tutor. I’ll ask questions and help you work through your
-              ideas. Let’s try one together.
-            </p>
+          <div class="chat-bar">
+            <div class="chat-bar-left">
+              <span class="live-dot" aria-hidden="true"></span>
+              <p class="preview-top">Game theory · Why is cooperation sometimes so hard?</p>
+            </div>
+            <span class="chat-bar-meta">No sign-in</span>
           </div>
-          <div class="conversation" id="demo-question">
-            <span class="tutor-dot" aria-hidden="true">✦</span>
-            <p>
-              Two neighbours share a garden. Both benefit when it’s cared for, but each would rather
-              let the other do the work. What would you try?
-            </p>
-          </div>
-          <div id="demo-sample">
-            <p class="sample-label">
-              Example exchange: written to show how the tutor answers, not a live reply.
-            </p>
-            <div class="sample-answer">“What if they took turns?”</div>
-            <div class="conversation">
+          <div class="chat-body">
+            <div class="conversation greeting" id="demo-intro">
               <span class="tutor-dot" aria-hidden="true">✦</span>
               <p>
-                Good starting point. What makes you trust that your neighbour will take their turn?
+                Hi, I’m Tutor. I’ll ask questions and help you work through your ideas. Let’s try
+                one together.
               </p>
             </div>
+            <div class="conversation" id="demo-question">
+              <span class="tutor-dot" aria-hidden="true">✦</span>
+              <p>
+                Two neighbours share a garden. Both benefit when it’s cared for, but each would rather
+                let the other do the work. What would you try?
+              </p>
+            </div>
+            <div id="demo-chips" class="quick-replies" hidden>
+              <button type="button" class="reply-chip">Take turns each week</button>
+              <button type="button" class="reply-chip">Split the garden in half</button>
+              <button type="button" class="reply-chip">Fine whoever skips</button>
+            </div>
+            <div id="demo-sample">
+              <p class="sample-label">
+                Example exchange: written to show how Tutor answers, not a live reply.
+              </p>
+              <div class="sample-answer">“What if they took turns?”</div>
+              <div class="conversation">
+                <span class="tutor-dot" aria-hidden="true">✦</span>
+                <p>
+                  Good starting point. What makes you trust that your neighbour will take their turn?
+                </p>
+              </div>
+            </div>
+            <div id="demo-thread" role="log" aria-label="Demo conversation" aria-live="polite"></div>
           </div>
-          <div id="demo-thread" role="log" aria-label="Demo conversation" aria-live="polite"></div>
           <form id="demo-form" class="demo-form" hidden>
             <input
               id="demo-answer"
@@ -99,6 +136,11 @@
             >
           </p>
         </div>
+        <div class="actions">
+          <a class="button" href="#demo">Try the demo</a>
+          <a class="text-link" href="#topics">Explore topics</a>
+          <a class="text-link" id="hero-signup" href="/login.html?mode=signup">Create a free account</a>
+        </div>
       </section>
       <section id="how-it-works" class="how-section">
         <div class="section-heading">
@@ -110,13 +152,15 @@
         </div>
         <div class="steps">
           <article>
+            <span class="step-num" aria-hidden="true">01</span>
             <h3>Deliberate Practice</h3>
             <p>
               Daily adaptive challenges that target your learning edge. Each lesson is a short
-              Socratic conversation: your tutor asks before it explains.
+              Socratic conversation: Tutor asks before explaining.
             </p>
           </article>
           <article>
+            <span class="step-num" aria-hidden="true">02</span>
             <h3>Spaced Repetition</h3>
             <p>
               Data-driven recall scheduling — so what matters sticks. Concepts that tripped you
@@ -124,14 +168,16 @@
             </p>
           </article>
           <article>
+            <span class="step-num" aria-hidden="true">03</span>
             <h3>Learning Anywhere</h3>
             <p>Learn in your browser, in Telegram, or inside the AI agent you already use.</p>
           </article>
           <article>
+            <span class="step-num" aria-hidden="true">04</span>
             <h3>Effortless Consistency</h3>
             <p>
               Lessons take a few minutes, and your progress is saved after each one. On Telegram,
-              your tutor brings you each day’s lesson.
+              Tutor brings you each day’s lesson.
             </p>
           </article>
         </div>
@@ -155,6 +201,7 @@
                 <option value="">All categories</option>
               </select>
             </label>
+            <button id="catalog-surprise" class="secondary surprise-btn" type="button">✦ Surprise me</button>
           </div>
         </div>
         <p id="catalog-category-description" class="catalog-category-description" role="status"></p>
@@ -173,5 +220,6 @@
       ><span class="footer-links"><a href="/privacy.html">Privacy</a><a href="https://github.com/LEARNableLabs/opentutor">Source on GitHub</a></span>
     </footer>
     <script type="module" src="/welcome.js"></script>
+    <script type="module" src="/js/celestial-bg.js"></script>
   </body>
 </html>
