@@ -1304,8 +1304,7 @@ async function sendLessonAnswer(text, choice = null) {
   try {
     const data = await streamLesson({ topicSlug: topic, answer, choice, ...lessonAt, ...rated }, (chunk) => {
       if (!current()) return;
-      if (status.textContent !== 'Tutor reply in progress…') status.textContent = 'Tutor reply in progress…';
-      $('#lesson-preview-status').classList.remove('hidden');
+      if (status.textContent !== 'Tutor is replying…') status.textContent = 'Tutor is replying…';
       appendToBubble($('#lesson-preview'), chunk);
     }, request.signal);
     if (!current()) return;
@@ -1327,9 +1326,12 @@ async function sendLessonAnswer(text, choice = null) {
       companion(null);
       if (err.discard) clearLessonPreview(); // #54: the provider rejected what had streamed
       const preview = $('#lesson-preview');
-      const partial = preview.textContent;
-      // #517: expose the retained reply once recovery directs the learner to it.
-      if (partial) preview.setAttribute('aria-hidden', 'false');
+      const partial = preview.dataset.raw || preview.textContent;
+      // #517, #556: expose the retained reply and "Incomplete tutor reply" label only after an actual interruption.
+      if (partial) {
+        preview.setAttribute('aria-hidden', 'false');
+        $('#lesson-preview-status').classList.remove('hidden');
+      }
       status.textContent = partial ? 'Tutor reply interrupted. The preview below is incomplete. Check your answer to continue.'
         : ['Answer interrupted.', err.message, 'Check your answer to continue.'].filter(Boolean).join(' ');
       showAnswerRecovery(draft);

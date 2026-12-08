@@ -1120,6 +1120,33 @@ it('keeps an incomplete preview until the interrupted turn is reconciled (#194)'
   expect(requests.filter((body) => !body.recover && body.answer)).toHaveLength(1);
 });
 
+it('keeps "Incomplete tutor reply" hidden while a slow lesson reply is streaming normally (#556)', async () => {
+  const encoder = new TextEncoder();
+  let sendRest;
+  const stream = new ReadableStream({
+    start(controller) {
+      controller.enqueue(encoder.encode('event: token\ndata: "Thinking through "\n\n'));
+      sendRest = () => {
+        controller.enqueue(encoder.encode('event: token\ndata: "your answer."\n\n'));
+        controller.enqueue(encoder.encode(`event: done\ndata: ${JSON.stringify({ ...LESSON_START, step: 1, reply: 'Thinking through your answer.' })}\n\n`));
+        controller.close();
+      };
+    },
+  });
+  const f = await lessonWith([new Response(stream, { headers: { 'Content-Type': 'text/event-stream' } })]);
+  f.$('#lesson-input').value = 'My reasoning';
+  const pending = f.$('#btn-lesson-answer').click();
+  await settle();
+  expect(f.$('#lesson-status').textContent).toBe('Tutor is replying…');
+  expect(f.$('#lesson-preview').innerHTML).toContain('Thinking through');
+  expect(f.$('#lesson-preview-status').classList.contains('hidden')).toBe(true);
+
+  sendRest();
+  await pending;
+  expect(f.$('#lesson-preview-status').classList.contains('hidden')).toBe(true);
+  expect(f.$('#lesson-progress').textContent).toBe('Step 2');
+});
+
 it('removes the preview of a reply the provider rejected (#54)', async () => {
   const f = await lessonWith([new Response(
     'event: token\ndata: "Rejected words"\n\nevent: error\ndata: {"error":"Try again.","discard":true}\n\n',
