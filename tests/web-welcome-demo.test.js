@@ -212,7 +212,29 @@ it('shows the call to action instead of the form once this browser has had its r
   expect(page.$('#demo-chips').hidden).toBe(true);
   expect(page.$('#demo-sample').hidden).toBe(true);
   expect(page.$('#demo-next').hidden).toBe(false);
+  expect(page.$('#demo-signup').textContent).toBe('Start Game Theory');
+  expect(page.$('#demo-signup').href).toBe('/login.html?mode=signup&topic=game-theory');
   expect(page.calls.some((c) => c.url === '/api/demo')).toBe(false);
+});
+
+it('restores the saved demo exchange after a refresh and preserves signup handoff (#554)', async () => {
+  const draft = new Map();
+  const stored = {};
+  const guestAnswer = 'Take turns watering each week';
+  const reply = 'What makes you trust your neighbour will take their turn?';
+  const first = landing(() => Response.json({ reply }), stored, '', { draft });
+  await answer(first, guestAnswer);
+  expect(draft.size).toBe(1);
+
+  // Refreshing the landing page in the same tab keeps the conversation visible as plain text.
+  const refreshed = landing(() => { throw new Error('the demo must not be called'); }, { 'opentutor-demo-used': '1' }, '', { draft });
+  await settle();
+  expect(bubbles(refreshed)).toEqual([guestAnswer, reply]);
+  expect(refreshed.htmlWrites).toEqual([]);
+  expect(refreshed.$('#demo-form').hidden).toBe(true);
+  expect(refreshed.$('#demo-next').hidden).toBe(false);
+  expect(refreshed.$('#demo-signup').textContent).toBe('Save my progress and continue');
+  expect(refreshed.$('#demo-signup').href).toBe('/login.html?mode=signup&topic=game-theory&demo=1');
 });
 
 it('shows a labelled recorded example, with signup second, when the demo is at its cap, fails, or cannot be reached (#463)', async () => {
