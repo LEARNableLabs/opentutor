@@ -8,6 +8,7 @@ import {
   ARTIFACT_LIMITS,
   buildTeacherPrompt,
   buildOnboardingPrompt,
+  buildLessonPlanPrompt,
   buildSocraticResponsePrompt,
   untrustedData,
   clip,
@@ -405,4 +406,26 @@ it('gives the Critic optional scene descriptions paired with numbered screenshot
   expect(system).toContain('step-02.png');
   expect(system).toContain('Check the rendered scene');
   expect(build().system).not.toContain('Check the rendered scene');
+});
+
+describe('witty new-course kickoff intro (Phase 4)', () => {
+  const skills = new Map([['teaching-method', 'Socratic method.']]);
+  const lesson = { day: 1, title: 'Nash Equilibrium', module: 'Foundations', concepts: ['Nash equilibrium'] };
+
+  it('includes a first-time OpenTutor intro field on Lesson 1 for brand-new learners', () => {
+    const { system } = buildLessonPlanPrompt(skills, lesson, { firstLessonOfCourse: true, firstTimeEver: true });
+    expect(system).toContain('"intro":');
+    expect(system).toContain('OpenTutor');
+  });
+
+  it('includes a course-welcome intro field on Lesson 1 for returning learners starting a new course', () => {
+    const { system } = buildLessonPlanPrompt(skills, lesson, { firstLessonOfCourse: true, firstTimeEver: false });
+    expect(system).toContain('"intro":');
+    expect(system).toContain('welcoming the learner to this new course');
+  });
+
+  it('omits the intro field on subsequent lessons', () => {
+    const { system } = buildLessonPlanPrompt(skills, lesson, { firstLessonOfCourse: false, firstTimeEver: false });
+    expect(system).not.toContain('"intro":');
+  });
 });

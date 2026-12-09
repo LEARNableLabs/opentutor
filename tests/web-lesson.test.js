@@ -1239,6 +1239,16 @@ describe('#291 adaptive lessons', () => {
     expect(retry.reply).toContain(contextual);
     expect(retry.reply).not.toContain(PLAN.application);
   });
+
+  it('prepends the planned witty intro on Lesson 1 only (Phase 4)', async () => {
+    const intro = 'Welcome to Demo — I am OpenTutor, your Socratic guide. Ready to dive in?';
+    adapter.generate.mockResolvedValueOnce({
+      text: JSON.stringify({ ...PLAN, intro }),
+    });
+    const { body: opened } = await start();
+    expect(opened.reply.startsWith(`${intro}\n\n`)).toBe(true);
+    expect(opened.reply).toContain(`**Goal:** ${PLAN.goal}`);
+  });
 });
 
 // #533: Use the saved question and keep the visual request outside the lesson's grading state.
