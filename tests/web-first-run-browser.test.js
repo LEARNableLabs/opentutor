@@ -78,7 +78,11 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
       const pathname = new URL(route.request().url()).pathname;
       const response = routes[pathname] ?? defaults[pathname] ?? {};
       const body = typeof response === 'function' ? await response(route.request()) : response;
-      await route.fulfill({ json: body });
+      if (body && typeof body === 'object' && '__status' in body) {
+        await route.fulfill({ status: body.__status, json: body.body ?? {} });
+      } else {
+        await route.fulfill({ json: body });
+      }
     });
     await page.goto(origin + path, { waitUntil: 'domcontentloaded' });
   }
@@ -736,5 +740,41 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
       releaseUser();
       await c.check();
     }
+  });
+
+  it('reveals Next immediately on explicit course switch and avoids first-lesson copy if /api/user fails (#562)', async () => {
+    const second = { slug: 'bayesian-thinking', topic: 'Bayesian Thinking', completed: 0, total: 10, next: { day: 1, title: 'Priors' } };
+    let releaseUser;
+    const userGate = new Promise((resolve) => { releaseUser = resolve; });
+    await open({
+      routes: {
+        '/api/progress': { active_topics: [slug, second.slug], topics: [{ slug, completed: 0, total: 5 }, { slug: second.slug, completed: 0, total: 10 }], history: [], streak: 0 },
+        '/api/topics': [course, second],
+        '/api/user': async () => {
+          await userGate;
+          return { __status: 500, body: { error: 'unavailable' } };
+        },
+      },
+    });
+    await page.locator('#active-topic option[value="bayesian-thinking"]').waitFor({ state: 'attached' });
+    expect(await page.textContent('#empty-title')).toBe('Loading your progress…');
+    expect(await page.locator('#btn-next').isVisible()).toBe(false);
+
+    // Explicit course selection while /api/user is pending should immediately reveal Next.
+    await page.getByRole('button', { name: 'Courses', exact: true }).click();
+    await page.locator('#active-topic').selectOption(second.slug);
+    await shown('#btn-next');
+    expect(await page.locator('#btn-next').isVisible()).toBe(true);
+    releaseUser();
+
+    // Fresh load where /api/user fails must show neutral copy, never first-lesson copy.
+    await open({
+      routes: {
+        '/api/progress': { active_topics: [slug], topics: [{ slug, completed: 0, total: 5 }], history: [], streak: 0 },
+        '/api/user': { __status: 500, body: { error: 'unavailable' } },
+      },
+    });
+    await shown('#btn-next');
+    expect(await page.textContent('#empty-title')).toBe('Ready to learn?');
   });
 });

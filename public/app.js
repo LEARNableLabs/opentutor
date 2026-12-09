@@ -547,7 +547,6 @@ $('#btn-review').addEventListener('click', () => {
   const topic = dueReviewTopics().find(({ slug }) => !unfinished.has(slug));
   if (topic) return startLesson({ reviewTopic: topic.slug });
 });
-$('#active-topic').addEventListener('change', showLessonAction);
 $('#btn-lesson-answer').addEventListener('click', () => sendLessonAnswer());
 $('#btn-lesson-hint').addEventListener('click', requestLessonHint);
 $('#btn-lesson-visual').addEventListener('click', requestLessonVisual);
@@ -781,8 +780,8 @@ function newChoice() {
 const unfinished = new Set();
 // #562: stay in a neutral loading state until /api/user resolves so returning learners never see
 // first-lesson copy flash before saved progress and in-flight lessons arrive.
-let savedStateReady = false;
-const homeStatePending = () => !savedStateReady && !lessonActive && !latestChoice;
+let savedStateStatus = 'pending'; // 'pending' | 'ready' | 'failed'
+const homeStatePending = () => savedStateStatus === 'pending' && !lessonActive && !latestChoice;
 
 function dueReviewTopics() {
   return (progressStats.topics || []).filter(({ scheduledReviews }) => counted(scheduledReviews));
@@ -818,7 +817,9 @@ function showLessonAction() {
       const started = progressStats.history?.some(({ topic }) => topic === picked);
       title.textContent = !picked ? 'What are you curious about today?'
         : unfinished.has(picked) ? 'Pick up where you left off.'
-          : started ? 'Ready for your next lesson?' : 'Ready for your first lesson?';
+          : started ? 'Ready for your next lesson?'
+            : savedStateStatus === 'failed' ? 'Ready to learn?'
+              : 'Ready for your first lesson?';
       $('#empty-hint').classList.toggle('hidden', Boolean(picked));
     }
   }
@@ -1803,6 +1804,7 @@ let buildTimer;
 let watchedBuild;
 $('#active-topic').addEventListener('change', () => {
   newChoice();
+  showLessonAction();
   watchTopicBuild($('#active-topic').value);
   $('#topic-select').classList.add('course-picked');
   if ($('#active-topic').value && openPanel === 'topics') {
@@ -2230,14 +2232,18 @@ $('#onboarding-input').addEventListener('keydown', (e) => {
 async function checkOnboarding() {
   try {
     const res = await fetch('/api/user');
-    if (!res.ok) return; // unknown is not "no profile": never onboard a returning student by mistake
+    if (!res.ok) {
+      savedStateStatus = 'failed';
+      return; // unknown is not "no profile": never onboard a returning student by mistake
+    }
     const data = await res.json();
-    savedStateReady = true;
+    savedStateStatus = 'ready';
     // A student with topics was onboarded, whatever the profile says (#155).
     if (!data.hasProfile && !data.onboarded && !openPanel) showOnboarding(data.welcome?.name);
     else if (data.welcome) showWelcome(data.welcome, data.hasProfile);
-  } catch { /* server might not support it yet */ } finally {
-    savedStateReady = true;
+  } catch {
+    savedStateStatus = 'failed';
+  } finally {
     showLessonAction();
   }
 }
