@@ -1248,6 +1248,15 @@ describe('#291 adaptive lessons', () => {
     const { body: opened } = await start();
     expect(opened.reply.startsWith(`${intro}\n\n`)).toBe(true);
     expect(opened.reply).toContain(`**Goal:** ${PLAN.goal}`);
+
+    // Lesson 2 (after Lesson 1 is completed) must NOT request or prepend the kickoff intro.
+    state.deleteKV('web_lesson:demo');
+    state.markLessonComplete('demo', 1);
+    adapter.generate.mockResolvedValueOnce({
+      text: JSON.stringify({ ...PLAN, intro }),
+    });
+    const { body: lesson2 } = await start();
+    expect(lesson2.reply).not.toContain(intro);
   });
 });
 

@@ -216,9 +216,7 @@ export async function deliverNextLesson(topicSlug, chatId, channel, skills) {
   // The bot applies its directives itself (above), so they travel in the student-model text.
   const videoResources = lessonVideoResources(lesson.resources);
   const prebuiltScene = selectSceneVisual(lesson.visual);
-  const completedInCourse = (curriculum.modules || [])
-    .flatMap((m) => m.lessons || [])
-    .filter((l) => l.status === 'completed').length;
+  const completedInCourse = (curriculum?.lessons || []).filter((l) => l.status === 'completed').length;
   const firstLessonOfCourse = completedInCourse === 0;
   const botProgress = coreState.readProgress?.();
   const firstTimeEver = firstLessonOfCourse && botProgress != null && !(botProgress.history?.length > 0);
