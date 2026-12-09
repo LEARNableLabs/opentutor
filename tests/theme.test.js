@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { readStylesheet } from './helpers/browser-scripts.js';
 
 // #459: one theme preference for every page, applied before first paint.
 const read = (file) => fs.readFileSync(new URL(`../public/${file}`, import.meta.url), 'utf8');
@@ -92,7 +93,7 @@ describe('the stylesheets (#459)', () => {
   });
 
   it('has no colour that only one theme can show, outside the self-contained paper panels', () => {
-    const style = read('style.css');
+    const style = readStylesheet('style.css');
     expect(style).not.toMatch(/\[data-theme='dark'\] #onboarding-overlay/); // that left the system's dark with a light scrim
     expect(style).toMatch(/#onboarding-overlay[\s\S]*?background: light-dark\(/);
   });

@@ -8,6 +8,9 @@ const SAID_OR_READ = [
   'lib/core/prompts.js',
   'lib/core/llm-access.js',
   'public/app.js',
+  'public/js/onboarding.js',
+  'public/js/lesson.js',
+  'public/js/chat.js',
   'public/learn.html',
   'scripts/bot/context.js',
   'scripts/bot/onboarding.js',
@@ -35,7 +38,7 @@ describe('the assistant is called OpenTutor', () => {
     },
   );
 
-  it.each(['public/app.js', 'scripts/bot/onboarding.js'])('%s greets as OpenTutor', (file) => {
+  it.each(['public/js/onboarding.js', 'scripts/bot/onboarding.js'])('%s greets as OpenTutor', (file) => {
     expect(fs.readFileSync(file, 'utf8')).toMatch(/I[’']m OpenTutor/);
   });
 });
