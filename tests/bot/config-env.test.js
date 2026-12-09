@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const { loadEnv } = await import('../../scripts/bot/config.js');
+const { loadEnv } = await import('../../platforms/messaging/config.js');
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ot-env-'));
 const file = path.join(dir, '.env');
 afterEach(() => { delete process.env.OT_ENV_FIXTURE_A; delete process.env.OT_ENV_FIXTURE_B; });
@@ -17,7 +17,7 @@ it('fills unset variables from .env but keeps an exported empty value', () => {
 });
 
 it('falls back to the default schedule for an empty or malformed SCHEDULE_TIMES (#444)', async () => {
-  const { scheduleTimes } = await import('../../scripts/bot/config.js');
+  const { scheduleTimes } = await import('../../platforms/messaging/config.js');
   expect(scheduleTimes('')).toEqual(['09:00', '13:00', '19:00']);
   expect(scheduleTimes(undefined)).toEqual(['09:00', '13:00', '19:00']);
   expect(scheduleTimes('nonsense, 25:00')).toEqual(['09:00', '13:00', '19:00']);

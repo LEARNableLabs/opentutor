@@ -38,8 +38,8 @@ jobs:
           # The exact deployment URL is behind Vercel's deployment protection. Without the bypass
           # secret, check the public production alias instead of failing on the protection redirect.
           if [ -n "$VERCEL_AUTOMATION_BYPASS_SECRET" ]; then
-            node scripts/web/deployment-smoke.js "$DEPLOYMENT_URL"
+            node platforms/web/deployment-smoke.js "$DEPLOYMENT_URL"
           else
             echo "::notice::VERCEL_AUTOMATION_BYPASS_SECRET is not set; checking the public alias $PRODUCTION_URL instead of $DEPLOYMENT_URL."
-            node scripts/web/deployment-smoke.js "$PRODUCTION_URL"
+            node platforms/web/deployment-smoke.js "$PRODUCTION_URL"
           fi

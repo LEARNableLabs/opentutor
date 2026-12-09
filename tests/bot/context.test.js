@@ -6,7 +6,7 @@ const state = vi.hoisted(() => ({
   memory: 'Asked about topology.',
 }));
 
-vi.mock('../../scripts/bot/config.js', () => ({
+vi.mock('../../platforms/messaging/config.js', () => ({
   PATHS: {
     skill: '/missing/skill', onboardingSkill: '/missing/onboarding', references: '/missing/references',
     templates: '/missing/templates', identity: '/missing/identity', soul: '/missing/soul',
@@ -14,7 +14,7 @@ vi.mock('../../scripts/bot/config.js', () => ({
   },
 }));
 
-vi.mock('../../scripts/bot/state.js', () => ({
+vi.mock('../../platforms/messaging/state.js', () => ({
   readUser: vi.fn(() => state.user),
   readProgress: vi.fn(() => state.progress),
   readRecentMemory: vi.fn(() => state.memory),
@@ -24,7 +24,7 @@ import {
   buildChatPrompt,
   buildOnboardingPrompt,
   buildQuizPrompt,
-} from '../../scripts/bot/context.js';
+} from '../../platforms/messaging/context.js';
 
 describe('task-specific tutor prompts', () => {
   const skills = new Map([

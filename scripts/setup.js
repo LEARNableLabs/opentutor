@@ -186,7 +186,7 @@ export function setupOpenClawLike(platformId, student) {
   tick(`onboarding skill → ${onboardingSkillDst}`);
 
   const wsDst = path.join(root, 'workspaces', 'tutor');
-  const ocSoul = path.join(REPO_ROOT, 'openclaw', 'SOUL.md');
+  const ocSoul = path.join(REPO_ROOT, 'platforms', 'agents', 'claws', 'openclaw', 'SOUL.md');
   installWorkspace(wsDst, {
     includeAgentsMd: true,
     overrides: fs.existsSync(ocSoul) ? { 'SOUL.md': ocSoul } : {},

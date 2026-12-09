@@ -2,7 +2,7 @@ import { vi, describe, it, expect, beforeEach } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 
-vi.mock('../../scripts/bot/config.js', () => ({
+vi.mock('../../platforms/messaging/config.js', () => ({
   PATHS: {
     root: '/tmp/opentutor-test',
     workspace: '/tmp/opentutor-test-workspace',
@@ -10,11 +10,11 @@ vi.mock('../../scripts/bot/config.js', () => ({
   },
 }));
 
-vi.mock('../../scripts/bot/claude.js', () => ({
+vi.mock('../../platforms/messaging/claude.js', () => ({
   generate: vi.fn(),
 }));
 
-vi.mock('../../scripts/bot/state.js', async () => ({
+vi.mock('../../platforms/messaging/state.js', async () => ({
   // The bot's core state (#315): an instance of the mocked TutorState below.
   coreState: new (await import('../../lib/core/state.js')).TutorState(),
   getNextLesson: vi.fn(),
@@ -27,11 +27,11 @@ vi.mock('../../scripts/bot/state.js', async () => ({
   appendMemory: vi.fn(),
 }));
 
-vi.mock('../../scripts/bot/session.js', () => ({
+vi.mock('../../platforms/messaging/session.js', () => ({
   appendMessage: vi.fn(),
 }));
 
-vi.mock('../../scripts/bot/spaced-repetition.js', () => ({
+vi.mock('../../platforms/messaging/spaced-repetition.js', () => ({
   registerLessonConcepts: vi.fn(),
   getDueReviews: vi.fn(() => []),
   recordReview: vi.fn(),
@@ -72,7 +72,7 @@ vi.mock('../../lib/core/deliberate-practice.js', () => ({
   namesConcept: vi.fn(() => true),
 }));
 
-vi.mock('../../scripts/bot/logger.js', () => ({
+vi.mock('../../platforms/messaging/logger.js', () => ({
   log: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
@@ -86,7 +86,7 @@ fs.renameSync.mockImplementation(() => {});
 fs.existsSync.mockReturnValue(false);
 
 const { getCorrectAnswer, getLessonContext, deliverNextLesson, stripAnswerKey } = await import(
-  '../../scripts/bot/lesson.js'
+  '../../platforms/messaging/lesson.js'
 );
 
 describe('answer parsing', () => {
@@ -117,7 +117,7 @@ describe('deliverNextLesson', () => {
   });
 
   it('sends completion message when all lessons are done', async () => {
-    const { getNextLesson, readCurriculum } = await import('../../scripts/bot/state.js');
+    const { getNextLesson, readCurriculum } = await import('../../platforms/messaging/state.js');
     getNextLesson.mockReturnValue(null);
     readCurriculum.mockReturnValue({ topic: 'Math', lessons: [1, 2, 3] });
 
@@ -131,7 +131,7 @@ describe('deliverNextLesson', () => {
 
   // #235: a BLOCK raised by the last lesson was never reviewed: "all done" came first.
   it('reviews a BLOCK the last lesson raised before saying all lessons are done', async () => {
-    const { getNextLesson, readCurriculum } = await import('../../scripts/bot/state.js');
+    const { getNextLesson, readCurriculum } = await import('../../platforms/messaging/state.js');
     const { applyDirectives } = await import('../../lib/core/deliberate-practice.js');
     getNextLesson.mockReturnValue(null);
     readCurriculum.mockReturnValue({ topic: 'Math', lessons: [{ lesson: 1, title: 'Sets' }, { lesson: 2, title: 'Maps' }] });
@@ -147,9 +147,9 @@ describe('deliverNextLesson', () => {
     ["Bayes' theorem", "Bayes' theorem"],
     ['C** types & List<int>', 'C&#42;&#42; types &amp; List&lt;int&gt;'],
   ])('formats the fallback retrieval question for %s', async (concept, html) => {
-    const { getNextLesson, readCurriculum } = await import('../../scripts/bot/state.js');
-    const { generate } = await import('../../scripts/bot/claude.js');
-    const { getDueReviews } = await import('../../scripts/bot/spaced-repetition.js');
+    const { getNextLesson, readCurriculum } = await import('../../platforms/messaging/state.js');
+    const { generate } = await import('../../platforms/messaging/claude.js');
+    const { getDueReviews } = await import('../../platforms/messaging/spaced-repetition.js');
     getNextLesson.mockReturnValue({ lesson: 1, title: 'Sets', concepts: ['sets'] });
     readCurriculum.mockReturnValue({ topic: 'Math', lessons: [] });
     getDueReviews.mockReturnValueOnce([{ concept }]);
@@ -163,8 +163,8 @@ describe('deliverNextLesson', () => {
   });
 
   it('hands the lesson planner values read from the store, not the store (#146)', async () => {
-    const { getNextLesson, readCurriculum } = await import('../../scripts/bot/state.js');
-    const { generate } = await import('../../scripts/bot/claude.js');
+    const { getNextLesson, readCurriculum } = await import('../../platforms/messaging/state.js');
+    const { generate } = await import('../../platforms/messaging/claude.js');
     const { buildLessonPlanPrompt } = await import('../../lib/core/prompts.js');
     const { TutorState } = await import('../../lib/core/state.js');
     const reads = [
@@ -197,8 +197,8 @@ describe('deliverNextLesson', () => {
     ['a group', -100123, false],
     ['a scheduled group, whose id comes from the environment as text', '-100123', false],
   ])('personalizes examples only in %s', async (_case, chatId, personalize) => {
-    const { getNextLesson, readCurriculum } = await import('../../scripts/bot/state.js');
-    const { generate } = await import('../../scripts/bot/claude.js');
+    const { getNextLesson, readCurriculum } = await import('../../platforms/messaging/state.js');
+    const { generate } = await import('../../platforms/messaging/claude.js');
     const { buildLessonPlanPrompt } = await import('../../lib/core/prompts.js');
     getNextLesson.mockReturnValue({ lesson: 1, title: 'Sets', concepts: ['sets'] });
     readCurriculum.mockReturnValue({ topic: 'Math', lessons: [] });

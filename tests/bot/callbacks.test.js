@@ -1,22 +1,22 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 
-vi.mock('../../scripts/bot/lesson.js', () => ({
+vi.mock('../../platforms/messaging/lesson.js', () => ({
   getActiveLesson: vi.fn(),
   handleLessonAnswer: vi.fn(),
 }));
 
-vi.mock('../../scripts/bot/onboarding.js', () => ({
+vi.mock('../../platforms/messaging/onboarding.js', () => ({
   handleOnboardingCallback: vi.fn(),
   isOnboarding: vi.fn(),
 }));
 
-vi.mock('../../scripts/bot/logger.js', () => ({
+vi.mock('../../platforms/messaging/logger.js', () => ({
   log: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
-import { handleCallback } from '../../scripts/bot/callbacks.js';
-import { getActiveLesson, handleLessonAnswer } from '../../scripts/bot/lesson.js';
-import { handleOnboardingCallback, isOnboarding } from '../../scripts/bot/onboarding.js';
+import { handleCallback } from '../../platforms/messaging/callbacks.js';
+import { getActiveLesson, handleLessonAnswer } from '../../platforms/messaging/lesson.js';
+import { handleOnboardingCallback, isOnboarding } from '../../platforms/messaging/onboarding.js';
 
 describe('handleCallback', () => {
   const channel = {

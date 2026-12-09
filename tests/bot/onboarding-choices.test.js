@@ -2,25 +2,25 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 
 const session = vi.hoisted(() => ({ log: [] }));
-vi.mock('../../scripts/bot/claude.js', () => ({ generate: vi.fn() }));
-vi.mock('../../scripts/bot/state.js', () => ({
+vi.mock('../../platforms/messaging/claude.js', () => ({ generate: vi.fn() }));
+vi.mock('../../platforms/messaging/state.js', () => ({
   readProgress: vi.fn(() => ({ onboarding: { active: true, step: 'needs-discovery' } })),
   readUser: vi.fn(() => ''),
   readRecentMemory: vi.fn(() => ''),
   writeUser: vi.fn(),
   updateProgress: vi.fn(),
 }));
-vi.mock('../../scripts/bot/session.js', () => ({
+vi.mock('../../platforms/messaging/session.js', () => ({
   appendMessage: (_, role, content) => session.log.push({ role, content }),
   clearSession: vi.fn(),
   getRecentHistory: () => [...session.log],
 }));
-vi.mock('../../scripts/bot/curriculum.js', () => ({ generateAndRegisterTopic: vi.fn() }));
-vi.mock('../../scripts/bot/logger.js', () => ({ log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
+vi.mock('../../platforms/messaging/curriculum.js', () => ({ generateAndRegisterTopic: vi.fn() }));
+vi.mock('../../platforms/messaging/logger.js', () => ({ log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
 
-import { handleOnboarding, handleOnboardingCallback } from '../../scripts/bot/onboarding.js';
-import { buildOnboardingPrompt } from '../../scripts/bot/context.js';
-import { generate } from '../../scripts/bot/claude.js';
+import { handleOnboarding, handleOnboardingCallback } from '../../platforms/messaging/onboarding.js';
+import { buildOnboardingPrompt } from '../../platforms/messaging/context.js';
+import { generate } from '../../platforms/messaging/claude.js';
 
 const LEVEL = '🎯 Your level?\n1. <b>New</b> to it\n\n2. Know the basics &amp; more\n\nOr say it your way.';
 const TIME = '❓ Time on a typical day?\n1. 5 minutes\n\n2. 20 minutes';

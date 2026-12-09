@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildOutputBoundary } from '../../scripts/bot/claude.js';
+import { buildOutputBoundary } from '../../platforms/messaging/claude.js';
 import { buildCliConversation } from '../../lib/adapters/claude-cli.js';
 
 describe('Claude prompt boundaries', () => {

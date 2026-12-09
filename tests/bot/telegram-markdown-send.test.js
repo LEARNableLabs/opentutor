@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   modelHtml, normalizeTelegramText, sendStructuredMessage, splitHtmlMessage, stripTelegramHtml, chosenOptionText, buildNumberChoiceButtons,
-} from '../../scripts/bot/message.js';
+} from '../../platforms/messaging/message.js';
 
 // #290: model markdown becomes Telegram HTML once, and the parts of a long reply stay valid HTML.
 const sent = async (text, options = { markdown: true }) => {

@@ -5,7 +5,7 @@ let config;
 
 beforeAll(async () => {
   process.env.TELEGRAM_BOT_TOKEN = 'test-token-for-config';
-  config = await import('../../scripts/bot/config.js');
+  config = await import('../../platforms/messaging/config.js');
 });
 
 describe('config', () => {

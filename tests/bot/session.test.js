@@ -4,13 +4,13 @@ import { tmpRoot } from '../helpers/tmp.js';
 
 const paths = vi.hoisted(() => ({ sessions: '' }));
 
-vi.mock('../../scripts/bot/logger.js', () => ({
+vi.mock('../../platforms/messaging/logger.js', () => ({
   log: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
-vi.mock('../../scripts/bot/config.js', () => ({ PATHS: paths }));
+vi.mock('../../platforms/messaging/config.js', () => ({ PATHS: paths }));
 
-import { appendMessage, getRecentHistory, clearSession, getSessionPath } from '../../scripts/bot/session.js';
+import { appendMessage, getRecentHistory, clearSession, getSessionPath } from '../../platforms/messaging/session.js';
 
 describe('session', () => {
   beforeEach(() => {

@@ -9,7 +9,7 @@ import { buildOnboardingPrompt } from '../lib/core/prompts.js';
 // product from its behaviour.
 //
 // The guidance also has to reach every surface. `references/onboarding.md` is
-// the source of truth, but api/onboard.js and scripts/web/server.js each carried
+// the source of truth, but api/onboard.js and platforms/web/server.js each carried
 // their own hardcoded prompt — byte-identical to each other — and neither read
 // it. Only the Telegram bot did.
 
@@ -74,14 +74,14 @@ describe('every surface uses it', () => {
   // #155: the two copies of the route drifted — neither saved the profile.
   // Now there is one turn, shared the way lessonTurn is.
   it('the local server runs the same onboarding turn as the Vercel route', () => {
-    const server = reads('scripts/web/server.js');
+    const server = reads('platforms/web/server.js');
     expect(server).toMatch(/import \{ onboardTurn \} from '\.\.\/\.\.\/api\/onboard\.js'/);
     expect(server).toMatch(/await onboardTurn\(/);
     expect(server).not.toMatch(/buildOnboardingPrompt|<TOPIC>/);
   });
 
   it('no surface still hardcodes its own copy', () => {
-    for (const f of ['api/onboard.js', 'scripts/web/server.js']) {
+    for (const f of ['api/onboard.js', 'platforms/web/server.js']) {
       expect(reads(f), `${f} should not inline the onboarding prompt`).not.toMatch(/tutor meeting a new student/i);
     }
   });

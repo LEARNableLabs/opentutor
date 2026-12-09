@@ -13,7 +13,7 @@ import { formatPracticeFeedback } from '../lib/core/deliberate-practice.js';
 import { registerConcepts } from '../lib/core/spaced-repetition.js';
 
 // #148 and #159 on the local server, which has its own /api/lesson route. The real
-// scripts/web/server.js runs as a child process; its model is a fake OpenRouter here
+// platforms/web/server.js runs as a child process; its model is a fake OpenRouter here
 // that records every call. Explicit env only: a checkout's .env holds production keys.
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PASSWORD = 'test-lesson-server-password';
@@ -74,7 +74,7 @@ beforeAll(async () => {
   for (const slug of BLOCKED) seed.writeDomainFile(slug, 'practice-feedback.md', blockFeedback('payoff matrix'));
   seed.close();
   vi.unstubAllEnvs();
-  child = spawn(process.execPath, ['scripts/web/server.js'], {
+  child = spawn(process.execPath, ['platforms/web/server.js'], {
     cwd: ROOT,
     env: {
       PATH: process.env.PATH,

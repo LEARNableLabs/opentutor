@@ -50,7 +50,7 @@ opentutor/
 │   ├── _lib/demo.js                  # The landing page's one-reply demo on the deployment's key (#153): 3 per IP and 300 a day, claimed before the call; served by catalog.js via the /api/demo rewrite
 │   ├── lesson.js                     # Vercel JSON and SSE handler for the shared lesson turn
 │   └── chat.js, onboard.js, topics.js, progress.js, user.js, add-topic.js
-├── public/                           # Vanilla JS frontend (served by scripts/web/server.js)
+├── public/                           # Vanilla JS frontend (served by platforms/web/server.js)
 │   ├── index.html, app.js, style.css, favicon.png
 │   ├── voice-input.js                # Dictation into the lesson and chat fields with the browser's speech recognition; never sends (#25)
 │   ├── admin.html, admin.js, admin.css   # Students view (#80), behind the admin password
@@ -116,7 +116,7 @@ opentutor/
 ├── supabase/migrations/              # Postgres schema
 ├── supabase/config.toml              # Local Supabase for auth testing, mail captured by Mailpit (#196)
 ├── assets/, eval/, factory.md
-├── claude-code/, codex/, antigravity/, claude-web/, hermes/, openclaw/, nanoclaw/, nemoclaw/   # Platform guides
+├── platforms/agents/claude-code/, codex/, antigravity/, platforms/claude-web/, hermes/, openclaw/, nanoclaw/, nemoclaw/   # Platform guides
 ├── vercel.json, eslint.config.js, vitest.config.js (+ .fast, .heavy, .shared)
 └── package.json
 ```
@@ -153,7 +153,7 @@ the deterministic loop after two unparseable decisions.
 
 ## Lesson delivery
 
-Socratic multi-turn conversation with adaptive length. Three modes selected from the student model (`selectMode` in `scripts/bot/lesson.js`):
+Socratic multi-turn conversation with adaptive length. Three modes selected from the student model (`selectMode` in `platforms/messaging/lesson.js`):
 
 | Mode | Duration | Steps | Trigger |
 |---|---|---|---|
@@ -213,7 +213,7 @@ Set `OPENTUTOR_STRONG_LLM` or `OPENTUTOR_CHEAP_LLM` to choose deployment backend
 
 The pipeline can use a separate backend with `OPENTUTOR_PIPELINE_LLM=claude-sdk` (#207). `OPENTUTOR_PIPELINE_STRONG_LLM` and `OPENTUTOR_PIPELINE_CHEAP_LLM` override their respective tiers. Each unset pipeline tier uses the pipeline backend if configured, including the legacy `CLAUDE_PIPELINE_BACKEND`, or inherits the corresponding lesson tier. Web and bot startup logs show the resolved backend and model for each tier.
 
-The web server, the Vercel routes, the curriculum pipeline and the Telegram bot all honour this. `CLAUDE_BACKEND` (`sdk` | `cli`) is an older name: model calls read it only when `OPENTUTOR_LLM` is unset, but the bot's startup check (`scripts/bot/config.js`) reads it on its own and exits without `ANTHROPIC_API_KEY` when it is `sdk` (#98).
+The web server, the Vercel routes, the curriculum pipeline and the Telegram bot all honour this. `CLAUDE_BACKEND` (`sdk` | `cli`) is an older name: model calls read it only when `OPENTUTOR_LLM` is unset, but the bot's startup check (`platforms/messaging/config.js`) reads it on its own and exits without `ANTHROPIC_API_KEY` when it is `sdk` (#98).
 
 Self-signup accounts (`acct-…`) are the exception: `lib/core/llm-access.js` decides each of their model calls. They get 3 free lessons and a separate Ask allowance (`OPENTUTOR_TRIAL_CHAT_TURNS`, default 10, #462) on the deployment's key and can connect OpenRouter or save their own OpenRouter, Anthropic or OpenAI key (#132, #240). Every trial call also claims one of the day's shared trial calls (`OPENTUTOR_TRIAL_CALLS_PER_DAY`, default 300, #180). Anything a student triggers asks `adapterFor()`, never `getAdapter()` directly. The direct model pairs in `.env.example` need a short `npm run eval:lessons` run (#297) before rollout.
 
@@ -261,7 +261,7 @@ Bot supports Telegram groups. Per-student progress in `workspace/students/`, gro
 
 ## Test mode
 
-Set `OPENTUTOR_DATA_DIR=.test-data` to redirect runtime state to an isolated directory. Note that the bot also resolves its **domains** from `<dir>/domains` when this is set (`scripts/bot/config.js`), so `npm run bot:test` starts with no topics unless you seed that directory.
+Set `OPENTUTOR_DATA_DIR=.test-data` to redirect runtime state to an isolated directory. Note that the bot also resolves its **domains** from `<dir>/domains` when this is set (`platforms/messaging/config.js`), so `npm run bot:test` starts with no topics unless you seed that directory.
 
 ## Claude Code settings (#302)
 

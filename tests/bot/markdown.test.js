@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
-import { TelegramChannel } from '../../scripts/bot/channels/telegram.js';
-import { markdownToTelegramHTML } from '../../scripts/bot/markdown.js';
+import { TelegramChannel } from '../../platforms/messaging/channels/telegram.js';
+import { markdownToTelegramHTML } from '../../platforms/messaging/markdown.js';
 
 const channel = () => {
   const telegram = new TelegramChannel({ token: 'test-token' });

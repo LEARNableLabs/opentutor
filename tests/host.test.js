@@ -5,7 +5,7 @@ import path from 'path';
 import { execFile } from 'child_process';
 import { pathToFileURL } from 'url';
 import { parseEnv } from 'util';
-import { ensurePasswords } from '../scripts/web/host.js';
+import { ensurePasswords } from '../platforms/web/host.js';
 
 // #221: `npm run host` writes the group's passwords with Node, so no shell step can leave them
 // empty, print them, or lose them to a missing newline.
@@ -119,7 +119,7 @@ it('refuses a password a browser cannot send', () => {
 // Review of #222: first runs that start together (a process manager starting several) each wrote
 // their own pair, and the one left serving could hold passwords that were no longer in .env.
 it('gives runs that start together the one pair that ends up in .env', async () => {
-  const host = pathToFileURL(path.resolve('scripts/web/host.js')).href;
+  const host = pathToFileURL(path.resolve('platforms/web/host.js')).href;
   const start = Date.now() + 1500; // every run waits for the same moment, so they really do overlap
   const code = `import { ensurePasswords } from ${JSON.stringify(host)}; while (Date.now() < ${start}); console.log(JSON.stringify(ensurePasswords(${JSON.stringify(file)})));`;
   const run = () => new Promise((resolve, reject) => {
@@ -142,7 +142,7 @@ it('stops and says what to do about a lock a crash left behind, and changes noth
 function startHost(dotenv = '') {
   const web = path.join(dir, 'scripts', 'web');
   fs.mkdirSync(web, { recursive: true });
-  fs.copyFileSync(path.resolve('scripts/web/host.js'), path.join(web, 'host.js'));
+  fs.copyFileSync(path.resolve('platforms/web/host.js'), path.join(web, 'host.js'));
   fs.writeFileSync(path.join(web, 'server.js'), '');
   fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}');
   fs.writeFileSync(file, dotenv);

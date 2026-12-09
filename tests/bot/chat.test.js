@@ -1,20 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../../scripts/bot/claude.js', () => ({ generate: vi.fn() }));
-vi.mock('../../scripts/bot/context.js', () => ({
+vi.mock('../../platforms/messaging/claude.js', () => ({ generate: vi.fn() }));
+vi.mock('../../platforms/messaging/context.js', () => ({
   buildChatPrompt: vi.fn(() => ({ system: 'chat', model: 'cheap', outputMode: 'student' })),
 }));
-vi.mock('../../scripts/bot/session.js', () => ({
+vi.mock('../../platforms/messaging/session.js', () => ({
   appendMessage: vi.fn(),
   getRecentHistory: vi.fn(),
 }));
-vi.mock('../../scripts/bot/logger.js', () => ({
+vi.mock('../../platforms/messaging/logger.js', () => ({
   log: { info: vi.fn(), error: vi.fn() },
 }));
 
-import { handleChat } from '../../scripts/bot/chat.js';
-import { generate } from '../../scripts/bot/claude.js';
-import { getRecentHistory } from '../../scripts/bot/session.js';
+import { handleChat } from '../../platforms/messaging/chat.js';
+import { generate } from '../../platforms/messaging/claude.js';
+import { getRecentHistory } from '../../platforms/messaging/session.js';
 
 describe('handleChat', () => {
   beforeEach(() => {

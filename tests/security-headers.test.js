@@ -57,7 +57,7 @@ describe('local server', () => {
     base = `http://127.0.0.1:${port}`;
     dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ot-headers-'));
     // Explicit, minimal env: never the parent's, which may hold production credentials.
-    child = spawn(process.execPath, ['scripts/web/server.js'], {
+    child = spawn(process.execPath, ['platforms/web/server.js'], {
       cwd: ROOT,
       env: { PATH: process.env.PATH, HOME: process.env.HOME, OPENTUTOR_PORT: String(port), OPENTUTOR_HOST: '127.0.0.1', OPENTUTOR_DATA_DIR: dataDir, OPENTUTOR_ADMIN_PASSWORD: 'fixture-admin' },
       stdio: 'ignore',

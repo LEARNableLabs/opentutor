@@ -32,9 +32,9 @@ it('delivers scheduled owner lessons and uses shared due concepts in the last sl
     choices: [{ message: { content: JSON.stringify(plan) } }],
   })));
   const cronSchedule = vi.spyOn(cron, 'schedule').mockImplementation(() => ({ stop: vi.fn() }));
-  const { startScheduler, stopScheduler } = await import('../../scripts/bot/scheduler.js');
-  const { route } = await import('../../scripts/bot/router.js');
-  const { getSharedLessonState } = await import('../../scripts/bot/shared-lesson-state.js');
+  const { startScheduler, stopScheduler } = await import('../../platforms/messaging/scheduler.js');
+  const { route } = await import('../../platforms/messaging/router.js');
+  const { getSharedLessonState } = await import('../../platforms/messaging/shared-lesson-state.js');
   const channel = { sendMessage: vi.fn(), sendTyping: vi.fn() };
   const skills = new Map();
 

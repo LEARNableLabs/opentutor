@@ -1,10 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
 
-vi.mock('../../scripts/bot/logger.js', () => ({
+vi.mock('../../platforms/messaging/logger.js', () => ({
   log: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
-import { sleep, retry } from '../../scripts/bot/helpers.js';
+import { sleep, retry } from '../../platforms/messaging/helpers.js';
 
 describe('sleep', () => {
   it('resolves after the given delay', async () => {

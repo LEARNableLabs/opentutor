@@ -5,7 +5,7 @@ import cron from 'node-cron';
 import { afterAll, beforeEach, expect, it, vi } from 'vitest';
 import { TutorStore } from '../../lib/core/store.js';
 import { learningEvent } from '../../lib/core/learning-events.js';
-import { TelegramChannel } from '../../scripts/bot/channels/telegram.js';
+import { TelegramChannel } from '../../platforms/messaging/channels/telegram.js';
 
 const data = fs.mkdtempSync(path.join(os.tmpdir(), 'opentutor-shared-group-'));
 const group = -100123;
@@ -39,10 +39,10 @@ for (const slug of ['alpha', 'beta']) {
     lessons: [{ lesson: 1, title: `${slug} basics`, concepts: [slug], type: 'mini-lesson', status: 'pending' }],
   });
 }
-const { route } = await import('../../scripts/bot/router.js');
-const shared = await import('../../scripts/bot/shared-lesson-state.js');
-const scheduler = await import('../../scripts/bot/scheduler.js');
-const { readGroupConfig } = await import('../../scripts/bot/state.js');
+const { route } = await import('../../platforms/messaging/router.js');
+const shared = await import('../../platforms/messaging/shared-lesson-state.js');
+const scheduler = await import('../../platforms/messaging/scheduler.js');
+const { readGroupConfig } = await import('../../platforms/messaging/state.js');
 const root = new TutorStore(process.cwd());
 const schedule = { times: ['06:15'], timezone: 'UTC', paused: false };
 const telegram = new TelegramChannel({

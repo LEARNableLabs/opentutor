@@ -86,12 +86,12 @@ Add to `~/.nemoclaw/nemoclaw.json`:
 
 ## Step 4 — Schedule daily lessons
 
-A cron template is at `openclaw/cron/jobs.template.json`. Its prompt names OpenClaw's folder, so rewrite that path as you copy it:
+A cron template is at `platforms/agents/claws/openclaw/cron/jobs.template.json`. Its prompt names OpenClaw's folder, so rewrite that path as you copy it:
 
 ```bash
 # If you already have jobs.json, merge the job entry manually instead
 mkdir -p ~/.nemoclaw/cron \
-  && sed 's#~/\.openclaw/#~/.nemoclaw/#g' openclaw/cron/jobs.template.json > ~/.nemoclaw/cron/jobs.json
+  && sed 's#~/\.openclaw/#~/.nemoclaw/#g' platforms/agents/claws/openclaw/cron/jobs.template.json > ~/.nemoclaw/cron/jobs.json
 ```
 
 Then replace `GENERATE_A_UUID` and `CHANNEL_NAME`, and adjust the timezone and schedule.

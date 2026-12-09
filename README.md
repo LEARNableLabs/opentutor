@@ -69,11 +69,11 @@ To answer by [voice message](docs/deployment.md#voice-messages), also set
 `GROQ_API_KEY` or `OPENAI_API_KEY`.
 
 **In your AI agent:** run `npx skills add LEARNableLabs/opentutor`, then follow the
-guide for [Claude Code](claude-code/README.md), [Codex](codex/README.md),
-[Antigravity](antigravity/README.md),
-[Claude Web](claude-web/README.md), [Hermes](hermes/README.md),
-[OpenClaw](openclaw/README.md), [NemoClaw](nemoclaw/README.md) or
-[NanoClaw](nanoclaw/README.md).
+guide for [Claude Code](platforms/agents/claude-code/README.md), [Codex](platforms/agents/codex/README.md),
+[Antigravity](platforms/agents/antigravity/README.md),
+[Claude Web](platforms/claude-web/README.md), [Hermes](platforms/agents/claws/hermes/README.md),
+[OpenClaw](platforms/agents/claws/openclaw/README.md), [NemoClaw](platforms/agents/claws/nemoclaw/README.md) or
+[NanoClaw](platforms/agents/claws/nanoclaw/README.md).
 
 ## How it teaches
 

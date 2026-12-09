@@ -10,19 +10,19 @@ const { PATHS, researchTopic, startTelegram } = vi.hoisted(() => ({
   startTelegram: vi.fn(),
 }));
 
-vi.mock('../../scripts/bot/config.js', () => ({ PATHS, TELEGRAM: {} }));
-vi.mock('../../scripts/bot/channels/telegram.js', () => ({
+vi.mock('../../platforms/messaging/config.js', () => ({ PATHS, TELEGRAM: {} }));
+vi.mock('../../platforms/messaging/channels/telegram.js', () => ({
   TelegramChannel: class {
     registerCommands() {}
     start() { startTelegram(); }
   },
 }));
-vi.mock('../../scripts/bot/router.js', () => ({ route: vi.fn() }));
-vi.mock('../../scripts/bot/scheduler.js', async () => ({
-  startGroupSchedulers: (await import('../../scripts/bot/shared-group.js')).startGroupSchedulers,
+vi.mock('../../platforms/messaging/router.js', () => ({ route: vi.fn() }));
+vi.mock('../../platforms/messaging/scheduler.js', async () => ({
+  startGroupSchedulers: (await import('../../platforms/messaging/shared-group.js')).startGroupSchedulers,
   startScheduler: vi.fn(), stopScheduler: vi.fn(),
 }));
-vi.mock('../../scripts/bot/context.js', () => ({ loadSkillFiles: () => new Map() }));
+vi.mock('../../platforms/messaging/context.js', () => ({ loadSkillFiles: () => new Map() }));
 vi.mock('../../lib/core/research.js', () => ({
   researchTopic, formatResearchContext: () => '', verifyUrls: vi.fn(),
 }));
@@ -66,7 +66,7 @@ async function boot({ active = [], queued = [], requestedTopic, sharedLessons = 
     event === 'SIGINT' || event === 'SIGTERM' ? process : on(event, handler)
   ));
   try {
-    ({ store: botStore } = await import('../../scripts/bot/index.js'));
+    ({ store: botStore } = await import('../../platforms/messaging/index.js'));
     await vi.dynamicImportSettled();
   } finally {
     signalHandlers.mockRestore();

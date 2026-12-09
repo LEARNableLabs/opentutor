@@ -2,7 +2,7 @@ import { vi, describe, it, expect, beforeEach, afterAll } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 
-vi.mock('../../scripts/bot/config.js', async () => {
+vi.mock('../../platforms/messaging/config.js', async () => {
   const { mkdtempSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
@@ -21,7 +21,7 @@ vi.mock('../../scripts/bot/config.js', async () => {
   };
 });
 
-vi.mock('../../scripts/bot/logger.js', () => ({
+vi.mock('../../platforms/messaging/logger.js', () => ({
   log: {
     debug: vi.fn(),
     info: vi.fn(),
@@ -34,9 +34,9 @@ import {
   readProgress, writeProgress, updateProgress,
   readUser, writeUser,
   listTopics,
-} from '../../scripts/bot/state.js';
+} from '../../platforms/messaging/state.js';
 
-import { PATHS } from '../../scripts/bot/config.js';
+import { PATHS } from '../../platforms/messaging/config.js';
 
 const TEST_DIR = PATHS.workspace;
 

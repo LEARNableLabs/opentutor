@@ -6,12 +6,12 @@ import { TutorStore } from '../../lib/core/store.js';
 import { provisionStudent } from '../../lib/core/students.js';
 import { settleOptions } from '../../lib/core/answer-options.js';
 import { lessonTurn } from '../../lib/core/lesson-turn.js';
-import { TelegramChannel } from '../../scripts/bot/channels/telegram.js';
-import { stripTelegramHtml } from '../../scripts/bot/message.js';
-import { markdownToTelegramHTML } from '../../scripts/bot/markdown.js';
-import { log } from '../../scripts/bot/logger.js';
+import { TelegramChannel } from '../../platforms/messaging/channels/telegram.js';
+import { stripTelegramHtml } from '../../platforms/messaging/message.js';
+import { markdownToTelegramHTML } from '../../platforms/messaging/markdown.js';
+import { log } from '../../platforms/messaging/logger.js';
 
-vi.mock('../../scripts/bot/logger.js', async (importOriginal) => {
+vi.mock('../../platforms/messaging/logger.js', async (importOriginal) => {
   const original = await importOriginal();
   return { ...original, log: { ...original.log, error: vi.fn() } };
 });
@@ -41,7 +41,7 @@ write(path.join(workspace, 'tutor/domains/alpha/learning.md'), 'Owner learning l
 write(path.join(workspace, 'students/22/USER.md'), 'Second learner profile');
 write(path.join(data, 'domains/alpha/curriculum.json'), { topic: 'Alpha', slug, lessons: [lesson(1), lesson(2), lesson(3)] });
 
-const { route } = await import('../../scripts/bot/router.js');
+const { route } = await import('../../platforms/messaging/router.js');
 const skills = new Map();
 const message = (id, text, userId = id) => ({ message: { chat: { id }, from: { id: userId }, text } });
 const tap = (id, data, userId = id) => ({
@@ -87,7 +87,7 @@ it('uses the learner’s scoped profile and completion history, and keeps the co
   expect(learner[0].content).not.toContain('Owner profile');
   expect(lastReply()).toEqual([22, expect.stringContaining('**alpha**'), expect.objectContaining({ markdown: true })]);
 
-  const { getSharedLessonState } = await import('../../scripts/bot/shared-lesson-state.js');
+  const { getSharedLessonState } = await import('../../platforms/messaging/shared-lesson-state.js');
   const root = await getSharedLessonState(11);
   const scoped = await getSharedLessonState(22);
   expect(root.userId).toBeNull();
@@ -123,7 +123,7 @@ it('keeps taps bound to the saved question and uses the shared key, completion a
   expect(lastReply()[1]).toContain('Think about a small example');
   const fresh = button('Right');
   await route(tap(22, fresh), channel, skills);
-  const { getSharedLessonState } = await import('../../scripts/bot/shared-lesson-state.js');
+  const { getSharedLessonState } = await import('../../platforms/messaging/shared-lesson-state.js');
   const state = await getSharedLessonState(22);
   const active = JSON.parse(state.readKV('web_lesson:alpha'));
   expect(active.assessments.find(({ step }) => step === 'diagnostic')).toMatchObject({ score: 1, assisted: true });
@@ -142,7 +142,7 @@ it('keeps taps bound to the saved question and uses the shared key, completion a
 
 it('sends a safety reply without buttons and keeps the current question for the next answer', async () => {
   const chatId = 47;
-  const { getSharedLessonState } = await import('../../scripts/bot/shared-lesson-state.js');
+  const { getSharedLessonState } = await import('../../platforms/messaging/shared-lesson-state.js');
   const state = await getSharedLessonState(chatId);
   const activeKey = `web_lesson:${slug}`;
   await route(message(chatId, '/next alpha'), channel, skills);
@@ -172,7 +172,7 @@ it('sends a safety reply without buttons and keeps the current question for the 
 });
 
 it('retries an interrupted import and keeps existing store data and the original file profile', async () => {
-  const { migrateBotLessonFiles } = await import('../../scripts/bot/shared-lesson-state.js');
+  const { migrateBotLessonFiles } = await import('../../platforms/messaging/shared-lesson-state.js');
   const root = new TutorStore(process.cwd());
   const state = root.forStudent('telegram-33');
   const legacy = path.join(workspace, 'students/33');
@@ -214,7 +214,7 @@ it.each([
   ['1', '', [0]], // shared lessons on, but nobody listed: owner only (#25: strangers stay off the quota)
   ['', '35', [0]], // listed but shared lessons off: owner only
 ])('restricts polling to the owner and listed private chats (flag %j, list %j)', async (flag, listed, routed) => {
-  const { scopedChatAllowed } = await import('../../scripts/bot/shared-lesson-state.js');
+  const { scopedChatAllowed } = await import('../../platforms/messaging/shared-lesson-state.js');
   const onUpdate = vi.fn((update) => route(update, channel, skills));
   const telegram = new TelegramChannel({ token: 'test', chatId: 11, onUpdate, acceptPrivateChat: scopedChatAllowed });
   const owner = message(11, '/topics');
@@ -270,7 +270,7 @@ it.each([
 });
 
 it('records a graded course retest in the existing Telegram SM-2 schedule', async () => {
-  const { getSharedLessonState } = await import('../../scripts/bot/shared-lesson-state.js');
+  const { getSharedLessonState } = await import('../../platforms/messaging/shared-lesson-state.js');
   const state = await getSharedLessonState(41);
   state.writeDomainFile(slug, 'practice-feedback.md', '**REVISIT** [high]: Prior concept');
   state.writeProgress({
@@ -301,7 +301,7 @@ it('records a graded course retest in the existing Telegram SM-2 schedule', asyn
 
 it.each(['hint', 'retry'])('keeps a web retrieval %s assisted when answered in Telegram', async (help) => {
   const chatId = help === 'hint' ? 45 : 46;
-  const { getSharedLessonState } = await import('../../scripts/bot/shared-lesson-state.js');
+  const { getSharedLessonState } = await import('../../platforms/messaging/shared-lesson-state.js');
   const state = await getSharedLessonState(chatId);
   const key = 'alpha::prior-concept';
   const card = {
@@ -344,7 +344,7 @@ it.each(['hint', 'retry'])('keeps a web retrieval %s assisted when answered in T
 });
 
 it('records a due concept once when Telegram repeats the same retrieval turn', async () => {
-  const { getSharedLessonState } = await import('../../scripts/bot/shared-lesson-state.js');
+  const { getSharedLessonState } = await import('../../platforms/messaging/shared-lesson-state.js');
   const state = await getSharedLessonState(44);
   state.writeProgress({
     active_topics: [slug], history: [],
@@ -402,7 +402,7 @@ function saveLegacyLesson(chatId) {
 
 it('routes text to a saved legacy lesson while the shared flag is on', async () => {
   saveLegacyLesson(66);
-  const { getActiveLesson } = await import('../../scripts/bot/lesson.js');
+  const { getActiveLesson } = await import('../../platforms/messaging/lesson.js');
   await route(message(66, 'My legacy answer'), channel, skills);
   expect(getActiveLesson(66).step, lastReply()[1]).toBe(1);
   await route(message(66, '/next alpha'), channel, skills);
@@ -415,7 +415,7 @@ it('routes text to a saved legacy lesson while the shared flag is on', async () 
 
 it('routes a current legacy button with the shared flag on and rejects a stale tap', async () => {
   const choice = saveLegacyLesson(77);
-  const { getActiveLesson } = await import('../../scripts/bot/lesson.js');
+  const { getActiveLesson } = await import('../../platforms/messaging/lesson.js');
   const data = `ans:79a82dd1:diagnostic:${choice}`;
   const count = model.mock.calls.length;
   await route(tap(77, data, 11), channel, skills);
@@ -429,7 +429,7 @@ it('routes a current legacy button with the shared flag on and rejects a stale t
 });
 
 it('preserves video and article URLs when splitting a resumed lesson reply', async () => {
-  const { getSharedLessonState } = await import('../../scripts/bot/shared-lesson-state.js');
+  const { getSharedLessonState } = await import('../../platforms/messaging/shared-lesson-state.js');
   const state = await getSharedLessonState(88);
   const article = 'https://en.wikipedia.org/wiki/Alpha?oldid=123&action=view';
   const videoId = 'M7lc1UVf-VE';
@@ -457,7 +457,7 @@ it('shows the four Moon positions before each authored question on Telegram', as
   const chatId = 99;
   write(path.join(data, 'domains', topic, 'curriculum.json'),
     fs.readFileSync(new URL('../../skills/tutor/domains/archaeoastronomy/curriculum.json', import.meta.url), 'utf8'));
-  const { getSharedLessonState } = await import('../../scripts/bot/shared-lesson-state.js');
+  const { getSharedLessonState } = await import('../../platforms/messaging/shared-lesson-state.js');
   const state = await getSharedLessonState(chatId);
   state.markLessonComplete(topic, 1, 'correct');
 
@@ -520,7 +520,7 @@ it('sends the planner’s scene captions as literal text before the Telegram que
 
   vi.stubEnv('OPENTUTOR_VISUALS', 'scene');
   try {
-    const { getSharedLessonState } = await import('../../scripts/bot/shared-lesson-state.js');
+    const { getSharedLessonState } = await import('../../platforms/messaging/shared-lesson-state.js');
     const state = await getSharedLessonState(chatId);
     const animate = vi.fn()
       .mockResolvedValueOnce(true)

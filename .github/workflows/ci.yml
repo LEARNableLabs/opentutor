@@ -103,9 +103,9 @@ jobs:
             node -c "$f" || exit 1
           done
 
-      - name: Syntax check bot
+      - name: Syntax check messaging platform
         run: |
-          for f in scripts/bot/*.js; do
+          for f in platforms/messaging/*.js platforms/web/*.js; do
             node -c "$f" || exit 1
           done
 

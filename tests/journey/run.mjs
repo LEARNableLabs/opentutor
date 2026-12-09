@@ -33,7 +33,7 @@ async function startServer() {
   await new Promise((done) => probe.close(done));
   origin = `http://localhost:${port}`;
   // #296: an allowlist of environment variables keeps developer credentials and hosted services out of CI.
-  server = spawn(process.execPath, ['scripts/web/server.js'], {
+  server = spawn(process.execPath, ['platforms/web/server.js'], {
     cwd: root,
     env: {
       OPENTUTOR_PORT: String(port),

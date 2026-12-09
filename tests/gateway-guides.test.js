@@ -11,9 +11,9 @@ import { setupOpenClawLike } from '../scripts/setup.js';
 
 const REPO = path.resolve('.');
 const read = (file) => fs.readFileSync(path.join(REPO, file), 'utf-8');
-const GATEWAYS = ['openclaw', 'nemoclaw', 'nanoclaw', 'hermes'];
+const GATEWAYS = ['openclaw', 'nemoclaw', 'nanoclaw', 'hermes'].map((p) => `platforms/agents/claws/${p}`);
 // What an agent boots from, besides the skill. Hermes gets its SOUL.md and no AGENTS.md.
-const BOOT_FILES = ['workspace/AGENTS.md', 'hermes/SOUL.md'];
+const BOOT_FILES = ['workspace/AGENTS.md', 'platforms/agents/claws/hermes/SOUL.md'];
 
 describe.each([...GATEWAYS.map((p) => `${p}/README.md`), ...BOOT_FILES])('%s', (file) => {
   it.each(['references/lesson-loop.md', 'SKILL.md', 'learning.md', 'practice-feedback.md'])('refers to %s', (name) => {
@@ -30,16 +30,16 @@ describe.each([...GATEWAYS.map((p) => `${p}/README.md`), ...BOOT_FILES])('%s', (
   });
 });
 
-describe('hermes/SOUL.md', () => {
+describe('platforms/agents/claws/hermes/SOUL.md', () => {
   it('leaves the directive rules to the loop instead of keeping a second table', () => {
-    expect(read('hermes/SOUL.md')).not.toMatch(/^\| `(BLOCK|REVISIT|VARY|GOAL)/m);
+    expect(read('platforms/agents/claws/hermes/SOUL.md')).not.toMatch(/^\| `(BLOCK|REVISIT|VARY|GOAL)/m);
   });
 });
 
 const scheduled = {
-  openclaw: () => JSON.parse(read('openclaw/cron/jobs.template.json')).jobs[0].payload.message,
-  nanoclaw: () => read('nanoclaw/README.md').match(/schedule_task\(\s*prompt: "([^"]+)"/)[1],
-  hermes: () => read('hermes/README.md').match(/--prompt "([^"]+)"/)[1],
+  openclaw: () => JSON.parse(read('platforms/agents/claws/openclaw/cron/jobs.template.json')).jobs[0].payload.message,
+  nanoclaw: () => read('platforms/agents/claws/nanoclaw/README.md').match(/schedule_task\(\s*prompt: "([^"]+)"/)[1],
+  hermes: () => read('platforms/agents/claws/hermes/README.md').match(/--prompt "([^"]+)"/)[1],
 };
 
 // A scheduled run is its own session, and the reply to it may land in another.
@@ -74,14 +74,14 @@ describe('running the commands in the guides', () => {
 
   it('NanoClaw Step 2 succeeds on a fresh group folder', () => {
     const repo = checkout();
-    sh(block('nanoclaw/README.md', 'Step 2'), repo);
+    sh(block('platforms/agents/claws/nanoclaw/README.md', 'Step 2'), repo);
     expect(fs.existsSync(path.join(root, 'nanoclaw', 'groups', 'main', 'tutor', 'progress.json'))).toBe(true);
   });
 
   // `cp -r dir existing-dir` nests a second copy, so the installed loop would never update.
   it.each([
-    ['nanoclaw/README.md', 'Updating the skill', 'nanoclaw/container/skills/tutor'],
-    ['hermes/README.md', 'Step 1', '.hermes/skills/tutor'],
+    ['platforms/agents/claws/nanoclaw/README.md', 'Updating the skill', 'nanoclaw/container/skills/tutor'],
+    ['platforms/agents/claws/hermes/README.md', 'Step 1', '.hermes/skills/tutor'],
   ])('%s: "%s" run twice overwrites the installed skill', (file, heading, installed) => {
     const repo = checkout();
     // The Hermes block offers a symlink as an alternative to the copy.
@@ -94,8 +94,8 @@ describe('running the commands in the guides', () => {
 
   it('NemoClaw points the borrowed cron template at its own folder', () => {
     const repo = checkout();
-    fs.cpSync(path.join(REPO, 'openclaw', 'cron'), path.join(repo, 'openclaw', 'cron'), { recursive: true });
-    sh(block('nemoclaw/README.md', 'Step 4'), repo);
+    fs.cpSync(path.join(REPO, 'platforms', 'agents', 'claws', 'openclaw', 'cron'), path.join(repo, 'platforms', 'agents', 'claws', 'openclaw', 'cron'), { recursive: true });
+    sh(block('platforms/agents/claws/nemoclaw/README.md', 'Step 4'), repo);
     const jobs = fs.readFileSync(path.join(root, '.nemoclaw', 'cron', 'jobs.json'), 'utf-8');
     expect(jobs).toContain('~/.nemoclaw/skills/tutor/references/lesson-loop.md');
     expect(jobs).not.toContain('openclaw');

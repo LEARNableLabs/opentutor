@@ -27,23 +27,23 @@ const { PATHS } = await vi.hoisted(async () => {
   return { PATHS };
 });
 
-vi.mock('../../scripts/bot/config.js', () => ({ PATHS }));
-vi.mock('../../scripts/bot/claude.js', () => ({ generate: vi.fn() }));
-vi.mock('../../scripts/bot/session.js', () => ({ appendMessage: vi.fn() }));
-vi.mock('../../scripts/bot/spaced-repetition.js', () => ({
+vi.mock('../../platforms/messaging/config.js', () => ({ PATHS }));
+vi.mock('../../platforms/messaging/claude.js', () => ({ generate: vi.fn() }));
+vi.mock('../../platforms/messaging/session.js', () => ({ appendMessage: vi.fn() }));
+vi.mock('../../platforms/messaging/spaced-repetition.js', () => ({
   registerLessonConcepts: vi.fn(),
   getDueReviews: vi.fn(() => []),
   recordReview: vi.fn(),
 }));
 vi.mock('../../lib/core/db.js', () => ({ openDatabaseFromEnv: vi.fn(() => null) }));
-vi.mock('../../scripts/bot/logger.js', () => ({
+vi.mock('../../platforms/messaging/logger.js', () => ({
   log: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
-const { generate } = await import('../../scripts/bot/claude.js');
-const { getDueReviews, recordReview } = await import('../../scripts/bot/spaced-repetition.js');
-const { deliverNextLesson, handleLessonAnswer, getActiveLesson } = await import('../../scripts/bot/lesson.js');
-const { handleCallback } = await import('../../scripts/bot/callbacks.js');
+const { generate } = await import('../../platforms/messaging/claude.js');
+const { getDueReviews, recordReview } = await import('../../platforms/messaging/spaced-repetition.js');
+const { deliverNextLesson, handleLessonAnswer, getActiveLesson } = await import('../../platforms/messaging/lesson.js');
+const { handleCallback } = await import('../../platforms/messaging/callbacks.js');
 const { evaluatePractice, formatPracticeFeedback } = await import('../../lib/core/deliberate-practice.js');
 
 const TOPIC = 'test-topic';
@@ -587,7 +587,7 @@ it('starts a mini-lesson on Telegram when a video plan has no written facts (#51
 });
 
 it('keeps a missed retrieval opener out of the new lesson grade (#214)', async () => {
-  const { markLessonComplete, readCurriculum } = await import('../../scripts/bot/state.js');
+  const { markLessonComplete, readCurriculum } = await import('../../platforms/messaging/state.js');
   writeCurriculum([lesson(1, ['alpha']), lesson(2, ['beta'])]);
   markLessonComplete(TOPIC, 1, 'correct');
   getDueReviews.mockReturnValue([{ topic: TOPIC, concept: 'alpha' }]);

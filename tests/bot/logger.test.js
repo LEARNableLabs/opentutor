@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { logger, log, runWithReqId } from '../../scripts/bot/logger.js';
+import { logger, log, runWithReqId } from '../../platforms/messaging/logger.js';
 
 describe('logger', () => {
   it('is a pino instance with correct name', () => {

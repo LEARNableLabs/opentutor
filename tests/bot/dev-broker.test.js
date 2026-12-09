@@ -3,8 +3,8 @@ import fs from 'node:fs/promises';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import { openDevBroker } from '../../scripts/bot/dev-broker.js';
-import { devGit } from '../../scripts/bot/dev-agent.js';
+import { openDevBroker } from '../../platforms/messaging/dev-broker.js';
+import { devGit } from '../../platforms/messaging/dev-agent.js';
 
 const branch = 'dev/tg-20261202123456789-479abcde';
 const githubToken = 'fake-publisher-token';

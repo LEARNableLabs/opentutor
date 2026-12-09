@@ -3,16 +3,16 @@ import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
 // #25: a Telegram voice message is transcribed and handled as typed text. Every outside call is
 // stubbed: no test reaches Telegram or a paid transcription API.
 
-vi.mock('../../scripts/bot/commands.js', () => ({
+vi.mock('../../platforms/messaging/commands.js', () => ({
   handleCommand: vi.fn(),
   isCommand: vi.fn((text) => text.startsWith('/')),
 }));
-vi.mock('../../scripts/bot/callbacks.js', () => ({ handleCallback: vi.fn() }));
-vi.mock('../../scripts/bot/onboarding.js', () => ({ handleOnboarding: vi.fn(), isOnboarding: vi.fn() }));
-vi.mock('../../scripts/bot/chat.js', () => ({ handleChat: vi.fn() }));
-vi.mock('../../scripts/bot/lesson.js', () => ({ getActiveLesson: vi.fn(), handleLessonAnswer: vi.fn() }));
-vi.mock('../../scripts/bot/spaced-repetition.js', () => ({ recordReview: vi.fn() }));
-vi.mock('../../scripts/bot/state.js', () => ({
+vi.mock('../../platforms/messaging/callbacks.js', () => ({ handleCallback: vi.fn() }));
+vi.mock('../../platforms/messaging/onboarding.js', () => ({ handleOnboarding: vi.fn(), isOnboarding: vi.fn() }));
+vi.mock('../../platforms/messaging/chat.js', () => ({ handleChat: vi.fn() }));
+vi.mock('../../platforms/messaging/lesson.js', () => ({ getActiveLesson: vi.fn(), handleLessonAnswer: vi.fn() }));
+vi.mock('../../platforms/messaging/spaced-repetition.js', () => ({ recordReview: vi.fn() }));
+vi.mock('../../platforms/messaging/state.js', () => ({
   appendMemory: vi.fn(),
   findReviewCard: vi.fn(),
   isGroupChat: vi.fn(() => false),
@@ -24,15 +24,15 @@ const { log, logged } = vi.hoisted(() => {
     .map((level) => [level, (...args) => logged.push(args)]));
   return { log, logged };
 });
-vi.mock('../../scripts/bot/logger.js', () => ({ runWithReqId: (fn) => fn(), log, logger: log }));
+vi.mock('../../platforms/messaging/logger.js', () => ({ runWithReqId: (fn) => fn(), log, logger: log }));
 
-import { route } from '../../scripts/bot/router.js';
-import { handleCommand } from '../../scripts/bot/commands.js';
-import { handleChat } from '../../scripts/bot/chat.js';
-import { handleOnboarding, isOnboarding } from '../../scripts/bot/onboarding.js';
-import { getActiveLesson, handleLessonAnswer } from '../../scripts/bot/lesson.js';
-import { isGroupChat, addGroupMember } from '../../scripts/bot/state.js';
-import { TelegramChannel } from '../../scripts/bot/channels/telegram.js';
+import { route } from '../../platforms/messaging/router.js';
+import { handleCommand } from '../../platforms/messaging/commands.js';
+import { handleChat } from '../../platforms/messaging/chat.js';
+import { handleOnboarding, isOnboarding } from '../../platforms/messaging/onboarding.js';
+import { getActiveLesson, handleLessonAnswer } from '../../platforms/messaging/lesson.js';
+import { isGroupChat, addGroupMember } from '../../platforms/messaging/state.js';
+import { TelegramChannel } from '../../platforms/messaging/channels/telegram.js';
 
 const TOKEN = '123:SECRET-TOKEN';
 const SPOKEN = 'the gradient points uphill';

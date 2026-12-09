@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// Issue #138 — readBody() in scripts/web/server.js appended every chunk of a
+// Issue #138 — readBody() in platforms/web/server.js appended every chunk of a
 // request body with no limit. mountHandler reads the body of /api/account and
 // /api/openrouter before any authentication, and a default local install has
 // no OPENTUTOR_PASSWORD, so anything that could reach the port could grow the
@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 // and how the socket is closed), which a mocked req/res would not exercise.
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const LIMIT = 1_048_576; // must match the limit in scripts/web/server.js
+const LIMIT = 1_048_576; // must match the limit in platforms/web/server.js
 const PASSWORD = 'test-body-limit-password';
 
 function getFreePort() {
@@ -64,7 +64,7 @@ beforeAll(async () => {
   // Explicit, minimal env — never the parent's env wholesale. This is a local
   // checkout's .env holds production Supabase/API credentials; the point of
   // this list is that none of them are here.
-  child = spawn(process.execPath, ['scripts/web/server.js'], {
+  child = spawn(process.execPath, ['platforms/web/server.js'], {
     cwd: ROOT,
     env: {
       PATH: process.env.PATH,
