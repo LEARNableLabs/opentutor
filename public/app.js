@@ -2704,7 +2704,7 @@ async function initializeLearning() {
   }
   if (!demoRecap) checkOnboarding();
   else {
-    savedStateReady = true;
+    savedStateStatus = 'ready';
     showLessonAction();
   }
 }
