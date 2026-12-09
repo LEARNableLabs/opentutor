@@ -437,27 +437,27 @@ function showLessonStep(data, confidence) {
   showLessonAction();
 }
 
-let lessonActivity;
+ctx.lessonActivity = null;
 let activityRequest = 0;
 
 async function showLessonActivity(scene) {
   const request = ++activityRequest;
   const root = $('#lesson-activity');
   if (scene?.id !== 'moon-phases') {
-    lessonActivity?.dispose();
-    lessonActivity = null;
+    ctx.lessonActivity?.dispose();
+    ctx.lessonActivity = null;
     root.replaceChildren();
     return;
   }
-  if (lessonActivity) {
-    lessonActivity.update(scene.stage);
+  if (ctx.lessonActivity) {
+    ctx.lessonActivity.update(scene.stage);
     return;
   }
   try {
     // #363: only the marked lesson downloads its activity; a late import
     // must never mount over a different lesson or an earlier tutor turn.
     const { mountMoonPhases } = await import('../lessons/moon-phases.js');
-    if (request === activityRequest) lessonActivity = mountMoonPhases(root, scene.stage);
+    if (request === activityRequest) ctx.lessonActivity = mountMoonPhases(root, scene.stage);
   } catch {
     if (request === activityRequest) root.textContent = 'The Moon phases activity could not load. Refresh this page to try again.';
   }
@@ -1124,5 +1124,4 @@ function showLearner({ lessons, courses, findings, note, contextOptIn }, replace
   ctx.showCompanion = showCompanion;
   ctx.stopVoice = stopVoice;
   ctx.learnerCall = learnerCall;
-  ctx.lessonActivity = lessonActivity;
 }
