@@ -159,4 +159,15 @@ Skipping strictly dominates watering for both players.
     expect(parsePayoffMatrix(threeByThree)).toBeNull();
     expect(checkPayoffConsistency(threeByThree).issues).toEqual(['No 2×2 payoff table found.']);
   });
+
+  it('handles Markdown emphasis, contrastive clauses, and decimal inequalities', () => {
+    const decimalValid = `${CHICKEN_TABLE}\nAgainst Water, skipping earns 3.0 > 2.0; against Skip, watering earns 2.0 > 0.0.`;
+    expect(checkPayoffConsistency(decimalValid).issues).toEqual([]);
+
+    const contrastiveWrong = `${CHICKEN_TABLE}\nThis is not chicken but a Prisoner's Dilemma.`;
+    expect(checkPayoffConsistency(contrastiveWrong).issues.join(' ')).toMatch(/Prisoner's Dilemma/i);
+
+    const boldWrong = `${CHICKEN_TABLE}\n**Skipping** strictly dominates watering.`;
+    expect(checkPayoffConsistency(boldWrong).issues.join(' ')).toMatch(/strictly dominates/i);
+  });
 });
