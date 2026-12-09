@@ -56,9 +56,7 @@ describe.skipIf(!executablePath)('in a browser (#459)', () => {
       await page.goto(`${origin}/${file}`);
       expect(await page.evaluate(() => document.documentElement.dataset.theme), file).toBe(stored);
       const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-      const expected = file === 'index.html'
-        ? (stored === 'dark' ? 'rgb(12, 13, 13)' : 'rgb(250, 249, 246)')
-        : (stored === 'dark' ? 'rgb(29, 25, 22)' : 'rgb(245, 241, 232)');
+      const expected = stored === 'dark' ? 'rgb(12, 13, 13)' : 'rgb(250, 249, 246)';
       expect(bg, file).toBe(expected);
     }
     await context.close();
@@ -69,13 +67,13 @@ describe.skipIf(!executablePath)('in a browser (#459)', () => {
     const page = await context.newPage();
     await page.goto(`${origin}/login.html`);
     const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    expect(await bg()).toBe('rgb(29, 25, 22)');
+    expect(await bg()).toBe('rgb(12, 13, 13)');
     await page.click('#theme-toggle');
     expect(await page.getAttribute('#theme-toggle', 'aria-label')).toBe('Theme: Light');
     expect(await page.textContent('#theme-toggle')).toBe('☀');
-    expect(await bg()).toBe('rgb(245, 241, 232)');
+    expect(await bg()).toBe('rgb(250, 249, 246)');
     await page.click('#theme-toggle');
-    expect(await bg()).toBe('rgb(29, 25, 22)');
+    expect(await bg()).toBe('rgb(12, 13, 13)');
     await page.click('#theme-toggle');
     expect(await page.getAttribute('#theme-toggle', 'aria-label')).toBe('Theme: System');
     expect(await page.evaluate(() => localStorage.getItem('theme'))).toBeNull();
