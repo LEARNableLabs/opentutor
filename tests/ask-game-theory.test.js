@@ -169,5 +169,18 @@ Skipping strictly dominates watering for both players.
 
     const boldWrong = `${CHICKEN_TABLE}\n**Skipping** strictly dominates watering.`;
     expect(checkPayoffConsistency(boldWrong).issues.join(' ')).toMatch(/strictly dominates/i);
+
+    const periodAfterInequality = `${CHICKEN_TABLE}\nAgainst Skip, skipping earns 0 > 2.`;
+    expect(checkPayoffConsistency(periodAfterInequality).issues.join(' ')).toMatch(/inverted numeric inequality/i);
+
+    const decimalInSentence = `
+| | Water | Skip |
+|---|---|---|
+| Water | (3, 2) | (2, 3) |
+| Skip | (2, 0) | (0, 1) |
+
+Skipping strictly dominates watering (3.0 > 2.0 and 1.0 > 0.0) for the column player.
+`;
+    expect(checkPayoffConsistency(decimalInSentence).issues).toEqual([]);
   });
 });
