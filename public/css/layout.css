@@ -21,12 +21,12 @@ header h1 {
   letter-spacing: -0.3px;
 }
 
-/* The spark (#262), from the theme's accent, so it follows light and dark. */
+/* The Astrolabe mark (#262, Phase 3), from the theme's accent, so it follows light and dark. */
 header h1 .brand-mark {
   width: 34px;
   height: 34px;
   flex: none;
-  fill: var(--accent);
+  color: var(--accent);
 }
 
 .brand {
@@ -264,4 +264,182 @@ html:has(.learner-panel:modal) {
 #chat-input,
 #onboarding-input {
   flex: 1 1 10rem;
+}
+
+/* ── Quiet Studio Workspace (Phase 3) ──────────────────────── */
+
+.header-brand-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sidebar-toggle,
+.sidebar-courses {
+  display: none;
+}
+
+#stats-line {
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.01em;
+}
+
+@media (min-width: 960px) {
+  #app {
+    max-width: none;
+    padding: 0;
+    display: grid;
+    grid-template-columns: 252px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    align-items: start;
+  }
+
+  #app.sidebar-collapsed {
+    grid-template-columns: 76px minmax(0, 1fr);
+  }
+
+  .learner-header {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 14px;
+    padding: 20px 14px;
+    margin-bottom: 0;
+    background: var(--surface);
+    border-bottom: none;
+    border-right: 1px solid var(--border);
+  }
+
+  .sidebar-toggle {
+    display: inline-flex;
+    min-block-size: 2rem;
+    padding: 0.25em 0.5em;
+  }
+
+  #app.sidebar-collapsed .learner-header h1 span,
+  #app.sidebar-collapsed #stats-line,
+  #app.sidebar-collapsed .sidebar-courses,
+  #app.sidebar-collapsed .learner-header nav {
+    display: none;
+  }
+
+  .learner-header nav {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+
+  .learner-header nav .nav-btn {
+    justify-content: flex-start;
+    padding-inline: 10px;
+    min-block-size: 2.35rem;
+  }
+
+  .sidebar-courses {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 8px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+  }
+
+  .sidebar-courses:empty {
+    display: none;
+  }
+
+  .sidebar-courses-label {
+    font: 600 0.72rem / 1.4 var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-dim);
+    padding-inline: 8px;
+    margin-bottom: 2px;
+  }
+
+  .sidebar-course-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 5px;
+    padding: 8px 10px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    text-align: left;
+    font: 500 0.875rem / 1.3 var(--sans);
+    color: var(--text);
+    transition: background-color 0.15s, border-color 0.15s;
+  }
+
+  .sidebar-course-btn:hover {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .sidebar-course-btn.is-active {
+    background: var(--surface-2);
+    border-color: var(--border);
+  }
+
+  .sidebar-course-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .sidebar-course-count {
+    font: 500 0.72rem / 1 var(--mono);
+    color: var(--text-dim);
+    flex-shrink: 0;
+  }
+
+  .sidebar-course-bar {
+    height: 2px;
+    background: var(--border);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .sidebar-course-fill {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+  }
+
+  #key-notice {
+    grid-column: 2;
+    max-width: 740px;
+    width: calc(100% - 64px);
+    margin: 20px auto 0;
+  }
+
+  main {
+    grid-column: 2;
+    max-width: 740px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 32px 32px 56px;
+  }
+
+  #view-topics.learner-panel {
+    width: min(56rem, calc(100% - 48px));
+  }
+
+  #view-chat.learner-panel[open]:not(:modal) {
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    box-shadow: -8px 0 28px rgb(0 0 0 / 8%);
+  }
 }

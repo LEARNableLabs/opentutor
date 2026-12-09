@@ -9,8 +9,8 @@ const ASTROLABE_SPARK = 'M16 6.8C17 12.2 19.8 15 25.2 16C19.8 17 17 19.8 16 25.2
 
 it.each(PAGES)('%s shows the spark and offers the SVG favicon first', (page) => {
   const html = fs.readFileSync(page, 'utf8');
-  if (page === 'public/index.html') {
-    expect(html).toContain('class="brand-mark astrolabe-svg"');
+  if (['public/index.html', 'public/learn.html', 'public/login.html', 'public/admin.html'].includes(page)) {
+    expect(html).toMatch(/<svg class="brand-mark(?:\s+astrolabe-svg)?" viewBox="0 0 32 32"/);
     expect(html).toContain(ASTROLABE_SPARK);
   } else {
     expect(html).toMatch(/<svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C13 7/);

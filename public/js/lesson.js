@@ -202,8 +202,46 @@ function showProgress(data, asked) {
   const line = [streakText(data?.streak), week].filter(Boolean).join(' · ');
   $('#stats-line').textContent = line;
   $('#stats-line').classList.toggle('hidden', !line);
+  renderSidebarCourses();
   showReviewAction();
   if (ctx.openPanel === 'topics' && ctx.allTopics.length) refreshTopics();
+}
+
+function renderSidebarCourses() {
+  const container = $('#sidebar-courses');
+  if (!container?.replaceChildren) return;
+  const active = ctx.progressStats?.active_topics || [];
+  if (!active.length) {
+    container.replaceChildren();
+    return;
+  }
+  const bySlug = new Map((ctx.progressStats?.topics || []).map((t) => [t.slug, t]));
+  const picked = $('#active-topic')?.value || ctx.activeTopicSlug || '';
+  const label = document.createElement('p');
+  label.className = 'sidebar-courses-label';
+  label.textContent = 'Your courses';
+  const items = active.slice(0, 8).map((slug) => {
+    const info = bySlug.get(slug);
+    const completed = info?.completed || 0;
+    const total = info?.total || 0;
+    const pct = total > 0 ? Math.min(100, Math.round((completed / total) * 100)) : 0;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `sidebar-course-btn${slug === picked ? ' is-active' : ''}`;
+    btn.dataset.slug = slug;
+    btn.innerHTML = `<span class="sidebar-course-meta"><span>${escapeHTML(formatSlug(slug))}</span>${total ? `<span class="sidebar-course-count">${completed}/${total}</span>` : ''}</span><span class="sidebar-course-bar" aria-hidden="true"><span class="sidebar-course-fill"></span></span>`;
+    const fill = btn.querySelector?.('.sidebar-course-fill');
+    if (fill?.style) fill.style.width = `${pct}%`;
+    btn.addEventListener('click', () => {
+      $('#active-topic').value = slug;
+      ctx.newChoice();
+      showLessonAction();
+      renderSidebarCourses();
+      ctx.startLesson?.();
+    });
+    return btn;
+  });
+  container.replaceChildren(label, ...items);
 }
 
 // A topic card never shows fewer lessons than the student has been shown for it. The most lessons seen

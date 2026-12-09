@@ -9,20 +9,21 @@
 
 :root {
   color-scheme: light dark; /* #459: the device's choice, until theme.js sets data-theme */
-  --bg: light-dark(#f5f1e8, #1d1916);
-  --surface: light-dark(#fbf9f4, #26211d);
-  --surface-2: light-dark(#fff, #2f2924);
-  --border: light-dark(#e2dccf, #3b342e);
-  --field: light-dark(#8a8174, #8d8275);
-  --text: light-dark(#2a2a2a, #ece5d8);
-  --text-dim: light-dark(#5f5a52, #b3a999);
+  --bg: light-dark(#faf9f6, #0c0d0d);
+  --surface: light-dark(#f2f1ec, #111312);
+  --surface-2: light-dark(#ffffff, #151817);
+  --border: light-dark(#e4e1d8, #242927);
+  --field: light-dark(#767268, #78827c);
+  --text: light-dark(#1a1b19, #edeae2);
+  --text-dim: light-dark(#5c5b55, #a3aba6);
   --accent: light-dark(#00693e, #6cc79a);
   --accent-dim: light-dark(#004f2e, #8fd8b2);
-  --accent-soft: light-dark(#e7efe7, #303d33);
-  --on-accent: light-dark(#fff, #0f2419);
+  --accent-soft: light-dark(#e6f0ea, #1a2d24);
+  --on-accent: light-dark(#ffffff, #0a1b12);
   --error: light-dark(#a3261b, #f08a7e);
   --serif: 'EB Garamond', Georgia, serif;
   --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --mono: ui-monospace, 'SFMono-Regular', 'JetBrains Mono', Menlo, Consolas, monospace;
   --radius: 8px;
   --radius-sm: 6px;
 }

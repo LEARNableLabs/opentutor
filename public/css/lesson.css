@@ -332,9 +332,8 @@
     --chat-width: clamp(380px, 30vw, 460px);
   }
 
-  #app:has(#view-chat[open]) {
-    position: relative;
-    inset-inline-start: calc(var(--chat-width) / -2);
+  #app:has(#view-chat[open]:not(:modal)) {
+    padding-inline-end: calc(var(--chat-width) + 24px);
   }
 
   #view-chat {
@@ -970,6 +969,30 @@
   .moon-disk-panel {
     aspect-ratio: auto;
     min-height: 96px;
+  }
+}
+
+#lesson-progress {
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+  color: var(--text-dim);
+}
+
+@media (min-width: 640px) {
+  #lesson-stage {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px 28px;
+  }
+
+  #lesson-input-area {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    margin-top: 18px;
   }
 }
 

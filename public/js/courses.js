@@ -6,9 +6,41 @@ export function initCourses(ctx) {
 
 const TOPICS_PAGE_SIZE = 50;
 let topicLimit = TOPICS_PAGE_SIZE;
+let selectedLevel = '';
+let shuffledTopics = null;
 $('#btn-add').addEventListener('click', addTopic);
-$('#search-topics').addEventListener('input', resetTopicFilter);
-$('#topic-category').addEventListener('change', resetTopicFilter);
+$('#search-topics').addEventListener('input', () => { shuffledTopics = null; resetTopicFilter(); });
+$('#topic-category').addEventListener('change', () => { shuffledTopics = null; resetTopicFilter(); });
+$('#btn-surprise-course')?.addEventListener('click', () => {
+  $('#search-topics').value = '';
+  $('#topic-category').value = '';
+  selectedLevel = '';
+  updateLevelPills();
+  const pool = [...ctx.allTopics];
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  shuffledTopics = pool;
+  topicLimit = TOPICS_PAGE_SIZE;
+  filterTopics();
+  $('#topic-list')?.querySelector?.('.topic-card')?.focus?.();
+});
+$('#topic-level-filter')?.addEventListener('click', (event) => {
+  const pill = event.target?.closest?.('.level-pill');
+  if (!pill) return;
+  selectedLevel = pill.dataset.level || '';
+  shuffledTopics = null;
+  updateLevelPills();
+  resetTopicFilter();
+});
+function updateLevelPills() {
+  const container = $('#topic-level-filter');
+  if (!container?.querySelectorAll) return;
+  for (const pill of container.querySelectorAll('.level-pill')) {
+    pill.setAttribute('aria-pressed', String((pill.dataset.level || '') === selectedLevel));
+  }
+}
 $('#topic-show-more').addEventListener('click', () => {
   topicLimit += TOPICS_PAGE_SIZE;
   filterTopics();
@@ -32,7 +64,16 @@ function filterTopics() {
   const query = $('#search-topics').value;
   const category = $('#topic-category').value;
   $('#topic-category-description').textContent = courseBrowser.categoryDescription(ctx.allTopics, category);
-  renderTopics(courseBrowser.matches(ctx.allTopics, query, category), !query.trim() && !category);
+  const source = shuffledTopics || ctx.allTopics;
+  let matched = courseBrowser.matches(source, query, category);
+  if (selectedLevel) {
+    matched = matched.filter((t) => String(t.level || '').toLowerCase() === selectedLevel);
+  }
+  const browsing = !query.trim() && !category && !selectedLevel && !shuffledTopics;
+  renderTopics(matched, browsing);
+  if (shuffledTopics && matched.length) {
+    $('#topic-results-status').textContent = 'Shuffled for curiosity — pick a rabbit hole.';
+  }
 }
 
 function renderTopics(topics, browsing) {

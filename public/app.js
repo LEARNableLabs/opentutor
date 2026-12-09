@@ -116,6 +116,23 @@ ctx.closeTool = closeTool;
 ctx.showPanel = showPanel;
 ctx.panelFromLocation = panelFromLocation;
 
+$('#btn-sidebar-toggle')?.addEventListener('click', () => {
+  const appEl = $('#app');
+  if (!appEl) return;
+  const collapsed = appEl.classList.toggle('sidebar-collapsed');
+  $('#btn-sidebar-toggle')?.setAttribute('aria-expanded', String(!collapsed));
+});
+
+document.addEventListener?.('keydown', (event) => {
+  if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return;
+  const tag = document.activeElement?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || document.activeElement?.isContentEditable) return;
+  if (ctx.openPanel) return;
+  event.preventDefault();
+  openTool('topics', $('#btn-topics'));
+  $('#search-topics')?.focus?.();
+});
+
 initAccount(ctx);
 initLesson(ctx);
 initCourses(ctx);
