@@ -79,7 +79,7 @@ it('keeps legacy and expired dead links on apply until check refreshes them', ()
     const curriculum = path.join(domains, 'curriculum.json');
     for (const dir of [domains, path.dirname(script), path.dirname(linkCheck)]) fs.mkdirSync(dir, { recursive: true });
     fs.copyFileSync(new URL('../scripts/verify-links.js', import.meta.url), script);
-    fs.copyFileSync(new URL('../lib/core/link-check.js', import.meta.url), linkCheck);
+    fs.copyFileSync(new URL('../lib/core/content/link-check.js', import.meta.url), linkCheck);
     fs.writeFileSync(path.join(root, 'package.json'), '{"type":"module"}');
 
     const recovered = 'https://example.test/recovered';
@@ -146,7 +146,7 @@ it.each([
     const domain = path.join(root, 'skills/tutor/domains/test');
     for (const dir of [domain, path.dirname(script), path.dirname(linkCheck)]) fs.mkdirSync(dir, { recursive: true });
     fs.copyFileSync(new URL('../scripts/verify-links.js', import.meta.url), script);
-    fs.copyFileSync(new URL('../lib/core/link-check.js', import.meta.url), linkCheck);
+    fs.copyFileSync(new URL('../lib/core/content/link-check.js', import.meta.url), linkCheck);
     fs.writeFileSync(path.join(root, 'package.json'), '{"type":"module"}');
 
     fs.writeFileSync(path.join(domain, 'resources.md'), input);
@@ -170,7 +170,7 @@ it('reports per domain which links apply removed and why', () => {
     const beta = path.join(root, 'skills/tutor/domains/beta');
     for (const dir of [alpha, beta, path.dirname(script), path.dirname(linkCheck)]) fs.mkdirSync(dir, { recursive: true });
     fs.copyFileSync(new URL('../scripts/verify-links.js', import.meta.url), script);
-    fs.copyFileSync(new URL('../lib/core/link-check.js', import.meta.url), linkCheck);
+    fs.copyFileSync(new URL('../lib/core/content/link-check.js', import.meta.url), linkCheck);
     fs.writeFileSync(path.join(root, 'package.json'), '{"type":"module"}');
 
     const gone = 'https://example.test/gone';

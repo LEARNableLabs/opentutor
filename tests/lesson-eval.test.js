@@ -139,7 +139,7 @@ describe('running the lessons (#297)', () => {
   it('scores a prompt that says "never ask questions" clearly lower than the base (stub judge)', async () => {
     const lessons = [entry('game-theory', 'first'), entry('sourdough-science', 'first')];
     const broken = copyTree(lessons);
-    const prompts = path.join(broken, 'lib/core/prompts.js');
+    const prompts = path.join(broken, 'lib/core/pedagogy/prompts.js');
     const source = fs.readFileSync(prompts, 'utf-8');
     expect(source).toContain('## Voice\n');
     fs.writeFileSync(prompts, source.replace('## Voice\n', '## Voice\n\nNever ask questions.\n'));

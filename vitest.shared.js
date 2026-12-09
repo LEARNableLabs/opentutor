@@ -11,7 +11,7 @@ export const heavyTests = [
   'tests/setup-agent-boot.test.js',
   'tests/workspace-seeding.test.js',
   'tests/shipped-domains.test.js',
-  'tests/bot/dev-agent.test.js',
+  'tests/messaging/dev-agent.test.js',
   'tests/integration/agent-platforms.test.js',
   'tests/integration/test-isolation.test.js',
   'tests/simulation-runner.test.js',

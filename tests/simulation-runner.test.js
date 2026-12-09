@@ -93,7 +93,7 @@ it.each([false, true])('detects repository writes when an error is injected (%s)
 
 it('fails a trajectory with a broken student model and removes the temporary store (#296)', () => {
   const { repo, data, run } = fixture();
-  const model = path.join(repo, 'lib/core/student-model.js');
+  const model = path.join(repo, 'lib/core/pedagogy/student-model.js');
   const source = fs.readFileSync(model, 'utf8');
   const broken = source.replace('computeAccuracy(exercises, 5)', '0.5');
   expect(broken).not.toBe(source);
