@@ -216,6 +216,10 @@ export async function deliverNextLesson(topicSlug, chatId, channel, skills) {
   // The bot applies its directives itself (above), so they travel in the student-model text.
   const videoResources = lessonVideoResources(lesson.resources);
   const prebuiltScene = selectSceneVisual(lesson.visual);
+  const completedInCourse = (curriculum?.lessons || []).filter((l) => l.status === 'completed').length;
+  const firstLessonOfCourse = completedInCourse === 0;
+  const botProgress = coreState.readProgress?.();
+  const firstTimeEver = firstLessonOfCourse && botProgress != null && !(botProgress.history?.length > 0);
   const planPrompt = buildLessonPlanPrompt(skills, lesson, {
     teacherConfig: coreState.readDomainFile(topicSlug, 'teacher.md'),
     teachingNotes: coreState.readDomainFile(topicSlug, 'teaching-notes.md'),
@@ -226,6 +230,7 @@ export async function deliverNextLesson(topicSlug, chatId, channel, skills) {
     videoResources, prebuiltScene: prebuiltScene?.visual.scene, ...planning, mode: type === 'mini-lesson' ? undefined : mode,
     // USER.md belongs to the installation's owner (#324): a group's lesson is not set in their world (#212).
     personalize: Number(chatId) > 0,
+    firstLessonOfCourse, firstTimeEver,
   });
   const planResponse = await generate(planPrompt.system, [
     { role: 'user', content: `Plan a Socratic lesson for Day ${lessonDay}: "${lesson.title}"` },
@@ -332,7 +337,9 @@ export async function deliverNextLesson(topicSlug, chatId, channel, skills) {
 
   // #289: Put the resource before the question, with Telegram's own link preview.
   if (resource) await channel.sendMessage(chatId, new URL(resource.url).href, { disablePreview: false });
-  const { text: msgText, msgOptions } = appendOptionsHintAndButtons(goal + question, active, first);
+  const intro = firstLessonOfCourse && typeof lessonPlan.intro === 'string' && lessonPlan.intro.trim()
+    ? `${lessonPlan.intro.trim().slice(0, 600)}\n\n` : '';
+  const { text: msgText, msgOptions } = appendOptionsHintAndButtons(intro + goal + question, active, first);
   await sendSceneCaptions(channel, chatId, visual);
   await sendLessonReply(channel, chatId, msgText, msgOptions, glossary);
   appendMessage(chatId, 'assistant', question);
