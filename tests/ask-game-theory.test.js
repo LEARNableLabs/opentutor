@@ -109,4 +109,28 @@ Skipping is a weakly dominant strategy for both players.
 `;
     expect(checkPayoffConsistency(weakDomBoth).issues).toEqual([]);
   });
+
+  it('binds dominance to the asserted subject and flags false uniqueness claims', () => {
+    const waterDominates = `
+| | Water | Skip |
+|---|---|---|
+| Water | (3, 3) | (2, 4) |
+| Skip | (1, 2) | (0, 0) |
+
+Compared with skipping, watering is the dominant strategy for the row player.
+`;
+    expect(checkPayoffConsistency(waterDominates).issues).toEqual([]);
+
+    const coordinationGame = `
+| | Water | Skip |
+|---|---|---|
+| Water | (3, 3) | (0, 0) |
+| Skip | (0, 0) | (2, 2) |
+
+(Skip, Skip) is the unique Nash equilibrium.
+`;
+    const { analysis, issues } = checkPayoffConsistency(coordinationGame);
+    expect(analysis.pureNash).toEqual([[0, 0], [1, 1]]);
+    expect(issues.join(' ')).toMatch(/unique Nash equilibrium/i);
+  });
 });
