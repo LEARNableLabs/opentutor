@@ -332,9 +332,8 @@
     --chat-width: clamp(380px, 30vw, 460px);
   }
 
-  #app:has(#view-chat[open]) {
-    position: relative;
-    inset-inline-start: calc(var(--chat-width) / -2);
+  #app:has(#view-chat[open]:not(:modal)) {
+    padding-inline-end: calc(var(--chat-width) + 24px);
   }
 
   #view-chat {
