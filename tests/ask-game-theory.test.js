@@ -66,4 +66,25 @@ Skipping always wins, so (Skip, Skip) is the unique Nash equilibrium.
     expect(analysis.mutualSecondIsNash).toBe(false);
     expect(issues.length).toBeGreaterThanOrEqual(2);
   });
+
+  it('accepts negated conclusions explaining why the #558 table is not a Prisoner’s Dilemma', () => {
+    const negatedReply = `${CHICKEN_TABLE}\nThis is not a Prisoner's Dilemma. Skipping is not a dominant strategy. (Skip, Skip) is not a Nash equilibrium.`;
+    const { issues } = checkPayoffConsistency(negatedReply);
+    expect(issues).toEqual([]);
+  });
+
+  it('classifies Prisoner’s Dilemma and resolves Skip/Defect claims regardless of table row/column order', () => {
+    const reorderedPD = `
+| | Skip | Water |
+|---|---|---|
+| Skip | (1, 1) | (5, 0) |
+| Water | (0, 5) | (3, 3) |
+
+Skipping strictly dominates watering, so (Skip, Skip) is the unique Nash equilibrium in this Prisoner's Dilemma.
+`;
+    const { analysis, issues } = checkPayoffConsistency(reorderedPD);
+    expect(analysis.isPrisonersDilemma).toBe(true);
+    expect(analysis.pureNash).toEqual([[0, 0]]);
+    expect(issues).toEqual([]);
+  });
 });
