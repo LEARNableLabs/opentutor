@@ -133,4 +133,30 @@ Compared with skipping, watering is the dominant strategy for the row player.
     expect(analysis.pureNash).toEqual([[0, 0], [1, 1]]);
     expect(issues.join(' ')).toMatch(/unique Nash equilibrium/i);
   });
+
+  it('parses leading decimals and unicode minus signs, and rejects larger than 2×2 tables', () => {
+    const decimalAndUnicodeMinus = `
+| | Water | Skip |
+|---|---|---|
+| Water | (.2, 3) | (.4, 4) |
+| Skip | (1, −2) | (3, 1) |
+
+Skipping strictly dominates watering for both players.
+`;
+    const parsed = parsePayoffMatrix(decimalAndUnicodeMinus);
+    expect(parsed.payoffs).toEqual([[[0.2, 3], [0.4, 4]], [[1, -2], [3, 1]]]);
+    expect(checkPayoffConsistency(decimalAndUnicodeMinus).issues).toEqual([]);
+
+    const threeByThree = `
+| | Water | Skip | Rest |
+|---|---|---|---|
+| Water | (3, 3) | (0, 5) | (0, 0) |
+| Skip | (5, 0) | (1, 1) | (0, 0) |
+| Rest | (0, 0) | (2, 2) | (0, 0) |
+
+(Skip, Skip) is the unique Nash equilibrium in this Prisoner's Dilemma.
+`;
+    expect(parsePayoffMatrix(threeByThree)).toBeNull();
+    expect(checkPayoffConsistency(threeByThree).issues).toEqual(['No 2×2 payoff table found.']);
+  });
 });
