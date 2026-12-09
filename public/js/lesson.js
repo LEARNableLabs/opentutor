@@ -456,7 +456,7 @@ async function showLessonActivity(scene) {
   try {
     // #363: only the marked lesson downloads its activity; a late import
     // must never mount over a different lesson or an earlier tutor turn.
-    const { mountMoonPhases } = await import('./lessons/moon-phases.js');
+    const { mountMoonPhases } = await import('../lessons/moon-phases.js');
     if (request === activityRequest) lessonActivity = mountMoonPhases(root, scene.stage);
   } catch {
     if (request === activityRequest) root.textContent = 'The Moon phases activity could not load. Refresh this page to try again.';
@@ -905,7 +905,7 @@ function appendLessonVisual(container, visual) {
     // or a lesson replaced during loading must leave the prompt usable.
     const slot = document.createComment('lesson scene');
     container.appendChild(slot);
-    import('./lesson-scene.js').then(({ createLessonScene }) => {
+    import('../lesson-scene.js').then(({ createLessonScene }) => {
       if (slot.isConnected) slot.replaceWith(createLessonScene(visual.scene));
     }).catch(() => slot.remove());
   } else appendLessonVideo(container, visual);
