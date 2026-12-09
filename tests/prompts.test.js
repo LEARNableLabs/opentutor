@@ -350,6 +350,20 @@ describe('buildSocraticResponsePrompt', () => {
     expect(system('application', { final: true, markdown: true })).toContain(MARKDOWN);
   });
 
+  it('adds step-level production rules for web turns after misses, idk, or off-track replies (#553)', () => {
+    const mid = system('diagnostic', { markdown: true });
+    expect(mid).toMatch(/at most 2 short sentences/);
+    expect(mid).toMatch(/smaller, doable question/);
+    expect(mid).toMatch(/off-track or minimal reply/);
+    const deferred = system('diagnostic', { markdown: true, deferQuestion: true });
+    expect(deferred).toMatch(/at most 2 short sentences of concrete hint/);
+    expect(deferred).not.toMatch(/end on a smaller, doable question/);
+    const finalTurn = system('application', { markdown: true, final: true });
+    expect(finalTurn).not.toMatch(/smaller, doable question/);
+    const taught = system('diagnostic', { markdown: true, teachAnswer: true });
+    expect(taught).not.toMatch(/smaller, doable question/);
+  });
+
   // The Telegram bot passes no options. Its prompt is pinned byte for byte to the text
   // before #177: sha256 of the system prompt for each step, same inputs as above. The deliberate
   // changes since are the shared voice (#256), which every surface gets, and the

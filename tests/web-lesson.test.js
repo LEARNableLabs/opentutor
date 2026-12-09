@@ -1192,6 +1192,53 @@ describe('#291 adaptive lessons', () => {
     expect(next.askConfidence).toBe(score === 0.9 ? true : undefined);
     expect(next.reply).not.toContain('assessment');
   });
+
+  it('repeats only the planned step question on retry, not the entire prior explanation (#553)', async () => {
+    const { body: opened } = await start();
+    const { body: diagnostic } = await send(opened, 'recall');
+    // Diagnostic response includes a long explanation plus the followUp question.
+    adapter.generate.mockResolvedValueOnce({
+      text: `<assessment>{"score":0.6}</assessment>Long prior explanation that must not be repeated verbatim.\n\n${PLAN.followUp}`,
+    });
+    const { body: followUp } = await send(diagnostic, 'partial answer');
+    expect(followUp.reply).toContain('Long prior explanation');
+    expect(followUp.reply).toContain(PLAN.followUp);
+
+    // Missing followUp triggers retry: repeat the clue + clean followUp prompt only.
+    adapter.generate.mockResolvedValueOnce({
+      text: '<assessment>{"score":0.1,"clue":"Start from one small detail in the scenario."}</assessment>',
+    });
+    const { body: retry } = await send(followUp, 'a wrong guess');
+    expect(retry.step).toBe(followUp.step);
+    expect(retry.reply).toContain('Start from one small detail in the scenario.');
+    expect(retry.reply).toContain(PLAN.followUp);
+    expect(retry.reply).not.toContain('Long prior explanation');
+  });
+
+  it('preserves a contextualized displayed question on retry instead of reverting to plan text (#553)', async () => {
+    const { body: opened } = await start();
+    const { body: diagnostic } = await send(opened, 'recall');
+    adapter.generate.mockResolvedValueOnce({ text: '<assessment>{"score":0.6}</assessment>Good start.' });
+    const { body: followUp } = await send(diagnostic, 'partial answer');
+
+    // On followUp -> application (deferQuestion is false), the tutor displays a contextualized question
+    // instead of the verbatim planned application prompt.
+    const contextual = 'An $80 jacket is discounted by 25%. What is the sale price?';
+    adapter.generate.mockResolvedValueOnce({
+      text: `<assessment>{"score":0.8}</assessment>${contextual}`,
+    });
+    const { body: application } = await send(followUp, 'good example');
+    expect(application.reply).toBe(contextual);
+
+    adapter.generate.mockResolvedValueOnce({
+      text: '<assessment>{"score":0.1,"clue":"Start by finding a quarter of $80."}</assessment>',
+    });
+    const { body: retry } = await send(application, '$75');
+    expect(retry.step).toBe(application.step);
+    expect(retry.reply).toContain('Start by finding a quarter of $80.');
+    expect(retry.reply).toContain(contextual);
+    expect(retry.reply).not.toContain(PLAN.application);
+  });
 });
 
 // #533: Use the saved question and keep the visual request outside the lesson's grading state.
