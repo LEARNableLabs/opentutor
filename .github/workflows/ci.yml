@@ -99,7 +99,7 @@ jobs:
 
       - name: Syntax check core
         run: |
-          for f in lib/core/*.js lib/adapters/*.js; do
+          for f in lib/core/*.js lib/core/*/*.js lib/adapters/*.js; do
             node -c "$f" || exit 1
           done
 

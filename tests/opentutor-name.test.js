@@ -5,8 +5,8 @@ import fs from 'fs';
 // repeats whatever name its prompt gives it, so no prompt, greeting or refusal may use it.
 const SAID_OR_READ = [
   'api/chat.js',
-  'lib/core/prompts.js',
-  'lib/core/llm-access.js',
+  'lib/core/pedagogy/prompts.js',
+  'lib/core/auth/llm-access.js',
   'public/app.js',
   'public/js/onboarding.js',
   'public/js/lesson.js',
@@ -31,7 +31,7 @@ describe('the assistant is called OpenTutor', () => {
     expect(fs.readFileSync(file, 'utf8')).not.toMatch(/study[ -]?buddy/i);
   });
 
-  it.each(['api/chat.js', 'lib/core/prompts.js', 'platforms/messaging/context.js'])(
+  it.each(['api/chat.js', 'lib/core/pedagogy/prompts.js', 'platforms/messaging/context.js'])(
     '%s tells the model it is OpenTutor',
     (file) => {
       expect(fs.readFileSync(file, 'utf8')).toMatch(/You are OpenTutor/);
