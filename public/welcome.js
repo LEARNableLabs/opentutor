@@ -280,8 +280,13 @@ fetch('/api/account')
         link.textContent = 'Continue learning';
       }
       const demo = document.querySelector('#demo-signup'); // continues the example's topic
-      demo.href = `${learnLink('game-theory')}&demo=1`;
-      demo.textContent = 'Continue this lesson';
+      if (demoUsed() && !savedExchange) {
+        demo.href = learnLink('game-theory');
+        demo.textContent = 'Start Game Theory';
+      } else {
+        demo.href = `${learnLink('game-theory')}&demo=1`;
+        demo.textContent = 'Continue this lesson';
+      }
       document.querySelector('#login-link').hidden = true;
       // #469: account status changes destinations without closing cards or dropping focus.
       for (const link of document.querySelectorAll('.catalog-card > a')) {
@@ -321,13 +326,37 @@ function tutorSays(text) {
   demoThread.append(row);
   return line;
 }
+function readSavedExchange() {
+  try {
+    const raw = sessionStorage.getItem(DEMO_DRAFT);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (typeof parsed?.answer === 'string' && parsed.answer && typeof parsed?.reply === 'string' && parsed.reply) {
+      return parsed;
+    }
+  } catch { /* the demo can still run */ }
+  return null;
+}
+function appendGuestAnswer(text) {
+  const mine = document.createElement('div');
+  mine.className = 'sample-answer';
+  mine.textContent = text;
+  demoThread.append(mine);
+}
 const demoSample = document.querySelector('#demo-sample'),
   demoChips = document.querySelector('#demo-chips');
 demoSample.hidden = true;
-let savedDemo = false;
-try { savedDemo = !!sessionStorage.getItem(DEMO_DRAFT); } catch { /* the demo can still run */ }
-if (savedDemo) demoSignup.textContent = 'Save my progress and continue';
-demoNext.hidden = !(savedDemo || demoUsed());
+// #554: restore a saved tab exchange on refresh, or be honest when no exchange can be recovered.
+let savedExchange = readSavedExchange();
+if (savedExchange) {
+  appendGuestAnswer(savedExchange.answer);
+  tutorSays(savedExchange.reply);
+  demoSignup.textContent = 'Save my progress and continue';
+} else if (demoUsed()) {
+  demoSignup.href = '/login.html?mode=signup&topic=game-theory';
+  demoSignup.textContent = 'Start Game Theory';
+}
+demoNext.hidden = !(savedExchange || demoUsed());
 demoForm.hidden = !demoNext.hidden;
 if (demoChips) {
   demoChips.hidden = demoForm.hidden;
@@ -344,10 +373,7 @@ demoForm.addEventListener('submit', async (event) => {
   const answer = demoAnswer.value.trim();
   if (!answer) return;
   if (demoChips) demoChips.hidden = true;
-  const mine = document.createElement('div');
-  mine.className = 'sample-answer';
-  mine.textContent = answer;
-  demoThread.append(mine);
+  appendGuestAnswer(answer);
   const reply = tutorSays('Waiting for Tutor’s reply…');
   // #469: the form goes away after one send. Focus the live reply in its place.
   reply.tabIndex = -1;
@@ -368,9 +394,10 @@ demoForm.addEventListener('submit', async (event) => {
       if (res.ok && typeof data.reply === 'string') {
         text = data.reply;
         live = true;
+        savedExchange = { answer, reply: text };
         // #355: keep both messages in this tab so signup never has to send them back.
         try {
-          sessionStorage.setItem(DEMO_DRAFT, JSON.stringify({ answer, reply: text }));
+          sessionStorage.setItem(DEMO_DRAFT, JSON.stringify(savedExchange));
           if (!signedIn) demoSignup.textContent = 'Save my progress and continue';
         } catch { /* signup can still open Game Theory */ }
         try {
