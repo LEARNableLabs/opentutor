@@ -973,6 +973,30 @@
   }
 }
 
+#lesson-progress {
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+  color: var(--text-dim);
+}
+
+@media (min-width: 640px) {
+  #lesson-stage {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px 28px;
+  }
+
+  #lesson-input-area {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    margin-top: 18px;
+  }
+}
+
 /* ── The star comes alive (#303) ──────────────────────── */
 /* The companion's keyframes: transform only, so nothing around the star moves. Everything is inside
    this query, so with reduced motion none of it exists. */

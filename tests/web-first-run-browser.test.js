@@ -777,4 +777,37 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
     await shown('#btn-next');
     expect(await page.textContent('#empty-title')).toBe('Ready to learn?');
   });
+
+  it('supports Surprise me, level pills, and collapsible Quiet Studio sidebar (Phase 3)', async () => {
+    const courses = [
+      { slug: 'game-theory', topic: 'Game Theory', level: 'intermediate', completed: 2, total: 10 },
+      { slug: 'bread-chemistry', topic: 'Bread Chemistry', level: 'beginner', completed: 0, total: 12 },
+      { slug: 'kessler-syndrome', topic: 'Kessler Syndrome', level: 'advanced', completed: 0, total: 8 },
+    ];
+    await page.setViewportSize({ width: 1200, height: 800 });
+    try {
+      await open({
+        routes: {
+          '/api/progress': { active_topics: ['game-theory'], topics: [{ slug: 'game-theory', completed: 2, total: 10 }], history: [], streak: 2 },
+          '/api/topics': courses,
+        },
+      });
+      await page.locator('.sidebar-course-btn').first().waitFor();
+      expect(await page.locator('.sidebar-course-btn').textContent()).toContain('Game Theory');
+      await page.locator('#btn-sidebar-toggle').click();
+      expect(await page.locator('#app').evaluate((el) => el.classList.contains('sidebar-collapsed'))).toBe(true);
+      await page.locator('#btn-sidebar-toggle').click();
+      expect(await page.locator('#app').evaluate((el) => el.classList.contains('sidebar-collapsed'))).toBe(false);
+
+      await page.getByRole('button', { name: 'Courses', exact: true }).click();
+      await page.locator('#topic-level-filter button[data-level="beginner"]').click();
+      expect(await page.locator('#topic-list').textContent()).toContain('Bread Chemistry');
+      expect(await page.locator('#topic-list').textContent()).not.toContain('Kessler Syndrome');
+
+      await page.locator('#btn-surprise-course').click();
+      expect(await page.locator('#topic-results-status').textContent()).toMatch(/Shuffled for curiosity/i);
+    } finally {
+      await page.setViewportSize({ width: 390, height: 844 });
+    }
+  });
 });

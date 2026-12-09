@@ -15,11 +15,14 @@
   <body>
     <div id="app">
       <header class="learner-header">
-        <h1>
-          <a class="brand" href="/"
-            ><svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C13 7 17 11 24 12C17 13 13 17 12 24C11 17 7 13 0 12C7 11 11 7 12 0Z" /></svg><span>Open<span class="brand-accent">Tutor</span></span></a
-          >
-        </h1>
+        <div class="header-brand-row">
+          <h1>
+            <a class="brand" href="/"
+              ><svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="12.2" stroke="currentColor" stroke-width="1.4" stroke-dasharray="54 22.6" stroke-linecap="round" opacity="0.7" /><circle cx="16" cy="3.8" r="1.3" fill="currentColor" opacity="0.9" /><circle cx="16" cy="16" r="9.4" stroke="currentColor" stroke-width="0.75" opacity="0.25" /><path d="M16 6.8C17 12.2 19.8 15 25.2 16C19.8 17 17 19.8 16 25.2C15 19.8 12.2 17 6.8 16C12.2 15 15 12.2 16 6.8Z" fill="currentColor" /></svg><span>Open<span class="brand-accent">Tutor</span></span></a
+            >
+          </h1>
+          <button id="btn-sidebar-toggle" class="nav-btn sidebar-toggle" type="button" aria-label="Toggle sidebar" aria-expanded="true" title="Toggle sidebar">☰</button>
+        </div>
         <!-- #292: the streak stays on the main screen, a reason to come back tomorrow (review panel, 2026-12-02). -->
         <p id="stats-line" class="hidden" aria-live="polite"></p>
         <nav aria-label="Learner tools">
@@ -27,6 +30,7 @@
           <button id="btn-ask" class="nav-btn" type="button" aria-haspopup="dialog" aria-controls="view-chat" aria-expanded="false">Ask</button>
           <button id="btn-account" class="nav-btn" type="button" aria-haspopup="dialog" aria-controls="view-account" aria-expanded="false">Account</button>
         </nav>
+        <div id="sidebar-courses" class="sidebar-courses" aria-label="Your active courses"></div>
       </header>
 
       <div id="key-notice" class="hidden">
@@ -177,10 +181,17 @@
           </details>
           <p id="topic-error" role="alert"></p>
           <div id="topic-search">
-            <input type="search" id="search-topics" placeholder="Search courses" aria-label="Search courses" />
+            <input type="search" id="search-topics" placeholder="Search courses (press /)" aria-label="Search courses" />
             <select id="topic-category" aria-label="Course category" aria-describedby="topic-category-description">
               <option value="">All categories</option>
             </select>
+            <button type="button" id="btn-surprise-course" class="secondary">✦ Surprise me</button>
+          </div>
+          <div id="topic-level-filter" class="level-pills" role="group" aria-label="Filter by level">
+            <button type="button" class="level-pill" data-level="" aria-pressed="true">All levels</button>
+            <button type="button" class="level-pill" data-level="beginner" aria-pressed="false">Beginner</button>
+            <button type="button" class="level-pill" data-level="intermediate" aria-pressed="false">Intermediate</button>
+            <button type="button" class="level-pill" data-level="advanced" aria-pressed="false">Advanced</button>
           </div>
           <p id="topic-category-description" class="topic-group" role="status"></p>
           <p id="topic-results-status" class="topic-group" role="status"></p>
