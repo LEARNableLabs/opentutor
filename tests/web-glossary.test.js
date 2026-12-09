@@ -4,9 +4,11 @@ import { learnScripts } from './helpers/browser-scripts.js';
 import { expect, it, vi } from 'vitest';
 
 // The browser script is loaded directly by learn.html, so exercise its actual renderer.
-const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
-const renderer = app.slice(app.indexOf('// ── Markdown rendering'), app.indexOf('// ── Navigation'));
-const escapeHTML = app.match(/^function escapeHTML\(.*$/m)[0];
+const stateModule = readFileSync(new URL('../public/js/state.js', import.meta.url), 'utf8');
+const renderer = stateModule
+  .slice(stateModule.indexOf('// ── Markdown rendering'), stateModule.indexOf('// ── Helpers'))
+  .replace(/^export\s+/gm, '');
+const escapeHTML = stateModule.match(/^export function escapeHTML\(.*$/m)[0].replace(/^export\s+/, '');
 const html = readFileSync(new URL('../public/learn.html', import.meta.url), 'utf8');
 function glossaryContext(globals = {}) {
   const context = vm.createContext(globals);

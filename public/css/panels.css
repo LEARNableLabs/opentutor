@@ -1,0 +1,441 @@
+/* ── Topics ─────────────────────────────────────────── */
+
+#search-topics {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+#topic-search {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#topic-search > * {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+#topic-category-description:empty,
+#topic-results-status:empty {
+  display: none;
+}
+#topic-show-more {
+  margin-bottom: 20px;
+}
+
+/* Course titles, audience, and progress stay on the same card (#471). */
+#topic-list {
+  margin-bottom: 24px;
+}
+
+.topic-group {
+  margin: 20px 0 2px;
+  font-family: var(--sans);
+  font-size: 13px;
+  color: var(--text-dim);
+}
+
+.topic-group:first-child {
+  margin-top: 8px;
+}
+
+.topic-card {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 2px;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.topic-card:hover .topic-name {
+  color: var(--accent);
+}
+
+.topic-main {
+  display: block;
+  min-width: 0;
+}
+
+.topic-name {
+  display: block;
+  font-size: 19px;
+  line-height: 1.3;
+}
+
+.topic-progress {
+  flex-shrink: 0;
+  font-family: var(--sans);
+  font-size: 13px;
+  color: var(--text-dim);
+  text-align: right;
+}
+
+.topic-audience,
+.topic-before {
+  display: block;
+  margin-top: 4px;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--text-dim);
+}
+
+.topic-starter {
+  display: block;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.topic-accuracy,
+.topic-calibration,
+.topic-level {
+  display: block;
+  margin-top: 2px;
+}
+
+.progress-bar {
+  display: block;
+  width: 96px;
+  height: 2px;
+  margin-top: 7px;
+  background: var(--border);
+}
+
+.progress-fill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+#topic-error {
+  font-family: var(--sans);
+  font-size: 14px;
+}
+
+#topic-error:not(:empty) {
+  margin-bottom: 12px;
+}
+
+#course-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+#course-switch label,
+#add-topic summary {
+  font: 600 0.875rem / 1.5 var(--sans);
+}
+
+#add-topic {
+  margin: 8px 0 16px;
+}
+
+#add-topic summary {
+  color: var(--accent);
+  cursor: pointer;
+}
+
+#add-topic > p {
+  margin-top: 8px;
+}
+
+#add-topic > p {
+  max-width: 34em;
+  margin-bottom: 16px;
+  color: var(--text-dim);
+}
+
+/* ── Learner record (#211) ──────────────────────────── */
+
+#learner {
+  margin: 32px 0;
+}
+
+#learner > summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+
+#learner p,
+#learner section,
+#learner label {
+  display: block;
+  margin-top: 12px;
+}
+
+#learner h4 {
+  font-size: 17px;
+}
+
+#learner ul {
+  margin: 4px 0 8px 20px;
+}
+
+#learner button {
+  font-size: 15px;
+  padding: 5px 12px;
+  white-space: normal;
+}
+
+#learner-note {
+  width: 100%;
+  margin-top: 6px;
+}
+
+.learner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* ── Account and key notice ──────────────────────────── */
+
+#stats-line,
+#key-status,
+#key-notice {
+  font: 0.875rem / 1.4 var(--sans);
+}
+
+#stats-line {
+  margin: 0 auto 0 0;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-block: 8px;
+}
+
+#key-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  padding-inline: 10px;
+  margin-bottom: 12px;
+  background: var(--surface);
+  border-inline-start: 2px solid var(--accent);
+}
+
+#btn-delete-account:hover {
+  color: var(--error);
+}
+
+/* ── Connect banner ─────────────────────────────────── */
+
+#connect-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: 10px;
+}
+
+#connect-banner p {
+  flex: 1 1 18rem;
+}
+
+/* #246: the second way in, on its own row under the two buttons. */
+#key-form {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+#key-form label {
+  color: var(--text-dim);
+}
+
+#key-input {
+  flex: 1 1 14rem;
+}
+
+#key-note {
+  flex: 1 1 100%;
+  color: var(--text-dim);
+}
+
+/* ── Onboarding ─────────────────────────────────────── */
+
+#onboarding-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: light-dark(rgba(42, 42, 42, 0.45), rgba(0, 0, 0, 0.7)); /* #459: follows the system theme too */
+}
+
+#onboarding-modal {
+  width: 100%;
+  max-width: 560px;
+  max-height: calc(100vh - 32px);
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto; /* on a short screen the tour scrolls into reach, not out of it */
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+#onboarding-modal h2 {
+  padding: 22px 24px 12px;
+  font-size: 28px;
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: -0.3px;
+}
+
+#onboarding-chat {
+  flex: 1;
+  min-height: 240px;
+  overflow-y: auto;
+  padding: 6px 24px 8px;
+}
+
+#onboarding-input-area {
+  padding: 14px 24px;
+  border-top: 1px solid var(--border);
+}
+
+#btn-onboard-browse {
+  align-self: flex-start;
+  margin: 0 24px 20px;
+}
+
+/* ── Phones ─────────────────────────────────────────── */
+
+@media (max-width: 560px) {
+  #app {
+    padding: 0 16px 24px;
+  }
+
+  header {
+    padding: 16px 0 12px;
+    margin-bottom: 22px;
+  }
+
+  header h1,
+  .brand {
+    gap: 10px;
+    font-size: 23px;
+  }
+
+  header h1 .brand-mark {
+    width: 28px;
+    height: 28px;
+  }
+
+  .learner-header {
+    padding: 6px 0;
+    margin-bottom: 20px;
+  }
+
+  .learner-header h1,
+  .learner-header .brand {
+    font-size: 21px;
+  }
+
+  .learner-header nav {
+    gap: 0;
+  }
+
+  .learner-header .nav-btn {
+    padding-inline: 0.45em;
+  }
+
+  #add-topic-form {
+    flex-wrap: wrap;
+  }
+
+  #new-topic {
+    flex: 1 1 100%;
+  }
+
+  .lesson-msg.student,
+  .chat-msg.user {
+    max-width: 90%;
+  }
+
+  #onboarding-modal h2 {
+    padding: 18px 18px 10px;
+    font-size: 25px;
+  }
+
+  #onboarding-chat {
+    padding: 6px 18px 8px;
+  }
+
+  #onboarding-input-area {
+    padding: 12px 18px;
+  }
+
+  #btn-onboard-browse {
+    margin: 0 18px 18px;
+  }
+}
+
+/* #193: a keyboard or a turned phone leaves little height. The dialog keeps the question, the field
+   and Send together; the chat gives the companion's room to the messages. */
+@media (max-height: 500px) {
+  #onboarding-modal h2 {
+    padding-block: 10px 4px;
+    font-size: 22px;
+  }
+
+  #onboarding-chat {
+    min-height: 96px;
+  }
+
+  #view-chat {
+    height: 100dvh;
+  }
+
+  #chat-companion {
+    display: none;
+  }
+}
+
+/* ── Touch (#193) ─────────────────────────────────────── */
+/* A fingertip needs about 44px. Last, to win over the compact sizes above. */
+@media (pointer: coarse) {
+  .brand,
+  #active-topic,
+  #new-level,
+  .companion-dismiss,
+  #learner button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  #lesson-help summary,
+  #lesson-history summary,
+  .lesson-resources summary,
+  #learner > summary,
+  #add-topic > summary {
+    padding-block: 11px;
+  }
+
+  .companion-bubble {
+    align-items: center; /* the words stay level with the taller "Hide" */
+  }
+}

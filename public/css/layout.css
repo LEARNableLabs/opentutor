@@ -1,0 +1,267 @@
+/* ── Header ─────────────────────────────────────────── */
+
+header {
+  display: flex;
+  flex-wrap: wrap; /* on the narrowest phones the tabs take a second row, never run off-screen */
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 24px;
+  padding: 22px 0 16px;
+  margin-bottom: 28px;
+  border-bottom: 1px solid var(--border);
+}
+
+header h1 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 26px;
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: -0.3px;
+}
+
+/* The spark (#262), from the theme's accent, so it follows light and dark. */
+header h1 .brand-mark {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  fill: var(--accent);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--text);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.brand-accent {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+nav,
+.header-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.learner-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg);
+  gap: 0 12px;
+  padding: 6px 0;
+  margin-bottom: 20px;
+}
+
+.learner-header h1 {
+  font-size: 23px;
+}
+
+.learner-header h1 .brand-mark {
+  width: 24px;
+  height: 24px;
+}
+
+.learner-header .brand {
+  gap: 8px;
+}
+
+.learner-header .nav-btn[aria-expanded='true'] {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+html:has(.learner-header) {
+  scrollbar-gutter: stable;
+}
+
+html:has(.learner-panel:modal) {
+  overflow: hidden;
+}
+
+/* #460: fixed panels leave lesson flow and the page's scroll position intact. */
+.learner-panel {
+  position: fixed;
+  inset: 0;
+  width: min(42rem, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 36px rgb(0 0 0 / 16%);
+}
+
+.learner-panel::backdrop {
+  background: rgb(0 0 0 / 34%);
+}
+
+.panel-heading {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  padding: 6px 18px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+
+.panel-heading h2 {
+  font-size: 1.45rem;
+  font-weight: 500;
+}
+
+.panel-heading h2:focus {
+  outline: none; /* programmatic focus announces the title; the next Tab shows its own ring */
+}
+
+.panel-body {
+  padding: 16px 18px;
+}
+
+#view-account {
+  width: min(34rem, calc(100% - 32px));
+}
+
+.view {
+  display: none;
+}
+
+.view.active {
+  display: block;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+#topic-select,
+.lesson-answer-row {
+  display: flex;
+  flex-wrap: wrap; /* #193: with enlarged text the button takes a second row, and the field stays usable */
+  gap: 8px;
+}
+
+/* #25: the microphone beside a field. Pressed (filled, from controls.css) while it listens; the
+   line under it says so in words, and takes no room while empty. */
+.voice-button {
+  min-inline-size: 44px;
+  padding-inline: 0;
+}
+
+.voice-button svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.voice-status {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--text-dim);
+}
+
+.voice-status:not(:empty) {
+  margin-top: 8px;
+}
+
+/* #255: suggested answers sit above the answer box, one tap each. */
+#answer-options {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* #210: the optional confidence rating, above the answer it is about. */
+#confidence {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 0.9375rem;
+  color: var(--text-dim);
+}
+
+#confidence-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.confidence-choice {
+  min-inline-size: 44px;
+  padding-inline: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.answer-option {
+  --action-border: var(--field);
+  --action-fill: var(--surface-2);
+  --action-text: var(--text);
+  --action-hover-border: var(--accent);
+  justify-content: flex-start;
+  text-align: left;
+  font-weight: 500;
+  white-space: normal;
+}
+
+#active-topic,
+#lesson-input {
+  min-width: 0;
+}
+
+#chat-input-area,
+#onboarding-input-area,
+#add-topic-form {
+  display: flex;
+  gap: 10px;
+}
+
+#active-topic,
+#lesson-input,
+#chat-input,
+#onboarding-input,
+#new-topic {
+  flex: 1;
+}
+
+/* #193: the narrowest a field gets before its button wraps to the next row. */
+#chat-input-area,
+#onboarding-input-area {
+  flex-wrap: wrap;
+}
+
+#active-topic,
+#lesson-input,
+#chat-input,
+#onboarding-input {
+  flex: 1 1 10rem;
+}

@@ -1,7 +1,7 @@
 import { it, expect, vi } from 'vitest';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { browserSource, learnScripts, trackLearnerPanels } from './helpers/browser-scripts.js';
+import { browserSource, learnScripts, readStylesheet, trackLearnerPanels } from './helpers/browser-scripts.js';
 
 // Runs the real frontend against a DOM double. `window` is the global, as in a
 // browser, so app.js's fetch wrapper is the fetch every call goes through.
@@ -1005,7 +1005,7 @@ it('leaves an existing key error in Account when Ask opens', async () => {
 
 // A suggested answer can be a sentence. Buttons don't wrap, so one widened the whole page on a phone.
 it('wraps a long suggested answer instead of widening the page', () => {
-  const css = fs.readFileSync(new URL('../public/style.css', import.meta.url), 'utf8');
+  const css = readStylesheet('style.css');
   expect(css.match(/\n\.answer-option \{([^}]*)\}/)[1]).toMatch(/white-space: normal/);
 });
 

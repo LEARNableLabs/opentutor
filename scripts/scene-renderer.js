@@ -12,6 +12,10 @@ const assets = new Map([
   ['/lesson-scene.js', 'text/javascript'],
   ['/lessons/scene-expression.js', 'text/javascript'],
   ['/style.css', 'text/css'],
+  ['/css/tokens.css', 'text/css'],
+  ['/css/layout.css', 'text/css'],
+  ['/css/lesson.css', 'text/css'],
+  ['/css/panels.css', 'text/css'],
   ['/controls.css', 'text/css'],
   ['/fonts/eb-garamond-latin.woff2', 'font/woff2'],
 ]);

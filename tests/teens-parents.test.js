@@ -48,11 +48,11 @@ describe('teens and parents pages (#467)', () => {
 
   it('has a learner-record toggle for life context, unchecked until the server says otherwise', () => {
     expect(page('learn.html')).toMatch(/<input type="checkbox" id="learner-context-optin" \/>/);
-    expect(page('app.js')).toContain('contextOptIn');
+    expect(page('js/lesson.js')).toContain('contextOptIn');
   });
 
   it('treats a 5xx consent response as unconfirmed and reads the value back (#493)', () => {
-    expect(page('app.js')).toContain('answered = res.status < 500;');
+    expect(page('js/lesson.js')).toContain('answered = res.status < 500;');
   });
 
   it('shows the age checkbox when an email link is refused for it (#493)', () => {

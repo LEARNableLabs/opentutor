@@ -1,11 +1,11 @@
-import { addCourseBrowser, browserSource } from './helpers/browser-scripts.js';
+import { addCourseBrowser, browserSource, readStylesheet } from './helpers/browser-scripts.js';
 import { describe, it, expect, vi } from 'vitest';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
 // #303: the star's small motions. The stylesheets and the landing page's real script; how it
 // looks needs a browser. app.js's two classes are covered in web-welcome-demo.test.js.
-const read = (file) => fs.readFileSync(new URL(`../public/${file}`, import.meta.url), 'utf8');
+const read = (file) => readStylesheet(file);
 const QUERY = '@media (prefers-reduced-motion: no-preference) {';
 
 // The #303 block of a stylesheet, and its rules as [selector, declarations].
