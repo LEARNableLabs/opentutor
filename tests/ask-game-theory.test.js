@@ -87,4 +87,26 @@ Skipping strictly dominates watering, so (Skip, Skip) is the unique Nash equilib
     expect(analysis.pureNash).toEqual([[0, 0]]);
     expect(issues).toEqual([]);
   });
+
+  it('checks dominance for the player named in the claim and distinguishes weak dominance', () => {
+    const colOnlyDom = `
+| | Water | Skip |
+|---|---|---|
+| Water | (3, 2) | (2, 3) |
+| Skip | (2, 0) | (0, 1) |
+
+Skipping strictly dominates watering for the column player.
+`;
+    expect(checkPayoffConsistency(colOnlyDom).issues).toEqual([]);
+
+    const weakDomBoth = `
+| | Water | Skip |
+|---|---|---|
+| Water | (2, 2) | (1, 3) |
+| Skip | (3, 1) | (1, 1) |
+
+Skipping is a weakly dominant strategy for both players.
+`;
+    expect(checkPayoffConsistency(weakDomBoth).issues).toEqual([]);
+  });
 });
