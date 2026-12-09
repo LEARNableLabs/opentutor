@@ -1,19 +1,19 @@
 import { describe, expect, it, vi } from 'vitest';
 
 // #290: every prompt the bot sends asks for the markdown the web uses, never Telegram HTML.
-vi.mock('../../scripts/bot/config.js', () => ({
+vi.mock('../../platforms/messaging/config.js', () => ({
   PATHS: {
     skill: '/missing/skill', onboardingSkill: '/missing/onboarding', references: '/missing/references',
     templates: '/missing/templates', identity: '/missing/identity', soul: '/missing/soul', tgSoul: '/missing/tg-soul',
   },
 }));
-vi.mock('../../scripts/bot/state.js', () => ({
+vi.mock('../../platforms/messaging/state.js', () => ({
   readUser: vi.fn(() => ''),
   readProgress: vi.fn(() => ({ onboarding: { active: true, step: 'name' }, active_topics: [] })),
   readRecentMemory: vi.fn(() => ''),
 }));
 
-import { buildChatPrompt, buildOnboardingPrompt, buildQuickStartPrompt } from '../../scripts/bot/context.js';
+import { buildChatPrompt, buildOnboardingPrompt, buildQuickStartPrompt } from '../../platforms/messaging/context.js';
 import { TELEGRAM_MARKDOWN } from '../../lib/core/prompts.js';
 import { buildQuickStartPrompt as coreQuickStart } from '../../lib/core/quick-start.js';
 

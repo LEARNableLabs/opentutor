@@ -1,6 +1,6 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 
-vi.mock('../../scripts/bot/state.js', () => ({
+vi.mock('../../platforms/messaging/state.js', () => ({
   readProgress: vi.fn(),
   updateProgress: vi.fn(),
   getTopicProgress: vi.fn(),
@@ -9,33 +9,33 @@ vi.mock('../../scripts/bot/state.js', () => ({
   readCurriculum: vi.fn(() => ({ topic: 'Math', lessons: [] })),
 }));
 
-vi.mock('../../scripts/bot/lesson.js', () => ({
+vi.mock('../../platforms/messaging/lesson.js', () => ({
   deliverNextLesson: vi.fn(),
 }));
 
-vi.mock('../../scripts/bot/quiz.js', () => ({
+vi.mock('../../platforms/messaging/quiz.js', () => ({
   generateQuiz: vi.fn(),
 }));
 
-vi.mock('../../scripts/bot/scheduler.js', () => ({
+vi.mock('../../platforms/messaging/scheduler.js', () => ({
   startScheduler: vi.fn(),
   stopScheduler: vi.fn(),
 }));
 
-vi.mock('../../scripts/bot/curriculum.js', () => ({
+vi.mock('../../platforms/messaging/curriculum.js', () => ({
   generateAndRegisterTopic: vi.fn(),
 }));
 
-vi.mock('../../scripts/bot/spaced-repetition.js', () => ({
+vi.mock('../../platforms/messaging/spaced-repetition.js', () => ({
   getDueReviews: vi.fn(),
   getRepetitionSummary: vi.fn(),
 }));
 
-vi.mock('../../scripts/bot/onboarding.js', () => ({
+vi.mock('../../platforms/messaging/onboarding.js', () => ({
   startOnboarding: vi.fn(),
 }));
 
-vi.mock('../../scripts/bot/logger.js', () => ({
+vi.mock('../../platforms/messaging/logger.js', () => ({
   log: {
     info: vi.fn(),
     debug: vi.fn(),
@@ -45,14 +45,14 @@ vi.mock('../../scripts/bot/logger.js', () => ({
 }));
 
 // The real one exits without a Telegram token.
-vi.mock('../../scripts/bot/config.js', () => ({ SCHEDULE: { timezone: 'America/Los_Angeles' } }));
+vi.mock('../../platforms/messaging/config.js', () => ({ SCHEDULE: { timezone: 'America/Los_Angeles' } }));
 
-import { isCommand, handleCommand } from '../../scripts/bot/commands.js';
-import { readProgress, updateProgress, getTopicProgress, listTopics } from '../../scripts/bot/state.js';
-import { deliverNextLesson } from '../../scripts/bot/lesson.js';
-import { startScheduler } from '../../scripts/bot/scheduler.js';
-import { generateAndRegisterTopic } from '../../scripts/bot/curriculum.js';
-import { getRepetitionSummary } from '../../scripts/bot/spaced-repetition.js';
+import { isCommand, handleCommand } from '../../platforms/messaging/commands.js';
+import { readProgress, updateProgress, getTopicProgress, listTopics } from '../../platforms/messaging/state.js';
+import { deliverNextLesson } from '../../platforms/messaging/lesson.js';
+import { startScheduler } from '../../platforms/messaging/scheduler.js';
+import { generateAndRegisterTopic } from '../../platforms/messaging/curriculum.js';
+import { getRepetitionSummary } from '../../platforms/messaging/spaced-repetition.js';
 
 describe('isCommand', () => {
   it('returns true for slash commands', () => {

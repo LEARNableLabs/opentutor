@@ -13,7 +13,7 @@ import { spawnSync } from 'child_process';
 // a stale bundle fails CI rather than reaching a student.
 
 const REPO = path.resolve('.');
-const BUNDLE = path.join(REPO, 'claude-web', 'opentutor.skill');
+const BUNDLE = path.join(REPO, 'platforms', 'claude-web', 'opentutor.skill');
 
 const read = (entry) => {
   const r = spawnSync('unzip', ['-p', BUNDLE, entry], { encoding: 'buffer', maxBuffer: 10 << 20 });
@@ -26,7 +26,7 @@ const listed = () =>
 
 // Every file that must be inside, mapped to the source of truth on disk.
 const CONTENTS = {
-  'opentutor/SKILL.md': 'claude-web/SKILL.md',
+  'opentutor/SKILL.md': 'platforms/claude-web/SKILL.md',
   'opentutor/references/teaching-method.md': 'skills/tutor/references/teaching-method.md',
   'opentutor/references/lesson-delivery.md': 'skills/tutor/references/lesson-delivery.md',
   'opentutor/references/curriculum-format.md': 'skills/tutor/references/curriculum-format.md',

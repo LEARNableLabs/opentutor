@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { afterAll, describe, expect, it, vi } from 'vitest';
-import { generateAndRegisterTopic, parseGeneratedDomain } from '../../scripts/bot/curriculum.js';
-import { PATHS } from '../../scripts/bot/config.js';
-import { readDomainFile } from '../../scripts/bot/state.js';
+import { generateAndRegisterTopic, parseGeneratedDomain } from '../../platforms/messaging/curriculum.js';
+import { PATHS } from '../../platforms/messaging/config.js';
+import { readDomainFile } from '../../platforms/messaging/state.js';
 import { generateQuickStart } from '../../lib/core/quick-start.js';
 import { topicSlug, topicSlugCandidates } from '../../lib/core/topic-slug.js';
 
@@ -16,7 +16,7 @@ const dataDir = await vi.hoisted(async () => {
   return dir;
 });
 
-vi.mock('../../scripts/bot/state.js', () => ({ updateProgress: vi.fn(), readDomainFile: vi.fn() }));
+vi.mock('../../platforms/messaging/state.js', () => ({ updateProgress: vi.fn(), readDomainFile: vi.fn() }));
 vi.mock('../../lib/core/quick-start.js', () => ({
   generateQuickStart: vi.fn(async ({ slug }) => { throw new Error(`Unexpected starter build for ${slug}`); }),
 }));

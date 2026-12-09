@@ -189,7 +189,7 @@ export class TelegramChannel extends BaseChannel {
   }
 
   async sendSceneAnimation(chatId, scene) {
-    const { captureSceneAnimation } = await import('../../scene-renderer.js');
+    const { captureSceneAnimation } = await import('../../../scripts/scene-renderer.js');
     const animation = await captureSceneAnimation(scene);
     if (!animation) return false;
     await this.sendAnimation(chatId, animation);

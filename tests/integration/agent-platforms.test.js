@@ -9,7 +9,7 @@ import { execFileSync } from 'child_process';
 // and nothing fails loudly when a path moves underneath them.
 //
 // That is not hypothetical. #105 moved workspace/USER.md to
-// workspace/templates/, and codex/README.md kept telling people to
+// workspace/templates/, and platforms/agents/codex/README.md kept telling people to
 // `cp workspace/USER.md .codex/` for weeks. The whole suite stayed green; the
 // only reason it was found was someone reading the file.
 //
@@ -17,7 +17,15 @@ import { execFileSync } from 'child_process';
 // path mentioned still exists.
 
 const REPO = path.resolve('.');
-const PLATFORMS = ['claude-code', 'codex', 'claude-web', 'hermes', 'openclaw', 'nemoclaw', 'nanoclaw'];
+const PLATFORMS = [
+  'platforms/agents/claude-code',
+  'platforms/agents/codex',
+  'platforms/claude-web',
+  'platforms/agents/claws/hermes',
+  'platforms/agents/claws/openclaw',
+  'platforms/agents/claws/nemoclaw',
+  'platforms/agents/claws/nanoclaw',
+];
 
 const read = (f) => fs.readFileSync(path.join(REPO, f), 'utf-8');
 const tracked = new Set(execFileSync('git', ['ls-files'], { cwd: REPO, encoding: 'utf-8' }).split('\n'));
@@ -28,7 +36,7 @@ const tracked = new Set(execFileSync('git', ['ls-files'], { cwd: REPO, encoding:
  * Only paths rooted at a directory that actually exists in the repo, so prose
  * like `~/.hermes/skills/` (a destination, not a source) is left alone.
  */
-const ROOTS = ['skills/', 'workspace/', 'lib/', 'scripts/', 'api/', 'docs/', 'public/', 'supabase/'];
+const ROOTS = ['skills/', 'workspace/', 'lib/', 'platforms/', 'scripts/', 'api/', 'docs/', 'public/', 'supabase/'];
 
 function referencedPaths(markdown) {
   const found = new Set();
@@ -113,7 +121,7 @@ describe('what the installer copies', () => {
     // setupOpenClawLike() swaps in a platform SOUL.md when one exists. If the
     // file is missing the install silently falls back to the generic persona.
     for (const p of ['openclaw', 'hermes']) {
-      expect(fs.existsSync(path.join(REPO, p, 'SOUL.md')), `${p}/SOUL.md`).toBe(true);
+      expect(fs.existsSync(path.join(REPO, 'platforms', 'agents', 'claws', p, 'SOUL.md')), `platforms/agents/claws/${p}/SOUL.md`).toBe(true);
     }
   });
 });

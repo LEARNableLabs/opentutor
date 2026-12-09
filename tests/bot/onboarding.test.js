@@ -1,30 +1,30 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 
-vi.mock('../../scripts/bot/claude.js', () => ({ generate: vi.fn() }));
-vi.mock('../../scripts/bot/context.js', () => ({ buildOnboardingPrompt: vi.fn() }));
-vi.mock('../../scripts/bot/state.js', () => ({
+vi.mock('../../platforms/messaging/claude.js', () => ({ generate: vi.fn() }));
+vi.mock('../../platforms/messaging/context.js', () => ({ buildOnboardingPrompt: vi.fn() }));
+vi.mock('../../platforms/messaging/state.js', () => ({
   readProgress: vi.fn(),
   readUser: vi.fn(),
   writeUser: vi.fn(),
   updateProgress: vi.fn(),
 }));
-vi.mock('../../scripts/bot/session.js', () => ({
+vi.mock('../../platforms/messaging/session.js', () => ({
   appendMessage: vi.fn(),
   clearSession: vi.fn(),
   getRecentHistory: vi.fn(),
 }));
-vi.mock('../../scripts/bot/curriculum.js', () => ({ generateAndRegisterTopic: vi.fn() }));
-vi.mock('../../scripts/bot/logger.js', () => ({
+vi.mock('../../platforms/messaging/curriculum.js', () => ({ generateAndRegisterTopic: vi.fn() }));
+vi.mock('../../platforms/messaging/logger.js', () => ({
   log: { info: vi.fn(), error: vi.fn() },
 }));
 
-import { extractConfirmedTopic, handleOnboarding, startOnboarding } from '../../scripts/bot/onboarding.js';
-import { readUser, writeUser, updateProgress } from '../../scripts/bot/state.js';
-import { appendMessage, clearSession, getRecentHistory } from '../../scripts/bot/session.js';
+import { extractConfirmedTopic, handleOnboarding, startOnboarding } from '../../platforms/messaging/onboarding.js';
+import { readUser, writeUser, updateProgress } from '../../platforms/messaging/state.js';
+import { appendMessage, clearSession, getRecentHistory } from '../../platforms/messaging/session.js';
 
-import { generate } from '../../scripts/bot/claude.js';
-import { buildOnboardingPrompt } from '../../scripts/bot/context.js';
-import { generateAndRegisterTopic } from '../../scripts/bot/curriculum.js';
+import { generate } from '../../platforms/messaging/claude.js';
+import { buildOnboardingPrompt } from '../../platforms/messaging/context.js';
+import { generateAndRegisterTopic } from '../../platforms/messaging/curriculum.js';
 
 describe('startOnboarding', () => {
   let channel;

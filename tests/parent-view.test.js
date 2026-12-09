@@ -103,7 +103,7 @@ beforeAll(async () => {
   });
   base = `http://127.0.0.1:${port}`;
   dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ot-parent-view-'));
-  server = spawn(process.execPath, ['scripts/web/server.js'], {
+  server = spawn(process.execPath, ['platforms/web/server.js'], {
     env: {
       PATH: process.env.PATH,
       OPENTUTOR_HOST: '127.0.0.1', OPENTUTOR_PORT: String(port), OPENTUTOR_DATA_DIR: dataDir,

@@ -34,7 +34,7 @@ beforeAll(async () => {
   });
   base = `http://127.0.0.1:${port}`;
   dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ot-gemini-'));
-  child = spawn(process.execPath, ['scripts/web/server.js'], {
+  child = spawn(process.execPath, ['platforms/web/server.js'], {
     cwd: ROOT,
     env: {
       PATH: process.env.PATH, HOME: process.env.HOME,

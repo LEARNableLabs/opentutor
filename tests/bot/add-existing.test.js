@@ -23,17 +23,17 @@ const { PATHS } = await vi.hoisted(async () => {
   return { PATHS };
 });
 
-vi.mock('../../scripts/bot/config.js', () => ({ PATHS }));
-vi.mock('../../scripts/bot/claude.js', () => ({ generate: vi.fn() }));
+vi.mock('../../platforms/messaging/config.js', () => ({ PATHS }));
+vi.mock('../../platforms/messaging/claude.js', () => ({ generate: vi.fn() }));
 vi.mock('../../lib/adapters/index.js', () => ({ createPipelineAdapterFromEnv: () => ({ generate }) }));
-vi.mock('../../scripts/bot/context.js', () => ({ buildOnboardingPrompt: vi.fn(() => ({})) }));
-vi.mock('../../scripts/bot/session.js', () => ({ appendMessage: vi.fn(), clearSession: vi.fn(), getRecentHistory: vi.fn(() => []) }));
-vi.mock('../../scripts/bot/lesson.js', () => ({ deliverNextLesson: vi.fn() }));
-vi.mock('../../scripts/bot/quiz.js', () => ({ generateQuiz: vi.fn() }));
-vi.mock('../../scripts/bot/scheduler.js', () => ({ startScheduler: vi.fn(), stopScheduler: vi.fn() }));
-vi.mock('../../scripts/bot/spaced-repetition.js', () => ({ getDueReviews: vi.fn(), getRepetitionSummary: vi.fn() }));
-vi.mock('../../scripts/bot/typing.js', () => ({ keepTyping: vi.fn(() => () => {}) }));
-vi.mock('../../scripts/bot/logger.js', () => ({
+vi.mock('../../platforms/messaging/context.js', () => ({ buildOnboardingPrompt: vi.fn(() => ({})) }));
+vi.mock('../../platforms/messaging/session.js', () => ({ appendMessage: vi.fn(), clearSession: vi.fn(), getRecentHistory: vi.fn(() => []) }));
+vi.mock('../../platforms/messaging/lesson.js', () => ({ deliverNextLesson: vi.fn() }));
+vi.mock('../../platforms/messaging/quiz.js', () => ({ generateQuiz: vi.fn() }));
+vi.mock('../../platforms/messaging/scheduler.js', () => ({ startScheduler: vi.fn(), stopScheduler: vi.fn() }));
+vi.mock('../../platforms/messaging/spaced-repetition.js', () => ({ getDueReviews: vi.fn(), getRepetitionSummary: vi.fn() }));
+vi.mock('../../platforms/messaging/typing.js', () => ({ keepTyping: vi.fn(() => () => {}) }));
+vi.mock('../../platforms/messaging/logger.js', () => ({
   log: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 vi.mock('../../lib/core/research.js', () => ({
@@ -43,11 +43,11 @@ vi.mock('../../lib/core/research.js', () => ({
   verifyUrls: vi.fn(),
 }));
 
-const { generate } = await import('../../scripts/bot/claude.js');
+const { generate } = await import('../../platforms/messaging/claude.js');
 const { researchTopic } = await import('../../lib/core/research.js');
-const { handleCommand } = await import('../../scripts/bot/commands.js');
-const { handleOnboarding } = await import('../../scripts/bot/onboarding.js');
-const { generateAndRegisterTopic } = await import('../../scripts/bot/curriculum.js');
+const { handleCommand } = await import('../../platforms/messaging/commands.js');
+const { handleOnboarding } = await import('../../platforms/messaging/onboarding.js');
+const { generateAndRegisterTopic } = await import('../../platforms/messaging/curriculum.js');
 
 const SLUG = 'game-theory';
 const topicDir = path.join(PATHS.domains, SLUG);

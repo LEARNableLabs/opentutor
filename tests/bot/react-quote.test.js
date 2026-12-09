@@ -1,38 +1,38 @@
 // #457: the bot reacts to the student's message and quotes it, against a fake Telegram API.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../../scripts/bot/claude.js', () => ({ generate: vi.fn() }));
-vi.mock('../../scripts/bot/context.js', () => ({
+vi.mock('../../platforms/messaging/claude.js', () => ({ generate: vi.fn() }));
+vi.mock('../../platforms/messaging/context.js', () => ({
   buildChatPrompt: vi.fn(() => ({ system: 'chat', model: 'cheap', outputMode: 'student' })),
 }));
-vi.mock('../../scripts/bot/session.js', () => ({ appendMessage: vi.fn(), getRecentHistory: vi.fn(() => []) }));
-vi.mock('../../scripts/bot/commands.js', () => ({ handleCommand: vi.fn(), isCommand: vi.fn(() => false) }));
-vi.mock('../../scripts/bot/onboarding.js', () => ({ handleOnboarding: vi.fn(), isOnboarding: vi.fn(() => false) }));
-vi.mock('../../scripts/bot/lesson.js', () => ({ getActiveLesson: vi.fn(() => null), handleLessonAnswer: vi.fn() }));
-vi.mock('../../scripts/bot/state.js', () => ({
+vi.mock('../../platforms/messaging/session.js', () => ({ appendMessage: vi.fn(), getRecentHistory: vi.fn(() => []) }));
+vi.mock('../../platforms/messaging/commands.js', () => ({ handleCommand: vi.fn(), isCommand: vi.fn(() => false) }));
+vi.mock('../../platforms/messaging/onboarding.js', () => ({ handleOnboarding: vi.fn(), isOnboarding: vi.fn(() => false) }));
+vi.mock('../../platforms/messaging/lesson.js', () => ({ getActiveLesson: vi.fn(() => null), handleLessonAnswer: vi.fn() }));
+vi.mock('../../platforms/messaging/state.js', () => ({
   appendMemory: vi.fn(), isGroupChat: vi.fn(() => false), addGroupMember: vi.fn(),
   findReviewCard: vi.fn(), findSharedReviewCard: vi.fn(),
 }));
-vi.mock('../../scripts/bot/shared-lesson-state.js', () => ({
+vi.mock('../../platforms/messaging/shared-lesson-state.js', () => ({
   getSharedReviewState: vi.fn(), isScopedLessonChat: vi.fn(() => false),
   // #479: The router checks shared groups first, even in a fixture for legacy chats.
   usesSharedGroup: vi.fn(() => false), usesSharedLessons: vi.fn(() => false), LegacyLessonStateError: class extends Error {},
 }));
-vi.mock('../../scripts/bot/recall.js', () => ({ recordCardAnswer: vi.fn() }));
-vi.mock('../../scripts/bot/voice.js', () => ({ readVoice: vi.fn() }));
-vi.mock('../../scripts/bot/logger.js', () => ({
+vi.mock('../../platforms/messaging/recall.js', () => ({ recordCardAnswer: vi.fn() }));
+vi.mock('../../platforms/messaging/voice.js', () => ({ readVoice: vi.fn() }));
+vi.mock('../../platforms/messaging/logger.js', () => ({
   runWithReqId: (fn) => fn(),
   log: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
-import { route } from '../../scripts/bot/router.js';
-import { generate } from '../../scripts/bot/claude.js';
-import { handleLessonAnswer, getActiveLesson } from '../../scripts/bot/lesson.js';
-import { readVoice } from '../../scripts/bot/voice.js';
-import { isGroupChat } from '../../scripts/bot/state.js';
-import { TelegramChannel } from '../../scripts/bot/channels/telegram.js';
-import { reactToResult } from '../../scripts/bot/ack.js';
-import { log } from '../../scripts/bot/logger.js';
+import { route } from '../../platforms/messaging/router.js';
+import { generate } from '../../platforms/messaging/claude.js';
+import { handleLessonAnswer, getActiveLesson } from '../../platforms/messaging/lesson.js';
+import { readVoice } from '../../platforms/messaging/voice.js';
+import { isGroupChat } from '../../platforms/messaging/state.js';
+import { TelegramChannel } from '../../platforms/messaging/channels/telegram.js';
+import { reactToResult } from '../../platforms/messaging/ack.js';
+import { log } from '../../platforms/messaging/logger.js';
 
 let calls;
 let failing;

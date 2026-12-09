@@ -45,7 +45,7 @@ it('records the same player to MP4 and submits it as a Telegram animation (#287)
     expect(stderr).toMatch(/Video: h264/);
     expect(stderr).toMatch(/Duration: 00:00:0[45]/);
 
-    const { TelegramChannel } = await import('../scripts/bot/channels/telegram.js');
+    const { TelegramChannel } = await import('../platforms/messaging/channels/telegram.js');
     const fetch = vi.fn().mockResolvedValue(Response.json({ ok: true, result: { message_id: 4 } }));
     vi.stubGlobal('fetch', fetch);
     const channel = new TelegramChannel({ token: 'test' });

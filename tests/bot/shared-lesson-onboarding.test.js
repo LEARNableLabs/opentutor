@@ -39,7 +39,7 @@ afterAll(() => {
 });
 
 it('uses the configured owner’s onboarding answers after importing a blank template', async () => {
-  const { route } = await import('../../scripts/bot/router.js');
+  const { route } = await import('../../platforms/messaging/router.js');
   const { TutorStore } = await import('../../lib/core/store.js');
   const root = new TutorStore(process.cwd());
   const channel = { sendTyping: vi.fn(), sendMessage: vi.fn() };

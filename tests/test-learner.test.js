@@ -148,7 +148,7 @@ describe('test-learner against the real local server (#196)', () => {
     base = `http://127.0.0.1:${port}`;
     dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ot-test-learner-'));
     // Explicit env only: a checkout's .env holds production keys.
-    child = spawn(process.execPath, ['scripts/web/server.js'], {
+    child = spawn(process.execPath, ['platforms/web/server.js'], {
       cwd: ROOT,
       env: {
         PATH: process.env.PATH, ...env, OPENTUTOR_PASSWORD: 'test-learner-shared', OPENTUTOR_LLM: 'ollama',

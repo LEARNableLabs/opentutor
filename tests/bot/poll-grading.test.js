@@ -16,31 +16,31 @@ const DATA_DIR = await vi.hoisted(async () => {
   return dir;
 });
 
-vi.mock('../../scripts/bot/claude.js', () => ({ generate: vi.fn() }));
-vi.mock('../../scripts/bot/helpers.js', async (importOriginal) => ({ ...(await importOriginal()), sleep: async () => {} }));
-vi.mock('../../scripts/bot/logger.js', () => {
+vi.mock('../../platforms/messaging/claude.js', () => ({ generate: vi.fn() }));
+vi.mock('../../platforms/messaging/helpers.js', async (importOriginal) => ({ ...(await importOriginal()), sleep: async () => {} }));
+vi.mock('../../platforms/messaging/logger.js', () => {
   const log = { info() {}, warn() {}, error() {}, debug() {} };
   return { log, logger: log, runWithReqId: (fn) => fn() };
 });
 
-const { generate } = await import('../../scripts/bot/claude.js');
-const { route } = await import('../../scripts/bot/router.js');
+const { generate } = await import('../../platforms/messaging/claude.js');
+const { route } = await import('../../platforms/messaging/router.js');
 const { getState } = await import('../../api/_lib/init.js');
-const { getSharedLessonState } = await import('../../scripts/bot/shared-lesson-state.js');
+const { getSharedLessonState } = await import('../../platforms/messaging/shared-lesson-state.js');
 const { completeLesson } = await import('../../lib/core/lesson-completion.js');
 const { progressView } = await import('../../lib/core/progress-stats.js');
 const { completionsFile, recordCompletion } = await import('../../lib/core/progress.js');
-const { PATHS } = await import('../../scripts/bot/config.js');
-const { deliverFlashcards } = await import('../../scripts/bot/flashcard.js');
-const { readProgress, updateProgress, markLessonComplete, rememberReviewCard, findReviewCard } = await import('../../scripts/bot/state.js');
-const { registerConcept } = await import('../../scripts/bot/spaced-repetition.js');
+const { PATHS } = await import('../../platforms/messaging/config.js');
+const { deliverFlashcards } = await import('../../platforms/messaging/flashcard.js');
+const { readProgress, updateProgress, markLessonComplete, rememberReviewCard, findReviewCard } = await import('../../platforms/messaging/state.js');
+const { registerConcept } = await import('../../platforms/messaging/spaced-repetition.js');
 
 const STUDENT = 42; // a private chat: its id is the student's own
 const TOPIC = 'game-theory';
 const CONCEPT = 'Nash equilibrium';
 // #548: review dates are calendar days in the bot's time zone (#523), not UTC: from 7 pm in
 // New York until midnight, the UTC date is already tomorrow there.
-const { SCHEDULE } = await import('../../scripts/bot/config.js');
+const { SCHEDULE } = await import('../../platforms/messaging/config.js');
 const { dayIn } = await import('../../lib/core/calendar-day.js');
 const TODAY = dayIn(SCHEDULE.timezone)(Date.now());
 
@@ -335,7 +335,7 @@ describe('owner reviews with shared lessons', () => {
   });
 
   it('defers the owner migration until a legacy lesson in flight has finished', async () => {
-    const { deliverNextLesson, handleLessonAnswer, getActiveLesson, clearActiveLesson } = await import('../../scripts/bot/lesson.js');
+    const { deliverNextLesson, handleLessonAnswer, getActiveLesson, clearActiveLesson } = await import('../../platforms/messaging/lesson.js');
     const state = await getState();
     for (const key of ['bot_lesson_files_v1', 'bot_lesson_schedule_v1']) state.deleteKV(key);
     state.writeProgress({ active_topics: [], history: [] });
@@ -528,7 +528,7 @@ describe('quiz poll answers reach spaced review', () => {
     await send('/review');
 
     vi.resetModules(); // a fresh bot: nothing survives but what is on disk
-    const restarted = await import('../../scripts/bot/router.js');
+    const restarted = await import('../../platforms/messaging/router.js');
     await answerPoll('poll-1', [2], STUDENT, restarted.route);
 
     expect(record(CONCEPT)).toMatchObject({ reps: 1, streak: 1 });
@@ -650,7 +650,7 @@ function teachEightDaysAgo() {
 }
 
 it('records the bot retrieval grade and teaching delay when its answer is accepted (#214)', async () => {
-  const { deliverNextLesson, handleLessonAnswer } = await import('../../scripts/bot/lesson.js');
+  const { deliverNextLesson, handleLessonAnswer } = await import('../../platforms/messaging/lesson.js');
   teachEightDaysAgo();
   due(TOPIC, CONCEPT);
   generate

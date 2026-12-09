@@ -1,30 +1,30 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 
-vi.mock('../../scripts/bot/commands.js', () => ({
+vi.mock('../../platforms/messaging/commands.js', () => ({
   handleCommand: vi.fn(),
   isCommand: vi.fn(),
 }));
 
-vi.mock('../../scripts/bot/callbacks.js', () => ({
+vi.mock('../../platforms/messaging/callbacks.js', () => ({
   handleCallback: vi.fn(),
 }));
 
-vi.mock('../../scripts/bot/onboarding.js', () => ({
+vi.mock('../../platforms/messaging/onboarding.js', () => ({
   handleOnboarding: vi.fn(),
   isOnboarding: vi.fn(),
 }));
 
-vi.mock('../../scripts/bot/chat.js', () => ({
+vi.mock('../../platforms/messaging/chat.js', () => ({
   handleChat: vi.fn(),
 }));
 
-vi.mock('../../scripts/bot/state.js', () => ({
+vi.mock('../../platforms/messaging/state.js', () => ({
   appendMemory: vi.fn(),
   isGroupChat: vi.fn(() => false),
   addGroupMember: vi.fn(),
 }));
 
-vi.mock('../../scripts/bot/logger.js', () => ({
+vi.mock('../../platforms/messaging/logger.js', () => ({
   runWithReqId: vi.fn((fn) => fn()),
   log: {
     info: vi.fn(),
@@ -33,11 +33,11 @@ vi.mock('../../scripts/bot/logger.js', () => ({
   },
 }));
 
-import { route } from '../../scripts/bot/router.js';
-import { isCommand, handleCommand } from '../../scripts/bot/commands.js';
-import { handleCallback } from '../../scripts/bot/callbacks.js';
-import { handleChat } from '../../scripts/bot/chat.js';
-import { isOnboarding, handleOnboarding } from '../../scripts/bot/onboarding.js';
+import { route } from '../../platforms/messaging/router.js';
+import { isCommand, handleCommand } from '../../platforms/messaging/commands.js';
+import { handleCallback } from '../../platforms/messaging/callbacks.js';
+import { handleChat } from '../../platforms/messaging/chat.js';
+import { isOnboarding, handleOnboarding } from '../../platforms/messaging/onboarding.js';
 
 describe('failure is visible to the student', () => {
   const channel = { sendMessage: vi.fn() };

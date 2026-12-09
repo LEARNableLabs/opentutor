@@ -6,12 +6,12 @@ const mockProgress = {
   spaced_repetition: {},
 };
 
-vi.mock('../../scripts/bot/config.js', () => ({
+vi.mock('../../platforms/messaging/config.js', () => ({
   PATHS: { progress: '/tmp/opentutor-test-progress.json' },
   SCHEDULE: { timezone: 'America/New_York' },
 }));
 
-vi.mock('../../scripts/bot/state.js', () => ({
+vi.mock('../../platforms/messaging/state.js', () => ({
   readProgress: vi.fn(() => JSON.parse(JSON.stringify(mockProgress))),
   updateProgress: vi.fn((fn) => {
     fn(mockProgress);
@@ -19,7 +19,7 @@ vi.mock('../../scripts/bot/state.js', () => ({
   }),
 }));
 
-vi.mock('../../scripts/bot/logger.js', () => ({
+vi.mock('../../platforms/messaging/logger.js', () => ({
   log: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
@@ -29,7 +29,7 @@ import {
   recordReview,
   getDueReviews,
   getRepetitionSummary,
-} from '../../scripts/bot/spaced-repetition.js';
+} from '../../platforms/messaging/spaced-repetition.js';
 
 describe('spaced repetition', () => {
   beforeEach(() => {

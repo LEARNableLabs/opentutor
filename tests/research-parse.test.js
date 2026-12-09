@@ -1,12 +1,12 @@
 import { vi, describe, it, expect } from 'vitest';
 
 // Mock config and logger before importing research
-vi.mock('../scripts/bot/config.js', () => ({
+vi.mock('../platforms/messaging/config.js', () => ({
   PATHS: { root: '/tmp', domains: '/tmp/domains' },
   ROOT: '/tmp',
 }));
 
-vi.mock('../scripts/bot/logger.js', () => ({
+vi.mock('../platforms/messaging/logger.js', () => ({
   log: { info: vi.fn(), debug: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
 

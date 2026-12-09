@@ -14,7 +14,7 @@ it('counts partial lesson grades as half credit when calibrating difficulty', ()
   expect(directives.map(({ type }) => type)).not.toContain('DROP');
 });
 
-// scripts/bot/lesson.js writes the log with one of: minimal | brief | engaged | high
+// platforms/messaging/lesson.js writes the log with one of: minimal | brief | engaged | high
 const learningLog = (label) => `## Accuracy Trend\n- **Last 5:** no data yet\n- **Engagement:** ${label}\n`;
 
 describe('engagement read back from the learning log', () => {

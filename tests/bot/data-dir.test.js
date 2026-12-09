@@ -15,8 +15,8 @@ const DATA_DIR = await vi.hoisted(async () => {
   return dir;
 });
 
-vi.mock('../../scripts/bot/claude.js', () => ({ generate: vi.fn() }));
-vi.mock('../../scripts/bot/logger.js', () => {
+vi.mock('../../platforms/messaging/claude.js', () => ({ generate: vi.fn() }));
+vi.mock('../../platforms/messaging/logger.js', () => {
   const log = { info() {}, warn() {}, error() {}, debug() {} };
   return { log, logger: log, runWithReqId: (fn) => fn() };
 });
@@ -34,10 +34,10 @@ vi.mock('../../lib/core/pipeline.js', () => ({
   },
 }));
 
-const { generate } = await import('../../scripts/bot/claude.js');
-const { PATHS } = await import('../../scripts/bot/config.js');
-const { deliverNextLesson } = await import('../../scripts/bot/lesson.js');
-const { enrichExistingTopic } = await import('../../scripts/bot/curriculum.js');
+const { generate } = await import('../../platforms/messaging/claude.js');
+const { PATHS } = await import('../../platforms/messaging/config.js');
+const { deliverNextLesson } = await import('../../platforms/messaging/lesson.js');
+const { enrichExistingTopic } = await import('../../platforms/messaging/curriculum.js');
 
 const TOPIC = 'data-dir-only-topic';
 const topicDir = path.join(DATA_DIR, 'domains', TOPIC);

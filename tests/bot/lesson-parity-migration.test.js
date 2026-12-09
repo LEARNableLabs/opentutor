@@ -21,11 +21,11 @@ vi.stubEnv('TELEGRAM_CHAT_ID', String(owner));
 vi.stubEnv('BOT_SHARED_LESSONS', '1');
 vi.stubEnv('OPENTUTOR_LLM', 'openai');
 vi.stubEnv('OPENAI_BASE_URL', 'http://model.invalid');
-const { route } = await import('../../scripts/bot/router.js');
-const legacy = await import('../../scripts/bot/state.js');
-const legacySession = await import('../../scripts/bot/session.js');
-const { getSharedLessonState, getSharedReviewState } = await import('../../scripts/bot/shared-lesson-state.js');
-const { registerLessonConcepts, recordReview, getDueReviews } = await import('../../scripts/bot/spaced-repetition.js');
+const { route } = await import('../../platforms/messaging/router.js');
+const legacy = await import('../../platforms/messaging/state.js');
+const legacySession = await import('../../platforms/messaging/session.js');
+const { getSharedLessonState, getSharedReviewState } = await import('../../platforms/messaging/shared-lesson-state.js');
+const { registerLessonConcepts, recordReview, getDueReviews } = await import('../../platforms/messaging/spaced-repetition.js');
 legacy.writeCurriculum(slug, school);
 
 const root = new TutorStore(process.cwd(), { domains: path.join(data, 'domains') });

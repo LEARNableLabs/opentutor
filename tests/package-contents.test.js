@@ -39,7 +39,7 @@ describe('published package', () => {
       'package.json',
       'lib/core/progress.js',
       'scripts/setup.js',
-      'scripts/web/server.js',
+      'platforms/web/server.js',
       'public/index.html',                          // npm run web 404s without it
       'api/lesson.js',
       'vercel.json',

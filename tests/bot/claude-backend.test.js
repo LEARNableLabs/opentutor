@@ -27,11 +27,11 @@ vi.mock('../../lib/adapters/index.js', async (importOriginal) => {
   };
 });
 
-vi.mock('../../scripts/bot/logger.js', () => ({
+vi.mock('../../platforms/messaging/logger.js', () => ({
   log: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
-const { generate } = await import('../../scripts/bot/claude.js');
+const { generate } = await import('../../platforms/messaging/claude.js');
 
 const LLM_VARS = ['OPENTUTOR_LLM', 'CLAUDE_BACKEND', 'OPENTUTOR_PIPELINE_LLM', 'CLAUDE_PIPELINE_BACKEND',
   'ANTHROPIC_API_KEY', 'OPENROUTER_API_KEY', 'OPENAI_API_KEY'];

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { buildNumberChoiceButtons, normalizeTelegramText, sendStructuredMessage, splitStructuredMessage, stripTelegramHtml } from '../../scripts/bot/message.js';
+import { buildNumberChoiceButtons, normalizeTelegramText, sendStructuredMessage, splitStructuredMessage, stripTelegramHtml } from '../../platforms/messaging/message.js';
 
 describe('splitStructuredMessage', () => {
   it('splits sections at structural icons', () => {

@@ -23,7 +23,7 @@ it('names the voice once, with the wit, its limits and the engagement rules', ()
   expect(VOICE).not.toMatch(/\?"\)/); // no question-shaped example to copy
 });
 
-it.each(['skills/tutor/SKILL.md', 'claude-web/SKILL.md', 'workspace/SOUL.md', 'hermes/SOUL.md', 'openclaw/SOUL.md'])(
+it.each(['skills/tutor/SKILL.md', 'platforms/claude-web/SKILL.md', 'workspace/SOUL.md', 'platforms/agents/claws/hermes/SOUL.md', 'platforms/agents/claws/openclaw/SOUL.md'])(
   'the portable skill %s carries the wit and both of its limits',
   (file) => {
     const text = fs.readFileSync(file, 'utf8');
@@ -55,7 +55,7 @@ it('the chat speaks in the voice', async () => {
 });
 
 it('the Telegram persona uses the shared voice, not its own', () => {
-  const source = fs.readFileSync('scripts/bot/context.js', 'utf8');
+  const source = fs.readFileSync('platforms/messaging/context.js', 'utf8');
   expect(source).toMatch(/import \{[^}]*\bVOICE\b[^}]*\} from '..\/..\/lib\/core\/prompts\.js'/);
   expect(source).not.toMatch(/use smart, light humor only when it helps/);
 });
@@ -63,7 +63,7 @@ it('the Telegram persona uses the shared voice, not its own', () => {
 it('the course taster, the Telegram quiz and flashcards speak in the voice', async () => {
   expect(buildQuickStartPrompt(null, 'Topic', 'beginner', {}, '').system).toContain(VOICE);
   vi.stubEnv('TELEGRAM_BOT_TOKEN', 'test-token'); // the bot's config checks it on import
-  const bot = await import('../scripts/bot/context.js');
+  const bot = await import('../platforms/messaging/context.js');
   vi.unstubAllEnvs();
   expect(bot.buildQuizPrompt(null, 'demo', []).system).toContain(VOICE);
   expect(bot.buildFlashcardPrompt(null, { streak: 1, reps: 0 }).system).toContain(VOICE);

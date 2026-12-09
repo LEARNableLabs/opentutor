@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, expect, it, vi } from 'vitest';
-import { smokeDeployment } from '../scripts/web/deployment-smoke.js';
+import { smokeDeployment } from '../platforms/web/deployment-smoke.js';
 
 const slugs = JSON.parse(readFileSync(new URL('../lib/core/shipped-domains.json', import.meta.url)));
 const catalog = slugs.map((slug) => ({ slug, topic: slug, total: 1, preview: ['First lesson'] }));

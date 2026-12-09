@@ -5,8 +5,8 @@ import path from 'node:path';
 it('deploys no Telegram webhook while retaining the standalone bot', () => {
   expect(fs.existsSync('api/telegram.js')).toBe(false);
   expect(fs.existsSync('scripts/register-webhook.js')).toBe(false);
-  expect(fs.existsSync('scripts/bot/index.js')).toBe(true);
-  expect(JSON.parse(fs.readFileSync('package.json', 'utf8')).scripts.bot).toBe('node scripts/bot/index.js');
+  expect(fs.existsSync('platforms/messaging/index.js')).toBe(true);
+  expect(JSON.parse(fs.readFileSync('package.json', 'utf8')).scripts.bot).toBe('node platforms/messaging/index.js');
 });
 
 // Every api/**/*.js file with no underscore-prefixed path segment becomes one

@@ -2,19 +2,19 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { handleChat } from '../../scripts/bot/chat.js';
-import { log } from '../../scripts/bot/logger.js';
-import { readVoice } from '../../scripts/bot/voice.js';
+import { handleChat } from '../../platforms/messaging/chat.js';
+import { log } from '../../platforms/messaging/logger.js';
+import { readVoice } from '../../platforms/messaging/voice.js';
 
-vi.mock('../../scripts/bot/voice.js', () => ({ readVoice: vi.fn() }));
-vi.mock('../../scripts/bot/chat.js', () => ({ handleChat: vi.fn() }));
-vi.mock('../../scripts/bot/lesson.js', async (importOriginal) => ({
+vi.mock('../../platforms/messaging/voice.js', () => ({ readVoice: vi.fn() }));
+vi.mock('../../platforms/messaging/chat.js', () => ({ handleChat: vi.fn() }));
+vi.mock('../../platforms/messaging/lesson.js', async (importOriginal) => ({
   ...await importOriginal(), getActiveLesson: () => null,
 }));
-vi.mock('../../scripts/bot/onboarding.js', async (importOriginal) => ({
+vi.mock('../../platforms/messaging/onboarding.js', async (importOriginal) => ({
   ...await importOriginal(), isOnboarding: () => false,
 }));
-vi.mock('../../scripts/bot/logger.js', () => ({
+vi.mock('../../platforms/messaging/logger.js', () => ({
   runWithReqId: (fn) => fn(), log: { info: vi.fn(), debug: vi.fn(), error: vi.fn() },
 }));
 
@@ -25,8 +25,8 @@ afterAll(() => {
   vi.unstubAllEnvs();
   rmSync(data, { recursive: true, force: true });
 });
-const { createDevMode } = await import('../../scripts/bot/dev-mode.js');
-const { route } = await import('../../scripts/bot/router.js');
+const { createDevMode } = await import('../../platforms/messaging/dev-mode.js');
+const { route } = await import('../../platforms/messaging/router.js');
 
 const owner = 479;
 const message = (text, fields = {}) => ({

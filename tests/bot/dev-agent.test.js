@@ -5,7 +5,7 @@ import os from 'node:os';
 import http from 'node:http';
 import { once } from 'node:events';
 import path from 'node:path';
-import { runDevAgent, scrubDevOutput } from '../../scripts/bot/dev-agent.js';
+import { runDevAgent, scrubDevOutput } from '../../platforms/messaging/dev-agent.js';
 
 const isolatedHost = spawnSync('bwrap', ['--unshare-all', '--ro-bind', '/usr', '/usr',
   '--ro-bind-try', '/lib', '/lib', '--ro-bind-try', '/lib64', '/lib64', '--', '/usr/bin/true']).status === 0;

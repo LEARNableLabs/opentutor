@@ -13,15 +13,15 @@ import { streakDays, progressView } from '../lib/core/progress-stats.js';
 
 // The bot's own state, in a directory of its own: the comparison below reads the very files the bot does.
 const BOT = vi.hoisted(() => `${process.env.TMPDIR || '/tmp'}/ot-progress-stats-${process.pid}`);
-vi.mock('../scripts/bot/config.js', () => ({
+vi.mock('../platforms/messaging/config.js', () => ({
   PATHS: { workspace: `${BOT}/workspace`, domains: `${BOT}/domains`, progress: `${BOT}/workspace/tutor/progress.json`, user: `${BOT}/workspace/USER.md`, memory: `${BOT}/workspace/memory` },
   SCHEDULE: { timezone: 'UTC' }, // the zone progressView() counts in when it is given none (#310)
 }));
-vi.mock('../scripts/bot/lesson.js', () => ({ deliverNextLesson: vi.fn() }));
-vi.mock('../scripts/bot/quiz.js', () => ({ generateQuiz: vi.fn() }));
-vi.mock('../scripts/bot/scheduler.js', () => ({ startScheduler: vi.fn(), stopScheduler: vi.fn() }));
-vi.mock('../scripts/bot/curriculum.js', () => ({ generateAndRegisterTopic: vi.fn() }));
-vi.mock('../scripts/bot/logger.js', () => ({ log: { info: vi.fn(), debug: vi.fn(), error: vi.fn(), warn: vi.fn() } }));
+vi.mock('../platforms/messaging/lesson.js', () => ({ deliverNextLesson: vi.fn() }));
+vi.mock('../platforms/messaging/quiz.js', () => ({ generateQuiz: vi.fn() }));
+vi.mock('../platforms/messaging/scheduler.js', () => ({ startScheduler: vi.fn(), stopScheduler: vi.fn() }));
+vi.mock('../platforms/messaging/curriculum.js', () => ({ generateAndRegisterTopic: vi.fn() }));
+vi.mock('../platforms/messaging/logger.js', () => ({ log: { info: vi.fn(), debug: vi.fn(), error: vi.fn(), warn: vi.fn() } }));
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const NOW = Date.parse('2026-10-01T12:00:00Z');
@@ -223,8 +223,8 @@ describe('progressView', () => {
   it('gives the numbers the bot\'s /progress shows for the same state', async () => {
     fs.rmSync(BOT, { recursive: true, force: true });
     fs.cpSync(path.join(ROOT, 'skills', 'tutor', 'domains', 'game-theory'), `${BOT}/domains/game-theory`, { recursive: true });
-    const bot = await import('../scripts/bot/state.js');
-    const { handleCommand } = await import('../scripts/bot/commands.js');
+    const bot = await import('../platforms/messaging/state.js');
+    const { handleCommand } = await import('../platforms/messaging/commands.js');
     try {
       await twoLessons(bot, lessonsOn(daysAgo(2), daysAgo(1)));
       const channel = { sendMessage: vi.fn() };
@@ -262,7 +262,7 @@ describe('GET /api/progress', () => {
     });
     base = `http://127.0.0.1:${port}`;
     // Explicit env only: a checkout's .env holds production keys.
-    child = spawn(process.execPath, ['scripts/web/server.js'], {
+    child = spawn(process.execPath, ['platforms/web/server.js'], {
       cwd: ROOT,
       env: { PATH: process.env.PATH, HOME: process.env.HOME, OPENTUTOR_PORT: String(port), OPENTUTOR_HOST: '127.0.0.1', OPENTUTOR_DATA_DIR: dataDir, OPENTUTOR_PASSWORD: PASSWORD, OPENTUTOR_LLM: 'openrouter', OPENROUTER_API_KEY: 'unused' },
       stdio: ['ignore', 'pipe', 'inherit'],
