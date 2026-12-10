@@ -114,6 +114,20 @@ describe('Saved teaching preferences (#560)', () => {
     expect(nextPlanPrompt).not.toContain('cooking and baking');
   });
 
+  it('keeps explicit preferences inside the 2,000-char lesson prompt budget and preserves long onboarding notes', () => {
+    const longOnboarding = `# Student Profile\n\n## In their own words (from onboarding)\n- ${'word '.repeat(450)}TAIL_MARKER`;
+    const updated = applyTeachingPreferences(longOnboarding, {
+      explanationLength: 'Ultra concise',
+      exampleTopics: 'sailing',
+      onboardingNotes: readTeachingPreferences(longOnboarding).onboardingNotes,
+    });
+    expect(updated).toContain('TAIL_MARKER');
+    expect(updated.indexOf('## Teaching preferences')).toBeLessThan(updated.indexOf('## In their own words'));
+    const turnPrompt = buildSocraticResponsePrompt({ goal: 'Explain alpha' }, 'answer', 'diagnostic', updated, { markdown: true }).system;
+    expect(turnPrompt).toContain('Ultra concise');
+    expect(turnPrompt).toContain('sailing');
+  });
+
   it('isolates saved preferences across accounts so account B cannot read or edit account A', async () => {
     await preferencesRequest(storeA, {
       method: 'POST',
