@@ -278,6 +278,45 @@
               <small id="key-note">Your key is stored encrypted. You can replace or remove it at any time.</small>
             </form>
           </div>
+          <!-- #560: explicit teaching preferences saved in USER.md, separate from inferred observations. -->
+          <details id="teaching-preferences">
+            <summary>Saved teaching preferences</summary>
+            <p class="dim">Preferences you set for how Tutor explains and chooses examples. These are separate from what Tutor infers from your completed lessons.</p>
+            <form id="preferences-form">
+              <div class="pref-field">
+                <label for="pref-explanation-length">Explanation length</label>
+                <div class="pref-row">
+                  <input id="pref-explanation-length" type="text" maxlength="200" placeholder="e.g. Very short, concise, or detailed" autocomplete="off" />
+                  <button id="btn-clear-explanation-length" type="button" class="secondary" aria-label="Clear explanation length">Clear</button>
+                </div>
+              </div>
+              <div class="pref-field">
+                <label for="pref-example-topics">Preferred example topics</label>
+                <div class="pref-row">
+                  <input id="pref-example-topics" type="text" maxlength="200" placeholder="e.g. bicycle repair, cooking, music" autocomplete="off" />
+                  <button id="btn-clear-example-topics" type="button" class="secondary" aria-label="Clear preferred example topics">Clear</button>
+                </div>
+              </div>
+              <div class="pref-field">
+                <label for="pref-notes">Other teaching preferences</label>
+                <div class="pref-row">
+                  <input id="pref-notes" type="text" maxlength="300" placeholder="e.g. plain language, concrete analogies" autocomplete="off" />
+                  <button id="btn-clear-pref-notes" type="button" class="secondary" aria-label="Clear other teaching preferences">Clear</button>
+                </div>
+              </div>
+              <div id="pref-onboarding-wrap" class="pref-field" hidden>
+                <label for="pref-onboarding-notes">Saved from onboarding</label>
+                <textarea id="pref-onboarding-notes" maxlength="1500" rows="3"></textarea>
+                <div class="pref-actions">
+                  <button id="btn-clear-onboarding-notes" type="button" class="secondary">Clear onboarding notes</button>
+                </div>
+              </div>
+              <div class="pref-actions">
+                <button id="btn-save-preferences" type="submit" class="primary">Save preferences</button>
+              </div>
+              <p id="preferences-status" role="status"></p>
+            </form>
+          </details>
         </div>
       </dialog>
       <dialog id="delete-account-confirmation" class="learner-panel" aria-labelledby="delete-account-title" aria-describedby="delete-account-description">

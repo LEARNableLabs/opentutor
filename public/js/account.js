@@ -246,7 +246,90 @@ async function finishConnect() {
 }
 
 
+// ── Saved teaching preferences (#560) ──
+
+function renderPreferences(data) {
+  const lengthInput = $('#pref-explanation-length');
+  const topicsInput = $('#pref-example-topics');
+  const notesInput = $('#pref-notes');
+  const onboardingInput = $('#pref-onboarding-notes');
+  const onboardingWrap = $('#pref-onboarding-wrap');
+  if (!lengthInput || !topicsInput || !notesInput) return;
+  lengthInput.value = data?.explanationLength || '';
+  topicsInput.value = data?.exampleTopics || '';
+  notesInput.value = data?.notes || '';
+  const onboardingNotes = data?.onboardingNotes || '';
+  if (onboardingInput) onboardingInput.value = onboardingNotes;
+  if (onboardingWrap) onboardingWrap.hidden = !onboardingNotes;
+}
+
+async function loadPreferences() {
+  if (!$('#preferences-form')) return;
+  const res = await fetch('/api/user?preferences=1');
+  if (!res.ok) return;
+  renderPreferences(await res.json());
+}
+
+async function savePreferences(statusMessage = 'Teaching preferences saved.') {
+  const form = $('#preferences-form');
+  const status = $('#preferences-status');
+  const saveBtn = $('#btn-save-preferences');
+  if (!form) return;
+  if (saveBtn) saveBtn.disabled = true;
+  if (status) status.textContent = 'Saving…';
+  try {
+    const payload = {
+      explanationLength: $('#pref-explanation-length')?.value || '',
+      exampleTopics: $('#pref-example-topics')?.value || '',
+      notes: $('#pref-notes')?.value || '',
+      ...($('#pref-onboarding-wrap') && !$('#pref-onboarding-wrap').hidden
+        ? { onboardingNotes: $('#pref-onboarding-notes')?.value || '' }
+        : {}),
+    };
+    const res = await fetch('/api/user?preferences=1', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) {
+      if (status) status.textContent = data?.error || 'Could not save teaching preferences. Please try again.';
+      return;
+    }
+    renderPreferences(data);
+    if (status) status.textContent = statusMessage;
+  } catch {
+    if (status) status.textContent = 'Could not save teaching preferences. Please try again.';
+  } finally {
+    if (saveBtn) saveBtn.disabled = false;
+  }
+}
+
+$('#preferences-form')?.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  await savePreferences();
+});
+
+for (const [buttonId, fieldId] of [
+  ['#btn-clear-explanation-length', '#pref-explanation-length'],
+  ['#btn-clear-example-topics', '#pref-example-topics'],
+  ['#btn-clear-pref-notes', '#pref-notes'],
+  ['#btn-clear-onboarding-notes', '#pref-onboarding-notes'],
+]) {
+  $(buttonId)?.addEventListener('click', async () => {
+    const field = $(fieldId);
+    if (!field) return;
+    field.value = '';
+    await savePreferences('Preference cleared.');
+  });
+}
+
+$('#teaching-preferences')?.addEventListener('toggle', () => {
+  if ($('#teaching-preferences')?.open) loadPreferences().catch(() => {});
+});
+
   ctx.showConnect = showConnect;
   ctx.loadKeyStatus = loadKeyStatus;
   ctx.finishConnect = finishConnect;
+  ctx.loadPreferences = loadPreferences;
 }

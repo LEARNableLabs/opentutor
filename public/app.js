@@ -56,7 +56,10 @@ function showPanel(name, trigger) {
     if (!ctx.companionFor.chat && !$('#chat-input').value.trim()) ctx.companionFor.chat = 'chat-idle';
     ctx.showCompanion('chat');
   }
-  if (name === 'account') ctx.loadKeyStatus().catch(() => {});
+  if (name === 'account') {
+    ctx.loadKeyStatus().catch(() => {});
+    ctx.loadPreferences?.().catch(() => {});
+  }
 }
 
 function openTool(name, trigger) {
