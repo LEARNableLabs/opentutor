@@ -425,9 +425,12 @@ export async function handleLessonAnswer(text, chatId, channel, choice) {
   const deferQuestion = nextStep === 'diagnostic' || !!(nextStep && (typed || active.plan.settledAnswerKeys?.[nextStep]));
   const askAsPlanned = !deferQuestion && !!suggestedAnswers(active.plan, nextStep);
   const reviewConcept = active.reviewConcepts?.[stepName];
+  const recentScores = [...(active.assessments || []), ...(keyedAssessment ? [keyedAssessment] : [])]
+    .map((a) => a?.score).filter((s) => typeof s === 'number');
+  const skipAphorism = recentScores.length >= 2 && recentScores.slice(-2).every((s) => s < 0.5);
   const responsePrompt = buildSocraticResponsePrompt(active.plan, text, stepName, user, {
     askAsPlanned, nextStep, deferQuestion, final: !nextStep && (typed || stepName === 'scaffolding'),
-    type: active.deliveryType, reviewConcept, keyedAssessment,
+    type: active.deliveryType, reviewConcept, keyedAssessment, skipAphorism,
   });
   const response = await generate(responsePrompt.system, history, { model: responsePrompt.model, outputMode: responsePrompt.outputMode });
 
