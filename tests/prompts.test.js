@@ -310,10 +310,16 @@ describe('buildSocraticResponsePrompt', () => {
     const last = system('application', { final: true });
     expect(last).toContain('This is the final step');
     expect(last).toContain('Preview the next lesson in a declarative sentence');
+    expect(last).toContain('one short original aphorism');
+    expect(last).toContain('Never attribute a quote unless you are certain');
     expect(last).not.toContain('On a scale of 1-5');
     expect(last).not.toContain('SCAFFOLDED self-explanation');
     // #352: a further task phrased as a command is still an unanswered prompt.
     expect(system('application', { final: true, markdown: true })).toContain('give the student no further task');
+    // #552: skip the aphorism when the student missed twice in a row.
+    const plainClose = system('application', { final: true, markdown: true, skipAphorism: true });
+    expect(plainClose).toContain('Close plainly and kindly (skip any aphorism or light touch).');
+    expect(plainClose).not.toContain('one short original aphorism');
   });
 
   it('leaves the other steps, and the Telegram bot\'s last step, as they were', () => {

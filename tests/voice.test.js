@@ -32,6 +32,8 @@ it.each(['skills/tutor/SKILL.md', 'platforms/claude-web/SKILL.md', 'workspace/SO
     expect(text).toMatch(/dry or playful/);
     expect(text).toMatch(/frustrated/);
     expect(text).toMatch(/missed twice/);
+    expect(text).toMatch(/short original aphorism/);
+    expect(text).toMatch(/never attributes? a quote unless you are certain/i);
     expect(text).not.toMatch(/memorable quote or aphorism/);
     expect(text).not.toMatch(/End each lesson\/session with a short aphorism of your own related to the topic \(a quote only when you are certain who said it\)\. It counts/); // must yield to the humor limits
   },
