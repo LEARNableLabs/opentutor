@@ -24,11 +24,22 @@ $('#btn-review').addEventListener('click', () => {
   const topic = dueReviewTopics().find(({ slug }) => !ctx.unfinished.has(slug));
   if (topic) return startLesson({ reviewTopic: topic.slug });
 });
+const closeLessonMore = () => {
+  const more = $('#lesson-more');
+  if (more) more.open = false;
+};
 $('#btn-lesson-answer').addEventListener('click', () => sendLessonAnswer());
 $('#btn-lesson-hint').addEventListener('click', requestLessonHint);
-$('#btn-lesson-visual').addEventListener('click', requestLessonVisual);
-$('#btn-lesson-skip').addEventListener('click', () => sendLessonAnswer('skip'));
-$('#btn-lesson-deeper').addEventListener('click', () => sendLessonAnswer('go deeper'));
+$('#btn-lesson-visual').addEventListener('click', () => { closeLessonMore(); requestLessonVisual(); });
+$('#btn-lesson-skip').addEventListener('click', () => { closeLessonMore(); sendLessonAnswer('skip'); });
+$('#btn-lesson-deeper').addEventListener('click', () => { closeLessonMore(); sendLessonAnswer('go deeper'); });
+$('#lesson-more')?.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape' || !$('#lesson-more')?.open) return;
+  event.preventDefault();
+  event.stopPropagation();
+  closeLessonMore();
+  $('#lesson-more-summary')?.focus?.();
+});
 $('#btn-lesson-recover').addEventListener('click', () => {
   if (recoveryUnavailable) {
     rememberLessonDraft(ctx.activeTopicSlug, null, recoveryDraft);
@@ -471,6 +482,7 @@ function showLessonStep(data, confidence) {
   showLessonActivity(data.scene);
   showConfidence(data.askConfidence, confidence);
   $('#lesson-help').open = false;
+  closeLessonMore();
   $('#lesson-input-area').classList.remove('hidden');
   showLessonAction();
 }

@@ -202,12 +202,58 @@
   left: 0;
 }
 
+/* #561: keep Hint clearly visible and group Show me / Skip / Go deeper under More. */
+.lesson-secondary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 12px;
+  margin-top: 12px;
+}
+
 #btn-lesson-hint,
+#btn-lesson-visual,
 #btn-lesson-skip,
 #btn-lesson-deeper {
-  margin-top: 12px;
   --action-border: var(--field);
   --action-text: var(--text-dim);
+}
+
+#lesson-more {
+  display: inline-block;
+}
+
+#lesson-more > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 1px solid var(--field);
+  border-radius: var(--radius);
+  color: var(--text-dim);
+  font: 500 0.875rem / 1.3 var(--sans);
+  cursor: pointer;
+  list-style: none;
+}
+
+#lesson-more > summary::-webkit-details-marker {
+  display: none;
+}
+
+#lesson-more > summary::after {
+  content: ' ▾';
+  margin-inline-start: 4px;
+}
+
+#lesson-more[open] > summary::after {
+  content: ' ▴';
+}
+
+.lesson-more-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
 }
 
 #lesson-help,

@@ -84,12 +84,7 @@
               <div id="lesson-activity"></div>
               <div id="lesson-generated-visual" class="lesson-image"></div>
               <div id="lesson-input-area" class="hidden">
-                <!-- #210: rated before the feedback. A control, not a second question from the tutor (#352). -->
-                <div id="confidence" class="hidden" role="group" aria-labelledby="confidence-label" aria-describedby="confidence-purpose">
-                  <span id="confidence-label">Rate how sure you are of this answer (optional): 1 is a guess, 5 is certain.</span>
-                  <p id="confidence-purpose">Your learner record compares your confidence with how well you answered.</p>
-                  <div id="confidence-choices"></div>
-                </div>
+                <!-- #561: keep the answer field, dictation, and Send first in reading and focus order. -->
                 <div class="lesson-answer-row">
                   <input type="text" id="lesson-input" placeholder="Your answer" aria-label="Your answer" />
                   <!-- #25: shown by voice-input.js only where the browser can recognise speech. -->
@@ -98,10 +93,23 @@
                 </div>
                 <p id="lesson-voice-status" class="voice-status" role="status"></p>
                 <div id="answer-options" class="hidden" role="group" aria-label="Suggested answers"></div>
-                <button type="button" id="btn-lesson-hint" class="secondary">Get a hint</button>
-                <button type="button" id="btn-lesson-visual" class="secondary">Show me</button>
-                <button type="button" id="btn-lesson-skip" class="secondary">Skip question</button>
-                <button type="button" id="btn-lesson-deeper" class="secondary">Go deeper</button>
+                <!-- #210, #561: optional confidence rating stays before feedback, visually secondary below the answer input. -->
+                <div id="confidence" class="hidden" role="group" aria-labelledby="confidence-label" aria-describedby="confidence-purpose">
+                  <span id="confidence-label">Rate how sure you are of this answer (optional): 1 is a guess, 5 is certain.</span>
+                  <p id="confidence-purpose">Your learner record compares your confidence with how well you answered.</p>
+                  <div id="confidence-choices"></div>
+                </div>
+                <div class="lesson-secondary-actions">
+                  <button type="button" id="btn-lesson-hint" class="secondary">Get a hint</button>
+                  <details id="lesson-more">
+                    <summary id="lesson-more-summary">More</summary>
+                    <div class="lesson-more-actions">
+                      <button type="button" id="btn-lesson-visual" class="secondary">Show me</button>
+                      <button type="button" id="btn-lesson-skip" class="secondary">Skip question</button>
+                      <button type="button" id="btn-lesson-deeper" class="secondary">Go deeper</button>
+                    </div>
+                  </details>
+                </div>
                 <details id="lesson-help">
                   <summary>Answering tips</summary>
                   <p id="lesson-tip"></p>

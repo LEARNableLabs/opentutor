@@ -118,6 +118,7 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
       },
     } });
     await start();
+    await page.click('#lesson-more-summary');
     await page.getByRole('button', { name: 'Show me', exact: true }).click();
     const image = page.getByRole('img', { name: alt });
     await image.waitFor();
@@ -140,6 +141,7 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
         ? { [kind]: src, alt } : question('First question?', 0, 3),
     } });
     await start();
+    await page.click('#lesson-more-summary');
     await page.getByRole('button', { name: 'Show me', exact: true }).click();
     const media = await shown(`#lesson-generated-visual ${kind === 'image' ? 'img' : 'video'}`);
     expect(await media.getAttribute('src')).toBe(src);
@@ -414,6 +416,7 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
     await page.getByText('Second question?', { exact: true }).waitFor();
     expect(await focused()).toBe('lesson-prompt');
     const second = await page.textContent('#lesson-progress');
+    await page.click('#lesson-more-summary');
     await page.click('#btn-lesson-deeper');
     await page.getByText('Deeper question?', { exact: true }).waitFor();
     expect(await focused()).toBe('lesson-prompt');
@@ -431,6 +434,7 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
       await open({ routes: { '/api/lesson': (request) => request.postDataJSON().answer
         ? pending.promise : question('First question?', 0, 3) } });
       await start();
+      await page.click('#lesson-more-summary');
       await page.click('#btn-lesson-deeper');
       expect.soft(await focused()).toBe('lesson-status');
       expect.soft(await page.textContent('#lesson-status')).toBe('Opening a deeper question…');
@@ -509,6 +513,7 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
       ? question('All questions were skipped.', 1, 1, { done: true, skipped: true })
       : question('First question?', 0, 1) } });
     await start();
+    await page.click('#lesson-more-summary');
     await page.click('#btn-lesson-skip');
     await page.getByText('All questions were skipped.', { exact: true }).waitFor();
     expect(await focused()).toBe('lesson-prompt');
@@ -541,6 +546,7 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
     await submit('#lesson-input', 'My answer');
     await page.getByText('Second question?', { exact: true }).waitFor();
     await page.click('#lesson-history summary');
+    await page.click('#lesson-more-summary');
     await page.click('#btn-lesson-deeper');
     await page.getByText('Deeper question?', { exact: true }).waitFor();
     expect(await page.locator('#lesson-history').evaluate((el) => el.open)).toBe(false);
@@ -809,5 +815,45 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
     } finally {
       await page.setViewportSize({ width: 390, height: 844 });
     }
+  });
+
+  it('keeps answering primary, Hint visible, and groups Show me / Skip / Go deeper under an accessible More menu on mobile (#561)', async () => {
+    await open({ routes: {
+      '/api/lesson': (request) => request.postDataJSON().answer
+        ? question('Nice reasoning.', 1, 2, { done: true })
+        : question('What makes cooperation stick?', 0, 2, { askConfidence: true }),
+    } });
+    await start();
+
+    // Primary order: answer input & Send appear before optional confidence, Hint, and More.
+    const order = await page.evaluate(() => {
+      const ids = ['lesson-input', 'btn-lesson-answer', 'confidence', 'btn-lesson-hint', 'lesson-more'];
+      const rects = ids.map((id) => document.getElementById(id).getBoundingClientRect().top);
+      return rects;
+    });
+    expect(order[0]).toBeLessThanOrEqual(order[1] + 5);
+    expect(order[1]).toBeLessThan(order[2]);
+    expect(order[2]).toBeLessThan(order[3]);
+
+    // Hint is immediately visible; More starts closed hiding Show me / Skip / Go deeper.
+    expect(await page.locator('#btn-lesson-hint').isVisible()).toBe(true);
+    expect(await page.locator('#lesson-more').evaluate((el) => el.open)).toBe(false);
+    expect(await page.locator('#btn-lesson-visual').isVisible()).toBe(false);
+    expect(await page.locator('#btn-lesson-skip').isVisible()).toBe(false);
+    expect(await page.locator('#btn-lesson-deeper').isVisible()).toBe(false);
+
+    // Keyboard users can open More, see all 3 actions, dismiss with Escape, and answer.
+    await page.locator('#lesson-more-summary').focus();
+    await page.keyboard.press('Enter');
+    expect(await page.locator('#lesson-more').evaluate((el) => el.open)).toBe(true);
+    expect(await page.locator('#btn-lesson-visual').isVisible()).toBe(true);
+    expect(await page.locator('#btn-lesson-skip').isVisible()).toBe(true);
+    expect(await page.locator('#btn-lesson-deeper').isVisible()).toBe(true);
+    await page.keyboard.press('Escape');
+    expect(await page.locator('#lesson-more').evaluate((el) => el.open)).toBe(false);
+    expect(await focused()).toBe('lesson-more-summary');
+
+    await submit('#lesson-input', 'Repeated interaction builds trust');
+    await page.getByText('Nice reasoning.', { exact: true }).waitFor();
   });
 });
