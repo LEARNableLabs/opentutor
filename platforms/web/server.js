@@ -34,6 +34,7 @@ import { onboardTurn } from '../../api/onboard.js';
 import { authenticateRequest, authFailure } from '../../api/_lib/auth.js';
 import { userView } from '../../lib/core/welcome.js';
 import { learnerRequest } from '../../lib/core/learner-record.js';
+import { preferencesRequest } from '../../lib/core/onboarding-profile.js';
 import { dailyGreeting } from '../../lib/core/greeting.js';
 import { checkAdmin, adminFailure, adminSessionAction, handleAdminSession } from '../../api/_lib/admin-auth.js';
 import { listStudents, findStudent, provisionStudent, decommissionStudent, reenableAccount } from '../../lib/core/students.js';
@@ -375,6 +376,14 @@ async function handleStudentAPI(req, res, url, state, account, requestStartedAt)
     if (url.pathname === '/api/user' && url.searchParams.has('learner')) {
       const body = req.method === 'POST' ? await readJson(req, res) : undefined;
       const answer = await learnerRequest(state, { method: req.method, body, timeZone: req.headers['x-time-zone'] });
+      res.writeHead(answer.status);
+      return res.end(JSON.stringify(answer.body));
+    }
+
+    // GET, POST /api/user?preferences=1 — explicit teaching preferences (#560).
+    if (url.pathname === '/api/user' && url.searchParams.has('preferences')) {
+      const body = req.method === 'POST' ? await readJson(req, res) : undefined;
+      const answer = await preferencesRequest(state, { method: req.method, body });
       res.writeHead(answer.status);
       return res.end(JSON.stringify(answer.body));
     }

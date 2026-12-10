@@ -243,6 +243,63 @@
   margin-top: 8px;
 }
 
+/* ── Saved teaching preferences (#560) ────────────────── */
+
+#teaching-preferences {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+#teaching-preferences > summary {
+  cursor: pointer;
+  font: 600 0.92rem / 1.4 var(--sans);
+  color: var(--accent);
+}
+
+#teaching-preferences > p {
+  margin: 8px 0 12px;
+}
+
+.pref-field {
+  margin-top: 12px;
+}
+
+.pref-field label {
+  display: block;
+  font: 600 0.85rem / 1.4 var(--sans);
+  margin-bottom: 4px;
+}
+
+.pref-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.pref-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+#pref-onboarding-notes {
+  width: 100%;
+  margin-top: 4px;
+}
+
+.pref-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+#preferences-status {
+  margin-top: 8px;
+  font: 0.875rem / 1.4 var(--sans);
+  color: var(--text-dim);
+}
+
 /* ── Account and key notice ──────────────────────────── */
 
 #stats-line,
