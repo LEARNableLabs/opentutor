@@ -20,3 +20,13 @@ it('keeps trial terms off the signup intro for now (#545)', () => {
   expect(read('login.js')).not.toMatch(/free Ask turns/);
 });
 
+it('explains private tutoring and the four-step deliberate practice loop without unmeasured efficacy claims (#559)', () => {
+  const html = read('index.html');
+  expect(html).toContain('Learn like you have a private tutor');
+  expect(html).toContain('Attempt first');
+  expect(html).toContain('Targeted feedback');
+  expect(html).toContain('Apply to a new example');
+  expect(html).toContain('Revisit what needs work');
+  expect(html).not.toMatch(/ever measured/i);
+});
+
