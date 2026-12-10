@@ -75,6 +75,35 @@ it('replies with one capped follow-up on the cheap model: the card in the prompt
   expect((await call({ ip: '198.51.100.1' })).body.reply).toHaveLength(500);
 });
 
+it('accepts one bounded follow-up turn with history and rejects malformed history (#555)', async () => {
+  const history = [
+    { role: 'user', content: 'Take turns each week.' },
+    { role: 'assistant', content: 'What if your neighbour skips their turn?' },
+  ];
+  host.generate.mockResolvedValueOnce({ text: 'Making the rota visible adds accountability — that is mechanism design in action.' });
+  const ok = await call({
+    ip: '198.51.100.55',
+    body: { answer: 'Put the rota on the gate so everyone sees it.', history },
+  });
+  expect(ok.statusCode).toBe(200);
+  const [system, messages] = host.generate.mock.calls.at(-1);
+  expect(system).toContain('without asking another question');
+  expect(messages).toEqual([...history, { role: 'user', content: 'Put the rota on the gate so everyone sees it.' }]);
+
+  host.generate.mockClear();
+  for (const badHistory of [
+    [],
+    [history[0]],
+    [...history, { role: 'user', content: 'extra' }],
+    [{ role: 'assistant', content: 'wrong order' }, { role: 'user', content: 'swap' }],
+    [{ role: 'user', content: 'x'.repeat(DEMO_MAX_CHARS + 1) }, history[1]],
+    [history[0], { role: 'assistant', content: 'y'.repeat(501) }],
+  ]) {
+    expect((await call({ ip: '198.51.100.56', body: { answer: 'Second answer', history: badHistory } })).statusCode).toBe(400);
+  }
+  expect(host.generate).not.toHaveBeenCalled();
+});
+
 it('gives one address 3 replies a day, then offers signup without calling the model', async () => {
   for (let i = 0; i < DEMO_PER_IP; i++) expect((await call()).statusCode).toBe(200);
   const fourth = await call();

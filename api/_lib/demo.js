@@ -38,6 +38,20 @@ async function sweep(store, day) {
   await store.deleteKVBefore('demo:ip:', day);
 }
 
+function parseDemoHistory(raw) {
+  if (raw == null) return null;
+  if (!Array.isArray(raw) || raw.length !== 2) return false;
+  const [prevUser, prevAssistant] = raw;
+  const userContent = typeof prevUser?.content === 'string' ? prevUser.content.trim() : '';
+  const assistantContent = typeof prevAssistant?.content === 'string' ? prevAssistant.content.trim() : '';
+  if (prevUser?.role !== 'user' || !userContent || userContent.length > DEMO_MAX_CHARS) return false;
+  if (prevAssistant?.role !== 'assistant' || !assistantContent || assistantContent.length > REPLY_MAX_CHARS) return false;
+  return [
+    { role: 'user', content: userContent },
+    { role: 'assistant', content: assistantContent },
+  ];
+}
+
 export function demoHandler({ getStore = getState, host = getAdapter, perIp = DEMO_PER_IP, perDay = DEMO_PER_DAY } = {}) {
   return async (req, res) => {
     res.setHeader('Cache-Control', 'private, no-store');
@@ -47,6 +61,8 @@ export function demoHandler({ getStore = getState, host = getAdapter, perIp = DE
       const answer = typeof req.body?.answer === 'string' ? req.body.answer.trim() : '';
       if (!answer || answer.length > DEMO_MAX_CHARS)
         return res.status(400).json({ error: `Write an answer of up to ${DEMO_MAX_CHARS} characters.` });
+      const history = parseDemoHistory(req.body?.history);
+      if (history === false) return res.status(400).json({ error: 'Invalid demo follow-up context.' });
       const store = await getStore();
       const day = new Date().toISOString().slice(0, 10); // UTC
       const today = `demo:day:${day}:`;
@@ -58,9 +74,10 @@ export function demoHandler({ getStore = getState, host = getAdapter, perIp = DE
       if (!slot) return busy();
       if (slot === `${today}1`) await sweep(store, day).catch((err) => console.error('[demo] sweep:', err.message));
       // Slots are not refunded: a failed call may still have been billed.
-      const { system, model } = buildDemoPrompt();
+      const { system, model } = buildDemoPrompt({ final: Boolean(history) });
       const adapter = await adapterFor({ state: store, use: 'demo', host });
-      const { text } = await adapter.generate(system, [{ role: 'user', content: answer }], { model, maxTokens: 150, timeout: 30_000 });
+      const messages = history ? [...history, { role: 'user', content: answer }] : [{ role: 'user', content: answer }];
+      const { text } = await adapter.generate(system, messages, { model, maxTokens: 150, timeout: 30_000 });
       const reply = String(text || '').trim().slice(0, REPLY_MAX_CHARS);
       if (!reply) throw new Error('empty reply');
       return res.status(200).json({ reply });

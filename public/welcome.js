@@ -345,21 +345,28 @@ function appendGuestAnswer(text) {
 }
 const demoSample = document.querySelector('#demo-sample'),
   demoChips = document.querySelector('#demo-chips');
+const canFollowUp = (exchange) => Boolean(exchange?.reply?.includes('?') && !exchange.followUpReply);
 demoSample.hidden = true;
-// #554: restore a saved tab exchange on refresh, or be honest when no exchange can be recovered.
+// #554, #555: restore a saved tab exchange on refresh, allowing one follow-up if unanswered.
 let savedExchange = readSavedExchange();
 if (savedExchange) {
   appendGuestAnswer(savedExchange.answer);
   tutorSays(savedExchange.reply);
+  if (typeof savedExchange.followUpAnswer === 'string' && savedExchange.followUpAnswer && typeof savedExchange.followUpReply === 'string' && savedExchange.followUpReply) {
+    appendGuestAnswer(savedExchange.followUpAnswer);
+    tutorSays(savedExchange.followUpReply);
+  }
   demoSignup.textContent = 'Save my progress and continue';
 } else if (demoUsed()) {
   demoSignup.href = '/login.html?mode=signup&topic=game-theory';
   demoSignup.textContent = 'Start Game Theory';
 }
+const awaitingFollowUp = canFollowUp(savedExchange);
 demoNext.hidden = !(savedExchange || demoUsed());
-demoForm.hidden = !demoNext.hidden;
+demoForm.hidden = awaitingFollowUp ? false : !demoNext.hidden;
+if (awaitingFollowUp) demoAnswer.placeholder = 'Answer the follow-up…';
 if (demoChips) {
-  demoChips.hidden = demoForm.hidden;
+  demoChips.hidden = Boolean(savedExchange || demoUsed());
   for (const chip of demoChips.querySelectorAll?.('.reply-chip') ?? []) {
     chip.addEventListener('click', () => {
       demoAnswer.value = chip.textContent.trim();
@@ -372,20 +379,31 @@ demoForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   const answer = demoAnswer.value.trim();
   if (!answer) return;
+  const isFollowUp = canFollowUp(savedExchange);
   if (demoChips) demoChips.hidden = true;
   appendGuestAnswer(answer);
+  demoAnswer.value = '';
   const reply = tutorSays('Waiting for Tutor’s reply…');
-  // #469: the form goes away after one send. Focus the live reply in its place.
+  // #469: focus the live reply while the request runs.
   reply.tabIndex = -1;
   reply.focus();
   demoForm.hidden = true;
-  let text = 'Tutor could not reply just now.',
+  let text = isFollowUp ? 'Tutor could not reply to your follow-up just now.' : 'Tutor could not reply just now.',
     live = false;
   try {
+    const payload = isFollowUp
+      ? {
+          answer,
+          history: [
+            { role: 'user', content: savedExchange.answer },
+            { role: 'assistant', content: savedExchange.reply },
+          ],
+        }
+      : { answer };
     const res = await fetch('/api/demo', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ answer }),
+      body: JSON.stringify(payload),
     });
     if (res.status === 429) {
       text = 'The live demo is at its limit right now (3 replies per visitor, 300 a day).';
@@ -394,8 +412,10 @@ demoForm.addEventListener('submit', async (event) => {
       if (res.ok && typeof data.reply === 'string') {
         text = data.reply;
         live = true;
-        savedExchange = { answer, reply: text };
-        // #355: keep both messages in this tab so signup never has to send them back.
+        savedExchange = isFollowUp
+          ? { ...savedExchange, followUpAnswer: answer, followUpReply: text }
+          : { answer, reply: text };
+        // #355: keep messages in this tab so signup never has to send them back.
         try {
           sessionStorage.setItem(DEMO_DRAFT, JSON.stringify(savedExchange));
           if (!signedIn) demoSignup.textContent = 'Save my progress and continue';
@@ -411,11 +431,14 @@ demoForm.addEventListener('submit', async (event) => {
     /* unreachable or not JSON: keep the generic message */
   }
   reply.textContent = text;
-  // #463: no live reply, so show the recorded example: the visitor sees how the tutor
-  // teaches before being asked to sign up, which stays the secondary step below it.
+  // #463, #555: when a live turn fails or hits its cap, keep the recorded example available.
   if (!live) {
     demoThread.after(demoSample); // after the explanation, before the signup step
     demoSample.hidden = false;
+  } else if (!isFollowUp && canFollowUp(savedExchange)) {
+    // #555: let the guest answer the tutor's first follow-up question before signup is the only path.
+    demoAnswer.placeholder = 'Answer the follow-up…';
+    demoForm.hidden = false;
   }
   demoNext.hidden = false;
 });
