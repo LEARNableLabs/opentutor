@@ -30,9 +30,9 @@ const closeLessonMore = () => {
 };
 $('#btn-lesson-answer').addEventListener('click', () => sendLessonAnswer());
 $('#btn-lesson-hint').addEventListener('click', requestLessonHint);
-$('#btn-lesson-visual').addEventListener('click', () => { closeLessonMore(); requestLessonVisual(); });
-$('#btn-lesson-skip').addEventListener('click', () => { closeLessonMore(); sendLessonAnswer('skip'); });
-$('#btn-lesson-deeper').addEventListener('click', () => { closeLessonMore(); sendLessonAnswer('go deeper'); });
+$('#btn-lesson-visual').addEventListener('click', () => { closeLessonMore(); return requestLessonVisual(); });
+$('#btn-lesson-skip').addEventListener('click', () => { closeLessonMore(); return sendLessonAnswer('skip'); });
+$('#btn-lesson-deeper').addEventListener('click', () => { closeLessonMore(); return sendLessonAnswer('go deeper'); });
 $('#lesson-more')?.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape' || !$('#lesson-more')?.open) return;
   event.preventDefault();
