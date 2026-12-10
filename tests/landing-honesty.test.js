@@ -6,10 +6,12 @@ import fs from 'node:fs';
 const read = (f) => fs.readFileSync(new URL(`../public/${f}`, import.meta.url), 'utf8');
 
 // #545: the owner chose the original headline and section copy again; the trial terms live on signup.
-it('leads with the brand headline and the mission line under it (#545)', () => {
+it('leads with the brand headline, mission line under OpenTutor only, and clear subtitle (#545)', () => {
   const html = read('index.html');
   expect(html.match(/<h1>([\s\S]*?)<\/h1>/)[1]).toMatch(/^Compounding<br \/><em id="curious"/);
-  expect(html).toContain('<p class="hero-tagline">Make elite education ordinary</p>');
+  expect(html).toContain('<span class="brand-tagline">Make elite education ordinary.</span>');
+  expect(html).not.toContain('class="hero-tagline"');
+  expect(html).toContain('A personal AI tutor that asks before it explains');
   expect(html).not.toContain('id="parents-link"');
   expect(html).not.toContain('id="trial-terms"');
 });
