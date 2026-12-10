@@ -91,12 +91,16 @@ it('links directly to the Game Theory demo from the homepage hero (#355)', () =>
   expect(html.includes('id="demo" class="lesson-preview"')).toBe(true);
 });
 
-it('shows the exact guest exchange after signup once, with no additional model call (#355)', async () => {
+it('shows the exact guest exchange after signup once, with no additional model call (#355, #555)', async () => {
   const draft = new Map();
   const guestAnswer = '<b>Take turns</b>';
   const reply = '<img src=x>What would make that work?';
-  const home = landing(() => Response.json({ reply }), {}, '', { draft });
+  const followUpAnswer = 'Post the rota on the gate';
+  const followUpReply = 'Visibility creates accountability — mechanism design in action.';
+  let demoTurn = 0;
+  const home = landing(() => Response.json({ reply: ++demoTurn === 1 ? reply : followUpReply }), {}, '', { draft });
   await answer(home, guestAnswer);
+  await answer(home, followUpAnswer);
 
   const signup = browserPage('login.html', 'login.js', {
     draft, search: new URL(home.$('#demo-signup').href, 'http://localhost').search,
@@ -128,6 +132,8 @@ it('shows the exact guest exchange after signup once, with no additional model c
   });
   await settle();
   expect([learn.$('#demo-recap-answer')?.textContent, learn.$('#demo-recap-reply')?.textContent]).toEqual([guestAnswer, reply]);
+  expect(learn.$('#demo-recap-followup').hidden).toBe(false);
+  expect([learn.$('#demo-recap-followup-answer')?.textContent, learn.$('#demo-recap-followup-reply')?.textContent]).toEqual([followUpAnswer, followUpReply]);
   expect(learn.$('#demo-recap').hidden).toBe(false);
   expect(learn.$('#onboarding-overlay').classList.contains('hidden')).toBe(true);
   expect(learn.htmlWrites.join('')).not.toContain(reply);
@@ -178,9 +184,11 @@ it.each([
   expect(draft.size).toBe(0);
 });
 
-it('swaps the sample for a form, sends the answer, renders the reply as text, then offers signup into the lesson', async () => {
-  const reply = '<img src=x onerror=alert(1)>What would make them trust each other?';
-  const page = landing(() => Response.json({ reply }));
+it('swaps the sample for a form, sends the answer, allows one follow-up answer, then offers signup (#555)', async () => {
+  const reply1 = '<img src=x onerror=alert(1)>What would make them trust each other?';
+  const reply2 = 'Putting the rota on the gate makes skipping visible — classic mechanism design.';
+  let turn = 0;
+  const page = landing(() => Response.json({ reply: ++turn === 1 ? reply1 : reply2 }));
   await settle();
   expect(page.$('#demo-sample').hidden).toBe(true);
   expect(page.$('#demo-form').hidden).toBe(false);
@@ -193,16 +201,49 @@ it('swaps the sample for a form, sends the answer, renders the reply as text, th
   expect(sent[0].init.method).toBe('POST');
   expect(JSON.parse(sent[0].init.body)).toEqual({ answer: 'What if they took turns?' });
 
-  expect(bubbles(page)).toEqual(['What if they took turns?', reply]);
+  expect(bubbles(page)).toEqual(['What if they took turns?', reply1]);
   expect(page.htmlWrites).toEqual([]);
   expect(page.created.some((n) => n.tagName === 'IMG')).toBe(false);
 
-  expect(page.$('#demo-form').hidden).toBe(true);
+  // Follow-up reply asks a question, so the form stays open for one more answer.
+  expect(page.$('#demo-form').hidden).toBe(false);
   expect(page.$('#demo-chips').hidden).toBe(true);
   expect(page.$('#demo-next').hidden).toBe(false);
   expect(page.$('#demo-signup').href).toBe('/login.html?mode=signup&topic=game-theory&demo=1');
   expect(page.$('#demo-signup').textContent).toBe('Save my progress and continue');
   expect(page.storage.get('opentutor-demo-used')).toBeTruthy();
+
+  await answer(page, 'Post the rota on the gate.');
+  const sent2 = page.calls.filter((c) => c.url === '/api/demo');
+  expect(sent2).toHaveLength(2);
+  expect(JSON.parse(sent2[1].init.body)).toEqual({
+    answer: 'Post the rota on the gate.',
+    history: [
+      { role: 'user', content: 'What if they took turns?' },
+      { role: 'assistant', content: reply1 },
+    ],
+  });
+  expect(bubbles(page)).toEqual(['What if they took turns?', reply1, 'Post the rota on the gate.', reply2]);
+  expect(page.$('#demo-form').hidden).toBe(true);
+  expect(page.$('#demo-sample').hidden).toBe(true);
+  expect(page.$('#demo-next').hidden).toBe(false);
+});
+
+it('reveals the recorded example cleanly if the follow-up turn is unavailable (#555)', async () => {
+  let turn = 0;
+  const page = landing(() => (++turn === 1
+    ? Response.json({ reply: 'What would keep them from skipping?' })
+    : Response.json({ error: 'Busy.', signup: true }, { status: 429 })));
+  await settle();
+  await answer(page, 'Take turns');
+  expect(page.$('#demo-form').hidden).toBe(false);
+  expect(page.$('#demo-sample').hidden).toBe(true);
+
+  await answer(page, 'Check each week');
+  expect(bubbles(page)[3]).toMatch(/^The live demo is at its limit right now/);
+  expect(page.$('#demo-form').hidden).toBe(true);
+  expect(page.$('#demo-sample').hidden).toBe(false);
+  expect(page.$('#demo-next').hidden).toBe(false);
 });
 
 it('shows the call to action instead of the form once this browser has had its reply', async () => {
@@ -226,12 +267,13 @@ it('restores the saved demo exchange after a refresh and preserves signup handof
   await answer(first, guestAnswer);
   expect(draft.size).toBe(1);
 
-  // Refreshing the landing page in the same tab keeps the conversation visible as plain text.
+  // Refreshing the landing page in the same tab keeps the conversation visible as plain text
+  // and keeps the follow-up box open when the tutor's first reply asked a question (#554, #555).
   const refreshed = landing(() => { throw new Error('the demo must not be called'); }, { 'opentutor-demo-used': '1' }, '', { draft });
   await settle();
   expect(bubbles(refreshed)).toEqual([guestAnswer, reply]);
   expect(refreshed.htmlWrites).toEqual([]);
-  expect(refreshed.$('#demo-form').hidden).toBe(true);
+  expect(refreshed.$('#demo-form').hidden).toBe(false);
   expect(refreshed.$('#demo-next').hidden).toBe(false);
   expect(refreshed.$('#demo-signup').textContent).toBe('Save my progress and continue');
   expect(refreshed.$('#demo-signup').href).toBe('/login.html?mode=signup&topic=game-theory&demo=1');
