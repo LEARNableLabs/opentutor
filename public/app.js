@@ -154,6 +154,13 @@ function showDemoRecap() {
   if (typeof exchange?.answer !== 'string' || !exchange.answer || typeof exchange.reply !== 'string' || !exchange.reply) return false;
   $('#demo-recap-answer').textContent = exchange.answer;
   $('#demo-recap-reply').textContent = exchange.reply;
+  const hasFollowUp = typeof exchange.followUpAnswer === 'string' && exchange.followUpAnswer
+    && typeof exchange.followUpReply === 'string' && exchange.followUpReply;
+  if ($('#demo-recap-followup')) {
+    $('#demo-recap-followup').hidden = !hasFollowUp;
+    $('#demo-recap-followup-answer').textContent = hasFollowUp ? exchange.followUpAnswer : '';
+    $('#demo-recap-followup-reply').textContent = hasFollowUp ? exchange.followUpReply : '';
+  }
   $('#demo-recap').hidden = false;
   $('#demo-recap-title').focus();
   return true;

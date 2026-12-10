@@ -91,12 +91,16 @@ it('links directly to the Game Theory demo from the homepage hero (#355)', () =>
   expect(html.includes('id="demo" class="lesson-preview"')).toBe(true);
 });
 
-it('shows the exact guest exchange after signup once, with no additional model call (#355)', async () => {
+it('shows the exact guest exchange after signup once, with no additional model call (#355, #555)', async () => {
   const draft = new Map();
   const guestAnswer = '<b>Take turns</b>';
   const reply = '<img src=x>What would make that work?';
-  const home = landing(() => Response.json({ reply }), {}, '', { draft });
+  const followUpAnswer = 'Post the rota on the gate';
+  const followUpReply = 'Visibility creates accountability — mechanism design in action.';
+  let demoTurn = 0;
+  const home = landing(() => Response.json({ reply: ++demoTurn === 1 ? reply : followUpReply }), {}, '', { draft });
   await answer(home, guestAnswer);
+  await answer(home, followUpAnswer);
 
   const signup = browserPage('login.html', 'login.js', {
     draft, search: new URL(home.$('#demo-signup').href, 'http://localhost').search,
@@ -128,6 +132,8 @@ it('shows the exact guest exchange after signup once, with no additional model c
   });
   await settle();
   expect([learn.$('#demo-recap-answer')?.textContent, learn.$('#demo-recap-reply')?.textContent]).toEqual([guestAnswer, reply]);
+  expect(learn.$('#demo-recap-followup').hidden).toBe(false);
+  expect([learn.$('#demo-recap-followup-answer')?.textContent, learn.$('#demo-recap-followup-reply')?.textContent]).toEqual([followUpAnswer, followUpReply]);
   expect(learn.$('#demo-recap').hidden).toBe(false);
   expect(learn.$('#onboarding-overlay').classList.contains('hidden')).toBe(true);
   expect(learn.htmlWrites.join('')).not.toContain(reply);
