@@ -39,7 +39,7 @@ function configure() {
     accent.textContent = 'Tutor';
     $('#auth-title').append(accent);
   }
-  document.title = `${mode === 'login' ? 'Log in' : $('#auth-title').textContent} · OpenTutor`;
+  document.title = `OpenTutor — ${mode === 'login' ? 'Log in' : $('#auth-title').textContent}`;
   $('#auth-eyebrow').textContent = signup ? 'Make space for curiosity' : 'Your learning, continued';
   $('#auth-description').textContent = signup
     ? 'Start with a question.'

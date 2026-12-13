@@ -1488,6 +1488,15 @@ body.landing-page .catalog-card:hover {
   transform: translateY(-2px);
   border-color: var(--accent);
 }
+body.auth-page .brand > span:last-child,
+body.auth-page .brand-accent {
+  font-family: 'Pinyon Script', cursive;
+  font-size: 1.42em;
+  font-weight: 400;
+  line-height: 0.9;
+  color: var(--accent);
+  margin-left: 1px;
+}
 
 @media (max-width: 720px) {
   body.landing-page .folio-frame {
