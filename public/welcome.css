@@ -1386,9 +1386,106 @@ body.landing-page .surprise-btn {
   align-self: flex-end;
   white-space: nowrap;
 }
+body.landing-page .astrolabe-wrap,
+body.landing-page .astrolabe-svg {
+  width: 38px;
+  height: 38px;
+}
+body.landing-page .tutor-ink-svg {
+  height: 50px;
+}
+body.landing-page .brand-tagline {
+  font-size: 11.5px;
+}
+body.landing-page .hero-description {
+  max-width: 56ch;
+  text-wrap: balance;
+}
+.demo-topic-pills {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.topic-pill,
+.cat-pill {
+  padding: 6px 12px;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-dim);
+  font: 500 0.8rem / 1 var(--sans);
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+}
+.topic-pill:hover,
+.topic-pill.active,
+.cat-pill:hover,
+.cat-pill.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.catalog-search-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.catalog-search-wrap input {
+  width: min(300px, 78vw);
+  padding-right: 32px;
+}
+.catalog-clear {
+  position: absolute;
+  right: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 18px;
+  line-height: 1;
+  padding: 4px 6px;
+  cursor: pointer;
+}
+.catalog-clear:hover {
+  color: var(--text);
+}
+.catalog-category-select-wrap {
+  display: none;
+}
+.cat-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 14px;
+}
+.catalog-footer-actions {
+  margin-top: 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
 body.landing-page .catalog-card {
   background: var(--surface);
   border-radius: 14px;
+  transition: transform 0.16s, border-color 0.16s, box-shadow 0.16s;
+}
+body.landing-page .catalog-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
 }
 
 @media (max-width: 720px) {

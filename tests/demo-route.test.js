@@ -58,12 +58,12 @@ it('refuses anything but a same-origin POST with 1 to 300 characters, before spe
 
 it('replies with one capped follow-up on the cheap model: the card in the prompt, the visitor as the user message', async () => {
   const card = fs.readFileSync('public/index.html', 'utf8')
-    .match(/<div class="conversation" id="demo-question">\s*<span[^>]*>✦<\/span>\s*<p>([\s\S]*?)<\/p>/)[1].replace(/\s+/g, ' ').trim();
+    .match(/<div class="conversation" id="demo-question">\s*<span[^>]*>✦<\/span>\s*<p[^>]*>([\s\S]*?)<\/p>/)[1].replace(/\s+/g, ' ').trim();
   expect(card).toMatch(/^Two neighbours share a garden\..*What would you try\?$/);
 
   const res = await call({ answer: `  ${'x'.repeat(DEMO_MAX_CHARS - 2)} a` });
   expect(res.statusCode).toBe(200);
-  expect(res.body).toEqual({ reply: 'Interesting. What would keep the turns going?' });
+  expect(res.body).toEqual({ reply: 'Interesting. What would keep the turns going?', topic: 'game-theory', final: false });
   expect(res.headers['Cache-Control']).toBe('private, no-store');
   const [system, messages, options] = host.generate.mock.calls[0];
   expect(system.replace(/\s+/g, ' ')).toContain(card);
@@ -75,31 +75,46 @@ it('replies with one capped follow-up on the cheap model: the card in the prompt
   expect((await call({ ip: '198.51.100.1' })).body.reply).toHaveLength(500);
 });
 
-it('accepts one bounded follow-up turn with history and rejects malformed history (#555)', async () => {
-  const history = [
+it('supports up to 6 multi-turn demo exchanges across topics and rejects malformed history (#555)', async () => {
+  const pair = [
     { role: 'user', content: 'Take turns each week.' },
     { role: 'assistant', content: 'What if your neighbour skips their turn?' },
   ];
-  host.generate.mockResolvedValueOnce({ text: 'Making the rota visible adds accountability — that is mechanism design in action.' });
-  const ok = await call({
+  // Turn 2 continues the Socratic dialogue (not final yet).
+  host.generate.mockResolvedValueOnce({ text: 'How would you verify someone actually took their turn?' });
+  const turn2 = await call({
     ip: '198.51.100.55',
-    body: { answer: 'Put the rota on the gate so everyone sees it.', history },
+    body: { answer: 'Put the rota on the gate so everyone sees it.', history: pair },
   });
-  expect(ok.statusCode).toBe(200);
-  const [system, messages] = host.generate.mock.calls.at(-1);
-  expect(system).toContain('without asking another question');
-  expect(messages).toEqual([...history, { role: 'user', content: 'Put the rota on the gate so everyone sees it.' }]);
+  expect(turn2.statusCode).toBe(200);
+  expect(turn2.body.final).toBe(false);
+  const [, turn2Messages] = host.generate.mock.calls.at(-1);
+  expect(turn2Messages).toEqual([...pair, { role: 'user', content: 'Put the rota on the gate so everyone sees it.' }]);
+
+  // Turn 6 (5 prior pairs = 10 history entries) closes warmly without asking another question.
+  const fivePairs = Array.from({ length: 5 }, () => pair).flat();
+  host.generate.mockResolvedValueOnce({ text: 'Visibility turns private effort into shared accountability — classic mechanism design.' });
+  const turn6 = await call({
+    ip: '198.51.100.57',
+    body: { answer: 'Rotate inspection too.', topic: 'bread-chemistry', history: fivePairs },
+  });
+  expect(turn6.statusCode).toBe(200);
+  expect(turn6.body.final).toBe(true);
+  const [finalSystem] = host.generate.mock.calls.at(-1);
+  expect(finalSystem).toContain('without asking another question');
+  expect(finalSystem).toContain('bread chemistry');
 
   host.generate.mockClear();
-  for (const badHistory of [
-    [],
-    [history[0]],
-    [...history, { role: 'user', content: 'extra' }],
-    [{ role: 'assistant', content: 'wrong order' }, { role: 'user', content: 'swap' }],
-    [{ role: 'user', content: 'x'.repeat(DEMO_MAX_CHARS + 1) }, history[1]],
-    [history[0], { role: 'assistant', content: 'y'.repeat(501) }],
+  for (const badBody of [
+    { answer: 'x', topic: 'unknown-topic' },
+    { answer: 'x', history: [] },
+    { answer: 'x', history: [pair[0]] },
+    { answer: 'x', history: [...fivePairs, ...pair] }, // 12 entries > 10 max
+    { answer: 'x', history: [{ role: 'assistant', content: 'wrong order' }, { role: 'user', content: 'swap' }] },
+    { answer: 'x', history: [{ role: 'user', content: 'x'.repeat(DEMO_MAX_CHARS + 1) }, pair[1]] },
+    { answer: 'x', history: [pair[0], { role: 'assistant', content: 'y'.repeat(501) }] },
   ]) {
-    expect((await call({ ip: '198.51.100.56', body: { answer: 'Second answer', history: badHistory } })).statusCode).toBe(400);
+    expect((await call({ ip: '198.51.100.56', body: badBody })).statusCode).toBe(400);
   }
   expect(host.generate).not.toHaveBeenCalled();
 });
@@ -141,7 +156,7 @@ it('counts the first forwarded address, else x-real-ip, else the socket, and sto
     { headers: {}, socket: { remoteAddress: '203.0.113.7' } },
   ];
   const results = [];
-  for (const source of sources) results.push((await call(source)).statusCode);
+  for (const source of sources) results.push((await call(source, { perIp: 3 })).statusCode);
   expect(results).toEqual([200, 200, 200, 429]);
   expect((await call({ headers: {}, socket: { remoteAddress: '2001:db8::1' } })).statusCode).toBe(200);
 
@@ -167,7 +182,7 @@ it('deletes earlier days\' rows when a new day starts, and gives each address it
   for (let i = 0; i < DEMO_PER_IP; i++) await call();
   await call({ ip: '198.51.100.1' });
   expect((await call()).statusCode).toBe(429);
-  expect(rows().length).toBe(8);
+  expect(rows().length).toBe((DEMO_PER_IP + 1) * 2);
 
   vi.setSystemTime(new Date('2026-09-24T00:01:00Z'));
   expect((await call()).statusCode).toBe(200);

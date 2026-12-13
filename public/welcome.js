@@ -114,7 +114,9 @@ function twinkleMessages() {
 }
 twinkleMessages();
 const search = document.querySelector('#catalog-search'),
+  searchClear = document.querySelector('#catalog-clear'),
   category = document.querySelector('#catalog-category'),
+  categoryPills = document.querySelector('#catalog-category-pills'),
   surprise = document.querySelector('#catalog-surprise'),
   categoryDescription = document.querySelector('#catalog-category-description'),
   recommendations = document.querySelector('#catalog-recommendations'),
@@ -124,10 +126,59 @@ const search = document.querySelector('#catalog-search'),
   more = document.querySelector('#show-more');
 const catalogPageSize = 24;
 let topics = [],
+  shuffled = false,
   limit = catalogPageSize,
   loaded = false,
   signedIn = false; // a signed-in visitor goes to their lessons, not to signup
 const learnLink = (topic) => '/learn.html' + (topic ? `?topic=${encodeURIComponent(topic)}` : '');
+
+// Interleave courses across all categories so the first screen shows the breadth of the library.
+function diversifyByCategory(items) {
+  const buckets = new Map();
+  for (const item of items) {
+    const key = item.category?.id || 'other';
+    if (!buckets.has(key)) buckets.set(key, []);
+    buckets.get(key).push(item);
+  }
+  const queues = [...buckets.values()];
+  const out = [];
+  let moreLeft = true;
+  while (moreLeft) {
+    moreLeft = false;
+    for (const q of queues) {
+      if (q.length) {
+        out.push(q.shift());
+        if (q.length) moreLeft = true;
+      }
+    }
+  }
+  return out;
+}
+
+function renderCategoryPills(data) {
+  if (!categoryPills?.replaceChildren) return;
+  const seen = new Map();
+  for (const item of data) {
+    if (item.category?.id && !seen.has(item.category.id)) seen.set(item.category.id, item.category.name);
+  }
+  const entries = [['', 'All'], ...[...seen.entries()].sort((a, b) => a[1].localeCompare(b[1]))];
+  const buttons = entries.map(([id, name]) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `cat-pill${category.value === id ? ' active' : ''}`;
+    btn.dataset.cat = id;
+    btn.textContent = name;
+    btn.addEventListener('click', () => {
+      category.value = id;
+      for (const sibling of categoryPills.querySelectorAll?.('.cat-pill') ?? []) {
+        sibling.classList?.toggle('active', sibling.dataset.cat === id);
+      }
+      filterCatalog();
+    });
+    return btn;
+  });
+  categoryPills.replaceChildren(...buttons);
+}
 
 function catalogCard(topic) {
   const card = document.createElement('details');
@@ -204,9 +255,12 @@ function catalogCard(topic) {
 
 function render({ append = false, openCourse } = {}) {
   if (!loaded) return;
+  if (searchClear) searchClear.hidden = !search.value.trim();
   const matches = courseBrowser.matches(topics, search.value, category.value);
-  const featured = !search.value.trim() && !category.value ? courseBrowser.firstCourses(matches) : [];
-  const browse = matches.filter((topic) => !featured.includes(topic));
+  const browsingAll = !search.value.trim() && !category.value;
+  const featured = browsingAll ? courseBrowser.firstCourses(matches) : [];
+  const rawBrowse = matches.filter((topic) => !featured.includes(topic));
+  const browse = browsingAll && !shuffled ? diversifyByCategory(rawBrowse) : rawBrowse;
   const linkedIndex = browse.indexOf(openCourse);
   // #519: keep complete pages in order so Show more can continue after the linked card.
   if (linkedIndex >= limit) limit = Math.ceil((linkedIndex + 1) / catalogPageSize) * catalogPageSize;
@@ -237,15 +291,29 @@ function filterCatalog() {
   render();
 }
 search.addEventListener('input', filterCatalog);
-category.addEventListener('change', filterCatalog);
+searchClear?.addEventListener('click', () => {
+  search.value = '';
+  filterCatalog();
+  search.focus?.();
+});
+category.addEventListener('change', () => {
+  for (const btn of categoryPills?.querySelectorAll?.('.cat-pill') ?? []) {
+    btn.classList?.toggle('active', btn.dataset.cat === category.value);
+  }
+  filterCatalog();
+});
 surprise?.addEventListener('click', () => {
   if (!loaded) return;
+  shuffled = true;
   search.value = '';
   category.value = '';
   limit = catalogPageSize;
   for (let i = topics.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [topics[i], topics[j]] = [topics[j], topics[i]];
+  }
+  for (const btn of categoryPills?.querySelectorAll?.('.cat-pill') ?? []) {
+    btn.classList?.toggle('active', btn.dataset.cat === '');
   }
   render();
 });
@@ -260,6 +328,7 @@ fetch('/api/catalog')
   })
   .then((data) => {
     courseBrowser.populateCategories(category, data);
+    renderCategoryPills(data);
     topics = data;
     loaded = true;
     document.querySelector('#topic-count').textContent = data.length;
@@ -303,8 +372,77 @@ const demoForm = document.querySelector('#demo-form'),
   demoThread = document.querySelector('#demo-thread'),
   demoNext = document.querySelector('#demo-next'),
   demoSignup = document.querySelector('#demo-signup'),
+  demoTopicTitle = document.querySelector('#demo-topic-title'),
+  demoIntroText = document.querySelector('#demo-intro-text'),
+  demoQuestionText = document.querySelector('#demo-question-text'),
+  demoTopicPills = document.querySelector('#demo-topic-pills'),
   DEMO_DRAFT = 'opentutor-demo-exchange',
-  DEMO_USED = 'opentutor-demo-used';
+  DEMO_USED = 'opentutor-demo-used',
+  DEMO_MAX_TURNS = 6;
+
+const DEMO_INTROS = [
+  'Hi, I’m OpenTutor — I’ll ask questions and help you work through your ideas. Let’s try one together:',
+  'Hi, I’m OpenTutor — instead of lecturing, I’ll ask questions and build from how you think. Let’s try one:',
+  'Hi, I’m OpenTutor — I’ll ask what you think first and help you reason from there. Let’s try one together:',
+];
+
+const DEMO_CARDS = {
+  'game-theory': {
+    title: 'Game theory · Why is cooperation sometimes so hard?',
+    question: 'Two neighbours share a garden. Both benefit when it’s cared for, but each would rather let the other do the work. What would you try?',
+    chips: ['Take turns each week', 'Split the garden in half', 'Fine whoever skips'],
+    placeholder: 'What would you try?',
+  },
+  'bread-chemistry': {
+    title: 'Bread chemistry · Cold fermentation',
+    question: 'Same dough, two bakers: one rises 3 hours on the counter, the other overnight in the fridge. What changes in flavor and crumb?',
+    chips: ['More sour flavor overnight', 'Airier, stronger crust', 'Not much difference'],
+    placeholder: 'What do you think changes?',
+  },
+  bayesian: {
+    title: 'Bayesian thinking · Base rates',
+    question: 'A test is 99% accurate (1% false positives), for a condition that affects 1 in 1,000 people. You test positive — roughly how likely is it real?',
+    chips: ['Around 99%', 'About 50/50', 'Under 10%'],
+    placeholder: 'Take a guess — roughly how likely?',
+  },
+  acoustics: {
+    title: 'Acoustics · Timbre & overtones',
+    question: 'A violin and a flute play the exact same note (440 Hz). What physical difference lets your ear tell them apart in half a second?',
+    chips: ['Different overtones', 'Different volume', 'Different air speed'],
+    placeholder: 'What makes them sound different?',
+  },
+};
+
+const canAnimate = Boolean(window.matchMedia?.('(prefers-reduced-motion: no-preference)').matches);
+let activeStreams = [];
+function finishStreamsNow() {
+  for (const stop of activeStreams) stop();
+  activeStreams = [];
+}
+function streamText(el, fullText, { delayMs = 0, wordMs = 18 } = {}) {
+  if (!el) return;
+  if (!canAnimate) {
+    el.textContent = fullText;
+    return;
+  }
+  const words = fullText.split(' ');
+  el.textContent = '';
+  let idx = 0;
+  let timer;
+  const finish = () => {
+    clearTimeout(timer);
+    el.textContent = fullText;
+  };
+  activeStreams.push(finish);
+  const step = () => {
+    idx++;
+    el.textContent = words.slice(0, idx).join(' ');
+    if (idx < words.length) timer = setTimeout(step, wordMs);
+    else activeStreams = activeStreams.filter((fn) => fn !== finish);
+  };
+  timer = setTimeout(step, delayMs);
+}
+
 function demoUsed() {
   try {
     return !!localStorage.getItem(DEMO_USED);
@@ -326,14 +464,24 @@ function tutorSays(text) {
   demoThread.append(row);
   return line;
 }
+function exchangeTurns(exchange) {
+  if (!exchange) return [];
+  if (Array.isArray(exchange.turns) && exchange.turns.length) return exchange.turns;
+  const turns = [];
+  if (typeof exchange.answer === 'string' && exchange.answer && typeof exchange.reply === 'string' && exchange.reply) {
+    turns.push({ answer: exchange.answer, reply: exchange.reply });
+  }
+  if (typeof exchange.followUpAnswer === 'string' && exchange.followUpAnswer && typeof exchange.followUpReply === 'string' && exchange.followUpReply) {
+    turns.push({ answer: exchange.followUpAnswer, reply: exchange.followUpReply });
+  }
+  return turns;
+}
 function readSavedExchange() {
   try {
     const raw = sessionStorage.getItem(DEMO_DRAFT);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (typeof parsed?.answer === 'string' && parsed.answer && typeof parsed?.reply === 'string' && parsed.reply) {
-      return parsed;
-    }
+    if (exchangeTurns(parsed).length) return parsed;
   } catch { /* the demo can still run */ }
   return null;
 }
@@ -345,41 +493,108 @@ function appendGuestAnswer(text) {
 }
 const demoSample = document.querySelector('#demo-sample'),
   demoChips = document.querySelector('#demo-chips');
-const canFollowUp = (exchange) => Boolean(exchange?.reply?.includes('?') && !exchange.followUpReply);
+const canContinueDemo = (exchange) => {
+  const turns = exchangeTurns(exchange);
+  if (!turns.length || turns.length >= DEMO_MAX_TURNS) return false;
+  return Boolean(turns.at(-1).reply?.includes('?'));
+};
 demoSample.hidden = true;
-// #554, #555: restore a saved tab exchange on refresh, allowing one follow-up if unanswered.
+
 let savedExchange = readSavedExchange();
-if (savedExchange) {
-  appendGuestAnswer(savedExchange.answer);
-  tutorSays(savedExchange.reply);
-  if (typeof savedExchange.followUpAnswer === 'string' && savedExchange.followUpAnswer && typeof savedExchange.followUpReply === 'string' && savedExchange.followUpReply) {
-    appendGuestAnswer(savedExchange.followUpAnswer);
-    tutorSays(savedExchange.followUpReply);
-  }
-  demoSignup.textContent = 'Save my progress and continue';
-} else if (demoUsed()) {
-  demoSignup.href = '/login.html?mode=signup&topic=game-theory';
-  demoSignup.textContent = 'Start Game Theory';
-}
-const awaitingFollowUp = canFollowUp(savedExchange);
-demoNext.hidden = !(savedExchange || demoUsed());
-demoForm.hidden = awaitingFollowUp ? false : !demoNext.hidden;
-if (awaitingFollowUp) demoAnswer.placeholder = 'Answer the follow-up…';
-if (demoChips) {
-  demoChips.hidden = Boolean(savedExchange || demoUsed());
-  for (const chip of demoChips.querySelectorAll?.('.reply-chip') ?? []) {
-    chip.addEventListener('click', () => {
-      demoAnswer.value = chip.textContent.trim();
+const demoTopicKeys = Object.keys(DEMO_CARDS);
+let activeDemoTopic = savedExchange?.topic && Object.hasOwn(DEMO_CARDS, savedExchange.topic)
+  ? savedExchange.topic
+  : (canAnimate && !demoUsed() ? demoTopicKeys[Math.floor(Math.random() * demoTopicKeys.length)] : 'game-theory');
+
+function renderDemoChips(chips) {
+  if (!demoChips?.replaceChildren) return;
+  const buttons = (chips || []).map((text) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'reply-chip';
+    btn.textContent = text;
+    btn.addEventListener('click', () => {
+      finishStreamsNow();
+      demoAnswer.value = text;
       if (typeof demoForm.requestSubmit === 'function') demoForm.requestSubmit();
       else demoForm.dispatchEvent?.(new Event('submit', { cancelable: true }));
     });
+    return btn;
+  });
+  demoChips.replaceChildren(...buttons);
+}
+
+function applyDemoCard(slug, { animate = false } = {}) {
+  const card = DEMO_CARDS[slug] || DEMO_CARDS['game-theory'];
+  activeDemoTopic = slug;
+  if (demoTopicTitle) demoTopicTitle.textContent = card.title;
+  const intro = canAnimate ? DEMO_INTROS[Math.floor(Math.random() * DEMO_INTROS.length)] : DEMO_INTROS[0];
+  finishStreamsNow();
+  if (animate && canAnimate) {
+    streamText(demoIntroText, intro, { delayMs: 40, wordMs: 16 });
+    streamText(demoQuestionText, card.question, { delayMs: 360, wordMs: 18 });
+  } else {
+    if (demoIntroText) demoIntroText.textContent = intro;
+    if (demoQuestionText) demoQuestionText.textContent = card.question;
+  }
+  demoAnswer.placeholder = card.placeholder;
+  renderDemoChips(card.chips);
+  for (const pill of demoTopicPills?.querySelectorAll?.('.topic-pill') ?? []) {
+    pill.classList?.toggle('active', pill.dataset.demoTopic === slug);
+  }
+  if (!signedIn && !demoUsed()) {
+    const signupTopic = slug === 'bayesian' ? 'bayesian-statistics' : slug;
+    demoSignup.href = `/login.html?mode=signup&topic=${encodeURIComponent(signupTopic)}&demo=1`;
   }
 }
+
+demoAnswer?.addEventListener('focus', finishStreamsNow);
+demoAnswer?.addEventListener('input', finishStreamsNow);
+
+if (savedExchange) {
+  applyDemoCard(activeDemoTopic, { animate: false });
+  for (const turn of exchangeTurns(savedExchange)) {
+    appendGuestAnswer(turn.answer);
+    tutorSays(turn.reply);
+  }
+  demoSignup.textContent = 'Save my progress and continue';
+} else if (demoUsed()) {
+  applyDemoCard('game-theory', { animate: false });
+  demoSignup.href = '/login.html?mode=signup&topic=game-theory';
+  demoSignup.textContent = 'Start Game Theory';
+} else {
+  applyDemoCard(activeDemoTopic, { animate: true });
+}
+
+const awaitingFollowUp = canContinueDemo(savedExchange);
+demoNext.hidden = !(savedExchange || demoUsed());
+demoForm.hidden = awaitingFollowUp ? false : !demoNext.hidden;
+if (awaitingFollowUp) demoAnswer.placeholder = 'Answer the follow-up…';
+if (demoChips) demoChips.hidden = Boolean(savedExchange || demoUsed());
+
+for (const pill of demoTopicPills?.querySelectorAll?.('.topic-pill') ?? []) {
+  pill.addEventListener('click', () => {
+    const nextTopic = pill.dataset.demoTopic;
+    if (!Object.hasOwn(DEMO_CARDS, nextTopic) || nextTopic === activeDemoTopic) return;
+    if (exchangeTurns(savedExchange).length >= DEMO_MAX_TURNS) return;
+    savedExchange = null;
+    try { sessionStorage.removeItem(DEMO_DRAFT); } catch { /* ignore */ }
+    demoThread.replaceChildren?.();
+    demoSample.hidden = true;
+    demoNext.hidden = true;
+    demoForm.hidden = false;
+    if (demoChips) demoChips.hidden = false;
+    applyDemoCard(nextTopic, { animate: true });
+  });
+}
+
 demoForm.addEventListener('submit', async (event) => {
   event.preventDefault();
+  finishStreamsNow();
   const answer = demoAnswer.value.trim();
   if (!answer) return;
-  const isFollowUp = canFollowUp(savedExchange);
+  const priorTurns = exchangeTurns(savedExchange);
+  const isFollowUp = priorTurns.length > 0;
   if (demoChips) demoChips.hidden = true;
   appendGuestAnswer(answer);
   demoAnswer.value = '';
@@ -389,37 +604,44 @@ demoForm.addEventListener('submit', async (event) => {
   reply.focus();
   demoForm.hidden = true;
   let text = isFollowUp ? 'Tutor could not reply to your follow-up just now.' : 'Tutor could not reply just now.',
-    live = false;
+    live = false,
+    serverFinal = false;
   try {
-    const payload = isFollowUp
-      ? {
-          answer,
-          history: [
-            { role: 'user', content: savedExchange.answer },
-            { role: 'assistant', content: savedExchange.reply },
-          ],
-        }
-      : { answer };
+    const history = priorTurns.flatMap((t) => [
+      { role: 'user', content: t.answer },
+      { role: 'assistant', content: t.reply },
+    ]);
+    const payload = {
+      answer,
+      ...(activeDemoTopic !== 'game-theory' && { topic: activeDemoTopic }),
+      ...(history.length && { history }),
+    };
     const res = await fetch('/api/demo', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
     if (res.status === 429) {
-      text = 'The live demo is at its limit right now (3 replies per visitor, 300 a day).';
+      text = `The live demo is at its limit right now (${DEMO_MAX_TURNS} replies per visitor, 300 a day).`;
     } else {
       const data = await res.json();
       if (res.ok && typeof data.reply === 'string') {
         text = data.reply;
         live = true;
-        savedExchange = isFollowUp
-          ? { ...savedExchange, followUpAnswer: answer, followUpReply: text }
-          : { answer, reply: text };
+        serverFinal = Boolean(data.final);
+        const nextTurns = [...priorTurns, { answer, reply: text }];
+        savedExchange = {
+          topic: activeDemoTopic,
+          turns: nextTurns,
+          answer: nextTurns[0].answer,
+          reply: nextTurns[0].reply,
+          ...(nextTurns[1] && { followUpAnswer: nextTurns[1].answer, followUpReply: nextTurns[1].reply }),
+        };
         // #355: keep messages in this tab so signup never has to send them back.
         try {
           sessionStorage.setItem(DEMO_DRAFT, JSON.stringify(savedExchange));
           if (!signedIn) demoSignup.textContent = 'Save my progress and continue';
-        } catch { /* signup can still open Game Theory */ }
+        } catch { /* signup can still open the topic */ }
         try {
           localStorage.setItem(DEMO_USED, '1');
         } catch {
@@ -430,13 +652,13 @@ demoForm.addEventListener('submit', async (event) => {
   } catch {
     /* unreachable or not JSON: keep the generic message */
   }
-  reply.textContent = text;
+  if (live) streamText(reply, text, { delayMs: 0, wordMs: 14 });
+  else reply.textContent = text;
   // #463, #555: when a live turn fails or hits its cap, keep the recorded example available.
   if (!live) {
     demoThread.after(demoSample); // after the explanation, before the signup step
     demoSample.hidden = false;
-  } else if (!isFollowUp && canFollowUp(savedExchange)) {
-    // #555: let the guest answer the tutor's first follow-up question before signup is the only path.
+  } else if (!serverFinal && canContinueDemo(savedExchange)) {
     demoAnswer.placeholder = 'Answer the follow-up…';
     demoForm.hidden = false;
   }
