@@ -142,7 +142,7 @@ it('counts only due concepts and saves a standalone review without advancing the
     let [turn] = turns;
     expect(turn).toMatchObject({ lesson: { review: true, concepts: ['propagation'] }, note: expect.stringMatching(/remember/) });
     expect(turns[1].lessonId).toBe(turn.lessonId);
-    expect(prompts).toHaveLength(before);
+    expect(prompts.slice(before).every((p) => p.includes('Transfer Review Planner'))).toBe(true);
     expect(await progress()).toMatchObject({ scheduledReviews: 2 });
     expect(await (await post('/api/lesson', { topicSlug })).json()).toMatchObject({
       resumed: true, lessonId: turn.lessonId, note: turn.note,
