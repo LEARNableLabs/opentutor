@@ -418,6 +418,43 @@
   display: none;
 }
 
+.chat-workstream-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-block: 6px 8px;
+}
+
+.chat-workstream-cards:empty {
+  display: none;
+}
+
+.chat-workstream-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--text);
+  font: 500 0.84rem / 1.2 var(--sans);
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+}
+
+.chat-workstream-card:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.chat-workstream-card-meta {
+  font: 500 0.76rem / 1 var(--mono);
+  color: var(--text-dim);
+}
+
 #chat-messages {
   flex: 1 1 0;
   min-height: 3rem;

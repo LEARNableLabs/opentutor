@@ -34,7 +34,12 @@ export const storage = {
 };
 export const DEMO_DRAFT = 'opentutor-demo-exchange';
 export const LESSON_DRAFTS = 'opentutor-lesson-drafts';
+export const TUTOR_CHAT_DRAFT = 'opentutor-tutor-chat';
 let draftAccount = null;
+
+export function clearTutorChat() {
+  try { sessionStorage.removeItem(TUTOR_CHAT_DRAFT); } catch { /* storage blocked */ }
+}
 
 // #194: a renewed session for the same student can recover their drafts. A different
 // student starts with an empty set, including when switching accounts in another tab.
@@ -55,6 +60,7 @@ export function clearLessonDrafts() {
   ctx.draftOwner = null;
   draftAccount = null;
   storage.remove(LESSON_DRAFTS);
+  clearTutorChat();
 }
 export function lessonDrafts() {
   const stored = storedLessonDrafts();
