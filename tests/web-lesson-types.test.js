@@ -218,14 +218,14 @@ it('hints on the challenge and returns to the same problem after grading (#289)'
   expect((await turn({ lessonId, step: 1, answer: 'My second attempt' })).body.done).toBe(true);
 });
 
-it.each(['idk', 'x = 5'])('teaches and closes a challenge after its last attempt (%s)', async (answer) => {
+it.each(['Explain it to me', 'x = 5'])('teaches and closes a challenge after its last attempt (%s)', async (answer) => {
   seed('question');
   const { body: open } = await turn();
   const send = (previous, answer) => turn({
     lessonId: previous.lessonId, step: previous.step, revision: previous.revision, answer,
   });
   let current = open;
-  if (answer !== 'idk') {
+  if (answer !== 'Explain it to me') {
     generate.mockResolvedValueOnce({ text: '<assessment>{"score":0.1,"clue":"Start by subtracting from both sides."}</assessment>' });
     ({ body: current } = await send(open, 'x = 4'));
     expect(current).toMatchObject({ step: 1, done: false });
