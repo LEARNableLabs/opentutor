@@ -278,7 +278,7 @@ async function initializeLearning() {
   await ctx.finishConnect();
   const params = new URLSearchParams(window.location.search);
   const topic = params.get('topic');
-  const demoRecap = user?.id && topic === 'game-theory' && params.get('demo') === '1' && showDemoRecap();
+  const demoRecap = user?.id && params.get('demo') === '1' && showDemoRecap();
   // #355: onboarding and lesson recovery can start other flows. Give the demo handoff the first view.
   if (!demoRecap) {
     await restoreTopicBuild();

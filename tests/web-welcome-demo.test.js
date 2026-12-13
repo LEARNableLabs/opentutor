@@ -431,3 +431,71 @@ it('features full beginner courses and finds descriptions, concepts, and alterna
   expect(page.$('#catalog-search').value).toBe('');
   expect(page.$('#catalog-status').textContent).toMatch(/4 of 4 courses/);
 });
+
+it('preserves demo handoff for non-game-theory topics and hides recap when another lesson starts (#588)', async () => {
+  const draft = new Map([[
+    'opentutor-demo-exchange',
+    JSON.stringify({
+      topic: 'bread-chemistry',
+      catalogSlug: 'bread-chemistry',
+      courseLabel: 'Bread Chemistry',
+      answer: 'More sour flavor overnight',
+      reply: 'What happens to yeast activity in the cold?',
+      turns: [{ answer: 'More sour flavor overnight', reply: 'What happens to yeast activity in the cold?' }],
+    }),
+  ]]);
+  const signup = browserPage('login.html', 'login.js', {
+    draft, search: '?mode=signup&topic=bread-chemistry&demo=1',
+    respond: (_url, init) => Response.json(init.method === 'POST' ? { ok: true } : { available: true, user: null }),
+  });
+  await settle();
+  await signup.$('#account-form').dispatch('submit', { preventDefault() {} });
+  const [next] = signup.context.location.replace.mock.calls[0];
+  expect(next).toBe('/learn.html?topic=bread-chemistry&demo=1');
+
+  const learn = browserPage('learn.html', 'app.js', {
+    draft, search: new URL(next, 'http://localhost').search,
+    respond: (url) => Response.json({
+      '/api/account': { user: { id: 'acct-fixture' } },
+      '/api/catalog': [{ slug: 'bread-chemistry' }],
+      '/api/progress': { active_topics: ['bread-chemistry'] },
+      '/api/topic-build': [],
+      '/api/user': { hasProfile: true },
+      '/api/lesson': { done: true, message: 'Lesson complete' },
+    }[url] ?? {}),
+  });
+  await settle();
+  expect(learn.$('#demo-recap').hidden).toBe(false);
+  expect(learn.$('#demo-recap-title').textContent).toBe('Your Bread Chemistry demo');
+  expect(learn.$('#btn-demo-continue').textContent).toBe('Continue with Bread Chemistry');
+
+  // Starting any lesson (e.g. from sidebar or Next Lesson) hides the recap banner.
+  learn.$('#active-topic').value = 'bread-chemistry';
+  await learn.$('#btn-next').click();
+  await settle();
+  expect(learn.$('#demo-recap').hidden).toBe(true);
+});
+
+it('keeps remaining demo turns open across tabs and locks New topic after 6 turns (#588)', async () => {
+  const today = new Date().toISOString().slice(0, 10);
+  // Returning visitor after 1 turn still gets the form.
+  const returning = landing(
+    () => Response.json({ reply: 'What would keep them honest?' }),
+    { 'opentutor-demo-used': JSON.stringify({ day: today, count: 1 }) },
+  );
+  await settle();
+  expect(returning.$('#demo-form').hidden).toBe(false);
+  expect(returning.$('#demo-reset').hidden).toBe(false);
+
+  // Visitor who finished all 6 turns is locked cleanly with #demo-reset hidden.
+  const exhausted = landing(
+    () => { throw new Error('must not call /api/demo'); },
+    { 'opentutor-demo-used': JSON.stringify({ day: today, count: 6 }) },
+  );
+  await settle();
+  expect(exhausted.$('#demo-form').hidden).toBe(true);
+  expect(exhausted.$('#demo-reset').hidden).toBe(true);
+  exhausted.$('#demo-reset').click();
+  expect(exhausted.$('#demo-form').hidden).toBe(true);
+  expect(exhausted.calls.some((c) => c.url === '/api/demo')).toBe(false);
+});
