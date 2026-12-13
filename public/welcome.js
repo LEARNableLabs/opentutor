@@ -427,7 +427,7 @@ function finishStreamsNow() {
   for (const stop of activeStreams) stop();
   activeStreams = [];
 }
-function streamText(el, fullText, { delayMs = 0, wordMs = 18 } = {}) {
+function streamText(el, fullText, { delayMs = 0, wordMs = 60 } = {}) {
   if (!el) return;
   if (!canAnimate) {
     el.textContent = fullText;
@@ -444,9 +444,14 @@ function streamText(el, fullText, { delayMs = 0, wordMs = 18 } = {}) {
   activeStreams.push(finish);
   const step = () => {
     idx++;
+    const word = words[idx - 1] || '';
     el.textContent = words.slice(0, idx).join(' ');
-    if (idx < words.length) timer = setTimeout(step, wordMs);
-    else activeStreams = activeStreams.filter((fn) => fn !== finish);
+    if (idx < words.length) {
+      const pause = /[.?!:]$/.test(word) ? wordMs * 2.4 : /[,;—]$/.test(word) ? wordMs * 1.6 : wordMs;
+      timer = setTimeout(step, Math.round(pause));
+    } else {
+      activeStreams = activeStreams.filter((fn) => fn !== finish);
+    }
   };
   timer = setTimeout(step, delayMs);
 }
@@ -539,8 +544,8 @@ function applyDemoCard(slug, { animate = false } = {}) {
   const intro = canAnimate ? DEMO_INTROS[Math.floor(Math.random() * DEMO_INTROS.length)] : DEMO_INTROS[0];
   finishStreamsNow();
   if (animate && canAnimate) {
-    streamText(demoIntroText, intro, { delayMs: 40, wordMs: 16 });
-    streamText(demoQuestionText, card.question, { delayMs: 360, wordMs: 18 });
+    streamText(demoIntroText, intro, { delayMs: 120, wordMs: 55 });
+    streamText(demoQuestionText, card.question, { delayMs: 1450, wordMs: 60 });
   } else {
     if (demoIntroText) demoIntroText.textContent = intro;
     if (demoQuestionText) demoQuestionText.textContent = card.question;
@@ -673,7 +678,7 @@ demoForm.addEventListener('submit', async (event) => {
     /* unreachable or not JSON: keep the generic message */
   }
   if (reqSeq !== demoRequestSeq) return;
-  if (live) streamText(reply, text, { delayMs: 0, wordMs: 14 });
+  if (live) streamText(reply, text, { delayMs: 0, wordMs: 55 });
   else reply.textContent = text;
   // #463, #555: when a live turn fails or hits its cap, keep the recorded example available.
   if (!live) {
