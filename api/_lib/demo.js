@@ -12,7 +12,7 @@ export const DEMO_MAX_TURNS = 6;
 export const DEMO_PER_IP = 6;
 export const DEMO_PER_DAY = 300;
 export const DEMO_MAX_CHARS = 300;
-const REPLY_MAX_CHARS = 500;
+const REPLY_MAX_CHARS = 800;
 const BUSY = 'The demo is busy right now. Create a free account to try a full lesson.';
 // Without a server secret, the key lasts as long as the process: enough for one local server.
 const PROCESS_KEY = randomBytes(32);
@@ -83,7 +83,7 @@ export function demoHandler({ getStore = getState, host = getAdapter, perIp = DE
       const { system, model } = buildDemoPrompt({ topic, final: isFinalTurn });
       const adapter = await adapterFor({ state: store, use: 'demo', host });
       const messages = history ? [...history, { role: 'user', content: answer }] : [{ role: 'user', content: answer }];
-      const { text } = await adapter.generate(system, messages, { model, maxTokens: 150, timeout: 30_000 });
+      const { text } = await adapter.generate(system, messages, { model, maxTokens: 256, timeout: 30_000 });
       const reply = String(text || '').trim().slice(0, REPLY_MAX_CHARS);
       if (!reply) throw new Error('empty reply');
       return res.status(200).json({ reply, topic, final: isFinalTurn });

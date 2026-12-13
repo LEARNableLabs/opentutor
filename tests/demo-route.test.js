@@ -72,7 +72,7 @@ it('replies with one capped follow-up on the cheap model: the card in the prompt
   expect(options.model).toBe('cheap');
 
   host.generate.mockResolvedValueOnce({ text: 'y'.repeat(2000) });
-  expect((await call({ ip: '198.51.100.1' })).body.reply).toHaveLength(500);
+  expect((await call({ ip: '198.51.100.1' })).body.reply).toHaveLength(800);
 });
 
 it('supports up to 6 multi-turn demo exchanges across topics and rejects malformed history (#555)', async () => {
@@ -112,7 +112,7 @@ it('supports up to 6 multi-turn demo exchanges across topics and rejects malform
     { answer: 'x', history: [...fivePairs, ...pair] }, // 12 entries > 10 max
     { answer: 'x', history: [{ role: 'assistant', content: 'wrong order' }, { role: 'user', content: 'swap' }] },
     { answer: 'x', history: [{ role: 'user', content: 'x'.repeat(DEMO_MAX_CHARS + 1) }, pair[1]] },
-    { answer: 'x', history: [pair[0], { role: 'assistant', content: 'y'.repeat(501) }] },
+    { answer: 'x', history: [pair[0], { role: 'assistant', content: 'y'.repeat(801) }] },
   ]) {
     expect((await call({ ip: '198.51.100.56', body: badBody })).statusCode).toBe(400);
   }

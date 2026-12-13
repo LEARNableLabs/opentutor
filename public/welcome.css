@@ -185,7 +185,8 @@ h1 {
     --x: -100em; /* the flashlight is away until a pointer arrives */
     --y: -100em;
     position: relative;
-    display: flow-root; /* keeps the negative margin below inside: no layout shift */
+    display: inline-block; /* keeps only "curiosity" inline beside "deliberate" with zero height shift */
+    vertical-align: baseline;
     width: fit-content;
     /* #459: the same measure as the plain text. The padded layers cancel their padding with a negative
        margin, so reserving 0.5em here made the covered phrase wrap where the revealed one doesn't. */
