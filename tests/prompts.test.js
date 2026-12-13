@@ -371,6 +371,17 @@ describe('buildSocraticResponsePrompt', () => {
     expect(taught).not.toMatch(/smaller, doable question/);
   });
 
+  it('honors USER.md teaching preferences and high-confidence misconception feedback (#591)', () => {
+    const plan = { goal: 'Test', diagnostic: 'Q?' };
+    const withPrefs = buildSocraticResponsePrompt(plan, 'My answer', 'application', '## Teaching preferences\n- Explanation length: detailed\n- Preferred examples: cooking', { markdown: true, confidence: 5 }).system;
+    expect(withPrefs).toContain('Honor any explicit preferences under "## Teaching preferences"');
+    expect(withPrefs).toContain('rated their confidence 5/5');
+
+    const withoutPrefs = buildSocraticResponsePrompt(plan, 'My answer', 'application', 'Name: Alex', { markdown: true, confidence: 2 }).system;
+    expect(withoutPrefs).not.toContain('Honor any explicit preferences');
+    expect(withoutPrefs).not.toContain('rated their confidence');
+  });
+
   // The Telegram bot passes no options. Its prompt is pinned byte for byte to the text
   // before #177: sha256 of the system prompt for each step, same inputs as above. The deliberate
   // changes since are the shared voice (#256), which every surface gets, and the

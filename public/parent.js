@@ -4,12 +4,21 @@ const sharing = params.get('view') === 'sharing';
 const callbackCode = sharing ? null : params.get('code');
 if (callbackCode) history.replaceState(null, '', '/parent.html');
 
+function viewerTimeZone() {
+  try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { return ''; }
+}
+
 async function request(url, body) {
+  const tz = viewerTimeZone();
+  const headers = {
+    ...(tz && { 'X-Time-Zone': tz }),
+    ...(body && { 'Content-Type': 'application/json' }),
+  };
   return fetch(url, body ? {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify(body),
-  } : {});
+  } : (tz ? { headers } : {}));
 }
 
 async function read(response) {

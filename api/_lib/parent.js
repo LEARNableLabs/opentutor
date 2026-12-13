@@ -124,7 +124,7 @@ async function removeLink(req, res, root, scope) {
   return res.status(200).json({ ok: true });
 }
 
-async function observerSummaries(root, scope, target) {
+async function observerSummaries(root, scope, target, timeZone) {
   const links = await root.readParentLinks(scope);
   const selected = target === undefined ? links : links.filter(({ student_id }) => student_id === target);
   const cards = await Promise.all(selected.map(async ({ id, student_id, student_generation }) => {
@@ -133,7 +133,7 @@ async function observerSummaries(root, scope, target) {
     if (studentScope(student)?.generation !== student_generation) return null;
     const state = root.forStudent(student_id);
     try {
-      const summary = await parentSummary(state);
+      const summary = await parentSummary(state, Date.now(), timeZone);
       const current = await findStudent(root, student_id);
       if (studentScope(current)?.generation !== student_generation) return null;
       return { id, studentId: student_id, name: student.name, ...summary };
@@ -168,7 +168,7 @@ export function parentHandler({ getStore }) {
       if (!observer) return unauthenticated(res);
       const scope = { observerId: observer.id };
       if (req.method === 'GET') {
-        const cards = await observerSummaries(root, scope, query.student);
+        const cards = await observerSummaries(root, scope, query.student, req.headers?.['x-time-zone']);
         if (query.student !== undefined) return cards.length ? res.status(200).json({ student: cards[0] }) : missing(res);
         return res.status(200).json({ user: { id: observer.id, name: observer.name }, students: cards });
       }
