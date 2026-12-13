@@ -895,4 +895,31 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
     expect(await page.locator('#thread-header').isVisible()).toBe(true);
     expect(await page.locator('#btn-thread-tutor').isVisible()).toBe(true);
   });
+
+  it('orders earlier turns chronologically above the current prompt with a sticky composer on desktop (Chat Step 2)', async () => {
+    await page.setViewportSize({ width: 1200, height: 800 });
+    try {
+      await open({ routes: {
+        '/api/lesson': (request) => request.postDataJSON().answer
+          ? question('Second question?', 1, 3)
+          : question('First question?', 0, 3),
+      } });
+      await start();
+      await submit('#lesson-input', 'My first answer');
+      await page.getByText('Second question?', { exact: true }).waitFor();
+
+      const layout = await page.evaluate(() => {
+        const historyTop = document.getElementById('lesson-history').getBoundingClientRect().top;
+        const promptTop = document.getElementById('lesson-prompt').getBoundingClientRect().top;
+        const inputTop = document.getElementById('lesson-input-area').getBoundingClientRect().top;
+        const position = getComputedStyle(document.getElementById('lesson-input-area')).position;
+        return { historyTop, promptTop, inputTop, position };
+      });
+      expect(layout.historyTop).toBeLessThan(layout.promptTop);
+      expect(layout.promptTop).toBeLessThan(layout.inputTop);
+      expect(layout.position).toBe('sticky');
+    } finally {
+      await page.setViewportSize({ width: 390, height: 844 });
+    }
+  });
 });
