@@ -89,7 +89,8 @@ describe('running the lessons (#297)', () => {
       const [opener] = c.transcript;
       const answers = c.transcript.filter((t) => t.role === 'student');
       // first: diagnostic on; mid: a retest of the earlier concept first; block: its review.
-      expect(answers, c.id).toHaveLength(e.state === 'mid' ? 4 : 3);
+      // #590: minimal's opening "idk" gets one shrinking-question scaffold turn before advancing.
+      expect(answers, c.id).toHaveLength((e.state === 'mid' ? 4 : 3) + (c.persona === 'minimal' ? 1 : 0));
       if (e.state !== 'first') expect(opener.text, c.id).toContain(e.priorConcept);
       expect(c.misconceptionSource).toBe(e.state === 'block' ? 'lesson set' : 'plan');
     }
