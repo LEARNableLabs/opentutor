@@ -115,8 +115,15 @@ nav,
 }
 
 .thread-tutor-pill {
+  display: none;
   flex-shrink: 0;
   font-size: 0.84rem;
+}
+
+@media (min-width: 1024px) {
+  .thread-tutor-pill {
+    display: inline-flex;
+  }
 }
 
 .mobile-threads-btn {

@@ -67,6 +67,7 @@ function configure() {
     $('#email').pattern = String.raw`\S+@\S+\.\S+`;
     $('#email').setAttribute('aria-describedby', 'email-error');
     $('#password').setAttribute('aria-describedby', 'password-help password-error');
+    $('#age-statement').setAttribute('aria-describedby', 'age-statement-error');
   }
   $('#credential-field').hidden = !legacy;
   $('#credential').required = legacy;
@@ -107,13 +108,21 @@ for (const id of ['#email', '#password']) {
     if (mode === 'signup' && field.validity.valid) signupFieldError(field, '');
   });
 }
+$('#age-statement').addEventListener('change', () => {
+  if (mode === 'signup' && $('#age-statement').validity.valid) signupFieldError($('#age-statement'), '');
+});
 $('#account-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   $('#auth-status').textContent = '';
   if (mode === 'signup') {
-    const fields = [$('#email'), $('#password')];
+    const fields = [$('#email'), $('#password'), $('#age-statement')];
     for (const field of fields) {
-      signupFieldError(field, field.validity.patternMismatch ? 'Enter a valid email address.' : field.validationMessage);
+      const msg = field.id === 'age-statement' && !field.validity.valid
+        ? 'Confirm the age statement to continue.'
+        : field.validity.patternMismatch
+          ? 'Enter a valid email address.'
+          : field.validationMessage;
+      signupFieldError(field, msg);
     }
     const invalid = fields.find((field) => !field.validity.valid);
     if (invalid) return invalid.focus();

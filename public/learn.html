@@ -72,6 +72,7 @@
             <button id="btn-next" class="primary hidden" type="button" aria-describedby="selected-course">Next lesson</button>
             <span id="selected-course" class="dim hidden"></span>
             <button id="btn-review" class="secondary hidden" type="button"></button>
+            <p id="review-hint" class="dim hidden" role="status"></p>
           </div>
 
           <div id="topic-build-status" role="status"></div>
@@ -99,6 +100,11 @@
               <div id="lesson-prompt" tabindex="-1" aria-live="polite"></div>
               <div id="lesson-activity"></div>
               <div id="lesson-generated-visual" class="lesson-image"></div>
+              <!-- #589: keep live reply preview, status, and recovery above the sticky composer without shifting Tab order. -->
+              <p id="lesson-status" role="status" tabindex="-1"></p>
+              <p id="lesson-preview-status" class="hidden">Incomplete tutor reply</p>
+              <div id="lesson-preview" aria-hidden="true"></div>
+              <button type="button" id="btn-lesson-recover" class="secondary hidden" aria-describedby="lesson-status">Check answer</button>
               <div id="lesson-input-area" class="hidden">
                 <!-- #561: keep the answer field, dictation, and Send first in reading and focus order. -->
                 <div class="lesson-answer-row">
@@ -154,10 +160,6 @@
                   </svg>
                 </button>
               </div>
-              <p id="lesson-status" role="status" tabindex="-1"></p>
-              <p id="lesson-preview-status" class="hidden">Incomplete tutor reply</p>
-              <div id="lesson-preview" aria-hidden="true"></div>
-              <button type="button" id="btn-lesson-recover" class="secondary hidden" aria-describedby="lesson-status">Check answer</button>
             </section>
           </div>
 
@@ -395,9 +397,9 @@
         <div id="onboarding-tour" class="hidden">
           <p id="onboarding-tour-intro">You're all set. Here is where things are:</p>
           <ul class="tour-list">
-            <li><span aria-hidden="true">📚</span> <strong>Home</strong>: today's lesson, one step at a time.</li>
-            <li><span aria-hidden="true">🗂️</span> <strong>Courses</strong>: browse ready-made courses or add your own.</li>
-            <li><span aria-hidden="true">💬</span> <strong>Ask</strong>: ask anything, or ask for a new course.</li>
+            <li><span aria-hidden="true">✦</span> <strong>Tutor</strong>: your main chat — ask anything, or ask for a new course.</li>
+            <li><span aria-hidden="true">📚</span> <strong>Workstreams</strong>: your active courses, one step at a time.</li>
+            <li><span aria-hidden="true">🗂️</span> <strong>Courses</strong>: browse ready-made courses or create your own.</li>
           </ul>
           <button id="btn-tour-start" type="button" class="primary" aria-describedby="onboarding-tour-intro">Start learning</button>
         </div>

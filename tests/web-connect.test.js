@@ -26,7 +26,9 @@ function frontend(route, search = '', options = {}) {
       appendChild(child) { child.parent = this; this.children.push(child); },
       prepend(child) { child.parent = this; this.children.unshift(child); },
       replaceWith(other) { this.parent.children[this.parent.children.indexOf(this)] = other; },
-      replaceChildren(...nodes) { this.children = nodes; }, remove() {}, querySelector() { return null; }, querySelectorAll() { return []; },
+      replaceChildren(...nodes) { this.children = nodes; },
+      remove() { if (!this.parent) return; const i = this.parent.children.indexOf(this); if (i >= 0) this.parent.children.splice(i, 1); },
+      querySelector() { return null; }, querySelectorAll() { return []; },
       matches: () => false, // no layout in a double, so no chat bubble to fit (#305)
     };
   };
