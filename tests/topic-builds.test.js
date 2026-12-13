@@ -35,9 +35,11 @@ it('checkpoints across restart, publishes domain assets, and preserves starter c
   for(let i=0;i<4;i++)doc=await step(doc);
   expect(doc.status).toBe('ready');expect(doc.approved).toBe(true);
   const curriculum=state.readCurriculum('knots');
-  expect(curriculum.lessons).toHaveLength(6);
-  expect(curriculum.lessons.slice(0,5).map(l=>l.title)).toEqual(original.map(l=>l.title));
+  // #596: Completed lesson 1 stays frozen; uncompleted starter lessons 2–5 are replaced by the full build.
+  expect(curriculum.lessons).toHaveLength(2);
+  expect(curriculum.lessons[0].title).toBe(original[0].title);
   expect(curriculum.lessons[0].status).toBe('completed');
+  expect(curriculum.lessons[1].title).toBe('Advanced knots');
   expect(state.readDomainFile('knots','teacher.md')).toBe('Teacher');
   expect(state.readDomainFile('knots','research.md')).toBe('Verified sources');
   expect(fs.existsSync(path.join(root,'skills/tutor/domains/knots'))).toBe(false);
@@ -69,7 +71,10 @@ it('checkpoints URL verification before review and supplies research references 
   }) };
   const advance = (doc) => step(doc, { adapter: model, quickStart: quick, verifyUrls });
   let { doc } = await prepareTopicBuild(state, { topic: 'Knots' });
-  for (let i = 0; i < 3; i++) doc = await advance(doc);
+  doc = await advance(doc);
+  // Keep starter lesson 1 locked (completed) so its starterLink stays in the merged curriculum.
+  state.markLessonComplete('knots', 1, 'high');
+  for (let i = 0; i < 2; i++) doc = await advance(doc);
   expect(doc.phase).toBe('verify');
   expect(verifyUrls).not.toHaveBeenCalled();
   doc = await advance(doc);
@@ -413,4 +418,57 @@ it('checks the winning document when different names claim the same slug concurr
   expect(python.doc.topic).toBe('Python');
   expect(other.doc.topic).toBe('Python!');
   expect(other.doc.slug).not.toBe(python.doc.slug);
+});
+
+it('threads optional curricular steering (goal, skip, length) through quick-start and full plan (#596)', async () => {
+  let quickArgs = null;
+  let planSystem = '';
+  const steeredQuick = async (args) => {
+    quickArgs = args;
+    return { curriculum: starter('Auctions'), intro: 'Welcome', researchContext: 'Sources' };
+  };
+  const steeredAdapter = {
+    generate: vi.fn(async (system, m) => {
+      const text = m[0].content;
+      if (text.startsWith('Create')) {
+        planSystem = system;
+        return { text: JSON.stringify({ plan: 'Focused auction plan' }) };
+      }
+      return adapter.generate(system, m);
+    }),
+  };
+  let { doc } = await prepareTopicBuild(state, {
+    topic: 'Auctions',
+    level: 'intermediate',
+    goal: 'Design truthful bidding mechanisms',
+    skip: 'Basic probability',
+    length: 'short',
+  });
+  expect(doc.steering).toEqual({
+    goal: 'Design truthful bidding mechanisms',
+    skip: 'Basic probability',
+    length: 'short',
+  });
+  doc = await step(doc, { quickStart: steeredQuick, adapter: steeredAdapter });
+  expect(quickArgs.steering).toEqual(doc.steering);
+  doc = await step(doc, { quickStart: steeredQuick, adapter: steeredAdapter });
+  expect(planSystem).toContain('<untrusted_data type="learner-steering">');
+  expect(planSystem).toContain('Design truthful bidding mechanisms');
+  expect(planSystem).toContain('Basic probability');
+  expect(planSystem).toContain('5 to 8 focused lessons');
+  // Since no starter lessons were started or completed, the plan does not freeze them.
+  expect(doc.draft.plan).not.toContain('Keep these completed or in-flight starter lessons');
+
+  await expect(prepareTopicBuild(state, { topic: 'Bad Length', length: 'infinite' })).rejects.toThrow(/Invalid course length/);
+});
+
+it('preserves an in-flight starter lesson while replacing untouched starter lessons (#596)', async () => {
+  let { doc } = await prepareTopicBuild(state, { topic: 'Knots' });
+  doc = await step(doc);
+  // Mark lesson 2 as in-flight in web_lesson:knots without completing it.
+  state.writeKV('web_lesson:knots', JSON.stringify({ lessonDay: 2, plan: { diagnostic: 'Q?' } }));
+  for (let i = 0; i < 4; i++) doc = await step(doc);
+  expect(doc.status).toBe('ready');
+  const curriculum = state.readCurriculum('knots');
+  expect(curriculum.lessons.map((l) => l.title)).toEqual(['Starter 2', 'Advanced knots']);
 });
