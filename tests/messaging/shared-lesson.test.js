@@ -212,7 +212,7 @@ it.each(['/progress', '/topics'])('%s gives scoped learners an available command
 it.each([
   ['1', '35', [0, 1, 2]], // listed scoped learner gets in
   ['1', '', [0]], // shared lessons on, but nobody listed: owner only (#25: strangers stay off the quota)
-  ['', '35', [0]], // listed but shared lessons off: owner only
+  ['0', '35', [0]], // listed but shared lessons explicitly off: owner only
 ])('restricts polling to the owner and listed private chats (flag %j, list %j)', async (flag, listed, routed) => {
   const { scopedChatAllowed } = await import('../../platforms/messaging/shared-lesson-state.js');
   const onUpdate = vi.fn((update) => route(update, channel, skills));
@@ -561,4 +561,22 @@ it('sends resource facts inline on Telegram and when the lesson resumes (#516)',
     expect(shown).toContain(`Text version: ${resourceSummary}`);
     expect(shown).toContain(resourceQuestion);
   }
+});
+
+it('enables shared lessons by default when BOT_SHARED_LESSONS is unset and supports /next empty + /switch (#295)', async () => {
+  const { sharedLessonsEnabled, getSharedLessonState } = await import('../../platforms/messaging/shared-lesson-state.js');
+  vi.stubEnv('BOT_SHARED_LESSONS', '');
+  expect(sharedLessonsEnabled()).toBe(true);
+  vi.stubEnv('BOT_SHARED_LESSONS', '0');
+  expect(sharedLessonsEnabled()).toBe(false);
+  vi.stubEnv('BOT_SHARED_LESSONS', 'false');
+  expect(sharedLessonsEnabled()).toBe(false);
+  vi.stubEnv('BOT_SHARED_LESSONS', '');
+
+  // Owner /switch updates shared SQLite active_topics even for topics started on the web.
+  const ownerState = await getSharedLessonState(11);
+  await ownerState.updateProgress((p) => { p.active_topics = ['alpha', 'beta']; });
+  await route(message(11, '/switch beta'), channel, skills);
+  expect(lastReply()).toEqual([11, 'Switched to beta as your default topic.']);
+  expect((await ownerState.readProgress()).active_topics[0]).toBe('beta');
 });

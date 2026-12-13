@@ -13,11 +13,12 @@ const SCHEDULE_MIGRATION = 'bot_lesson_schedule_v1';
 const DAY_MS = 86_400_000;
 export const validTopicSlug = (slug) => typeof slug === 'string' && /^[a-z0-9][a-z0-9-]{0,79}$/.test(slug);
 
-export const sharedLessonsEnabled = () => ['1', 'true'].includes(process.env.BOT_SHARED_LESSONS);
+export const sharedLessonsEnabled = () => !['0', 'false'].includes(process.env.BOT_SHARED_LESSONS);
 export const usesSharedGroup = (chatId) => sharedLessonsEnabled() && Number.isSafeInteger(chatId) && chatId < 0;
 export const usesSharedLessons = (chatId) => sharedLessonsEnabled()
   && Number.isSafeInteger(chatId) && chatId > 0;
-export const isScopedLessonChat = (chatId) => usesSharedLessons(chatId) && chatId !== TELEGRAM?.chatId;
+export const isScopedLessonChat = (chatId) => usesSharedLessons(chatId)
+  && TELEGRAM?.chatId != null && chatId !== TELEGRAM.chatId;
 
 export async function getSharedReviewState(chatId) {
   if (isScopedLessonChat(chatId)) return null;

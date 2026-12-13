@@ -286,7 +286,7 @@ it('routes the owner’s new private lesson back to the unnamed store', async ()
 });
 
 it('keeps the legacy group command path with the flag off', async () => {
-  vi.stubEnv('BOT_SHARED_LESSONS', '');
+  vi.stubEnv('BOT_SHARED_LESSONS', '0');
   await run(message(alice, '/topics', group));
   expect(sent(group).at(-1)?.text).toContain('Your Topics');
   expect(sent(group).at(-1)?.text).toContain('beta');

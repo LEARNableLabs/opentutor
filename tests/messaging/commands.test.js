@@ -1,5 +1,8 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 
+// #295 Phase 1: unit-mocks filesystem state.js; shared-lesson command parity is tested in shared-lesson.test.js.
+vi.stubEnv('BOT_SHARED_LESSONS', '0');
+
 vi.mock('../../platforms/messaging/state.js', () => ({
   readProgress: vi.fn(),
   updateProgress: vi.fn(),

@@ -13,6 +13,7 @@ const DATA_DIR = await vi.hoisted(async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'opentutor-polls-'));
   process.env.OPENTUTOR_DATA_DIR = dir;
   process.env.TELEGRAM_CHAT_ID = '42';
+  process.env.BOT_SHARED_LESSONS = '0'; // #295 Phase 1: legacy poll-card path (shared tests stub '1' explicitly)
   return dir;
 });
 

@@ -95,20 +95,20 @@ describe('route', () => {
 
   it('routes slash commands to handleCommand', async () => {
     isCommand.mockReturnValue(true);
-    const update = { message: { text: '/help', chat: { id: 123 }, from: { id: 1 } } };
+    const update = { message: { text: '/help', chat: { id: 123 }, from: { id: 123 } } };
     await route(update, channel, skills);
     expect(handleCommand).toHaveBeenCalledWith('/help', 123, channel, skills);
   });
 
   it('routes text to handleOnboarding when onboarding is active', async () => {
     isOnboarding.mockReturnValue(true);
-    const update = { message: { text: 'hello', chat: { id: 5 }, from: { id: 1 } } };
+    const update = { message: { text: 'hello', chat: { id: 5 }, from: { id: 5 } } };
     await route(update, channel, skills);
     expect(handleOnboarding).toHaveBeenCalledWith('hello', 5, channel, skills);
   });
 
   it('routes plain text to handleChat', async () => {
-    const update = { message: { text: 'teach me math', chat: { id: 7 }, from: { id: 1 } } };
+    const update = { message: { text: 'teach me math', chat: { id: 7 }, from: { id: 7 } } };
     await route(update, channel, skills);
     expect(handleChat).toHaveBeenCalledWith('teach me math', 7, channel, skills);
   });

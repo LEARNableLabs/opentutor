@@ -14,10 +14,11 @@ import { streakDays, progressView } from '../lib/core/progress-stats.js';
 // The bot's own state, in a directory of its own: the comparison below reads the very files the bot does.
 const BOT = vi.hoisted(() => `${process.env.TMPDIR || '/tmp'}/ot-progress-stats-${process.pid}`);
 vi.mock('../platforms/messaging/config.js', () => ({
-  PATHS: { workspace: `${BOT}/workspace`, domains: `${BOT}/domains`, progress: `${BOT}/workspace/tutor/progress.json`, user: `${BOT}/workspace/USER.md`, memory: `${BOT}/workspace/memory` },
+  PATHS: { root: BOT, workspace: `${BOT}/workspace`, domains: `${BOT}/domains`, progress: `${BOT}/workspace/tutor/progress.json`, user: `${BOT}/workspace/USER.md`, memory: `${BOT}/workspace/memory` },
   SCHEDULE: { timezone: 'UTC' }, // the zone progressView() counts in when it is given none (#310)
+  TELEGRAM: { chatId: 1 },
 }));
-vi.mock('../platforms/messaging/lesson.js', () => ({ deliverNextLesson: vi.fn() }));
+vi.mock('../platforms/messaging/lesson.js', () => ({ deliverNextLesson: vi.fn(), getActiveLesson: vi.fn(() => null) }));
 vi.mock('../platforms/messaging/quiz.js', () => ({ generateQuiz: vi.fn() }));
 vi.mock('../platforms/messaging/scheduler.js', () => ({ startScheduler: vi.fn(), stopScheduler: vi.fn() }));
 vi.mock('../platforms/messaging/curriculum.js', () => ({ generateAndRegisterTopic: vi.fn() }));

@@ -2,6 +2,9 @@ import { vi, describe, it, expect, beforeEach, afterEach, afterAll } from 'vites
 import fs from 'fs';
 import path from 'path';
 
+// #295 Phase 1: exercises the legacy lesson.js opt-out path until Phase 2 retires it.
+vi.stubEnv('BOT_SHARED_LESSONS', '0');
+
 // Lesson lifecycle, end to end. State, prompts, student model and the
 // DeliberatePractitioner are REAL and run against a temp dir; only true
 // externals are replaced: the LLM, SQLite, the session log and the SR scheduler.

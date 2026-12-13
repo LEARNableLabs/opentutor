@@ -9,7 +9,7 @@ import { readVoice } from '../../platforms/messaging/voice.js';
 vi.mock('../../platforms/messaging/voice.js', () => ({ readVoice: vi.fn() }));
 vi.mock('../../platforms/messaging/chat.js', () => ({ handleChat: vi.fn() }));
 vi.mock('../../platforms/messaging/lesson.js', async (importOriginal) => ({
-  ...await importOriginal(), getActiveLesson: () => null,
+  ...await importOriginal(), getActiveLesson: () => null, handleLessonAnswer: async () => false,
 }));
 vi.mock('../../platforms/messaging/onboarding.js', async (importOriginal) => ({
   ...await importOriginal(), isOnboarding: () => false,
@@ -102,15 +102,20 @@ describe('Telegram owner dev routing (#479)', () => {
     ['legacy forward', { forward_date: 100 }],
     ['legacy forwarded user', { forward_from: { id: owner } }],
   ])('routes %s as ordinary tutor text even while the owner is active', async (_label, fields) => {
-    start();
-    await dispatch(message('[dev]'));
-    channel.sendMessage.mockClear();
-    await dispatch(message('[dev] do something', fields));
-    expect(handleChat).toHaveBeenCalledWith('[dev] do something', expect.any(Number), expect.any(Object), expect.any(Map));
-    expect(channel.sendMessage).not.toHaveBeenCalled();
-    expect(run).not.toHaveBeenCalled();
-    if (fields.chat?.id === -479) {
-      expect(existsSync(join(data, 'workspace/groups/-479/config.json'))).toBe(true);
+    vi.stubEnv('BOT_SHARED_LESSONS', '0');
+    try {
+      start();
+      await dispatch(message('[dev]'));
+      channel.sendMessage.mockClear();
+      await dispatch(message('[dev] do something', fields));
+      expect(handleChat).toHaveBeenCalledWith('[dev] do something', expect.any(Number), expect.any(Object), expect.any(Map));
+      expect(channel.sendMessage).not.toHaveBeenCalled();
+      expect(run).not.toHaveBeenCalled();
+      if (fields.chat?.id === -479) {
+        expect(existsSync(join(data, 'workspace/groups/-479/config.json'))).toBe(true);
+      }
+    } finally {
+      vi.stubEnv('BOT_SHARED_LESSONS', '');
     }
   });
 
