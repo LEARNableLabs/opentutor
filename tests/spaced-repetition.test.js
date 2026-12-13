@@ -368,6 +368,8 @@ describe('spaced repetition in the web lesson', () => {
     });
     const planned = await lessonTurn(ctx, { topicSlug: 'demo', review: true });
     expect(planned.status).toBe(200);
+    expect(ctx.getAdapter).toHaveBeenCalledWith('review-plan');
+    expect(ctx.getAdapter).not.toHaveBeenCalledWith('lesson-start');
     expect(planned.body.reply).toContain('scaling a bakery recipe overnight');
     const saved = JSON.parse(store.readKV('web_lesson:demo'));
     expect(saved.plan.commonMisconceptions).toEqual(['Assuming time and temperature scale linearly']);

@@ -127,6 +127,14 @@ it.each(['idk', "I don't know", "I'm not sure"])(
   },
 );
 
+it('grades hedged substantive answers normally instead of forcing score 0 (#604)', async () => {
+  const { body: open } = await turn();
+  generate.mockResolvedValueOnce({ text: '<assessment>{"score":0.9,"understanding":"full"}</assessment>Exactly — the shadow tracks the Sun across the sky.' });
+  const { body: next } = await turn(open, { answer: "I'm not sure, maybe the shadow moves as the Sun moves?" });
+  expect(next).toMatchObject({ step: open.step + 1, done: false });
+  expect(next.reply).toContain('Exactly — the shadow tracks the Sun');
+});
+
 it('requests a real clue when the assessment omits it and bounds the retry even without a second grade', async () => {
   const { body: open } = await turn();
   generate.mockResolvedValueOnce({ text: '<assessment>{"score":0.1}</assessment>' });
