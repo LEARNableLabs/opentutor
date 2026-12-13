@@ -360,7 +360,7 @@ function showReviewAction() {
   // and surface the reason inline for touch devices.
   const available = topics.some(({ slug }) => !ctx.unfinished.has(slug));
   button.disabled = !available || Boolean(cancelPendingStart);
-  const blockedHint = count && !available ? 'Finish your current lesson step to start review.' : '';
+  const blockedHint = count && !available ? 'Continue your lesson to get back to review.' : '';
   button.title = blockedHint;
   const hint = $('#review-hint');
   if (hint) {
