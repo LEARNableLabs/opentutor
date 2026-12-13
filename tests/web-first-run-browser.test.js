@@ -265,7 +265,7 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
     await reply.waitFor();
     expect.soft(await reply.evaluate((el) => el === document.activeElement)).toBe(true);
     expect(await log.getAttribute('aria-live')).toBe('polite');
-    const more = page.getByRole('button', { name: 'Show more topics' });
+    const more = page.getByRole('button', { name: 'Show more' });
     const firstHidden = await page.locator('#catalog-list > details').count();
     await more.click();
     const firstNew = page.locator('#catalog-list summary').nth(firstHidden);
@@ -291,7 +291,7 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
     expect.soft(box.y).toBeGreaterThanOrEqual(0);
     expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize().height);
     if (topic === catalog[30]) {
-      await page.getByRole('button', { name: 'Show more topics' }).click();
+      await page.getByRole('button', { name: 'Show more' }).click();
       expect(await page.locator('.catalog-card').count()).toBe(catalog.length);
       expect(await card.getAttribute('open')).not.toBeNull();
     }
