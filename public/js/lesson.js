@@ -269,7 +269,6 @@ function renderSidebarCourses() {
       $('#active-topic').value = slug;
       ctx.newChoice();
       showLessonAction();
-      renderSidebarCourses();
       ctx.startLesson?.();
     });
     return btn;
@@ -376,7 +375,7 @@ function showLessonAction() {
     }
   }
   ctx.showChatContext();
-  updateThreadHeader();
+  renderSidebarCourses();
   showReviewAction();
 }
 
