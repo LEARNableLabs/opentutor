@@ -893,7 +893,7 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
     expect(await page.locator('#btn-ask').isVisible()).toBe(true);
     expect(await page.locator('.sidebar-tutor-sub').isVisible()).toBe(false);
     expect(await page.locator('#thread-header').isVisible()).toBe(true);
-    expect(await page.locator('#btn-thread-tutor').isVisible()).toBe(desktop);
+    expect(await page.locator('#btn-thread-tutor').isVisible()).toBe(false);
   });
 
   it('orders earlier turns chronologically above the current prompt with a sticky composer on desktop (Chat Step 2)', async () => {
