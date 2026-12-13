@@ -798,8 +798,8 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
           '/api/topics': courses,
         },
       });
-      await page.locator('.sidebar-course-btn').first().waitFor();
-      expect(await page.locator('.sidebar-course-btn').textContent()).toContain('Game Theory');
+      await page.locator('#sidebar-courses .sidebar-course-btn').first().waitFor();
+      expect(await page.locator('#sidebar-courses .sidebar-course-btn').textContent()).toContain('Game Theory');
       await page.locator('#btn-sidebar-toggle').click();
       expect(await page.locator('#app').evaluate((el) => el.classList.contains('sidebar-collapsed'))).toBe(true);
       await page.locator('#btn-sidebar-toggle').click();
@@ -871,9 +871,9 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
           '/api/lesson': () => question('First bread question?', 0, 3),
         },
       });
-      await page.locator('.sidebar-course-btn').first().waitFor();
+      await page.locator('#sidebar-courses .sidebar-course-btn').first().waitFor();
       expect(await page.locator('#btn-ask').textContent()).toContain('✦ Tutor');
-      expect(await page.locator('.sidebar-courses-label').textContent()).toBe('Workstreams');
+      expect(await page.locator('#sidebar-courses .sidebar-courses-label').textContent()).toBe('Workstreams');
       expect(await page.locator('#btn-new-workstream').isVisible()).toBe(true);
       expect(await page.locator('#thread-header').isVisible()).toBe(true);
       expect(await page.locator('#thread-title').textContent()).toBe('Game Theory');
@@ -881,7 +881,7 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
       // Open Main Tutor thread, then switch directly to Bread Chemistry workstream.
       await page.click('#btn-ask');
       expect(await page.locator('#chat-title').textContent()).toBe('✦ Tutor');
-      await page.locator('.sidebar-course-btn[data-slug="bread-chemistry"]').click();
+      await page.locator('#sidebar-courses .sidebar-course-btn[data-slug="bread-chemistry"]').click();
       await page.getByText('First bread question?', { exact: true }).waitFor();
       expect(await page.locator('#thread-title').textContent()).toBe('Bread Chemistry');
       expect(await page.locator('#view-chat').evaluate((el) => el.open)).toBe(false);
@@ -943,5 +943,32 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
     await page.locator('.chat-workstream-card[data-slug="game-theory"]').click();
     await page.getByText('Ready for Nash equilibrium?', { exact: true }).waitFor();
     expect(await page.locator('#view-chat').evaluate((el) => el.open)).toBe(false);
+  });
+
+  it('provides a mobile slide-over Threads drawer to switch between Main Tutor and workstreams (Chat Step 4)', async () => {
+    await open({
+      routes: {
+        '/api/progress': { active_topics: ['game-theory', 'bread-chemistry'], topics: [{ slug: 'game-theory', completed: 2, total: 10 }, { slug: 'bread-chemistry', completed: 1, total: 12 }], history: [], streak: 2 },
+        '/api/lesson': () => question('Why does gluten form?', 0, 3),
+      },
+    });
+    await page.locator('#btn-mobile-threads').waitFor();
+    expect(await page.locator('#btn-mobile-threads').isVisible()).toBe(true);
+
+    // Open mobile Threads drawer, verify Tutor + workstreams, dismiss with Escape.
+    await page.click('#btn-mobile-threads');
+    expect(await page.locator('#view-threads').evaluate((el) => el.open)).toBe(true);
+    expect(await page.locator('#btn-drawer-tutor').isVisible()).toBe(true);
+    expect(await page.locator('#drawer-courses .sidebar-course-btn[data-slug="bread-chemistry"]').isVisible()).toBe(true);
+    await page.keyboard.press('Escape');
+    expect(await page.locator('#view-threads').evaluate((el) => el.open)).toBe(false);
+    expect(await focused()).toBe('btn-mobile-threads');
+
+    // Reopen drawer and switch directly to Bread Chemistry workstream.
+    await page.click('#btn-mobile-threads');
+    await page.locator('#drawer-courses .sidebar-course-btn[data-slug="bread-chemistry"]').click();
+    await page.getByText('Why does gluten form?', { exact: true }).waitFor();
+    expect(await page.locator('#view-threads').evaluate((el) => el.open)).toBe(false);
+    expect(await page.locator('#thread-title').textContent()).toBe('Bread Chemistry');
   });
 });

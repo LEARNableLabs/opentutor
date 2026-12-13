@@ -130,6 +130,34 @@ $('#btn-thread-tutor')?.addEventListener('click', () => {
   openTool('chat', $('#btn-thread-tutor'));
 });
 
+function closeThreadsDrawer({ restoreFocus = false } = {}) {
+  const drawer = $('#view-threads');
+  if (drawer?.open) drawer.close();
+  $('#btn-mobile-threads')?.setAttribute('aria-expanded', 'false');
+  if (restoreFocus) $('#btn-mobile-threads')?.focus?.();
+}
+
+ctx.closeThreadsDrawer = closeThreadsDrawer;
+
+$('#btn-mobile-threads')?.addEventListener('click', () => {
+  const drawer = $('#view-threads');
+  if (!drawer) return;
+  if (drawer.open) return closeThreadsDrawer({ restoreFocus: true });
+  $('#btn-mobile-threads').setAttribute('aria-expanded', 'true');
+  drawer.showModal?.();
+  $('#threads-title')?.focus?.({ preventScroll: true });
+});
+
+$('#close-threads')?.addEventListener('click', () => closeThreadsDrawer({ restoreFocus: true }));
+$('#view-threads')?.addEventListener('cancel', (event) => {
+  event.preventDefault();
+  closeThreadsDrawer({ restoreFocus: true });
+});
+$('#btn-drawer-tutor')?.addEventListener('click', () => {
+  closeThreadsDrawer();
+  openTool('chat', $('#btn-mobile-threads'));
+});
+
 document.addEventListener?.('keydown', (event) => {
   if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return;
   const tag = document.activeElement?.tagName;
