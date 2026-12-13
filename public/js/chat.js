@@ -31,7 +31,7 @@ function renderWorkstreamCards() {
   const cards = [];
   for (const slug of active.slice(0, 3)) {
     const info = bySlug.get(slug);
-    const due = Number(info?.due) || 0;
+    const due = Number(info?.scheduledReviews) || 0;
     const completed = Number(info?.completed) || 0;
     const total = Number(info?.total) || 0;
     const btn = document.createElement('button');
