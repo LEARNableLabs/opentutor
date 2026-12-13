@@ -376,8 +376,10 @@ const demoForm = document.querySelector('#demo-form'),
   demoIntroText = document.querySelector('#demo-intro-text'),
   demoQuestionText = document.querySelector('#demo-question-text'),
   demoTopicPills = document.querySelector('#demo-topic-pills'),
+  demoReset = document.querySelector('#demo-reset'),
   DEMO_DRAFT = 'opentutor-demo-exchange',
   DEMO_USED = 'opentutor-demo-used',
+  DEMO_LAST_TOPIC = 'opentutor-demo-last-topic',
   DEMO_MAX_TURNS = 6;
 
 const DEMO_INTROS = [
@@ -427,7 +429,7 @@ function finishStreamsNow() {
   for (const stop of activeStreams) stop();
   activeStreams = [];
 }
-function streamText(el, fullText, { delayMs = 0, wordMs = 18 } = {}) {
+function streamText(el, fullText, { delayMs = 0, wordMs = 60 } = {}) {
   if (!el) return;
   if (!canAnimate) {
     el.textContent = fullText;
@@ -444,9 +446,14 @@ function streamText(el, fullText, { delayMs = 0, wordMs = 18 } = {}) {
   activeStreams.push(finish);
   const step = () => {
     idx++;
+    const word = words[idx - 1] || '';
     el.textContent = words.slice(0, idx).join(' ');
-    if (idx < words.length) timer = setTimeout(step, wordMs);
-    else activeStreams = activeStreams.filter((fn) => fn !== finish);
+    if (idx < words.length) {
+      const pause = /[.?!:]$/.test(word) ? wordMs * 2.4 : /[,;—]$/.test(word) ? wordMs * 1.6 : wordMs;
+      timer = setTimeout(step, Math.round(pause));
+    } else {
+      activeStreams = activeStreams.filter((fn) => fn !== finish);
+    }
   };
   timer = setTimeout(step, delayMs);
 }
@@ -510,9 +517,17 @@ demoSample.hidden = true;
 
 let savedExchange = readSavedExchange();
 const demoTopicKeys = Object.keys(DEMO_CARDS);
+function pickRandomDemoTopic(exclude) {
+  const pool = demoTopicKeys.filter((k) => k !== exclude);
+  const chosen = pool[Math.floor(Math.random() * pool.length)] || 'game-theory';
+  try { sessionStorage.setItem(DEMO_LAST_TOPIC, chosen); } catch { /* ignore */ }
+  return chosen;
+}
+let lastShownTopic = null;
+try { lastShownTopic = sessionStorage.getItem(DEMO_LAST_TOPIC); } catch { /* ignore */ }
 let activeDemoTopic = savedExchange?.topic && Object.hasOwn(DEMO_CARDS, savedExchange.topic)
   ? savedExchange.topic
-  : (canAnimate && !demoUsed() ? demoTopicKeys[Math.floor(Math.random() * demoTopicKeys.length)] : 'game-theory');
+  : (canAnimate ? pickRandomDemoTopic(lastShownTopic) : 'game-theory');
 
 function renderDemoChips(chips) {
   if (!demoChips?.replaceChildren) return;
@@ -539,8 +554,8 @@ function applyDemoCard(slug, { animate = false } = {}) {
   const intro = canAnimate ? DEMO_INTROS[Math.floor(Math.random() * DEMO_INTROS.length)] : DEMO_INTROS[0];
   finishStreamsNow();
   if (animate && canAnimate) {
-    streamText(demoIntroText, intro, { delayMs: 40, wordMs: 16 });
-    streamText(demoQuestionText, card.question, { delayMs: 360, wordMs: 18 });
+    streamText(demoIntroText, intro, { delayMs: 120, wordMs: 55 });
+    streamText(demoQuestionText, card.question, { delayMs: 1450, wordMs: 60 });
   } else {
     if (demoIntroText) demoIntroText.textContent = intro;
     if (demoQuestionText) demoQuestionText.textContent = card.question;
@@ -583,22 +598,32 @@ if (demoChips) demoChips.hidden = Boolean(savedExchange || demoUsed());
 
 let demoRequestSeq = 0;
 
+function switchDemoTopic(nextTopic) {
+  if (!Object.hasOwn(DEMO_CARDS, nextTopic)) return;
+  demoRequestSeq++;
+  savedExchange = null;
+  try { sessionStorage.removeItem(DEMO_DRAFT); } catch { /* ignore */ }
+  try { sessionStorage.setItem(DEMO_LAST_TOPIC, nextTopic); } catch { /* ignore */ }
+  demoThread.replaceChildren?.();
+  demoSample.hidden = true;
+  demoNext.hidden = true;
+  demoForm.hidden = false;
+  if (demoChips) demoChips.hidden = false;
+  applyDemoCard(nextTopic, { animate: true });
+}
+
 for (const pill of demoTopicPills?.querySelectorAll?.('.topic-pill') ?? []) {
   pill.addEventListener('click', () => {
     const nextTopic = pill.dataset.demoTopic;
-    if (!Object.hasOwn(DEMO_CARDS, nextTopic) || nextTopic === activeDemoTopic) return;
+    if (nextTopic === activeDemoTopic) return;
     if (exchangeTurns(savedExchange).length >= DEMO_MAX_TURNS) return;
-    demoRequestSeq++;
-    savedExchange = null;
-    try { sessionStorage.removeItem(DEMO_DRAFT); } catch { /* ignore */ }
-    demoThread.replaceChildren?.();
-    demoSample.hidden = true;
-    demoNext.hidden = true;
-    demoForm.hidden = false;
-    if (demoChips) demoChips.hidden = false;
-    applyDemoCard(nextTopic, { animate: true });
+    switchDemoTopic(nextTopic);
   });
 }
+
+demoReset?.addEventListener('click', () => {
+  switchDemoTopic(pickRandomDemoTopic(activeDemoTopic));
+});
 
 demoForm.addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -673,7 +698,7 @@ demoForm.addEventListener('submit', async (event) => {
     /* unreachable or not JSON: keep the generic message */
   }
   if (reqSeq !== demoRequestSeq) return;
-  if (live) streamText(reply, text, { delayMs: 0, wordMs: 14 });
+  if (live) streamText(reply, text, { delayMs: 0, wordMs: 55 });
   else reply.textContent = text;
   // #463, #555: when a live turn fails or hits its cap, keep the recorded example available.
   if (!live) {

@@ -144,7 +144,7 @@ bind($('create-invite'), 'click', async () => {
 });
 
 if (sharing) {
-  document.title = 'Share progress · OpenTutor';
+  document.title = 'OpenTutor — Share progress';
   $('page-title').textContent = 'Share progress with a parent';
 }
 

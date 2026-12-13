@@ -1,3 +1,11 @@
+@font-face {
+  font-family: 'Pinyon Script';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/pinyon-script-latin.woff2') format('woff2');
+}
+
 @layer reset {
   * {
     margin: 0;

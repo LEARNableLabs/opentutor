@@ -398,7 +398,7 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
 
   it('titles the signup tab for account creation', async () => {
     await open({ path: '/login.html?mode=signup' });
-    expect(await page.title()).toBe('Create your account · OpenTutor');
+    expect(await page.title()).toBe('OpenTutor — Create your account');
   });
 
   it('keeps the step label stable when a retry or deeper question changes the plan', async () => {
