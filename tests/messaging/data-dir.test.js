@@ -12,6 +12,7 @@ const DATA_DIR = await vi.hoisted(async () => {
   const path = await import('node:path');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'opentutor-datadir-'));
   process.env.OPENTUTOR_DATA_DIR = dir;
+  process.env.BOT_SHARED_LESSONS = '0'; // #295 Phase 1: legacy opt-out path
   return dir;
 });
 

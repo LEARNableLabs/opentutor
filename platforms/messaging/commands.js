@@ -57,7 +57,13 @@ async function cmdNext(chatId, channel, skills, args) {
     const { active_topics } = await lessonProgress(chatId, state);
     const slug = args.trim().toLowerCase();
     const topic = resolveTopic(slug, active_topics) || (validTopicSlug(slug) ? slug : null);
-    if (!topic) return channel.sendMessage(chatId, 'Type /next followed by a topic slug to start a lesson.');
+    if (!topic) {
+      return channel.sendMessage(chatId, !slug && !active_topics?.length
+        ? noTopicsMessage(chatId)
+        : isScopedLessonChat(chatId)
+          ? 'Type /next followed by a topic slug to start a lesson.'
+          : 'Topic not found — try /topics to see your list');
+    }
     return deliverNextLesson(topic, chatId, channel, skills);
   }
   const progress = readProgress();
@@ -241,7 +247,8 @@ async function cmdAdd(chatId, channel, skills, topic) {
 }
 
 async function cmdSwitch(chatId, channel, _skills, args) {
-  const progress = readProgress();
+  const sharedState = await getSharedViewState(chatId);
+  const progress = sharedState ? await lessonProgress(chatId, sharedState) : readProgress();
   if (!progress.active_topics?.length) {
     await channel.sendMessage(chatId, "No topics to switch between. Type /add to start learning!");
     return;
@@ -251,13 +258,18 @@ async function cmdSwitch(chatId, channel, _skills, args) {
     await channel.sendMessage(chatId, 'Topic not found — try /topics to see your list');
     return;
   }
-  updateProgress((p) => {
+  const moveFirst = (p) => {
+    if (!Array.isArray(p.active_topics)) p.active_topics = [];
     const idx = p.active_topics.indexOf(topic);
     if (idx > 0) {
       p.active_topics.splice(idx, 1);
       p.active_topics.unshift(topic);
+    } else if (idx === -1) {
+      p.active_topics.unshift(topic);
     }
-  });
+  };
+  if (sharedState) await sharedState.updateProgress(moveFirst);
+  if (!isScopedLessonChat(chatId)) updateProgress(moveFirst);
   await channel.sendMessage(chatId, `Switched to ${topic} as your default topic.`);
 }
 
@@ -280,7 +292,8 @@ async function cmdHelp(chatId, channel) {
 
 async function cmdStart(chatId, channel, skills) {
   // Check if onboarding needed
-  const progress = readProgress();
+  const sharedState = await getSharedViewState(chatId);
+  const progress = sharedState ? await lessonProgress(chatId, sharedState) : readProgress();
   if (!progress.active_topics?.length) {
     // Import dynamically to avoid circular dependency
     const { startOnboarding } = await import('./onboarding.js');

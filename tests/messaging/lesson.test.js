@@ -2,6 +2,9 @@ import { vi, describe, it, expect, beforeEach } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 
+// #295 Phase 1: exercises the legacy lesson.js opt-out path until Phase 2 retires it.
+vi.stubEnv('BOT_SHARED_LESSONS', '0');
+
 vi.mock('../../platforms/messaging/config.js', () => ({
   PATHS: {
     root: '/tmp/opentutor-test',

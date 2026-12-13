@@ -35,7 +35,7 @@ describe('handleCallback', () => {
     'acknowledges obsolete callback %s without acting on it (#294)',
     async (data) => {
       isOnboarding.mockReturnValue(true);
-      const query = { id: 'obsolete', data, message: { chat: { id: 1 }, message_id: 10 } };
+      const query = { id: 'obsolete', data, from: { id: 1 }, message: { chat: { id: 1 }, message_id: 10 } };
 
       await handleCallback(query, channel, skills);
 
@@ -47,7 +47,7 @@ describe('handleCallback', () => {
   );
 
   it('does nothing for empty callback data', async () => {
-    const query = { id: 'cb7', data: null, message: { chat: { id: 1 } } };
+    const query = { id: 'cb7', data: null, from: { id: 1 }, message: { chat: { id: 1 } } };
     await handleCallback(query, channel, skills);
     expect(channel.answerCallback).toHaveBeenCalledWith('cb7');
     expect(channel.sendMessage).not.toHaveBeenCalled();
@@ -55,7 +55,7 @@ describe('handleCallback', () => {
 
   it('turns a tapped number into an onboarding response', async () => {
     isOnboarding.mockReturnValue(true);
-    const query = { id: 'cb8', data: 'ot_2', message: { chat: { id: 1 }, message_id: 10 } };
+    const query = { id: 'cb8', data: 'ot_2', from: { id: 1 }, message: { chat: { id: 1 }, message_id: 10 } };
 
     await handleCallback(query, channel, skills);
 
@@ -65,7 +65,7 @@ describe('handleCallback', () => {
 
   it('rejects number buttons from an expired onboarding question', async () => {
     isOnboarding.mockReturnValue(false);
-    const query = { id: 'cb9', data: 'ot_2', message: { chat: { id: 1 }, message_id: 10 } };
+    const query = { id: 'cb9', data: 'ot_2', from: { id: 1 }, message: { chat: { id: 1 }, message_id: 10 } };
 
     await handleCallback(query, channel, skills);
 
@@ -81,7 +81,7 @@ describe('suggested-answer buttons', () => {
     id: 'a1b2c3d4', topicSlug: 'game-theory', lessonDay: 3, steps: ['retrieval', 'diagnostic', 'followUp', 'application'], step,
     plan: { retrievalOptions: ['r0', 'r1', "I don't remember"], diagnosticOptions: ['d0', 'd1', "I'm not sure"] },
   });
-  const tap = (data) => handleCallback({ id: 'cb', data, message: { chat: { id: 7 }, message_id: 70 } }, channel, new Map());
+  const tap = (data) => handleCallback({ id: 'cb', data, from: { id: 7 }, message: { chat: { id: 7 }, message_id: 70 } }, channel, new Map());
   beforeEach(() => vi.clearAllMocks());
 
   it('sends the tapped answer for the question being asked', async () => {

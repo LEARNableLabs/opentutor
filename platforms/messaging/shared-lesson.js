@@ -8,6 +8,7 @@ import { getSharedLessonState, getTelegramStudentState, isScopedLessonChat, vali
 import { sendConceptPhoto, sendLessonGlossary, sendSceneCaptions, sendSceneAnimation } from './lesson-media.js';
 import { escapeMarkdown, markdownToTelegramHTML } from './markdown.js';
 import { stripTelegramHtml } from './message.js';
+import { reactToResult } from './ack.js';
 
 const ACTIVE_TOPIC = 'bot_active_lesson_topic';
 const pending = new Map();
@@ -62,7 +63,11 @@ async function showTurn(chatId, channel, { status, body }) {
   const chunks = splitReply(reply);
   for (const [index, chunk] of chunks.entries()) {
     if (index === chunks.length - 1 && buttons.length) chunk.options.buttons = buttons;
+    if (visualLink && chunk.text.includes('youtube.com/watch?v=')) chunk.options.disablePreview = false;
     await channel.sendMessage(chatId, chunk.text, chunk.options);
+  }
+  if (body.mood === 'right' || body.mood === 'stuck') {
+    void reactToResult(channel, body.mood === 'right' ? 0.9 : 0.2);
   }
   if (!body.resourceFirst) await visual();
   await sendLessonGlossary(channel, chatId, body.glossary);
