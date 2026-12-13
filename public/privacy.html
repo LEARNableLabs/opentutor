@@ -260,18 +260,6 @@
       <a class="brand" href="/">Open<span>Tutor</span></a><span>Made by <a href="https://learnablelabs.github.io/learnable-labs/">LEARNable Labs</a></span
       ><span class="footer-links"><a href="/privacy.html">Privacy</a><a href="https://github.com/LEARNableLabs/opentutor">Source on GitHub</a></span>
     </footer>
-    <script>
-      function openHashSection() {
-        const id = location.hash.slice(1);
-        if (!id) return;
-        const target = document.getElementById(id);
-        if (!target) return;
-        const section = target.closest('details');
-        if (section) section.open = true;
-        target.scrollIntoView();
-      }
-      openHashSection();
-      window.addEventListener('hashchange', openHashSection);
-    </script>
+    <script src="/privacy.js" defer></script>
   </body>
 </html>
