@@ -8,7 +8,8 @@ const read = (f) => fs.readFileSync(new URL(`../public/${f}`, import.meta.url), 
 // #545: the owner chose the original headline and section copy again; the trial terms live on signup.
 it('leads with the brand headline, mission line under OpenTutor only, and clear subtitle (#545)', () => {
   const html = read('index.html');
-  expect(html.match(/<h1>([\s\S]*?)<\/h1>/)[1]).toMatch(/^Compounding<br \/><em id="curious"/);
+  expect(html.match(/<h1>([\s\S]*?)<\/h1>/)[1]).toMatch(/^Compounding<br \/><em>deliberate <span id="curious"/);
+  expect(html).toContain('<span id="curious-words">curiosity</span>');
   expect(html).toContain('<span class="brand-tagline">Make elite education ordinary.</span>');
   expect(html).not.toContain('class="hero-tagline"');
   expect(html).toContain('A personal AI tutor that asks before it explains');

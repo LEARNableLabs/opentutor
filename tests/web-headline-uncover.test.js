@@ -65,7 +65,7 @@ afterEach(() => vi.useRealTimers());
 describe('the markup and styles (#304)', () => {
   it('keeps the phrase as real text in the h1, with no cover until a script adds one', () => {
     const h1 = read('index.html').match(/<h1>([\s\S]*?)<\/h1>/)[1];
-    expect(h1).toBe('Compounding<br /><em id="curious" class="curious"><span id="curious-words">deliberate curiosity</span></em>'); // #466
+    expect(h1).toBe('Compounding<br /><em>deliberate <span id="curious" class="curious"><span id="curious-words">curiosity</span></span></em>'); // #466
     expect(read('index.html')).not.toContain('is-covered');
   });
 
@@ -77,7 +77,7 @@ describe('the markup and styles (#304)', () => {
     const block = css.slice(start, css.indexOf('\n}\n', start));
     expect(block).toMatch(/mask-image: radial-gradient\(\s*circle at var\(--x\) var\(--y\)/);
     expect(block).toMatch(/filter: blur\(/);
-    expect(block).toContain('display: flow-root'); // or the padded layers make the h1 taller
+    expect(block).toContain('display: inline-block'); // keeps only "curiosity" inline with zero height shift
     // A browser without @property must still start covered, not drop the mask.
     expect(block).not.toContain('var(--curious-shown)');
     // Nothing that hides or blurs the headline lives outside that query.

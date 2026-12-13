@@ -177,6 +177,9 @@ observeBubbleColumns();
 
 // ── Init ────────────────────────────────────────────────────
 
+let demoRecapSlug = 'game-theory';
+let demoRecapLabel = 'Game Theory';
+
 function showDemoRecap() {
   let exchange;
   try {
@@ -187,6 +190,10 @@ function showDemoRecap() {
     exchange = JSON.parse(draft);
   } catch { return false; }
   if (typeof exchange?.answer !== 'string' || !exchange.answer || typeof exchange.reply !== 'string' || !exchange.reply) return false;
+  demoRecapSlug = typeof exchange.catalogSlug === 'string' && exchange.catalogSlug ? exchange.catalogSlug : 'game-theory';
+  demoRecapLabel = typeof exchange.courseLabel === 'string' && exchange.courseLabel ? exchange.courseLabel : 'Game Theory';
+  $('#demo-recap-title').textContent = `Your ${demoRecapLabel} demo`;
+  $('#btn-demo-continue').textContent = `Continue with ${demoRecapLabel}`;
   $('#demo-recap-answer').textContent = exchange.answer;
   $('#demo-recap-reply').textContent = exchange.reply;
   const hasFollowUp = typeof exchange.followUpAnswer === 'string' && exchange.followUpAnswer
@@ -195,6 +202,28 @@ function showDemoRecap() {
     $('#demo-recap-followup').hidden = !hasFollowUp;
     $('#demo-recap-followup-answer').textContent = hasFollowUp ? exchange.followUpAnswer : '';
     $('#demo-recap-followup-reply').textContent = hasFollowUp ? exchange.followUpReply : '';
+    const extra = $('#demo-recap-extra');
+    if (extra?.replaceChildren) {
+      const moreTurns = Array.isArray(exchange.turns) ? exchange.turns.slice(2) : [];
+      const nodes = [];
+      for (const turn of moreTurns) {
+        if (typeof turn?.answer !== 'string' || typeof turn?.reply !== 'string') continue;
+        const studentP = document.createElement('p');
+        studentP.className = 'lesson-msg student';
+        studentP.textContent = turn.answer;
+        const tutorDiv = document.createElement('div');
+        tutorDiv.className = 'lesson-msg tutor';
+        const avatar = document.createElement('span');
+        avatar.className = 'tutor-avatar';
+        avatar.setAttribute('aria-hidden', 'true');
+        avatar.textContent = '✦';
+        const body = document.createElement('div');
+        body.textContent = turn.reply;
+        tutorDiv.append(avatar, body);
+        nodes.push(studentP, tutorDiv);
+      }
+      extra.replaceChildren(...nodes);
+    }
   }
   $('#demo-recap').hidden = false;
   $('#demo-recap-title').focus();
@@ -205,8 +234,8 @@ $('#btn-demo-continue').addEventListener('click', async () => {
   const button = $('#btn-demo-continue');
   button.disabled = true;
   $('#demo-continue-status').textContent = '';
-  if (await ctx.selectTopic('game-theory')) await ctx.startLesson();
-  else $('#demo-continue-status').textContent = 'Could not open Game Theory. Please try again.';
+  if (await ctx.selectTopic(demoRecapSlug)) await ctx.startLesson();
+  else $('#demo-continue-status').textContent = `Could not open ${demoRecapLabel}. Please try again.`;
   button.disabled = false;
 });
 

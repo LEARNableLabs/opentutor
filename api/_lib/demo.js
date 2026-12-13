@@ -6,12 +6,13 @@ import { createHmac, randomBytes } from 'node:crypto';
 import { getState, getAdapter } from './init.js';
 import { sameOrigin } from '../../lib/core/accounts.js';
 import { adapterFor, claimSlot } from '../../lib/core/llm-access.js';
-import { buildDemoPrompt } from '../../lib/core/prompts.js';
+import { buildDemoPrompt, DEMO_TOPICS } from '../../lib/core/prompts.js';
 
-export const DEMO_PER_IP = 3;
+export const DEMO_MAX_TURNS = 6;
+export const DEMO_PER_IP = 6;
 export const DEMO_PER_DAY = 300;
 export const DEMO_MAX_CHARS = 300;
-const REPLY_MAX_CHARS = 500;
+const REPLY_MAX_CHARS = 800;
 const BUSY = 'The demo is busy right now. Create a free account to try a full lesson.';
 // Without a server secret, the key lasts as long as the process: enough for one local server.
 const PROCESS_KEY = randomBytes(32);
@@ -40,16 +41,18 @@ async function sweep(store, day) {
 
 function parseDemoHistory(raw) {
   if (raw == null) return null;
-  if (!Array.isArray(raw) || raw.length !== 2) return false;
-  const [prevUser, prevAssistant] = raw;
-  const userContent = typeof prevUser?.content === 'string' ? prevUser.content.trim() : '';
-  const assistantContent = typeof prevAssistant?.content === 'string' ? prevAssistant.content.trim() : '';
-  if (prevUser?.role !== 'user' || !userContent || userContent.length > DEMO_MAX_CHARS) return false;
-  if (prevAssistant?.role !== 'assistant' || !assistantContent || assistantContent.length > REPLY_MAX_CHARS) return false;
-  return [
-    { role: 'user', content: userContent },
-    { role: 'assistant', content: assistantContent },
-  ];
+  if (!Array.isArray(raw) || raw.length === 0 || raw.length % 2 !== 0 || raw.length > (DEMO_MAX_TURNS - 1) * 2) return false;
+  const parsed = [];
+  for (let i = 0; i < raw.length; i += 2) {
+    const prevUser = raw[i];
+    const prevAssistant = raw[i + 1];
+    const userContent = typeof prevUser?.content === 'string' ? prevUser.content.trim() : '';
+    const assistantContent = typeof prevAssistant?.content === 'string' ? prevAssistant.content.trim() : '';
+    if (prevUser?.role !== 'user' || !userContent || userContent.length > DEMO_MAX_CHARS) return false;
+    if (prevAssistant?.role !== 'assistant' || !assistantContent || assistantContent.length > REPLY_MAX_CHARS) return false;
+    parsed.push({ role: 'user', content: userContent }, { role: 'assistant', content: assistantContent });
+  }
+  return parsed;
 }
 
 export function demoHandler({ getStore = getState, host = getAdapter, perIp = DEMO_PER_IP, perDay = DEMO_PER_DAY } = {}) {
@@ -61,6 +64,8 @@ export function demoHandler({ getStore = getState, host = getAdapter, perIp = DE
       const answer = typeof req.body?.answer === 'string' ? req.body.answer.trim() : '';
       if (!answer || answer.length > DEMO_MAX_CHARS)
         return res.status(400).json({ error: `Write an answer of up to ${DEMO_MAX_CHARS} characters.` });
+      const topic = req.body?.topic == null ? 'game-theory' : String(req.body.topic).trim();
+      if (!Object.hasOwn(DEMO_TOPICS, topic)) return res.status(400).json({ error: 'Unknown demo topic.' });
       const history = parseDemoHistory(req.body?.history);
       if (history === false) return res.status(400).json({ error: 'Invalid demo follow-up context.' });
       const store = await getStore();
@@ -74,13 +79,14 @@ export function demoHandler({ getStore = getState, host = getAdapter, perIp = DE
       if (!slot) return busy();
       if (slot === `${today}1`) await sweep(store, day).catch((err) => console.error('[demo] sweep:', err.message));
       // Slots are not refunded: a failed call may still have been billed.
-      const { system, model } = buildDemoPrompt({ final: Boolean(history) });
+      const isFinalTurn = Boolean(history && history.length >= (DEMO_MAX_TURNS - 1) * 2);
+      const { system, model } = buildDemoPrompt({ topic, final: isFinalTurn });
       const adapter = await adapterFor({ state: store, use: 'demo', host });
       const messages = history ? [...history, { role: 'user', content: answer }] : [{ role: 'user', content: answer }];
-      const { text } = await adapter.generate(system, messages, { model, maxTokens: 150, timeout: 30_000 });
+      const { text } = await adapter.generate(system, messages, { model, maxTokens: 256, timeout: 30_000 });
       const reply = String(text || '').trim().slice(0, REPLY_MAX_CHARS);
       if (!reply) throw new Error('empty reply');
-      return res.status(200).json({ reply });
+      return res.status(200).json({ reply, topic, final: isFinalTurn });
     } catch {
       // #355: provider error text can echo the guest's answer.
       console.error('[demo] Could not generate a reply');
