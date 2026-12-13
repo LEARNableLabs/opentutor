@@ -38,8 +38,9 @@ function renderWorkstreamCards() {
     btn.type = 'button';
     btn.className = 'chat-workstream-card';
     btn.dataset.slug = slug;
-    const verb = due > 0 ? 'Review' : ctx.unfinished.has(slug) ? 'Continue' : 'Open';
-    const meta = due > 0 ? `${due} due` : total ? `${completed}/${total}` : '';
+    const canReview = due > 0 && !ctx.unfinished.has(slug);
+    const verb = canReview ? 'Review' : ctx.unfinished.has(slug) ? 'Continue' : 'Open';
+    const meta = canReview ? `${due} due` : total ? `${completed}/${total}` : '';
     const label = document.createElement('span');
     label.textContent = `${verb} ${formatSlug(slug)}`;
     btn.appendChild(label);
@@ -54,7 +55,7 @@ function renderWorkstreamCards() {
       ctx.newChoice();
       ctx.closeTool({ returnToLesson: true });
       ctx.showLessonAction?.();
-      ctx.startLesson?.(due > 0 ? { reviewTopic: slug } : {});
+      ctx.startLesson?.(canReview ? { reviewTopic: slug } : {});
     });
     cards.push(btn);
   }
@@ -63,7 +64,7 @@ function renderWorkstreamCards() {
     explore.type = 'button';
     explore.className = 'chat-workstream-card';
     explore.textContent = 'Explore workstreams';
-    explore.addEventListener('click', () => ctx.openTool('topics', explore));
+    explore.addEventListener('click', () => ctx.openTool('topics', $('#btn-ask')));
     cards.push(explore);
   }
   container.replaceChildren(...cards);
@@ -171,6 +172,7 @@ async function sendChat() {
   chatSending = true;
   $('#btn-send').disabled = true;
 
+  const userMsg = appendChat('user', message, false);
   const typing = appendChat('assistant typing', 'Thinking...', true);
 
   let refused = false;
@@ -187,6 +189,7 @@ async function sendChat() {
         // Another tab or trial account can spend the last slot while a question is being written.
         // Keep the draft and show the action in Ask, without adding a failed turn to the thread.
         refused = true;
+        userMsg.remove();
         if (!input.value) input.value = message;
         const reason = Object.hasOwn(chatUnavailable, data.reason) ? data.reason : 'reconnect';
         ctx.keyStatusSeq++;
@@ -195,7 +198,6 @@ async function sendChat() {
       }
       throw new Error(data.error || `Request failed (${res.status})`);
     }
-    appendChat('user', message, false);
     appendChat('assistant', data.reply, false, true);
     chatHistory = [...chatHistory, { role: 'user', content: message }, { role: 'assistant', content: data.reply.slice(0, 4000) }].slice(-12);
     saveTutorChat();
@@ -203,7 +205,6 @@ async function sendChat() {
     if (data.lesson) offerLesson(data.lesson);
   } catch (err) {
     typing.remove();
-    appendChat('user', message, false);
     appendChat('assistant', `Error: ${err.message}`);
   } finally {
     ctx.companion(null, 'chat');
@@ -325,7 +326,7 @@ function addReplyReport(container, reply) {
       });
       if (res.status === 429) {
         button.removeAttribute('aria-disabled');
-        status.textContent = 'You’ve ctx.reached today’s report limit.';
+        status.textContent = 'You’ve reached today’s report limit.';
         return;
       }
       if (!res.ok) throw new Error();

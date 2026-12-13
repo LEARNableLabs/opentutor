@@ -35,7 +35,10 @@ function showPanel(name, trigger) {
   panelTrigger = name ? trigger || $(panelButtons[name]) : null;
   if (previous === 'chat' || name) ctx.stopVoice(); // #25: end dictation when focus leaves its tool
   if (!name) {
-    previousTrigger?.focus({ preventScroll: true });
+    const focusTarget = previousTrigger && previousTrigger.isConnected !== false && !previousTrigger.closest?.('dialog:not([open])')
+      ? previousTrigger
+      : $(panelButtons[previous]);
+    focusTarget?.focus({ preventScroll: true });
     return;
   }
   const dialog = $(`#view-${name}`);

@@ -241,7 +241,7 @@ function updateThreadHeader() {
   header.classList.remove('hidden');
 }
 
-function renderWorkstreamList(container, { onSelect, newButtonId } = {}) {
+function renderWorkstreamList(container, { onSelect, newButtonId, newButtonTrigger } = {}) {
   if (!container?.replaceChildren) return;
   const active = ctx.progressStats?.active_topics || [];
   const bySlug = new Map((ctx.progressStats?.topics || []).map((t) => [t.slug, t]));
@@ -280,7 +280,7 @@ function renderWorkstreamList(container, { onSelect, newButtonId } = {}) {
   addBtn.textContent = '+ New workstream';
   addBtn.addEventListener('click', () => {
     onSelect?.();
-    ctx.openTool('topics', addBtn);
+    ctx.openTool('topics', newButtonTrigger || addBtn);
   });
   container.replaceChildren(label, ...items, addBtn);
 }
@@ -289,6 +289,7 @@ function renderSidebarCourses() {
   renderWorkstreamList($('#sidebar-courses'), { newButtonId: 'btn-new-workstream' });
   renderWorkstreamList($('#drawer-courses'), {
     newButtonId: 'btn-drawer-new-workstream',
+    newButtonTrigger: $('#btn-mobile-threads'),
     onSelect: () => ctx.closeThreadsDrawer?.(),
   });
   updateThreadHeader();
@@ -355,10 +356,17 @@ function showReviewAction() {
   const count = topics.reduce((total, { scheduledReviews }) => total + scheduledReviews, 0);
   button.classList.toggle('hidden', homeStatePending() || !count);
   button.textContent = count ? `Review ${plural(count, 'concept')}` : '';
-  // #357: keep the same-topic question available for Continue while other courses can be reviewed.
+  // #357, #589: keep the same-topic question available for Continue while other courses can be reviewed,
+  // and surface the reason inline for touch devices.
   const available = topics.some(({ slug }) => !ctx.unfinished.has(slug));
   button.disabled = !available || Boolean(cancelPendingStart);
-  button.title = count && !available ? 'Continue your lesson to get back to review.' : '';
+  const blockedHint = count && !available ? 'Finish your current lesson step to start review.' : '';
+  button.title = blockedHint;
+  const hint = $('#review-hint');
+  if (hint) {
+    hint.textContent = blockedHint;
+    hint.classList.toggle('hidden', homeStatePending() || !blockedHint);
+  }
 }
 
 // #460: the switcher picks the course, and the home shows the next action for that choice.
