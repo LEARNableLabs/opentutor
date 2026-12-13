@@ -550,7 +550,7 @@ function applyDemoCard(slug, { animate = false } = {}) {
   for (const pill of demoTopicPills?.querySelectorAll?.('.topic-pill') ?? []) {
     pill.classList?.toggle('active', pill.dataset.demoTopic === slug);
   }
-  if (!demoUsed()) {
+  if (!demoUsed() || savedExchange || slug !== 'game-theory') {
     demoSignup.href = signedIn
       ? `${learnLink(card.catalogSlug)}&demo=1`
       : `/login.html?mode=signup&topic=${encodeURIComponent(card.catalogSlug)}&demo=1`;
