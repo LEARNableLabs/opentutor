@@ -218,32 +218,54 @@ function showProgress(data, asked) {
   if (ctx.openPanel === 'topics' && ctx.allTopics.length) refreshTopics();
 }
 
+function updateThreadHeader() {
+  const header = $('#thread-header');
+  if (!header) return;
+  const slug = (ctx.lessonActive && ctx.activeTopicSlug) || $('#active-topic')?.value || '';
+  if (!slug) {
+    header.classList.add('hidden');
+    return;
+  }
+  const bySlug = new Map((ctx.progressStats?.topics || []).map((t) => [t.slug, t]));
+  const info = bySlug.get(slug);
+  const titleEl = $('#thread-title');
+  const subEl = $('#thread-subtitle');
+  if (titleEl) titleEl.textContent = formatSlug(slug);
+  if (subEl) {
+    const completed = info?.completed || 0;
+    const total = info?.total || 0;
+    subEl.textContent = total
+      ? `${completed}/${total} lessons${ctx.unfinished.has(slug) ? ' · in progress' : ''}`
+      : (ctx.unfinished.has(slug) ? 'in progress' : '');
+  }
+  header.classList.remove('hidden');
+}
+
 function renderSidebarCourses() {
   const container = $('#sidebar-courses');
   if (!container?.replaceChildren) return;
   const active = ctx.progressStats?.active_topics || [];
-  if (!active.length) {
-    container.replaceChildren();
-    return;
-  }
   const bySlug = new Map((ctx.progressStats?.topics || []).map((t) => [t.slug, t]));
   const picked = $('#active-topic')?.value || ctx.activeTopicSlug || '';
   const label = document.createElement('p');
   label.className = 'sidebar-courses-label';
-  label.textContent = 'Your courses';
+  label.textContent = 'Workstreams';
   const items = active.slice(0, 8).map((slug) => {
     const info = bySlug.get(slug);
     const completed = info?.completed || 0;
     const total = info?.total || 0;
     const pct = total > 0 ? Math.min(100, Math.round((completed / total) * 100)) : 0;
+    const inProgress = ctx.unfinished.has(slug);
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = `sidebar-course-btn${slug === picked ? ' is-active' : ''}`;
     btn.dataset.slug = slug;
-    btn.innerHTML = `<span class="sidebar-course-meta"><span>${escapeHTML(formatSlug(slug))}</span>${total ? `<span class="sidebar-course-count">${completed}/${total}</span>` : ''}</span><span class="sidebar-course-bar" aria-hidden="true"><span class="sidebar-course-fill"></span></span>`;
+    if (slug === picked) btn.setAttribute('aria-current', 'page');
+    btn.innerHTML = `<span class="sidebar-course-meta"><span>${inProgress ? '<span class="sidebar-course-dot" aria-hidden="true"></span>' : ''}${escapeHTML(formatSlug(slug))}</span>${total ? `<span class="sidebar-course-count">${completed}/${total}</span>` : ''}</span><span class="sidebar-course-bar" aria-hidden="true"><span class="sidebar-course-fill"></span></span>`;
     const fill = btn.querySelector?.('.sidebar-course-fill');
     if (fill?.style) fill.style.width = `${pct}%`;
     btn.addEventListener('click', () => {
+      if (ctx.openPanel === 'chat') ctx.closeTool({ returnToLesson: true });
       $('#active-topic').value = slug;
       ctx.newChoice();
       showLessonAction();
@@ -252,7 +274,14 @@ function renderSidebarCourses() {
     });
     return btn;
   });
-  container.replaceChildren(label, ...items);
+  const addBtn = document.createElement('button');
+  addBtn.type = 'button';
+  addBtn.id = 'btn-new-workstream';
+  addBtn.className = 'sidebar-new-workstream';
+  addBtn.textContent = '+ New workstream';
+  addBtn.addEventListener('click', () => ctx.openTool('topics', addBtn));
+  container.replaceChildren(label, ...items, addBtn);
+  updateThreadHeader();
 }
 
 // A topic card never shows fewer lessons than the student has been shown for it. The most lessons seen
@@ -347,6 +376,7 @@ function showLessonAction() {
     }
   }
   ctx.showChatContext();
+  updateThreadHeader();
   showReviewAction();
 }
 

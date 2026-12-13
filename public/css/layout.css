@@ -79,6 +79,42 @@ nav,
   background: var(--accent-soft);
 }
 
+.sidebar-tutor-sub {
+  display: none;
+}
+
+.thread-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 0 12px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.thread-header-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  min-width: 0;
+}
+
+.thread-title {
+  font: 600 0.98rem / 1.3 var(--sans);
+  color: var(--text);
+}
+
+.thread-subtitle {
+  font: 500 0.8rem / 1.3 var(--mono);
+}
+
+.thread-tutor-pill {
+  flex-shrink: 0;
+  font-size: 0.84rem;
+}
+
 html:has(.learner-header) {
   scrollbar-gutter: stable;
 }
@@ -345,6 +381,34 @@ html:has(.learner-panel:modal) {
     min-block-size: 2.35rem;
   }
 
+  .sidebar-tutor-btn {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 10px 12px;
+    margin-bottom: 6px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+  }
+
+  .sidebar-tutor-btn:hover,
+  .sidebar-tutor-btn[aria-expanded='true'] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .sidebar-tutor-label {
+    font: 600 0.9rem / 1.25 var(--sans);
+    color: var(--accent);
+  }
+
+  .sidebar-tutor-sub {
+    display: block;
+    font: 500 0.74rem / 1.2 var(--sans);
+    color: var(--text-dim);
+  }
+
   .sidebar-courses {
     display: flex;
     flex-direction: column;
@@ -365,6 +429,35 @@ html:has(.learner-panel:modal) {
     color: var(--text-dim);
     padding-inline: 8px;
     margin-bottom: 2px;
+  }
+
+  .sidebar-course-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-inline-end: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    vertical-align: 1px;
+  }
+
+  .sidebar-new-workstream {
+    margin-top: 4px;
+    padding: 8px 10px;
+    border: 1px dashed var(--border);
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-dim);
+    text-align: left;
+    font: 500 0.84rem / 1.3 var(--sans);
+    cursor: pointer;
+    transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+  }
+
+  .sidebar-new-workstream:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-soft);
   }
 
   .sidebar-course-btn {
