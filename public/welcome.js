@@ -388,24 +388,32 @@ const DEMO_INTROS = [
 
 const DEMO_CARDS = {
   'game-theory': {
+    catalogSlug: 'game-theory',
+    courseLabel: 'Game Theory',
     title: 'Game theory · Why is cooperation sometimes so hard?',
     question: 'Two neighbours share a garden. Both benefit when it’s cared for, but each would rather let the other do the work. What would you try?',
     chips: ['Take turns each week', 'Split the garden in half', 'Fine whoever skips'],
     placeholder: 'What would you try?',
   },
   'bread-chemistry': {
+    catalogSlug: 'bread-chemistry',
+    courseLabel: 'Bread Chemistry',
     title: 'Bread chemistry · Cold fermentation',
     question: 'Same dough, two bakers: one rises 3 hours on the counter, the other overnight in the fridge. What changes in flavor and crumb?',
     chips: ['More sour flavor overnight', 'Airier, stronger crust', 'Not much difference'],
     placeholder: 'What do you think changes?',
   },
   bayesian: {
+    catalogSlug: 'probability-theory',
+    courseLabel: 'Probability Theory',
     title: 'Bayesian thinking · Base rates',
     question: 'A test is 99% accurate (1% false positives), for a condition that affects 1 in 1,000 people. You test positive — roughly how likely is it real?',
     chips: ['Around 99%', 'About 50/50', 'Under 10%'],
     placeholder: 'Take a guess — roughly how likely?',
   },
   acoustics: {
+    catalogSlug: 'acoustics-and-the-physics-of-music',
+    courseLabel: 'Acoustics and the Physics of Music',
     title: 'Acoustics · Timbre & overtones',
     question: 'A violin and a flute play the exact same note (440 Hz). What physical difference lets your ear tell them apart in half a second?',
     chips: ['Different overtones', 'Different volume', 'Different air speed'],
@@ -542,9 +550,10 @@ function applyDemoCard(slug, { animate = false } = {}) {
   for (const pill of demoTopicPills?.querySelectorAll?.('.topic-pill') ?? []) {
     pill.classList?.toggle('active', pill.dataset.demoTopic === slug);
   }
-  if (!signedIn && !demoUsed()) {
-    const signupTopic = slug === 'bayesian' ? 'bayesian-statistics' : slug;
-    demoSignup.href = `/login.html?mode=signup&topic=${encodeURIComponent(signupTopic)}&demo=1`;
+  if (!demoUsed()) {
+    demoSignup.href = signedIn
+      ? `${learnLink(card.catalogSlug)}&demo=1`
+      : `/login.html?mode=signup&topic=${encodeURIComponent(card.catalogSlug)}&demo=1`;
   }
 }
 
@@ -572,11 +581,14 @@ demoForm.hidden = awaitingFollowUp ? false : !demoNext.hidden;
 if (awaitingFollowUp) demoAnswer.placeholder = 'Answer the follow-up…';
 if (demoChips) demoChips.hidden = Boolean(savedExchange || demoUsed());
 
+let demoRequestSeq = 0;
+
 for (const pill of demoTopicPills?.querySelectorAll?.('.topic-pill') ?? []) {
   pill.addEventListener('click', () => {
     const nextTopic = pill.dataset.demoTopic;
     if (!Object.hasOwn(DEMO_CARDS, nextTopic) || nextTopic === activeDemoTopic) return;
     if (exchangeTurns(savedExchange).length >= DEMO_MAX_TURNS) return;
+    demoRequestSeq++;
     savedExchange = null;
     try { sessionStorage.removeItem(DEMO_DRAFT); } catch { /* ignore */ }
     demoThread.replaceChildren?.();
@@ -593,6 +605,9 @@ demoForm.addEventListener('submit', async (event) => {
   finishStreamsNow();
   const answer = demoAnswer.value.trim();
   if (!answer) return;
+  const reqSeq = ++demoRequestSeq;
+  const reqTopic = activeDemoTopic;
+  const reqCard = DEMO_CARDS[reqTopic] || DEMO_CARDS['game-theory'];
   const priorTurns = exchangeTurns(savedExchange);
   const isFollowUp = priorTurns.length > 0;
   if (demoChips) demoChips.hidden = true;
@@ -613,7 +628,7 @@ demoForm.addEventListener('submit', async (event) => {
     ]);
     const payload = {
       answer,
-      ...(activeDemoTopic !== 'game-theory' && { topic: activeDemoTopic }),
+      ...(reqTopic !== 'game-theory' && { topic: reqTopic }),
       ...(history.length && { history }),
     };
     const res = await fetch('/api/demo', {
@@ -621,17 +636,21 @@ demoForm.addEventListener('submit', async (event) => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
+    if (reqSeq !== demoRequestSeq) return;
     if (res.status === 429) {
       text = `The live demo is at its limit right now (${DEMO_MAX_TURNS} replies per visitor, 300 a day).`;
     } else {
       const data = await res.json();
+      if (reqSeq !== demoRequestSeq) return;
       if (res.ok && typeof data.reply === 'string') {
         text = data.reply;
         live = true;
         serverFinal = Boolean(data.final);
         const nextTurns = [...priorTurns, { answer, reply: text }];
         savedExchange = {
-          topic: activeDemoTopic,
+          topic: reqTopic,
+          catalogSlug: reqCard.catalogSlug,
+          courseLabel: reqCard.courseLabel,
           turns: nextTurns,
           answer: nextTurns[0].answer,
           reply: nextTurns[0].reply,
@@ -650,8 +669,10 @@ demoForm.addEventListener('submit', async (event) => {
       }
     }
   } catch {
+    if (reqSeq !== demoRequestSeq) return;
     /* unreachable or not JSON: keep the generic message */
   }
+  if (reqSeq !== demoRequestSeq) return;
   if (live) streamText(reply, text, { delayMs: 0, wordMs: 14 });
   else reply.textContent = text;
   // #463, #555: when a live turn fails or hits its cap, keep the recorded example available.
