@@ -499,3 +499,13 @@ it('keeps remaining demo turns open across tabs and locks New topic after 6 turn
   expect(exhausted.$('#demo-form').hidden).toBe(true);
   expect(exhausted.calls.some((c) => c.url === '/api/demo')).toBe(false);
 });
+
+it('serves summary_large_image OpenGraph metadata with og-preview.png and updated course copy (#595)', () => {
+  const html = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  expect(html).toContain('content="summary_large_image"');
+  expect(html).toContain('content="https://opentutor-gg.vercel.app/og-preview.png"');
+  expect(html).toContain('property="og:image:width" content="1200"');
+  expect(html).toContain('property="og:image:height" content="630"');
+  expect(html).not.toContain('293 ready-made topics');
+  expect(fs.existsSync(new URL('../public/og-preview.png', import.meta.url))).toBe(true);
+});
