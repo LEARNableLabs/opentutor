@@ -397,6 +397,10 @@ const DEMO_CARDS = {
     question: 'Two neighbours share a garden. Both benefit when it’s cared for, but each would rather let the other do the work. What would you try?',
     chips: ['Take turns each week', 'Split the garden in half', 'Fine whoever skips'],
     placeholder: 'What would you try?',
+    sample: {
+      answer: '“What if they took turns?”',
+      reply: 'Good starting point. What makes you trust that your neighbour will take their turn?',
+    },
   },
   'bread-chemistry': {
     catalogSlug: 'bread-chemistry',
@@ -405,6 +409,10 @@ const DEMO_CARDS = {
     question: 'Same dough, two bakers: one rises 3 hours on the counter, the other overnight in the fridge. What changes in flavor and crumb?',
     chips: ['More sour flavor overnight', 'Airier, stronger crust', 'Not much difference'],
     placeholder: 'What do you think changes?',
+    sample: {
+      answer: '“More sour flavor overnight”',
+      reply: 'Spot on — yeast slows down in the cold while lactic acid bacteria keep working. What do you think that slower gas production does to the gluten structure?',
+    },
   },
   bayesian: {
     catalogSlug: 'probability-theory',
@@ -413,6 +421,10 @@ const DEMO_CARDS = {
     question: 'A test is 99% accurate (1% false positives), for a condition that affects 1 in 1,000 people. You test positive — roughly how likely is it real?',
     chips: ['Around 99%', 'About 50/50', 'Under 10%'],
     placeholder: 'Take a guess — roughly how likely?',
+    sample: {
+      answer: '“Around 99%”',
+      reply: 'That’s what almost everyone guesses first! Picture 1,000 people taking the test: about 1 truly has it, and how many healthy people get a 1% false positive?',
+    },
   },
   acoustics: {
     catalogSlug: 'acoustics-and-the-physics-of-music',
@@ -421,6 +433,10 @@ const DEMO_CARDS = {
     question: 'A violin and a flute play the exact same note (440 Hz). What physical difference lets your ear tell them apart in half a second?',
     chips: ['Different overtones', 'Different volume', 'Different air speed'],
     placeholder: 'What makes them sound different?',
+    sample: {
+      answer: '“Different overtones”',
+      reply: 'Right on the money — both share the 440 Hz fundamental, but their overtone recipes differ. Why do you think a bowed string excites stronger high overtones than a smooth air column?',
+    },
   },
 };
 
@@ -726,12 +742,17 @@ demoForm.addEventListener('submit', async (event) => {
   if (reqSeq !== demoRequestSeq) return;
   if (live) streamText(reply, text, { delayMs: 0, wordMs: 55 });
   else reply.textContent = text;
-  // #463, #555, #588: only reveal the recorded Game Theory example when on Game Theory.
+  // #463, #555, #588, #594: when a live turn fails or hits its cap on any topic,
+  // reveal a topic-matched recorded example exchange so visitors never hit a dead end.
   if (!live) {
-    if (reqTopic === 'game-theory') {
-      demoThread.after(demoSample); // after the explanation, before the signup step
-      demoSample.hidden = false;
+    const sampleAnswer = document.querySelector('#demo-sample-answer');
+    const sampleReply = document.querySelector('#demo-sample-reply');
+    if (reqCard.sample && sampleAnswer && sampleReply) {
+      sampleAnswer.textContent = reqCard.sample.answer;
+      sampleReply.textContent = reqCard.sample.reply;
     }
+    demoThread.after(demoSample); // after the explanation, before the signup step
+    demoSample.hidden = false;
   } else if (!serverFinal && !demoUsed() && canContinueDemo(savedExchange)) {
     demoAnswer.placeholder = 'Answer the follow-up…';
     demoForm.hidden = false;

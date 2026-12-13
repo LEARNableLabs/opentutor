@@ -509,3 +509,28 @@ it('serves summary_large_image OpenGraph metadata with og-preview.png and update
   expect(html).not.toContain('293 ready-made topics');
   expect(fs.existsSync(new URL('../public/og-preview.png', import.meta.url))).toBe(true);
 });
+
+it('shows a topic-matched recorded example exchange on 429 for non-game-theory topics (#594)', async () => {
+  const draft = new Map([[
+    'opentutor-demo-exchange',
+    JSON.stringify({
+      topic: 'bread-chemistry',
+      catalogSlug: 'bread-chemistry',
+      courseLabel: 'Bread Chemistry',
+      answer: 'More sour flavor overnight',
+      reply: 'What happens to yeast in the cold?',
+      turns: [{ answer: 'More sour flavor overnight', reply: 'What happens to yeast in the cold?' }],
+    }),
+  ]]);
+  const page = landing(
+    () => Response.json({ error: 'Busy.', signup: true }, { status: 429 }),
+    {},
+    '',
+    { draft },
+  );
+  await settle();
+  await answer(page, 'Yeast slows down');
+  expect(page.$('#demo-sample').hidden).toBe(false);
+  expect(page.$('#demo-sample-answer').textContent).toContain('More sour flavor overnight');
+  expect(page.$('#demo-sample-reply').textContent).toContain('lactic acid bacteria');
+});
