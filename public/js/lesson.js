@@ -1139,6 +1139,51 @@ function showCelebration(topic, warning) {
       setTimeout(() => { shareBtn.textContent = 'Share'; }, 2500);
     });
     summary.appendChild(shareBtn);
+
+    // #593: zero-credential daily calendar reminder (.ics) for habit retention.
+    const remindBtn = document.createElement('button');
+    remindBtn.type = 'button';
+    remindBtn.className = 'secondary lesson-share-btn';
+    remindBtn.textContent = 'Daily reminder';
+    remindBtn.addEventListener('click', () => {
+      const courseName = formatSlug(topic);
+      const origin = location.origin && location.origin !== 'null' ? location.origin : 'https://opentutor-gg.vercel.app';
+      const url = `${origin}/learn.html?topic=${encodeURIComponent(topic)}`;
+      const tomorrow = new Date(Date.now() + 86_400_000);
+      const pad = (n) => String(n).padStart(2, '0');
+      const ymd = `${tomorrow.getFullYear()}${pad(tomorrow.getMonth() + 1)}${pad(tomorrow.getDate())}`;
+      const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+      const ics = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//LEARNable Labs//OpenTutor//EN',
+        'BEGIN:VEVENT',
+        `UID:opentutor-${topic}@opentutor-gg.vercel.app`,
+        `DTSTAMP:${stamp}`,
+        `DTSTART:${ymd}T090000`,
+        `DTEND:${ymd}T091000`,
+        'RRULE:FREQ=DAILY',
+        `SUMMARY:OpenTutor — ${courseName}`,
+        `DESCRIPTION:10-minute Socratic lesson & spaced review: ${url}`,
+        `URL:${url}`,
+        'END:VEVENT',
+        'END:VCALENDAR',
+      ].join('\r\n');
+      try {
+        const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+        const href = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = href;
+        link.download = `opentutor-${topic}-reminder.ics`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(href), 1000);
+        remindBtn.textContent = 'Calendar file saved';
+        setTimeout(() => { remindBtn.textContent = 'Daily reminder'; }, 2500);
+      } catch {
+        remindBtn.textContent = 'Unavailable';
+      }
+    });
+    summary.appendChild(remindBtn);
   }
   $('#lesson-prompt').appendChild(summary);
 

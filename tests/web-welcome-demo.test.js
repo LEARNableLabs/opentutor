@@ -534,3 +534,11 @@ it('shows a topic-matched recorded example exchange on 429 for non-game-theory t
   expect(page.$('#demo-sample-answer').textContent).toContain('More sour flavor overnight');
   expect(page.$('#demo-sample-reply').textContent).toContain('lactic acid bacteria');
 });
+
+it('shows the Learn anywhere surfaces strip with AI agent skill install command and Telegram guide (#593)', () => {
+  const html = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  expect(html).toContain('id="surfaces"');
+  expect(html).toContain('npx skills add LEARNableLabs/opentutor');
+  expect(html).toContain('id="copy-skill-cmd"');
+  expect(html).toContain('Telegram setup guide');
+});
