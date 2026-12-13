@@ -199,6 +199,23 @@
   color: var(--text-dim);
 }
 
+#add-topic-steering {
+  margin-top: 10px;
+}
+
+#add-topic-steering summary {
+  font: 500 0.82rem / 1.4 var(--sans);
+  color: var(--text-dim);
+  cursor: pointer;
+}
+
+.steering-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
 /* ── Learner record (#211) ──────────────────────────── */
 
 #learner {

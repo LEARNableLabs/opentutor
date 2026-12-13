@@ -207,6 +207,18 @@
               </select>
               <button id="btn-add" class="primary">Add</button>
             </div>
+            <details id="add-topic-steering">
+              <summary>Customize goal, prerequisites, or length (optional)</summary>
+              <div class="steering-fields">
+                <input type="text" id="new-goal" maxlength="300" placeholder="Learning goal (e.g., build an intuition for auctions)" aria-label="Learning goal" />
+                <input type="text" id="new-skip" maxlength="300" placeholder="Already know / skip (e.g., basic probability)" aria-label="Topics to skip" />
+                <select id="new-length" aria-label="Course length">
+                  <option value="standard" selected>Standard (15–20 lessons)</option>
+                  <option value="short">Short (5–8 lessons)</option>
+                  <option value="comprehensive">Comprehensive (30+ lessons)</option>
+                </select>
+              </div>
+            </details>
           </details>
           <p id="topic-error" role="alert"></p>
           <div id="topic-search">

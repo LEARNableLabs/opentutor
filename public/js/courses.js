@@ -141,11 +141,18 @@ function topicCard(t) {
   </button>`;
 }
 
-async function requestTopic(topic, { level = 'intermediate', bySlug = false } = {}) {
+async function requestTopic(topic, { level = 'intermediate', bySlug = false, goal, skip, length } = {}) {
   const res = await fetch('/api/add-topic', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ topic, level, ...(bySlug && { bySlug }) }),
+    body: JSON.stringify({
+      topic,
+      level,
+      ...(bySlug && { bySlug }),
+      ...(goal && { goal }),
+      ...(skip && { skip }),
+      ...(length && length !== 'standard' && { length }),
+    }),
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || `Could not add topic (${res.status}).`);
@@ -181,17 +188,23 @@ async function addTopic() {
   if (!topic) return;
 
   const level = $('#new-level').value;
+  const goal = $('#new-goal')?.value.trim() || '';
+  const skip = $('#new-skip')?.value.trim() || '';
+  const length = $('#new-length')?.value || 'standard';
   let mine = ctx.newChoice();
   $('#btn-add').disabled = true;
 
   try {
     $('#topic-error').textContent = '';
     $('#topic-error').textContent = 'Preparing your starter lessons…';
-    const data = await requestTopic(topic, { level });
+    const data = await requestTopic(topic, { level, goal, skip, length });
     if (mine !== ctx.latestChoice) return;
     mine = ctx.newChoice(); // don't reuse a Learn refresh that began before this addition
     $('#topic-error').textContent = '';
     $('#new-topic').value = '';
+    if ($('#new-goal')) $('#new-goal').value = '';
+    if ($('#new-skip')) $('#new-skip').value = '';
+    if ($('#new-length')) $('#new-length').value = 'standard';
     await enterNewTopic(data, { choice: mine });
     loadTopics().catch(() => {});
     ctx.loadActiveTopics().catch(() => {});
