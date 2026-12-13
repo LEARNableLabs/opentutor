@@ -458,6 +458,7 @@ it('adds the streak the finished lesson kept going to the end-of-lesson message,
   const celebration = $('#lesson-prompt').children.find((n) => n.className === 'lesson-celebration');
   expect(celebration.children[0].innerHTML).toContain('<strong>Lesson complete.</strong> 🔥 4 days in a row.');
   expect(celebration.children[2].textContent).toBe('Share');
+  expect(celebration.children[3].textContent).toBe('Daily reminder');
   expect($('#stats-line').textContent).toBe('🔥 4 days · 5 lessons this week');
 });
 
