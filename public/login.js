@@ -12,9 +12,10 @@ try {
 const clearOldPassword = () => {
   try { localStorage.removeItem('opentutor-password'); } catch { /* cookie sign-in can still finish */ }
 };
-// #355: only the demo entry point can request the tab's saved exchange.
-const demo = topic === 'game-theory' && params.get('demo') === '1' ? '&demo=1' : '';
-const topicQuery = topic && /^[a-z0-9-]{1,80}$/.test(topic) ? `topic=${encodeURIComponent(topic)}${demo}` : '';
+// #355, #588: any valid demo topic can request the tab's saved exchange.
+const validTopic = Boolean(topic && /^[a-z0-9-]{1,80}$/.test(topic));
+const demo = validTopic && params.get('demo') === '1' ? '&demo=1' : '';
+const topicQuery = validTopic ? `topic=${encodeURIComponent(topic)}${demo}` : '';
 const next = `/learn.html${topicQuery ? `?${topicQuery}` : ''}`;
 const code = params.get('code');
 if (code) history.replaceState(null, '', `/login.html?mode=${mode}`);

@@ -349,11 +349,12 @@ fetch('/api/account')
         link.textContent = 'Continue learning';
       }
       const demo = document.querySelector('#demo-signup'); // continues the example's topic
+      const card = DEMO_CARDS[activeDemoTopic] || DEMO_CARDS['game-theory'];
       if (demoUsed() && !savedExchange) {
-        demo.href = learnLink('game-theory');
-        demo.textContent = 'Start Game Theory';
+        demo.href = learnLink(card.catalogSlug);
+        demo.textContent = `Start ${card.courseLabel}`;
       } else {
-        demo.href = `${learnLink('game-theory')}&demo=1`;
+        demo.href = `${learnLink(card.catalogSlug)}&demo=1`;
         demo.textContent = 'Continue this lesson';
       }
       document.querySelector('#login-link').hidden = true;
@@ -458,11 +459,28 @@ function streamText(el, fullText, { delayMs = 0, wordMs = 60 } = {}) {
   timer = setTimeout(step, delayMs);
 }
 
-function demoUsed() {
+const todayUtc = () => new Date().toISOString().slice(0, 10);
+function demoTurnsToday() {
   try {
-    return !!localStorage.getItem(DEMO_USED);
+    const raw = localStorage.getItem(DEMO_USED);
+    if (!raw) return 0;
+    if (raw === '1') return DEMO_MAX_TURNS; // legacy boolean flag
+    const parsed = JSON.parse(raw);
+    if (parsed?.day === todayUtc()) return Number(parsed.count) || 0;
+    return 0;
   } catch {
-    return false;
+    return 0;
+  }
+}
+function demoUsed() {
+  return demoTurnsToday() >= DEMO_MAX_TURNS;
+}
+function recordDemoTurn() {
+  try {
+    const next = Math.min(DEMO_MAX_TURNS, demoTurnsToday() + 1);
+    localStorage.setItem(DEMO_USED, JSON.stringify({ day: todayUtc(), count: next }));
+  } catch {
+    /* storage refused: the server's per-address cap still applies */
   }
 }
 // Text only, never HTML: the reply is model output (#150).
@@ -596,10 +614,20 @@ demoForm.hidden = awaitingFollowUp ? false : !demoNext.hidden;
 if (awaitingFollowUp) demoAnswer.placeholder = 'Answer the follow-up…';
 if (demoChips) demoChips.hidden = Boolean(savedExchange || demoUsed());
 
+function syncDemoLimitControls() {
+  const exhausted = demoUsed() || exchangeTurns(savedExchange).length >= DEMO_MAX_TURNS;
+  if (demoReset) demoReset.hidden = exhausted;
+  for (const pill of demoTopicPills?.querySelectorAll?.('.topic-pill') ?? []) {
+    pill.disabled = exhausted;
+  }
+}
+syncDemoLimitControls();
+
 let demoRequestSeq = 0;
 
 function switchDemoTopic(nextTopic) {
   if (!Object.hasOwn(DEMO_CARDS, nextTopic)) return;
+  if (demoUsed()) return;
   demoRequestSeq++;
   savedExchange = null;
   try { sessionStorage.removeItem(DEMO_DRAFT); } catch { /* ignore */ }
@@ -610,18 +638,20 @@ function switchDemoTopic(nextTopic) {
   demoForm.hidden = false;
   if (demoChips) demoChips.hidden = false;
   applyDemoCard(nextTopic, { animate: true });
+  syncDemoLimitControls();
 }
 
 for (const pill of demoTopicPills?.querySelectorAll?.('.topic-pill') ?? []) {
   pill.addEventListener('click', () => {
     const nextTopic = pill.dataset.demoTopic;
     if (nextTopic === activeDemoTopic) return;
-    if (exchangeTurns(savedExchange).length >= DEMO_MAX_TURNS) return;
+    if (demoUsed() || exchangeTurns(savedExchange).length >= DEMO_MAX_TURNS) return;
     switchDemoTopic(nextTopic);
   });
 }
 
 demoReset?.addEventListener('click', () => {
+  if (demoUsed() || exchangeTurns(savedExchange).length >= DEMO_MAX_TURNS) return;
   switchDemoTopic(pickRandomDemoTopic(activeDemoTopic));
 });
 
@@ -686,11 +716,7 @@ demoForm.addEventListener('submit', async (event) => {
           sessionStorage.setItem(DEMO_DRAFT, JSON.stringify(savedExchange));
           if (!signedIn) demoSignup.textContent = 'Save my progress and continue';
         } catch { /* signup can still open the topic */ }
-        try {
-          localStorage.setItem(DEMO_USED, '1');
-        } catch {
-          /* storage refused: the server's per-address cap still applies */
-        }
+        recordDemoTurn();
       }
     }
   } catch {
@@ -700,13 +726,16 @@ demoForm.addEventListener('submit', async (event) => {
   if (reqSeq !== demoRequestSeq) return;
   if (live) streamText(reply, text, { delayMs: 0, wordMs: 55 });
   else reply.textContent = text;
-  // #463, #555: when a live turn fails or hits its cap, keep the recorded example available.
+  // #463, #555, #588: only reveal the recorded Game Theory example when on Game Theory.
   if (!live) {
-    demoThread.after(demoSample); // after the explanation, before the signup step
-    demoSample.hidden = false;
-  } else if (!serverFinal && canContinueDemo(savedExchange)) {
+    if (reqTopic === 'game-theory') {
+      demoThread.after(demoSample); // after the explanation, before the signup step
+      demoSample.hidden = false;
+    }
+  } else if (!serverFinal && !demoUsed() && canContinueDemo(savedExchange)) {
     demoAnswer.placeholder = 'Answer the follow-up…';
     demoForm.hidden = false;
   }
+  syncDemoLimitControls();
   demoNext.hidden = false;
 });

@@ -446,6 +446,8 @@ async function startLesson({ reviewTopic } = {}) {
   }, 5000);
   $('#lesson-area').classList.add('hidden');
   $('#empty-state').classList.add('hidden');
+  const demoRecap = $('#demo-recap');
+  if (demoRecap) demoRecap.hidden = true;
 
   try {
     const drafts = lessonDrafts();
