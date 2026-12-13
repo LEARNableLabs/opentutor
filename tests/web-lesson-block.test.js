@@ -291,4 +291,39 @@ describe.each([
     store.writeKV('web_lesson:demo', JSON.stringify({ reviews: { concept: 'alpha', day: 6, count: 2 } }));
     expect((await start()).body.lesson).toMatchObject({ title: 'Review: alpha', review: true });
   });
+
+  it('applies BUMP and VARY directives to lesson difficulty and format (#592)', async () => {
+    store.writeDomainFile('demo', 'practice-feedback.md', [
+      '## Directives',
+      '',
+      '- **BUMP** [high]: difficulty to 4 — Student coasting at 95%',
+      '- **VARY** [medium]: real-world — Last 4 lessons all used mini-lesson',
+    ].join('\n'));
+    let capturedSystem = '';
+    const customCtx = {
+      ...ctx,
+      getAdapter: async () => ({
+        generate: async (system) => {
+          capturedSystem = system;
+          return {
+            text: JSON.stringify({
+              goal: 'Apply L7 in a real case',
+              scenario: 'A city transit agency faces a sudden fare hike — what happens?',
+              application: 'How would you redesign the pass structure?',
+              diagnostic: 'Fallback diagnostic',
+              followUp: 'Fallback followUp',
+            }),
+          };
+        },
+      }),
+    };
+    const res = await lessonTurn(customCtx, { topicSlug: 'demo' });
+    expect(res.status).toBe(200);
+    expect(capturedSystem).toContain('"difficulty":4');
+    expect(capturedSystem).toContain('"type":"real-world"');
+    expect(capturedSystem).toContain('BUMP: difficulty to 4');
+    expect(capturedSystem).toContain('VARY: real-world');
+    expect(res.body.reply).toContain('city transit agency');
+    expect(JSON.parse(store.readKV('web_lesson:demo')).steps).toEqual(['scenario', 'application']);
+  });
 });

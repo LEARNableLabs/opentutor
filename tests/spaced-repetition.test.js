@@ -353,4 +353,31 @@ describe('spaced repetition in the web lesson', () => {
     store.writeDomainFile('demo', 'practice-feedback.md', feedback);
     expect((await lessonTurn(ctx, { topicSlug: 'demo' })).body.done).toBe(true);
   });
+
+  it('plans a transfer-context scenario for scheduled reviews and falls back cleanly on error (#592)', async () => {
+    store.updateProgress((p) => { p.spaced_repetition = registerConcepts({}, 'demo', ['c1'], day(0)); });
+    const adapter = await ctx.getAdapter();
+    adapter.generate.mockResolvedValueOnce({
+      text: JSON.stringify({
+        goal: 'Apply c1 in a new kitchen scenario',
+        diagnostic: 'You are scaling a bakery recipe overnight — how does c1 change your plan?',
+        followUp: 'What if the fridge runs 5 degrees warmer?',
+        application: 'How would you apply c1 to brewing tea?',
+        commonMisconceptions: ['Assuming time and temperature scale linearly'],
+      }),
+    });
+    const planned = await lessonTurn(ctx, { topicSlug: 'demo', review: true });
+    expect(planned.status).toBe(200);
+    expect(planned.body.reply).toContain('scaling a bakery recipe overnight');
+    const saved = JSON.parse(store.readKV('web_lesson:demo'));
+    expect(saved.plan.commonMisconceptions).toEqual(['Assuming time and temperature scale linearly']);
+    expect(saved.plan.followUp).toContain('fridge runs 5 degrees warmer');
+
+    // Clear active review and test fallback when the planner fails.
+    store.writeKV('web_lesson:demo', JSON.stringify({}));
+    adapter.generate.mockRejectedValueOnce(new Error('temporary outage'));
+    const fallback = await lessonTurn(ctx, { topicSlug: 'demo', review: true });
+    expect(fallback.status).toBe(200);
+    expect(fallback.body.reply).toContain('Explain **c1** in your own words');
+  });
 });
