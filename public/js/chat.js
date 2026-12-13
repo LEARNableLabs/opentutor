@@ -1,4 +1,4 @@
-import { $, md, fitBubbles, formatSlug, submitsOnEnter, speakerPrefix } from './state.js';
+import { $, md, fitBubbles, formatSlug, submitsOnEnter, speakerPrefix, TUTOR_CHAT_DRAFT } from './state.js';
 
 export function initChat(ctx) {
 // ── Chat view ───────────────────────────────────────────────
@@ -23,8 +23,56 @@ function chatContextLabel() {
   return [formatSlug(slug), lesson, step].filter(Boolean).join(' · ');
 }
 
+function renderWorkstreamCards() {
+  const container = $('#chat-workstream-cards');
+  if (!container?.replaceChildren) return;
+  const active = ctx.progressStats?.active_topics || [];
+  const bySlug = new Map((ctx.progressStats?.topics || []).map((t) => [t.slug, t]));
+  const cards = [];
+  for (const slug of active.slice(0, 3)) {
+    const info = bySlug.get(slug);
+    const due = Number(info?.scheduledReviews) || 0;
+    const completed = Number(info?.completed) || 0;
+    const total = Number(info?.total) || 0;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'chat-workstream-card';
+    btn.dataset.slug = slug;
+    const verb = due > 0 ? 'Review' : ctx.unfinished.has(slug) ? 'Continue' : 'Open';
+    const meta = due > 0 ? `${due} due` : total ? `${completed}/${total}` : '';
+    const label = document.createElement('span');
+    label.textContent = `${verb} ${formatSlug(slug)}`;
+    btn.appendChild(label);
+    if (meta) {
+      const badge = document.createElement('span');
+      badge.className = 'chat-workstream-card-meta';
+      badge.textContent = meta;
+      btn.appendChild(badge);
+    }
+    btn.addEventListener('click', () => {
+      $('#active-topic').value = slug;
+      ctx.newChoice();
+      ctx.closeTool({ returnToLesson: true });
+      ctx.showLessonAction?.();
+      ctx.startLesson?.(due > 0 ? { reviewTopic: slug } : {});
+    });
+    cards.push(btn);
+  }
+  if (!cards.length) {
+    const explore = document.createElement('button');
+    explore.type = 'button';
+    explore.className = 'chat-workstream-card';
+    explore.textContent = 'Explore workstreams';
+    explore.addEventListener('click', () => ctx.openTool('topics', explore));
+    cards.push(explore);
+  }
+  container.replaceChildren(...cards);
+}
+
 function showChatContext() {
   $('#chat-context').textContent = chatContextLabel();
+  renderWorkstreamCards();
+  restoreTutorChat();
 }
 
 // #462: keep Ask closed on reload until its status is known, and guard both typing and sending.
@@ -73,8 +121,36 @@ function refreshChatAccess() {
   return ctx.loadKeyStatus();
 }
 
-// #252: keep just the recent successful exchanges in this page's chat.
+// #252, Chat Step 3: keep recent successful exchanges in this tab, scoped to the active account.
 let chatHistory = [];
+let restoredOwner = null;
+
+function saveTutorChat() {
+  if (!ctx.draftOwner) return;
+  try {
+    sessionStorage.setItem(TUTOR_CHAT_DRAFT, JSON.stringify({ owner: ctx.draftOwner, history: chatHistory }));
+  } catch { /* storage refused */ }
+}
+
+function restoreTutorChat() {
+  if (!ctx.draftOwner || restoredOwner === ctx.draftOwner || chatHistory.length) return;
+  restoredOwner = ctx.draftOwner;
+  try {
+    const raw = sessionStorage.getItem(TUTOR_CHAT_DRAFT);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (parsed?.owner !== ctx.draftOwner || !Array.isArray(parsed.history)) return;
+    const valid = parsed.history
+      .filter((m) => (m?.role === 'user' || m?.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
+      .slice(-12);
+    if (!valid.length) return;
+    chatHistory = valid;
+    for (const msg of valid) {
+      const div = appendChat(msg.role === 'user' ? 'user' : 'assistant', msg.content, false, false);
+      div.classList?.remove('is-new');
+    }
+  } catch { /* storage refused or malformed */ }
+}
 async function sendChat() {
   const input = $('#chat-input');
   const message = input.value.trim();
@@ -122,6 +198,7 @@ async function sendChat() {
     appendChat('user', message, false);
     appendChat('assistant', data.reply, false, true);
     chatHistory = [...chatHistory, { role: 'user', content: message }, { role: 'assistant', content: data.reply.slice(0, 4000) }].slice(-12);
+    saveTutorChat();
     if (data.course) offerCourse(data.course);
     if (data.lesson) offerLesson(data.lesson);
   } catch (err) {
@@ -269,4 +346,5 @@ function addReplyReport(container, reply) {
   ctx.setChatAccess = setChatAccess;
   ctx.refreshChatAccess = refreshChatAccess;
   ctx.showChatContext = showChatContext;
+  ctx.restoreTutorChat = restoreTutorChat;
 }

@@ -212,6 +212,7 @@ async function initializeLearning() {
     user = (await refreshed.json().catch(() => ({}))).user; // a returning student arrives here
   }
   setDraftOwner(workspaceId({ user }));
+  ctx.restoreTutorChat?.();
   const account = user?.id?.startsWith('acct-');
   if (account) $('#btn-delete-account').classList.remove('hidden');
   else ctx.setChatAccess({ remaining: null });

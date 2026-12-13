@@ -922,4 +922,26 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
       await page.setViewportSize({ width: 390, height: 844 });
     }
   });
+
+  it('persists Main Tutor chat in the same tab and offers one-tap workstream cards (Chat Step 3)', async () => {
+    const routes = {
+      '/api/progress': { active_topics: ['game-theory'], topics: [{ slug: 'game-theory', completed: 2, total: 10, due: 0 }], history: [], streak: 2 },
+      '/api/chat': () => ({ reply: 'Try starting with Nash equilibrium today.' }),
+      '/api/lesson': () => question('Ready for Nash equilibrium?', 0, 3),
+    };
+    await open({ routes });
+    await page.click('#btn-ask');
+    expect(await page.locator('.chat-workstream-card[data-slug="game-theory"]').textContent()).toContain('Open Game Theory');
+    await submit('#chat-input', 'What should I study today?');
+    await page.getByText('Try starting with Nash equilibrium today.', { exact: true }).waitFor();
+
+    // Reloading in the same tab restores #chat and the Main Tutor history without another /api/chat call.
+    await page.reload();
+    await page.getByText('Try starting with Nash equilibrium today.', { exact: true }).waitFor();
+
+    // Clicking the workstream action card jumps straight into the Game Theory lesson.
+    await page.locator('.chat-workstream-card[data-slug="game-theory"]').click();
+    await page.getByText('Ready for Nash equilibrium?', { exact: true }).waitFor();
+    expect(await page.locator('#view-chat').evaluate((el) => el.open)).toBe(false);
+  });
 });
