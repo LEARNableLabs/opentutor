@@ -376,8 +376,10 @@ const demoForm = document.querySelector('#demo-form'),
   demoIntroText = document.querySelector('#demo-intro-text'),
   demoQuestionText = document.querySelector('#demo-question-text'),
   demoTopicPills = document.querySelector('#demo-topic-pills'),
+  demoReset = document.querySelector('#demo-reset'),
   DEMO_DRAFT = 'opentutor-demo-exchange',
   DEMO_USED = 'opentutor-demo-used',
+  DEMO_LAST_TOPIC = 'opentutor-demo-last-topic',
   DEMO_MAX_TURNS = 6;
 
 const DEMO_INTROS = [
@@ -515,9 +517,17 @@ demoSample.hidden = true;
 
 let savedExchange = readSavedExchange();
 const demoTopicKeys = Object.keys(DEMO_CARDS);
+function pickRandomDemoTopic(exclude) {
+  const pool = demoTopicKeys.filter((k) => k !== exclude);
+  const chosen = pool[Math.floor(Math.random() * pool.length)] || 'game-theory';
+  try { sessionStorage.setItem(DEMO_LAST_TOPIC, chosen); } catch { /* ignore */ }
+  return chosen;
+}
+let lastShownTopic = null;
+try { lastShownTopic = sessionStorage.getItem(DEMO_LAST_TOPIC); } catch { /* ignore */ }
 let activeDemoTopic = savedExchange?.topic && Object.hasOwn(DEMO_CARDS, savedExchange.topic)
   ? savedExchange.topic
-  : (canAnimate && !demoUsed() ? demoTopicKeys[Math.floor(Math.random() * demoTopicKeys.length)] : 'game-theory');
+  : (canAnimate ? pickRandomDemoTopic(lastShownTopic) : 'game-theory');
 
 function renderDemoChips(chips) {
   if (!demoChips?.replaceChildren) return;
@@ -588,22 +598,32 @@ if (demoChips) demoChips.hidden = Boolean(savedExchange || demoUsed());
 
 let demoRequestSeq = 0;
 
+function switchDemoTopic(nextTopic) {
+  if (!Object.hasOwn(DEMO_CARDS, nextTopic)) return;
+  demoRequestSeq++;
+  savedExchange = null;
+  try { sessionStorage.removeItem(DEMO_DRAFT); } catch { /* ignore */ }
+  try { sessionStorage.setItem(DEMO_LAST_TOPIC, nextTopic); } catch { /* ignore */ }
+  demoThread.replaceChildren?.();
+  demoSample.hidden = true;
+  demoNext.hidden = true;
+  demoForm.hidden = false;
+  if (demoChips) demoChips.hidden = false;
+  applyDemoCard(nextTopic, { animate: true });
+}
+
 for (const pill of demoTopicPills?.querySelectorAll?.('.topic-pill') ?? []) {
   pill.addEventListener('click', () => {
     const nextTopic = pill.dataset.demoTopic;
-    if (!Object.hasOwn(DEMO_CARDS, nextTopic) || nextTopic === activeDemoTopic) return;
+    if (nextTopic === activeDemoTopic) return;
     if (exchangeTurns(savedExchange).length >= DEMO_MAX_TURNS) return;
-    demoRequestSeq++;
-    savedExchange = null;
-    try { sessionStorage.removeItem(DEMO_DRAFT); } catch { /* ignore */ }
-    demoThread.replaceChildren?.();
-    demoSample.hidden = true;
-    demoNext.hidden = true;
-    demoForm.hidden = false;
-    if (demoChips) demoChips.hidden = false;
-    applyDemoCard(nextTopic, { animate: true });
+    switchDemoTopic(nextTopic);
   });
 }
+
+demoReset?.addEventListener('click', () => {
+  switchDemoTopic(pickRandomDemoTopic(activeDemoTopic));
+});
 
 demoForm.addEventListener('submit', async (event) => {
   event.preventDefault();

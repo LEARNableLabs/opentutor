@@ -1479,6 +1479,24 @@ body.landing-page .hero-description {
   gap: 16px;
   flex-wrap: wrap;
 }
+.chat-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.chat-reset-btn {
+  border: 0;
+  background: transparent;
+  color: var(--text-dim);
+  font: 500 0.76rem / 1 var(--sans);
+  padding: 4px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.chat-reset-btn:hover {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
 body.landing-page .catalog-heading {
   margin-bottom: 16px;
   gap: 16px 24px;
