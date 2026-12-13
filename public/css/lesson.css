@@ -202,6 +202,65 @@
   left: 0;
 }
 
+/* Chat Step 2: course workstream as a chronological chat stream with sticky bottom composer on desktop. */
+#lesson-stage {
+  display: flex;
+  flex-direction: column;
+}
+
+.lesson-stage-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+#lesson-input-area:not(.hidden) {
+  margin-top: 16px;
+  padding: 12px 0 8px;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+}
+
+.lesson-answer-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+
+.lesson-answer-row:focus-within {
+  border-color: var(--accent);
+}
+
+@media (max-width: 320px) {
+  .lesson-answer-row {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+}
+
+@media (min-width: 768px) {
+  #lesson-stage {
+    min-height: calc(100dvh - 170px);
+  }
+
+  #lesson-input-area:not(.hidden) {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin-top: auto;
+    padding-top: 16px;
+  }
+}
+
 /* #561: keep Hint clearly visible and group Show me / Skip / Go deeper under More. */
 .lesson-secondary-actions {
   display: flex;

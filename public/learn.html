@@ -82,11 +82,17 @@
           </div>
 
           <div id="lesson-area" class="hidden">
-            <!-- #364: opening the earlier turns leaves the current question and its controls in place. -->
+            <!-- #364: earlier turns sit chronologically above the current prompt like a chat stream. -->
             <section id="lesson-stage" aria-labelledby="lesson-meta">
-              <h2 id="lesson-meta"></h2>
-              <p id="lesson-progress" role="status"></p>
+              <div class="lesson-stage-head">
+                <h2 id="lesson-meta"></h2>
+                <p id="lesson-progress" role="status"></p>
+              </div>
               <p id="lesson-note" class="dim"></p>
+              <details id="lesson-history" class="hidden">
+                <summary>Earlier turns</summary>
+                <div id="lesson-conversation"></div>
+              </details>
               <div id="lesson-prompt" tabindex="-1" aria-live="polite"></div>
               <div id="lesson-activity"></div>
               <div id="lesson-generated-visual" class="lesson-image"></div>
@@ -150,10 +156,6 @@
               <div id="lesson-preview" aria-hidden="true"></div>
               <button type="button" id="btn-lesson-recover" class="secondary hidden" aria-describedby="lesson-status">Check answer</button>
             </section>
-            <details id="lesson-history" class="hidden">
-              <summary>Earlier turns</summary>
-              <div id="lesson-conversation"></div>
-            </details>
           </div>
 
           <div id="empty-state">
