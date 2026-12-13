@@ -115,6 +115,71 @@ nav,
   font-size: 0.84rem;
 }
 
+.mobile-threads-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  font-size: 1rem;
+}
+
+.thread-drawer[open] {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: min(85vw, 320px);
+  max-width: 320px;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  border-radius: 0;
+  border-right: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.thread-drawer-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.thread-drawer-tutor {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  text-align: left;
+  cursor: pointer;
+}
+
+.thread-drawer-tutor:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.thread-drawer-sub {
+  font: 500 0.76rem / 1.2 var(--sans);
+  color: var(--text-dim);
+}
+
+.thread-drawer-courses {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.thread-drawer-courses .sidebar-course-btn,
+.thread-drawer-courses .sidebar-new-workstream {
+  min-height: 44px;
+}
+
 html:has(.learner-header) {
   scrollbar-gutter: stable;
 }
@@ -360,6 +425,10 @@ html:has(.learner-panel:modal) {
     display: inline-flex;
     min-block-size: 2rem;
     padding: 0.25em 0.5em;
+  }
+
+  .mobile-threads-btn {
+    display: none;
   }
 
   #app.sidebar-collapsed .learner-header h1 span,

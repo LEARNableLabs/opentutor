@@ -944,4 +944,31 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
     await page.getByText('Ready for Nash equilibrium?', { exact: true }).waitFor();
     expect(await page.locator('#view-chat').evaluate((el) => el.open)).toBe(false);
   });
+
+  it('provides a mobile slide-over Threads drawer to switch between Main Tutor and workstreams (Chat Step 4)', async () => {
+    await open({
+      routes: {
+        '/api/progress': { active_topics: ['game-theory', 'bread-chemistry'], topics: [{ slug: 'game-theory', completed: 2, total: 10 }, { slug: 'bread-chemistry', completed: 1, total: 12 }], history: [], streak: 2 },
+        '/api/lesson': () => question('Why does gluten form?', 0, 3),
+      },
+    });
+    await page.locator('#btn-mobile-threads').waitFor();
+    expect(await page.locator('#btn-mobile-threads').isVisible()).toBe(true);
+
+    // Open mobile Threads drawer, verify Tutor + workstreams, dismiss with Escape.
+    await page.click('#btn-mobile-threads');
+    expect(await page.locator('#view-threads').evaluate((el) => el.open)).toBe(true);
+    expect(await page.locator('#btn-drawer-tutor').isVisible()).toBe(true);
+    expect(await page.locator('#drawer-courses .sidebar-course-btn[data-slug="bread-chemistry"]').isVisible()).toBe(true);
+    await page.keyboard.press('Escape');
+    expect(await page.locator('#view-threads').evaluate((el) => el.open)).toBe(false);
+    expect(await focused()).toBe('btn-mobile-threads');
+
+    // Reopen drawer and switch directly to Bread Chemistry workstream.
+    await page.click('#btn-mobile-threads');
+    await page.locator('#drawer-courses .sidebar-course-btn[data-slug="bread-chemistry"]').click();
+    await page.getByText('Why does gluten form?', { exact: true }).waitFor();
+    expect(await page.locator('#view-threads').evaluate((el) => el.open)).toBe(false);
+    expect(await page.locator('#thread-title').textContent()).toBe('Bread Chemistry');
+  });
 });

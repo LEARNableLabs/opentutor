@@ -241,8 +241,7 @@ function updateThreadHeader() {
   header.classList.remove('hidden');
 }
 
-function renderSidebarCourses() {
-  const container = $('#sidebar-courses');
+function renderWorkstreamList(container, { onSelect, newButtonId } = {}) {
   if (!container?.replaceChildren) return;
   const active = ctx.progressStats?.active_topics || [];
   const bySlug = new Map((ctx.progressStats?.topics || []).map((t) => [t.slug, t]));
@@ -265,6 +264,7 @@ function renderSidebarCourses() {
     const fill = btn.querySelector?.('.sidebar-course-fill');
     if (fill?.style) fill.style.width = `${pct}%`;
     btn.addEventListener('click', () => {
+      onSelect?.();
       if (ctx.openPanel === 'chat') ctx.closeTool({ returnToLesson: true });
       $('#active-topic').value = slug;
       ctx.newChoice();
@@ -275,11 +275,22 @@ function renderSidebarCourses() {
   });
   const addBtn = document.createElement('button');
   addBtn.type = 'button';
-  addBtn.id = 'btn-new-workstream';
+  if (newButtonId) addBtn.id = newButtonId;
   addBtn.className = 'sidebar-new-workstream';
   addBtn.textContent = '+ New workstream';
-  addBtn.addEventListener('click', () => ctx.openTool('topics', addBtn));
+  addBtn.addEventListener('click', () => {
+    onSelect?.();
+    ctx.openTool('topics', addBtn);
+  });
   container.replaceChildren(label, ...items, addBtn);
+}
+
+function renderSidebarCourses() {
+  renderWorkstreamList($('#sidebar-courses'), { newButtonId: 'btn-new-workstream' });
+  renderWorkstreamList($('#drawer-courses'), {
+    newButtonId: 'btn-drawer-new-workstream',
+    onSelect: () => ctx.closeThreadsDrawer?.(),
+  });
   updateThreadHeader();
 }
 
