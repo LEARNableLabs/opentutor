@@ -126,6 +126,10 @@ $('#btn-sidebar-toggle')?.addEventListener('click', () => {
   $('#btn-sidebar-toggle')?.setAttribute('aria-expanded', String(!collapsed));
 });
 
+$('#btn-thread-tutor')?.addEventListener('click', () => {
+  openTool('chat', $('#btn-thread-tutor'));
+});
+
 document.addEventListener?.('keydown', (event) => {
   if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return;
   const tag = document.activeElement?.tagName;

@@ -203,7 +203,7 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
         '/api/openrouter': () => ({ chat: remaining ? { remaining } : { reason: 'chat_limit' } }),
         '/api/chat': () => pending.promise,
       } });
-      await page.getByRole('button', { name: 'Ask', exact: true }).click();
+      await page.click('#btn-ask');
       await page.getByRole('textbox', { name: 'Your message' }).fill('A question');
       await page.locator('#chat-input-area').getByRole('button', { name: 'Send' }).click();
       expect.soft(await focused()).toBe('chat-input');
@@ -232,7 +232,7 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
         return { reply: 'A real tutor reply.' };
       },
     } });
-    await page.getByRole('button', { name: 'Ask', exact: true }).click();
+    await page.click('#btn-ask');
     await submit('#chat-input', 'My private question');
     await page.getByRole('button', { name: 'Report this reply', exact: true }).click({ timeout: 3000 });
     await page.getByText('Report sent privately.', { exact: true }).waitFor();
@@ -855,5 +855,44 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
 
     await submit('#lesson-input', 'Repeated interaction builds trust');
     await page.getByText('Nice reasoning.', { exact: true }).waitFor();
+  });
+
+  it('shows Main Tutor thread, Workstreams sidebar, and active thread header on desktop and mobile (Chat Step 1)', async () => {
+    const courses = [
+      { slug: 'game-theory', topic: 'Game Theory', level: 'intermediate', completed: 2, total: 10 },
+      { slug: 'bread-chemistry', topic: 'Bread Chemistry', level: 'beginner', completed: 0, total: 12 },
+    ];
+    await page.setViewportSize({ width: 1200, height: 800 });
+    try {
+      await open({
+        routes: {
+          '/api/progress': { active_topics: ['game-theory', 'bread-chemistry'], topics: [{ slug: 'game-theory', completed: 2, total: 10 }, { slug: 'bread-chemistry', completed: 0, total: 12 }], history: [], streak: 2 },
+          '/api/topics': courses,
+          '/api/lesson': () => question('First bread question?', 0, 3),
+        },
+      });
+      await page.locator('.sidebar-course-btn').first().waitFor();
+      expect(await page.locator('#btn-ask').textContent()).toContain('✦ Tutor');
+      expect(await page.locator('.sidebar-courses-label').textContent()).toBe('Workstreams');
+      expect(await page.locator('#btn-new-workstream').isVisible()).toBe(true);
+      expect(await page.locator('#thread-header').isVisible()).toBe(true);
+      expect(await page.locator('#thread-title').textContent()).toBe('Game Theory');
+
+      // Open Main Tutor thread, then switch directly to Bread Chemistry workstream.
+      await page.click('#btn-ask');
+      expect(await page.locator('#chat-title').textContent()).toBe('✦ Tutor');
+      await page.locator('.sidebar-course-btn[data-slug="bread-chemistry"]').click();
+      await page.getByText('First bread question?', { exact: true }).waitFor();
+      expect(await page.locator('#thread-title').textContent()).toBe('Bread Chemistry');
+      expect(await page.locator('#view-chat').evaluate((el) => el.open)).toBe(false);
+    } finally {
+      await page.setViewportSize({ width: 390, height: 844 });
+    }
+
+    // Verify compact mobile header and thread header at 390px.
+    expect(await page.locator('#btn-ask').isVisible()).toBe(true);
+    expect(await page.locator('.sidebar-tutor-sub').isVisible()).toBe(false);
+    expect(await page.locator('#thread-header').isVisible()).toBe(true);
+    expect(await page.locator('#btn-thread-tutor').isVisible()).toBe(true);
   });
 });

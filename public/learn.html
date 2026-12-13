@@ -26,11 +26,11 @@
         <!-- #292: the streak stays on the main screen, a reason to come back tomorrow (review panel, 2026-12-02). -->
         <p id="stats-line" class="hidden" aria-live="polite"></p>
         <nav aria-label="Learner tools">
+          <button id="btn-ask" class="nav-btn sidebar-tutor-btn" type="button" aria-haspopup="dialog" aria-controls="view-chat" aria-expanded="false"><span class="sidebar-tutor-label">✦ Tutor</span><span class="sidebar-tutor-sub">Main chat</span></button>
           <button id="btn-topics" class="nav-btn" type="button" aria-haspopup="dialog" aria-controls="view-topics" aria-expanded="false">Courses</button>
-          <button id="btn-ask" class="nav-btn" type="button" aria-haspopup="dialog" aria-controls="view-chat" aria-expanded="false">Ask</button>
           <button id="btn-account" class="nav-btn" type="button" aria-haspopup="dialog" aria-controls="view-account" aria-expanded="false">Account</button>
         </nav>
-        <div id="sidebar-courses" class="sidebar-courses" aria-label="Your active courses"></div>
+        <div id="sidebar-courses" class="sidebar-courses" aria-label="Your workstreams"></div>
       </header>
 
       <div id="key-notice" class="hidden">
@@ -41,6 +41,13 @@
 
       <main>
         <section id="view-learn">
+          <div id="thread-header" class="thread-header hidden">
+            <div class="thread-header-copy">
+              <span id="thread-title" class="thread-title"></span>
+              <span id="thread-subtitle" class="thread-subtitle dim"></span>
+            </div>
+            <button id="btn-thread-tutor" class="nav-btn thread-tutor-pill" type="button">✦ Tutor</button>
+          </div>
           <section id="demo-recap" aria-labelledby="demo-recap-title" hidden>
             <h2 id="demo-recap-title" tabindex="-1">Your Game Theory demo</h2>
             <p id="demo-recap-answer" class="lesson-msg student"></p>
@@ -236,8 +243,8 @@
 
       <dialog id="view-chat" class="learner-panel" aria-labelledby="chat-title" aria-describedby="chat-context">
         <div class="panel-heading">
-          <h2 id="chat-title" tabindex="-1">Ask the tutor</h2>
-          <button id="close-chat" class="nav-btn" type="button" aria-label="Close Ask">Close</button>
+          <h2 id="chat-title" tabindex="-1">✦ Tutor</h2>
+          <button id="close-chat" class="nav-btn" type="button" aria-label="Close Tutor chat">Close</button>
         </div>
         <p id="chat-context" class="dim"></p>
         <div id="chat-messages" role="log" aria-live="polite" aria-label="Conversation" tabindex="0"></div>
