@@ -91,7 +91,7 @@ it.each([['The Moon never moves.', 0.2]])(
   },
 );
 
-it.each(['idk', "I don't know, plain words please", 'Explain it to me', "I'm not sure — explain it to me"])(
+it.each(["I don't know, plain words please", 'Explain it to me', "I'm not sure — explain it to me"])(
   'teaches and finishes in the normal number of steps when every answer is %s', async (answer) => {
     let { body } = await turn();
     const total = body.totalSteps;
@@ -107,6 +107,23 @@ it.each(['idk', "I don't know, plain words please", 'Explain it to me', "I'm not
     expect(generate.mock.calls.filter(([system]) => system.includes('worked example'))).toHaveLength(total);
     const { steps } = (await readLearnerRecord(state)).observations[0];
     expect(steps.map(({ score }) => score)).toEqual(Array(total).fill(0));
+  },
+);
+
+it.each(['idk', "I don't know", "I'm not sure"])(
+  'scaffolds with a shrinking-question clue on the first %s and teaches on the second (#590)', async (answer) => {
+    const { body: open } = await turn();
+    generate.mockResolvedValueOnce({ text: `<assessment>{"score":0,"clue":"${clue}"}</assessment>` });
+    const { body: first } = await turn(open, { answer });
+    expect(first).toMatchObject({ step: open.step, done: false, reply: expect.stringContaining(clue) });
+    expect(first.options).toEqual(expect.arrayContaining(['Telling time from the sky']));
+    expect(generate.mock.lastCall[0]).toContain('shrink the question');
+
+    generate.mockResolvedValueOnce({ text: '<assessment>{"score":0}</assessment>A shadow clock measures time because shadows move as the Sun appears to move.' });
+    const { body: second } = await turn(first, { answer });
+    expect(second).toMatchObject({ step: open.step + 1, done: false });
+    expect(second.reply).toContain('A shadow clock measures time');
+    expect(generate.mock.lastCall[0]).toContain('worked example');
   },
 );
 
