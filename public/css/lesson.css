@@ -789,6 +789,14 @@
   font-weight: 600;
 }
 
+.lesson-celebration > span {
+  flex: 1 1 180px;
+}
+
+.lesson-share-btn {
+  font-size: 0.85rem;
+}
+
 /* ── Companion (#263) ─────────────────────────────────── */
 /* The book with a face: right-aligned above the answer box, never over it. */
 .companion {

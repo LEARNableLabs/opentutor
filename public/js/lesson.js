@@ -1110,12 +1110,43 @@ function showCelebration(topic, warning) {
     return startLesson();
   });
   summary.appendChild(button);
+
+  // #595: privacy-safe share button for completed lessons & streaks (no private answers or transcripts).
+  let currentStreak = '';
+  if (!warning) {
+    const shareBtn = document.createElement('button');
+    shareBtn.type = 'button';
+    shareBtn.className = 'secondary lesson-share-btn';
+    shareBtn.textContent = 'Share';
+    shareBtn.addEventListener('click', async () => {
+      const courseName = formatSlug(topic);
+      const origin = location.origin && location.origin !== 'null' ? location.origin : 'https://opentutor-gg.vercel.app';
+      const url = `${origin}/?course=${encodeURIComponent(topic)}`;
+      const text = `Just finished a lesson in ${courseName} on OpenTutor${currentStreak ? ` — ${currentStreak} in a row!` : '.'}\n${url}`;
+      try {
+        if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+          await navigator.share({ title: `OpenTutor — ${courseName}`, text, url });
+          shareBtn.textContent = 'Shared!';
+        } else if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(text);
+          shareBtn.textContent = 'Copied!';
+        } else {
+          shareBtn.textContent = 'Copy link from address bar';
+        }
+      } catch (err) {
+        if (err?.name !== 'AbortError') shareBtn.textContent = 'Could not share';
+      }
+      setTimeout(() => { shareBtn.textContent = 'Share'; }, 2500);
+    });
+    summary.appendChild(shareBtn);
+  }
   $('#lesson-prompt').appendChild(summary);
 
   if (warning) return;
   // #292: show the streak this lesson kept going once the server has counted it.
   loadProgress().then((data) => {
     const streak = streakText(data?.streak);
+    if (streak) currentStreak = streak;
     // #497: the closing reply was announced whole; only the status text may speak now.
     if (streak) $('#lesson-prompt').setAttribute('aria-atomic', 'false');
     if (streak) status.innerHTML = `<strong>Lesson complete.</strong> ${streak} in a row.`;
