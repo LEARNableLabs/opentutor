@@ -12,11 +12,14 @@ const DATA_DIR = await vi.hoisted(async () => {
   const path = await import('node:path');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'opentutor-datadir-'));
   process.env.OPENTUTOR_DATA_DIR = dir;
-  process.env.BOT_SHARED_LESSONS = '0'; // #295 Phase 1: legacy opt-out path
   return dir;
 });
 
 vi.mock('../../platforms/messaging/claude.js', () => ({ generate: vi.fn() }));
+vi.mock('../../api/_lib/init.js', async (importOriginal) => ({
+  ...(await importOriginal()),
+  getAdapter: () => ({ generate }),
+}));
 vi.mock('../../platforms/messaging/logger.js', () => {
   const log = { info() {}, warn() {}, error() {}, debug() {} };
   return { log, logger: log, runWithReqId: (fn) => fn() };

@@ -19,7 +19,6 @@ it('delivers scheduled owner lessons and uses shared due concepts in the last sl
 
   vi.stubEnv('TELEGRAM_BOT_TOKEN', 'test');
   vi.stubEnv('TELEGRAM_CHAT_ID', '11');
-  vi.stubEnv('BOT_SHARED_LESSONS', '1');
   vi.stubEnv('OPENTUTOR_DATA_DIR', data);
   vi.stubEnv('OPENTUTOR_LLM', 'openai');
   vi.stubEnv('OPENAI_BASE_URL', 'http://test.invalid');

@@ -29,7 +29,6 @@ function write(filename, content) {
 
 vi.stubEnv('TELEGRAM_BOT_TOKEN', 'test');
 vi.stubEnv('TELEGRAM_CHAT_ID', '11');
-vi.stubEnv('BOT_SHARED_LESSONS', '1');
 vi.stubEnv('OPENTUTOR_DATA_DIR', data);
 vi.stubEnv('OPENTUTOR_LLM', 'openai');
 vi.stubEnv('OPENAI_BASE_URL', 'http://test.invalid');
@@ -210,10 +209,9 @@ it.each(['/progress', '/topics'])('%s gives scoped learners an available command
 });
 
 it.each([
-  ['1', '35', [0, 1, 2]], // listed scoped learner gets in
-  ['1', '', [0]], // shared lessons on, but nobody listed: owner only (#25: strangers stay off the quota)
-  ['0', '35', [0]], // listed but shared lessons explicitly off: owner only
-])('restricts polling to the owner and listed private chats (flag %j, list %j)', async (flag, listed, routed) => {
+  ['35', [0, 1, 2]], // listed scoped learner gets in
+  ['', [0]], // nobody listed: owner only (#25: strangers stay off the quota)
+])('restricts polling to the owner and listed private chats (list %j)', async (listed, routed) => {
   const { scopedChatAllowed } = await import('../../platforms/messaging/shared-lesson-state.js');
   const onUpdate = vi.fn((update) => route(update, channel, skills));
   const telegram = new TelegramChannel({ token: 'test', chatId: 11, onUpdate, acceptPrivateChat: scopedChatAllowed });
@@ -230,15 +228,10 @@ it.each([
     return [owner, learner, callback, ...unrelated].map((update, update_id) => ({ ...update, update_id }));
   });
   telegram.running = true;
-  vi.stubEnv('BOT_SHARED_LESSONS', flag);
   vi.stubEnv('TELEGRAM_SCOPED_CHAT_IDS', listed);
-  try {
-    await telegram._poll();
-    expect(onUpdate.mock.calls.map(([update]) => update.update_id)).toEqual(routed);
-    expect(telegram.offset).toBe(6);
-  } finally {
-    vi.stubEnv('BOT_SHARED_LESSONS', '1');
-  }
+  await telegram._poll();
+  expect(onUpdate.mock.calls.map(([update]) => update.update_id)).toEqual(routed);
+  expect(telegram.offset).toBe(6);
 });
 
 it.each([
@@ -400,34 +393,6 @@ function saveLegacyLesson(chatId) {
   }
 }
 
-it('routes text to a saved legacy lesson while the shared flag is on', async () => {
-  saveLegacyLesson(66);
-  const { getActiveLesson } = await import('../../platforms/messaging/lesson.js');
-  await route(message(66, 'My legacy answer'), channel, skills);
-  expect(getActiveLesson(66).step, lastReply()[1]).toBe(1);
-  await route(message(66, '/next alpha'), channel, skills);
-  expect(lastReply()[1]).toContain('already in progress');
-  await route(message(66, 'My application answer'), channel, skills);
-  expect(getActiveLesson(66)).toBeNull();
-  await route(message(66, '/next alpha'), channel, skills);
-  expect(button('Skip')).toMatch(/^sl:/);
-});
-
-it('routes a current legacy button with the shared flag on and rejects a stale tap', async () => {
-  const choice = saveLegacyLesson(77);
-  const { getActiveLesson } = await import('../../platforms/messaging/lesson.js');
-  const data = `ans:79a82dd1:diagnostic:${choice}`;
-  const count = model.mock.calls.length;
-  await route(tap(77, data, 11), channel, skills);
-  expect(model).toHaveBeenCalledTimes(count);
-  await route(tap(77, data), channel, skills);
-  expect(getActiveLesson(77).step, lastReply()[1]).toBe(1);
-  expect(getActiveLesson(77).assessments[0].score).toBe(1);
-  await route(tap(77, data), channel, skills);
-  expect(lastReply()[1]).toContain('That question has passed');
-  expect(model).toHaveBeenCalledTimes(count + 1);
-});
-
 it('preserves video and article URLs when splitting a resumed lesson reply', async () => {
   const { getSharedLessonState } = await import('../../platforms/messaging/shared-lesson-state.js');
   const state = await getSharedLessonState(88);
@@ -563,16 +528,8 @@ it('sends resource facts inline on Telegram and when the lesson resumes (#516)',
   }
 });
 
-it('enables shared lessons by default when BOT_SHARED_LESSONS is unset and supports /next empty + /switch (#295)', async () => {
-  const { sharedLessonsEnabled, getSharedLessonState } = await import('../../platforms/messaging/shared-lesson-state.js');
-  vi.stubEnv('BOT_SHARED_LESSONS', '');
-  expect(sharedLessonsEnabled()).toBe(true);
-  vi.stubEnv('BOT_SHARED_LESSONS', '0');
-  expect(sharedLessonsEnabled()).toBe(false);
-  vi.stubEnv('BOT_SHARED_LESSONS', 'false');
-  expect(sharedLessonsEnabled()).toBe(false);
-  vi.stubEnv('BOT_SHARED_LESSONS', '');
-
+it('supports owner /switch against shared SQLite active_topics (#295)', async () => {
+  const { getSharedLessonState } = await import('../../platforms/messaging/shared-lesson-state.js');
   // Owner /switch updates shared SQLite active_topics even for topics started on the web.
   const ownerState = await getSharedLessonState(11);
   await ownerState.updateProgress((p) => { p.active_topics = ['alpha', 'beta']; });

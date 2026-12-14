@@ -1,10 +1,9 @@
 import cron from 'node-cron';
 import { readCurriculumContent } from '../../lib/core/progress.js';
 import { PATHS, SCHEDULE } from './config.js';
-import { getActiveLesson } from './lesson.js';
 import { log } from './logger.js';
 import { deliverSharedLesson } from './shared-lesson.js';
-import { getTelegramStudentState, sharedLessonsEnabled, sharedPrivateChatAllowed, sharedRoot, usesSharedGroup, validTopicSlug } from './shared-lesson-state.js';
+import { getTelegramStudentState, sharedPrivateChatAllowed, sharedRoot, usesSharedGroup, validTopicSlug } from './shared-lesson-state.js';
 import { listGroupIds, readGroupConfig, writeGroupConfig } from './state.js';
 
 const groupJobs = new Map();
@@ -19,8 +18,6 @@ async function deliverGroup(chatId, config, channel, skills) {
   deliveries.add(chatId);
   try {
     for (const member of memberIds(config)) {
-      // #295: Keep a lesson already underway on the legacy engine answerable during rollout.
-      if (getActiveLesson(member)) continue;
       try {
         await deliverSharedLesson(config.topic, member, channel, skills, chatId);
       } catch {
@@ -138,7 +135,6 @@ function startGroupScheduler(chatId, channel, skills) {
 }
 
 export function startGroupSchedulers(channel, skills) {
-  if (!sharedLessonsEnabled()) return;
   for (const chatId of listGroupIds()) startGroupScheduler(chatId, channel, skills);
 }
 

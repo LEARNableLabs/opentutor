@@ -3,7 +3,6 @@ import fs from 'fs';
 import path from 'path';
 
 // #295 Phase 1: exercises legacy filesystem /add path; shared-lesson parity is tested in shared-lesson.test.js.
-vi.stubEnv('BOT_SHARED_LESSONS', '0');
 
 // #316 — /add of a course that already exists. Commands, onboarding, curriculum
 // and state are REAL and run against a temp dir; the model and research are not.
@@ -26,7 +25,7 @@ const { PATHS } = await vi.hoisted(async () => {
   return { PATHS };
 });
 
-vi.mock('../../platforms/messaging/config.js', () => ({ PATHS }));
+vi.mock('../../platforms/messaging/config.js', () => ({ PATHS, TELEGRAM: { chatId: 1 }, SCHEDULE: { timezone: 'UTC' } }));
 vi.mock('../../platforms/messaging/claude.js', () => ({ generate: vi.fn() }));
 vi.mock('../../lib/adapters/index.js', () => ({ createPipelineAdapterFromEnv: () => ({ generate }) }));
 vi.mock('../../platforms/messaging/context.js', () => ({ buildOnboardingPrompt: vi.fn(() => ({})) }));

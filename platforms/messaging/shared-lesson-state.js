@@ -13,10 +13,8 @@ const SCHEDULE_MIGRATION = 'bot_lesson_schedule_v1';
 const DAY_MS = 86_400_000;
 export const validTopicSlug = (slug) => typeof slug === 'string' && /^[a-z0-9][a-z0-9-]{0,79}$/.test(slug);
 
-export const sharedLessonsEnabled = () => !['0', 'false'].includes(process.env.BOT_SHARED_LESSONS);
-export const usesSharedGroup = (chatId) => sharedLessonsEnabled() && Number.isSafeInteger(chatId) && chatId < 0;
-export const usesSharedLessons = (chatId) => sharedLessonsEnabled()
-  && Number.isSafeInteger(chatId) && chatId > 0;
+export const usesSharedGroup = (chatId) => Number.isSafeInteger(chatId) && chatId < 0;
+export const usesSharedLessons = (chatId) => Number.isSafeInteger(chatId) && chatId > 0;
 export const isScopedLessonChat = (chatId) => usesSharedLessons(chatId)
   && TELEGRAM?.chatId != null && chatId !== TELEGRAM.chatId;
 
@@ -27,20 +25,9 @@ export async function getSharedReviewState(chatId) {
   return state;
 }
 
-// Null sends the caller to the filesystem: shared lessons are off, or the owner's import is waiting.
 export async function getSharedViewState(chatId) {
   if (!usesSharedLessons(chatId)) return null;
-  const state = await getSharedLessonState(chatId);
-  if (isScopedLessonChat(chatId) || !await legacyLessonInFlight(chatId)) return state;
-  const imported = await state.readKV(MIGRATION) != null && await state.readKV(SCHEDULE_MIGRATION) != null;
-  return imported ? state : null;
-}
-
-// A lesson started before the upgrade saves its results to the filesystem only. Imported on
-// demand: lesson.js imports this module.
-async function legacyLessonInFlight(chatId) {
-  const { getActiveLesson } = await import('./lesson.js');
-  return !!getActiveLesson(chatId);
+  return getSharedLessonState(chatId);
 }
 
 // A configured owner chat keeps strangers off the install's model quota (#25). Other private chats
@@ -220,8 +207,6 @@ export async function getSharedLessonState(chatId, { group = false } = {}) {
   if (!state) throw new Error('Telegram student is unavailable');
   // #295: Only the configured private chat can claim the legacy unnamed profile.
   const workspace = scoped ? path.join(PATHS.workspace, 'students', String(chatId)) : PATHS.workspace;
-  // The imports run once, so the owner's wait for that lesson's results.
-  if (!scoped && await legacyLessonInFlight(chatId)) return state;
   const root = await sharedRoot();
   // A registered numeric id belongs to the web student, even with a free Telegram id.
   await migrateBotLessonFiles(state, workspace, scoped ? async () => !await findStudent(root, String(chatId)) : undefined);

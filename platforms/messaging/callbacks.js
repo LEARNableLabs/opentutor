@@ -3,8 +3,7 @@
  * Handles suggested lesson answers, flashcard reviews, and onboarding choices.
  */
 
-import { getActiveLesson, handleLessonAnswer } from './lesson.js';
-import { suggestedAnswers } from '../../lib/core/answer-options.js';
+import { handleLessonAnswer } from './lesson.js';
 import { log } from './logger.js';
 import { usesSharedLessons, isScopedLessonChat } from './shared-lesson-state.js';
 
@@ -25,38 +24,16 @@ export async function handleCallback(callbackQuery, channel, skills) {
   if (usesSharedLessons(chatId)) {
     if (callbackQuery.from?.id !== chatId) return;
     if (data.startsWith('sl:')) {
-      if (getActiveLesson(chatId)) return channel.sendMessage(chatId, 'That question has passed. Answer the latest one.');
       return handleLessonAnswer('', chatId, channel, { callbackData: data, messageId });
     }
-    if (!data.startsWith('ans:') && isScopedLessonChat(chatId)) return;
+    if (isScopedLessonChat(chatId)) return;
   }
 
-  // Suggested answer option tapped during Socratic lesson
+  // Legacy ans: buttons from pre-#295 lessons have expired.
   if (data.startsWith('ans:')) {
-    const match = data.match(/^ans:([a-f0-9]{8}):(\w+):(\d+)$/);
-    const passed = async () => {
-      try { await channel.editMessageButtons(chatId, messageId, []); } catch {}
-      await channel.sendMessage(chatId, 'That question has passed. Answer the latest one, by tapping or in your own words.');
-    };
-    // Buttons from before lesson ids carry topic and day instead: they belong to a lesson that has moved on.
-    if (!match) return passed();
-    const [, lessonId, step, index] = match;
-    const active = getActiveLesson(chatId);
-    if (!active) {
-      await channel.sendMessage(chatId, "That lesson has ended. Type /next for a new one.");
-      return;
-    }
-    // A button answers only the question it came with: after a typed answer the old buttons stay on
-    // screen, and a tap there must not answer whatever the lesson asks now (#259).
-    if (active.id !== lessonId || active.steps?.[active.step] !== step) return passed();
-    // The same cleaned list the buttons were built from (#255), so a tap sends what it showed.
-    const options = suggestedAnswers(active.plan, step);
-    const choice = Number(index);
-    const answerText = options?.[choice];
-    if (!answerText) return passed();
     try { await channel.editMessageButtons(chatId, messageId, []); } catch {}
-    if (getActiveLesson(chatId) !== active) return true;
-    return handleLessonAnswer(answerText, chatId, channel, choice);
+    await channel.sendMessage(chatId, 'That question has passed. Type /next to see your current question.');
+    return;
   }
 
   // Flashcard callbacks
