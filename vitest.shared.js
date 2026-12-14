@@ -29,7 +29,6 @@ export const testEnv = {
       BOT_DEV_GITHUB_TOKEN: '',
       BOT_DEV_GITHUB_FORK: '',
       BOT_DEV_GITHUB_PUSH_TOKEN: '',
-      BOT_SHARED_LESSONS: '',
       TELEGRAM_SCOPED_CHAT_IDS: '',
       CLAUDE_BACKEND: '',
       CLAUDE_CHEAP_MODEL: '',

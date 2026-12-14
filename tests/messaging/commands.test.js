@@ -1,8 +1,5 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 
-// #295 Phase 1: unit-mocks filesystem state.js; shared-lesson command parity is tested in shared-lesson.test.js.
-vi.stubEnv('BOT_SHARED_LESSONS', '0');
-
 vi.mock('../../platforms/messaging/state.js', () => ({
   readProgress: vi.fn(),
   updateProgress: vi.fn(),
@@ -48,10 +45,23 @@ vi.mock('../../platforms/messaging/logger.js', () => ({
 }));
 
 // The real one exits without a Telegram token.
-vi.mock('../../platforms/messaging/config.js', () => ({ SCHEDULE: { timezone: 'America/Los_Angeles' } }));
+vi.mock('../../platforms/messaging/config.js', () => ({ SCHEDULE: { timezone: 'America/Los_Angeles' }, TELEGRAM: { chatId: 123 } }));
+
+vi.mock('../../platforms/messaging/shared-lesson-state.js', () => ({
+  isScopedLessonChat: () => false,
+  validTopicSlug: (s) => typeof s === 'string' && /^[a-z0-9][a-z0-9-]{0,79}$/.test(s),
+  getSharedLessonState: async () => ({
+    readProgress: () => readProgress(),
+    updateProgress: (fn) => updateProgress(fn),
+    readCurriculum: (slug) => readCurriculum(slug),
+    readDomainFile: (slug, file) => readDomainFile(slug, file),
+  }),
+  getSharedViewState: async () => null,
+  getSharedReviewState: async () => null,
+}));
 
 import { isCommand, handleCommand } from '../../platforms/messaging/commands.js';
-import { readProgress, updateProgress, getTopicProgress, listTopics } from '../../platforms/messaging/state.js';
+import { readProgress, updateProgress, getTopicProgress, listTopics, readCurriculum, readDomainFile } from '../../platforms/messaging/state.js';
 import { deliverNextLesson } from '../../platforms/messaging/lesson.js';
 import { startScheduler } from '../../platforms/messaging/scheduler.js';
 import { generateAndRegisterTopic } from '../../platforms/messaging/curriculum.js';
@@ -115,7 +125,7 @@ describe('handleCommand', () => {
     await handleCommand('/next', 123, channel, new Map());
     expect(channel.sendMessage).toHaveBeenCalledWith(
       123,
-      expect.stringContaining("don't have any active topics"),
+      expect.stringContaining('/add'),
     );
   });
 

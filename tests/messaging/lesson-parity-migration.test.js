@@ -18,7 +18,6 @@ const school = {
 
 vi.stubEnv('OPENTUTOR_DATA_DIR', data);
 vi.stubEnv('TELEGRAM_CHAT_ID', String(owner));
-vi.stubEnv('BOT_SHARED_LESSONS', '1');
 vi.stubEnv('OPENTUTOR_LLM', 'openai');
 vi.stubEnv('OPENAI_BASE_URL', 'http://model.invalid');
 const { route } = await import('../../platforms/messaging/router.js');
@@ -133,7 +132,6 @@ it('runs the same graded steps, retry, completion, learning events and SM-2 on w
 it('keeps legacy file progress and SQLite data, and imports an outstanding review card once (#295)', async () => {
   vi.useFakeTimers({ toFake: ['Date'] });
   try {
-    vi.stubEnv('BOT_SHARED_LESSONS', '');
     legacy.writeProgress({ active_topics: [slug], history: [], schedule: { timezone: 'UTC', paused: true } });
     legacy.writeUser('Legacy student profile');
     vi.setSystemTime(new Date('2025-04-09T12:00:00Z'));
@@ -156,7 +154,6 @@ it('keeps legacy file progress and SQLite data, and imports an outstanding revie
     const before = legacy.readProgress();
     root.writeProgress({ active_topics: ['web-topic'], history: [existing, before.history[0]] });
 
-    vi.stubEnv('BOT_SHARED_LESSONS', '1');
     await say(owner, '/progress');
     const state = await getSharedReviewState(owner);
     const migrated = await progressView(state, 'UTC', +now);

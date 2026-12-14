@@ -3,7 +3,7 @@
  */
 
 import { readProgress, updateProgress, getTopicProgress, readDomainFile, readCurriculum } from './state.js';
-import { deliverNextLesson, getActiveLesson } from './lesson.js';
+import { deliverNextLesson } from './lesson.js';
 import { generateQuiz } from './quiz.js';
 import { startScheduler, stopOwnerScheduler } from './scheduler.js';
 import { generateAndRegisterTopic } from './curriculum.js';
@@ -14,7 +14,7 @@ import { log } from './logger.js';
 import { SCHEDULE } from './config.js';
 import { sendStructuredMessage, existingCourseMessage } from './message.js';
 import { topicProgress } from '../../lib/core/progress.js';
-import { getSharedLessonState, getSharedReviewState, getSharedViewState, isScopedLessonChat, usesSharedLessons, validTopicSlug } from './shared-lesson-state.js';
+import { getSharedLessonState, getSharedReviewState, getSharedViewState, isScopedLessonChat, validTopicSlug } from './shared-lesson-state.js';
 
 export function isCommand(text) {
   return text.startsWith('/');
@@ -50,40 +50,18 @@ export async function handleCommand(text, chatId, channel, skills) {
 }
 
 async function cmdNext(chatId, channel, skills, args) {
-  if (usesSharedLessons(chatId)) {
-    const legacy = getActiveLesson(chatId);
-    if (legacy) return deliverNextLesson(legacy.topicSlug, chatId, channel, skills);
-    const state = await getSharedLessonState(chatId);
-    const { active_topics } = await lessonProgress(chatId, state);
-    const slug = args.trim().toLowerCase();
-    const topic = resolveTopic(slug, active_topics) || (validTopicSlug(slug) ? slug : null);
-    if (!topic) {
-      return channel.sendMessage(chatId, !slug && !active_topics?.length
-        ? noTopicsMessage(chatId)
-        : isScopedLessonChat(chatId)
-          ? 'Type /next followed by a topic slug to start a lesson.'
-          : 'Topic not found — try /topics to see your list');
-    }
-    return deliverNextLesson(topic, chatId, channel, skills);
-  }
-  const progress = readProgress();
-  if (!progress.active_topics?.length) {
-    await channel.sendMessage(chatId, "You don't have any active topics yet. Type /add to start learning something!");
-    return;
-  }
-  const topic = resolveTopic(args, progress.active_topics);
+  const state = await getSharedLessonState(chatId);
+  const { active_topics } = await lessonProgress(chatId, state);
+  const slug = args.trim().toLowerCase();
+  const topic = resolveTopic(slug, active_topics) || (validTopicSlug(slug) ? slug : null);
   if (!topic) {
-    await channel.sendMessage(chatId, 'Topic not found — try /topics to see your list');
-    return;
+    return channel.sendMessage(chatId, !slug && !active_topics?.length
+      ? noTopicsMessage(chatId)
+      : isScopedLessonChat(chatId)
+        ? 'Type /next followed by a topic slug to start a lesson.'
+        : 'Topic not found — try /topics to see your list');
   }
-
-  // Session resume: check learning.md for continuity
-  const resumeNote = buildResumeNote(topic);
-  if (resumeNote) {
-    await channel.sendMessage(chatId, resumeNote);
-  }
-
-  await deliverNextLesson(topic, chatId, channel, skills);
+  return deliverNextLesson(topic, chatId, channel, skills);
 }
 
 async function cmdQuiz(chatId, channel, skills, args) {
@@ -300,29 +278,6 @@ async function cmdStart(chatId, channel, skills) {
     return startOnboarding(chatId, channel, skills);
   }
   await channel.sendMessage(chatId, 'Welcome back! Type /next for your next lesson or /help to see commands.');
-}
-
-// ── Session resume ─────────────────────────────────────────
-
-function buildResumeNote(topicSlug) {
-  const learningMd = readDomainFile(topicSlug, 'learning.md');
-  if (!learningMd) return null;
-
-  const dateMatch = learningMd.match(/\*\*Date:\*\*\s*(\d{4}-\d{2}-\d{2})/);
-  if (!dateMatch) return null;
-
-  const lastDate = dateMatch[1];
-  const today = new Date().toISOString().split('T')[0];
-  if (lastDate === today) return null;
-
-  const lastLessonMatch = learningMd.match(/\*\*Last lesson:\*\*\s*Day \d+ — (.+)/);
-  const nextLessonMatch = learningMd.match(/\*\*Next lesson:\*\*\s*Day \d+ — (.+)/);
-  const lastTitle = lastLessonMatch?.[1] || 'your last lesson';
-  const nextTitle = nextLessonMatch?.[1];
-
-  let note = `Welcome back! Last time we covered <b>${lastTitle}</b>.`;
-  if (nextTitle) note += ` Today we'll tackle <b>${nextTitle}</b>.`;
-  return note;
 }
 
 // ── Helpers ─────────────────────────────────────────────────

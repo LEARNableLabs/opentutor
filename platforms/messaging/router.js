@@ -7,7 +7,7 @@ import { handleCommand, isCommand } from './commands.js';
 import { handleCallback } from './callbacks.js';
 import { handleOnboarding, isOnboarding } from './onboarding.js';
 import { handleChat } from './chat.js';
-import { getActiveLesson, handleLessonAnswer } from './lesson.js';
+import { handleLessonAnswer } from './lesson.js';
 import { isGroupChat, addGroupMember, appendMemory, findReviewCard, findSharedReviewCard } from './state.js';
 import { recordCardAnswer } from './recall.js';
 import { runWithReqId, log } from './logger.js';
@@ -113,13 +113,10 @@ async function dispatch(update, channel, skills, devMode) {
     return handleCommand(text, chatId, channel, skills);
   }
 
-  // Active Socratic lesson — route free-text answers to lesson handler
+  // Active Socratic lesson — route free-text answers to shared lessonTurn handler (#295).
   if (sharedLessons) {
     if (await handleLessonAnswer(text, chatId, channel)) return;
-    // #295: The pilot's other bot flows still use the installation's files.
     if (isScopedLessonChat(chatId)) return channel.sendMessage(chatId, 'Type /next followed by a topic slug to start a lesson.');
-  } else if (getActiveLesson(chatId)) {
-    return handleLessonAnswer(text, chatId, channel);
   }
 
   // Onboarding flow (if active)

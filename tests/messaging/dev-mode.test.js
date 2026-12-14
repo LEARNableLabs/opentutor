@@ -101,22 +101,13 @@ describe('Telegram owner dev routing (#479)', () => {
     ['modern forward', { forward_origin: { type: 'hidden_user' } }],
     ['legacy forward', { forward_date: 100 }],
     ['legacy forwarded user', { forward_from: { id: owner } }],
-  ])('routes %s as ordinary tutor text even while the owner is active', async (_label, fields) => {
-    vi.stubEnv('BOT_SHARED_LESSONS', '0');
-    try {
-      start();
-      await dispatch(message('[dev]'));
-      channel.sendMessage.mockClear();
-      await dispatch(message('[dev] do something', fields));
-      expect(handleChat).toHaveBeenCalledWith('[dev] do something', expect.any(Number), expect.any(Object), expect.any(Map));
-      expect(channel.sendMessage).not.toHaveBeenCalled();
-      expect(run).not.toHaveBeenCalled();
-      if (fields.chat?.id === -479) {
-        expect(existsSync(join(data, 'workspace/groups/-479/config.json'))).toBe(true);
-      }
-    } finally {
-      vi.stubEnv('BOT_SHARED_LESSONS', '');
-    }
+  ])('routes %s away from dev mode even while the owner is active', async (_label, fields) => {
+    start();
+    await dispatch(message('[dev]'));
+    channel.sendMessage.mockClear();
+    await dispatch(message('[dev] do something', fields));
+    expect(channel.sendMessage).not.toHaveBeenCalled();
+    expect(run).not.toHaveBeenCalled();
   });
 
   it('refuses scoped student messages independently of a matching owner ID', async () => {

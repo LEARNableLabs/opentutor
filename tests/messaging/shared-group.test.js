@@ -20,7 +20,6 @@ const jobs = new Map();
 vi.stubEnv('TELEGRAM_BOT_TOKEN', 'test');
 vi.stubEnv('TELEGRAM_CHAT_ID', String(owner));
 vi.stubEnv('TELEGRAM_SCOPED_CHAT_IDS', `${alice},${bob}`);
-vi.stubEnv('BOT_SHARED_LESSONS', '1');
 vi.stubEnv('OPENTUTOR_DATA_DIR', data);
 vi.stubEnv('OPENTUTOR_LLM', 'openai');
 vi.stubEnv('OPENAI_API_KEY', 'test');
@@ -73,7 +72,6 @@ const events = (id) => state(id).readLearningEvents();
 const run = (update) => route(update, telegram, skills);
 
 beforeEach(() => {
-  vi.stubEnv('BOT_SHARED_LESSONS', '1');
   vi.stubEnv('TELEGRAM_SCOPED_CHAT_IDS', `${alice},${bob}`);
   scheduler.stopScheduler();
   jobs.clear();
@@ -283,14 +281,6 @@ it('routes the owner’s new private lesson back to the unnamed store', async ()
   expect(events(owner)).toHaveLength(1);
   expect(root.readLearningEvents().at(-1)?.data).toMatchObject({ topic: 'beta', grade: 0.8 });
   expect(root.readLearningEvents().at(-1)?.data).not.toHaveProperty('telegram_group_id');
-});
-
-it('keeps the legacy group command path with the flag off', async () => {
-  vi.stubEnv('BOT_SHARED_LESSONS', '0');
-  await run(message(alice, '/topics', group));
-  expect(sent(group).at(-1)?.text).toContain('Your Topics');
-  expect(sent(group).at(-1)?.text).toContain('beta');
-  expect(model).not.toHaveBeenCalled();
 });
 
 it('ignores group commands addressed to another bot', async () => {

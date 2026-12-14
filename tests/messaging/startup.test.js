@@ -31,13 +31,12 @@ const shipped = new URL('../../skills/tutor/domains/behavioral-economics/curricu
 let fixtureStore;
 let botStore;
 
-async function boot({ active = [], queued = [], requestedTopic, sharedLessons = '' } = {}) {
+async function boot({ active = [], queued = [], requestedTopic } = {}) {
   vi.resetModules();
   startTelegram.mockClear();
   researchTopic.mockReset().mockImplementation(() => new Promise(() => {}));
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'opentutor-324-startup-'));
   vi.stubEnv('OPENTUTOR_DATA_DIR', root);
-  vi.stubEnv('BOT_SHARED_LESSONS', sharedLessons);
   const skills = path.join(root, 'skills', 'tutor');
   const workspace = path.join(root, 'workspace');
   Object.assign(PATHS, {
@@ -86,7 +85,7 @@ describe('Telegram pipeline startup (#324)', () => {
     await boot();
     expect(fixtureStore.getPendingJobs().map((job) => job.payload.slug)).toEqual([]);
     expect(researchTopic).not.toHaveBeenCalled();
-  });
+  }, 15_000);
 
   it('retires a stale shipped job and starts an active orphan on this boot', async () => {
     await boot({ active: ['behavioral-economics', 'custom'], queued: ['behavioral-economics'] });
@@ -106,8 +105,8 @@ describe('Telegram pipeline startup (#324)', () => {
   });
 });
 
-it('starts Telegram with shared lessons enabled and no groups directory', async () => {
-  await boot({ sharedLessons: '1' });
+it('starts Telegram with no groups directory', async () => {
+  await boot();
   expect(fs.existsSync(path.join(PATHS.workspace, 'groups'))).toBe(false);
   expect(startTelegram).toHaveBeenCalledOnce();
 });

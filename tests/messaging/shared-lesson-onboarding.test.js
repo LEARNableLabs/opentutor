@@ -15,7 +15,6 @@ fs.writeFileSync(path.join(domain, 'curriculum.json'), JSON.stringify({
   lessons: [{ lesson: 1, title: 'Alpha', concepts: ['alpha'], type: 'mini-lesson', status: 'pending' }],
 }));
 
-vi.stubEnv('BOT_SHARED_LESSONS', '1');
 vi.stubEnv('TELEGRAM_CHAT_ID', '11');
 vi.stubEnv('OPENTUTOR_DATA_DIR', data);
 vi.stubEnv('OPENTUTOR_LLM', 'openai');

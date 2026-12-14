@@ -15,8 +15,7 @@ vi.mock('../../platforms/messaging/state.js', () => ({
 }));
 vi.mock('../../platforms/messaging/shared-lesson-state.js', () => ({
   getSharedReviewState: vi.fn(), isScopedLessonChat: vi.fn(() => false),
-  // #479: The router checks shared groups first, even in a fixture for legacy chats.
-  usesSharedGroup: vi.fn(() => false), usesSharedLessons: vi.fn(() => false), LegacyLessonStateError: class extends Error {},
+  usesSharedGroup: vi.fn(() => false), usesSharedLessons: vi.fn(() => true), LegacyLessonStateError: class extends Error {},
 }));
 vi.mock('../../platforms/messaging/recall.js', () => ({ recordCardAnswer: vi.fn() }));
 vi.mock('../../platforms/messaging/voice.js', () => ({ readVoice: vi.fn() }));
@@ -150,14 +149,11 @@ describe('lesson, voice and groups (#457)', () => {
   });
 
   it('reacts in the group and never quotes a group message from a DM', async () => {
-    isGroupChat.mockReturnValue(true);
-    getActiveLesson.mockReturnValue({});
-    handleLessonAnswer.mockImplementation(async (_t, _chatId, ch) => {
-      await ch.sendMessage(1234, 'private feedback'); // the student's DM
-      await ch.sendMessage(-100, 'group stats');
-      return true;
-    });
-    await route({ message: { text: 'answer', message_id: 77, chat: { id: -100 }, from: { id: 1234 } } }, channel(), new Map());
+    const { replyingTo, markSeen } = await import('../../platforms/messaging/ack.js');
+    const wrapped = replyingTo(channel(), { message_id: 77, chat: { id: -100 }, from: { id: 1234 } });
+    markSeen(wrapped);
+    await wrapped.sendMessage(1234, 'private feedback'); // the student's DM
+    await wrapped.sendMessage(-100, 'group stats');
 
     expect(reactions()[0].body.chat_id).toBe(-100);
     const dm = sent().find((c) => c.body.chat_id === 1234);
