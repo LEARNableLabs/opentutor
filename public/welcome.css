@@ -1126,6 +1126,14 @@ body.landing-page footer {
   position: relative;
   z-index: 2;
 }
+body.landing-page footer .footer-brand {
+  display: inline-flex;
+  align-items: center;
+}
+body.landing-page footer .footer-wordmark {
+  height: 30px;
+  width: auto;
+}
 body.landing-page .hero {
   display: flex;
   flex-direction: column;
