@@ -760,17 +760,3 @@ demoForm.addEventListener('submit', async (event) => {
   syncDemoLimitControls();
   demoNext.hidden = false;
 });
-
-// #593: one-click copy for the AI agent skill install command.
-const copySkillBtn = document.querySelector('#copy-skill-cmd');
-const skillInstallCmd = document.querySelector('#skill-install-cmd');
-copySkillBtn?.addEventListener('click', async () => {
-  const cmd = skillInstallCmd?.textContent?.trim() || 'npx skills add LEARNableLabs/opentutor';
-  try {
-    await navigator.clipboard?.writeText(cmd);
-    copySkillBtn.textContent = 'Copied!';
-    setTimeout(() => { copySkillBtn.textContent = 'Copy'; }, 2000);
-  } catch {
-    copySkillBtn.textContent = 'Select & copy';
-  }
-});
