@@ -154,7 +154,7 @@ describe('parseCitations (#301)', () => {
     const file = path.resolve(import.meta.dirname, '../skills/tutor/domains/behavioral-economics/research.md');
     const works = parseCitations(fs.readFileSync(file, 'utf8'), 'research.md').filter((c) => c.line >= 50);
     expect(works).toHaveLength(5);
-    expect(works.map((c) => c.authors[0])).toEqual(['Douglas M. Bates', 'Alessandro Liberati', 'Paul DiMaggio', 'Patricia Cohen', 'Stanley Wasserman']);
+    expect(works.map((c) => c.authors[0])).toEqual(['Douglas M. Bates', 'Alessandro Liberati', 'Paul DiMaggio', 'Patricia Cohen', 'Paul Michael Romer']);
   });
 
   it('keeps the closing quote of a title that ends in a quoted phrase', () => {
