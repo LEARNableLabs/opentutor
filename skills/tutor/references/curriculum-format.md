@@ -53,6 +53,29 @@ Curricula live in `domains/<topic-slug>/curriculum.json` — one file per topic,
 | `status` | string | `pending`, `completed`, or `skipped` |
 | `delivered` | string? | ISO date when delivered (set at runtime) |
 
+### Revisions
+
+A student's progress is saved by lesson number, so a number has to keep meaning the same
+lesson. When a rebuild reorders, inserts or replaces lessons, give the curriculum a new
+`revision` (a short string: `"2"`, `"3"`, ...). A curriculum without one is revision `"1"`.
+Link fixes, wording and typo fixes keep the revision.
+
+```json
+{
+  "revision": "2",
+  "carryover": { "from": "1", "lessons": { "3": 5, "4": 6 } },
+  "lessons": [ ... ]
+}
+```
+
+- Students start the new revision clean. Their completions under the earlier revision are
+  kept, and count again if the course is rolled back to it.
+- `carryover` is optional. It maps an earlier revision's lesson number to the new number of
+  the same, unchanged lesson; only lessons listed there keep their completion. List a lesson
+  only if it teaches the same thing.
+- A lesson a student had in progress from the earlier revision is not resumed; they continue
+  from the new revision's first unfinished lesson.
+
 ### Sizing Guidelines
 
 Let the material dictate the curriculum size — don't force every topic into the same shape.

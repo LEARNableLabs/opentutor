@@ -27,11 +27,16 @@ Never write any of them into the skill's own `domains/` folder: it is read-only 
 1. **Find the lesson.** Read the topic's `curriculum.json`, then `completions.json`:
 
    ```json
-   { "<slug>": { "<day>": { "date": "YYYY-MM-DD", "engagement": "<grade>" } } }
+   { "<course key>": { "<day>": { "date": "YYYY-MM-DD", "engagement": "<grade>" } } }
    ```
 
-   `<day>` is the lesson's `day` or `lesson` number. A lesson listed there, or marked
-   `completed` in the curriculum, is done; the next lesson is the first that is not.
+   `<day>` is the lesson's `day` or `lesson` number. A lesson number means something only
+   in one revision of a course, so the course key is the slug when the curriculum names no
+   `revision` (or `"1"`), and `<slug>@<revision>` otherwise. A lesson listed under that key,
+   or marked `completed` in the curriculum, is done; the next lesson is the first that is
+   not. Other keys for the same slug belong to earlier revisions: keep them, never count
+   them, except for lessons the curriculum's `carryover` maps (see
+   [curriculum-format.md](curriculum-format.md#revisions)).
 2. **Read `practice-feedback.md` first.** Its directives are binding.
 3. **Read `learning.md`** for the student model (see [The student model](#the-student-model)).
 
@@ -149,8 +154,8 @@ records nothing.
      characters: `high`
    - three or more answers averaging over 15 characters, or an average over 30: `engaged`
    - average over 10: `brief`; otherwise `minimal`
-3. **Record completion** in `completions.json` with that grade (not for a review), and add
-   the session to `progress.json`.
+3. **Record completion** in `completions.json` under the course key of the revision you
+   taught from, with that grade (not for a review), and add the session to `progress.json`.
 4. **Rewrite `learning.md`** (below). Read the old one first for its ratings.
 5. **Run the practice rules** and rewrite `practice-feedback.md`.
 

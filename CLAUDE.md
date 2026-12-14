@@ -197,6 +197,8 @@ omitting it is the original single-user install, unchanged.
 
 So `lesson.status` and `lesson.engagement` still exist on the object every reader sees, but they are derived — never stored in the tracked file. Anything writing a curriculum back to disk goes through `withoutRuntimeFields()`. Curricula that still carry completion in content are migrated on first read.
 
+A lesson number means something only within one **revision** of a course (#336). A curriculum's optional `revision` field defaults to `"1"`. Completions are kept per course key: the slug for revision `"1"`, `<slug>@<revision>` otherwise, in `completions.json` and in `lessons_completed.slug` alike, so no schema change was needed and existing rows keep their meaning. A rebuild that reorders or replaces lessons bumps the revision: students start clean, old completions stay, and only lessons in the curriculum's `carryover` map carry across. An in-flight lesson records `courseRevision` and is dropped, not resumed, once its course moves on. See `curriculum-format.md#revisions`.
+
 ## LLM backends
 
 Set `OPENTUTOR_LLM` to `claude-sdk`, `cli-claude`, `cli-gemini`, `openai`, `openrouter`, `ollama`, `gemini`, or `venice`. `cli-claude` runs `claude -p` (also `cli`, `claude-cli`) and `cli-gemini` runs Antigravity's `agy -p` (also `agy`), each on the local CLI login (#540). With neither `OPENTUTOR_LLM` nor `CLAUDE_BACKEND` set, the factory checks `ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY`, then `OPENAI_API_KEY`.
