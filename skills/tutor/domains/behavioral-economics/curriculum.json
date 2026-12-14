@@ -92,6 +92,24 @@
     },
     {
       "lesson": 5,
+      "module": "The Rational Agent and Its Cracks",
+      "title": "Review: Can you predict what homo economicus would do, and say which pillar you just leaned on?",
+      "concepts": [
+        "expected utility",
+        "exponential discounting",
+        "self-interest",
+        "bounded rationality"
+      ],
+      "difficulty": 1,
+      "type": "review",
+      "resources": [
+        "https://en.wikipedia.org/wiki/Homo_economicus",
+        "https://en.wikipedia.org/wiki/Expected_utility_hypothesis"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 6,
       "module": "Heuristics and Biases",
       "title": "Why does spinning a random wheel change your guess about a fact you know nothing about?",
       "concepts": [
@@ -108,7 +126,7 @@
       "status": "pending"
     },
     {
-      "lesson": 6,
+      "lesson": 7,
       "module": "Heuristics and Biases",
       "title": "Why did more people die on American roads after 9/11?",
       "concepts": [
@@ -125,7 +143,7 @@
       "status": "pending"
     },
     {
-      "lesson": 7,
+      "lesson": 8,
       "module": "Heuristics and Biases",
       "title": "Is Linda a bank teller, or a feminist bank teller?",
       "concepts": [
@@ -143,7 +161,7 @@
       "status": "pending"
     },
     {
-      "lesson": 8,
+      "lesson": 9,
       "module": "Heuristics and Biases",
       "title": "Why do most drivers think they're better than average?",
       "concepts": [
@@ -161,7 +179,7 @@
       "status": "pending"
     },
     {
-      "lesson": 9,
+      "lesson": 10,
       "module": "Heuristics and Biases",
       "title": "Would you pick the program that saves 200 lives, or the one where 400 people die?",
       "concepts": [
@@ -178,7 +196,7 @@
       "status": "pending"
     },
     {
-      "lesson": 10,
+      "lesson": 11,
       "module": "Heuristics and Biases",
       "title": "Review: How many biases can you find in one bad investment decision?",
       "concepts": [
@@ -195,7 +213,7 @@
       "status": "pending"
     },
     {
-      "lesson": 11,
+      "lesson": 12,
       "module": "Risk, Reference Points and Prospect Theory",
       "title": "Which gamble, and which urn, would you choose? And why does your answer break expected utility?",
       "concepts": [
@@ -214,7 +232,7 @@
       "status": "pending"
     },
     {
-      "lesson": 12,
+      "lesson": 13,
       "module": "Risk, Reference Points and Prospect Theory",
       "title": "Why does losing $100 hurt more than winning $100 feels good?",
       "concepts": [
@@ -233,7 +251,7 @@
       "status": "pending"
     },
     {
-      "lesson": 13,
+      "lesson": 14,
       "module": "Risk, Reference Points and Prospect Theory",
       "title": "Why won't you sell a mug for the price you'd never pay for it?",
       "concepts": [
@@ -251,7 +269,7 @@
       "status": "pending"
     },
     {
-      "lesson": 14,
+      "lesson": 15,
       "module": "Risk, Reference Points and Prospect Theory",
       "title": "Why do the same people buy lottery tickets and insurance?",
       "concepts": [
@@ -268,7 +286,7 @@
       "status": "pending"
     },
     {
-      "lesson": 15,
+      "lesson": 16,
       "module": "Risk, Reference Points and Prospect Theory",
       "title": "Why is $20 found on the street easier to spend than $20 from your paycheck?",
       "concepts": [
@@ -287,7 +305,7 @@
       "status": "pending"
     },
     {
-      "lesson": 16,
+      "lesson": 17,
       "module": "Risk, Reference Points and Prospect Theory",
       "title": "Review: Can you explain loss aversion to a friend in three sentences?",
       "concepts": [
@@ -304,7 +322,7 @@
       "status": "pending"
     },
     {
-      "lesson": 17,
+      "lesson": 18,
       "module": "Time and Self-Control",
       "title": "$100 today or $110 tomorrow? Now compare a year from now with a year and a day.",
       "concepts": [
@@ -321,7 +339,7 @@
       "status": "pending"
     },
     {
-      "lesson": 18,
+      "lesson": 19,
       "module": "Time and Self-Control",
       "title": "How can two numbers, beta and delta, explain procrastination?",
       "concepts": [
@@ -338,7 +356,7 @@
       "status": "pending"
     },
     {
-      "lesson": 19,
+      "lesson": 20,
       "module": "Time and Self-Control",
       "title": "Why do gym members pay for workouts they never do?",
       "concepts": [
@@ -354,7 +372,7 @@
       "status": "pending"
     },
     {
-      "lesson": 20,
+      "lesson": 21,
       "module": "Time and Self-Control",
       "title": "Why would anyone pay to tie their own hands?",
       "concepts": [
@@ -371,7 +389,25 @@
       "status": "pending"
     },
     {
-      "lesson": 21,
+      "lesson": 22,
+      "module": "Time and Self-Control",
+      "title": "Review: Can you spot present bias in your own week and design a commitment device for it?",
+      "concepts": [
+        "present bias",
+        "beta-delta preference reversal",
+        "naive versus sophisticated agents",
+        "commitment devices"
+      ],
+      "difficulty": 2,
+      "type": "review",
+      "resources": [
+        "https://en.wikipedia.org/wiki/Hyperbolic_discounting",
+        "https://en.wikipedia.org/wiki/Commitment_device"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 23,
       "module": "Other People: Social Preferences",
       "title": "Why do people turn down free money in the ultimatum game?",
       "concepts": [
@@ -390,7 +426,7 @@
       "status": "pending"
     },
     {
-      "lesson": 22,
+      "lesson": 24,
       "module": "Other People: Social Preferences",
       "title": "How can one equation capture envy and guilt?",
       "concepts": [
@@ -407,7 +443,7 @@
       "status": "pending"
     },
     {
-      "lesson": 23,
+      "lesson": 25,
       "module": "Other People: Social Preferences",
       "title": "Why do strangers trust each other with money, and pay to punish free riders?",
       "concepts": [
@@ -427,7 +463,7 @@
       "status": "pending"
     },
     {
-      "lesson": 24,
+      "lesson": 26,
       "module": "Other People: Social Preferences",
       "title": "Why did fining parents for late pickup make them even later?",
       "concepts": [
@@ -444,7 +480,7 @@
       "status": "pending"
     },
     {
-      "lesson": 25,
+      "lesson": 27,
       "module": "Other People: Social Preferences",
       "title": "Review: Which pillar of homo economicus has held up worst so far?",
       "concepts": [
@@ -461,7 +497,7 @@
       "status": "pending"
     },
     {
-      "lesson": 26,
+      "lesson": 28,
       "module": "Choice Architecture and Policy",
       "title": "Why does a pre-ticked box change how many people become organ donors?",
       "concepts": [
@@ -480,7 +516,7 @@
       "status": "pending"
     },
     {
-      "lesson": 27,
+      "lesson": 29,
       "module": "Choice Architecture and Policy",
       "title": "How do you design a nudge that turns people's biases to their own advantage?",
       "concepts": [
@@ -497,7 +533,7 @@
       "status": "pending"
     },
     {
-      "lesson": 28,
+      "lesson": 30,
       "module": "Choice Architecture and Policy",
       "title": "If a nudge is for your own good, is it still manipulation?",
       "concepts": [
@@ -514,7 +550,7 @@
       "status": "pending"
     },
     {
-      "lesson": 29,
+      "lesson": 31,
       "module": "Choice Architecture and Policy",
       "title": "Do nudges really work as well as the famous studies claimed?",
       "concepts": [
@@ -535,7 +571,7 @@
       "status": "pending"
     },
     {
-      "lesson": 30,
+      "lesson": 32,
       "module": "Markets, Finance and Synthesis",
       "title": "Why do investors sell their winners and hold on to their losers?",
       "concepts": [
@@ -553,7 +589,7 @@
       "status": "pending"
     },
     {
-      "lesson": 31,
+      "lesson": 33,
       "module": "Markets, Finance and Synthesis",
       "title": "If smart traders can bet against mistakes, why do bubbles still happen?",
       "concepts": [
@@ -570,7 +606,7 @@
       "status": "pending"
     },
     {
-      "lesson": 32,
+      "lesson": 34,
       "module": "Markets, Finance and Synthesis",
       "title": "Why do so many fees stay hidden until checkout?",
       "concepts": [
@@ -589,7 +625,7 @@
       "status": "pending"
     },
     {
-      "lesson": 33,
+      "lesson": 35,
       "module": "Markets, Finance and Synthesis",
       "title": "Capstone: Can you diagnose a real decision with the full behavioral toolkit?",
       "concepts": [
