@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { setTimeout as citationDelay } from 'node:timers/promises';
 import { TutorStore } from '../lib/core/store.js';
-import { prepareTopicBuild, readTopicBuild, runTopicBuildStep, BuildBusyError } from '../lib/core/topic-builds.js';
+import { prepareTopicBuild, readTopicBuild, runTopicBuildStep, BuildBusyError, preserveStarterLessons } from '../lib/core/topic-builds.js';
 import { addTopic } from '../lib/core/topic-service.js';
 import { generateQuickStart } from '../lib/core/quick-start.js';
 import { DOMAIN_FILES_FORMAT } from '../lib/core/prompts.js';
@@ -470,5 +470,18 @@ it('preserves an in-flight starter lesson while replacing untouched starter less
   for (let i = 0; i < 4; i++) doc = await step(doc);
   expect(doc.status).toBe('ready');
   const curriculum = state.readCurriculum('knots');
-  expect(curriculum.lessons.map((l) => l.title)).toEqual(['Starter 2', 'Advanced knots']);
+  // #613: the in-flight lesson keeps number 2, the number its saved lesson points at.
+  expect(curriculum.lessons.map((l) => [l.day, l.title])).toEqual([[1, 'Advanced knots'], [2, 'Starter 2']]);
+});
+
+it('keeps frozen starter lessons at their numbers when the locked days have a gap (#613)', () => {
+  const starter = { topic: 'Knots', lessons: [1, 2, 3, 4, 5].map((day) => ({ day, lesson: day, title: `Starter ${day}` })) };
+  const full = { topic: 'Knots', lessons: ['A', 'B', 'C'].map((title) => ({ title })) };
+  const merged = preserveStarterLessons(starter, full, { lockedDays: new Set([1, 3]) });
+  expect(merged.lessons.map((l) => [l.day, l.lesson, l.title])).toEqual([
+    [1, 1, 'Starter 1'], [2, 2, 'A'], [3, 3, 'Starter 3'], [4, 4, 'B'], [5, 5, 'C'],
+  ]);
+  // A full build too short to reach a frozen lesson borrows the starter's unstarted ones.
+  const short = preserveStarterLessons(starter, { topic: 'Knots', lessons: [{ title: 'Starter 2' }] }, { lockedDays: new Set([4]) });
+  expect(short.lessons.map((l) => [l.day, l.title])).toEqual([[1, 'Starter 2'], [2, 'Starter 1'], [3, 'Starter 3'], [4, 'Starter 4']]);
 });

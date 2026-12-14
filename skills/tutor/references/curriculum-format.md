@@ -69,10 +69,12 @@ Link fixes, wording and typo fixes keep the revision.
 ```
 
 - Students start the new revision clean. Their completions under the earlier revision are
-  kept, and count again if the course is rolled back to it.
+  kept, and count again if the course is rolled back to it. The per-lesson concept scores in
+  `learning.md` follow the same rule: a row names its revision (`[day, scores, "2"]`; revision
+  `"1"` rows have no third item), and only the current revision's rows feed the student model.
 - `carryover` is optional. It maps an earlier revision's lesson number to the new number of
-  the same, unchanged lesson; only lessons listed there keep their completion. List a lesson
-  only if it teaches the same thing.
+  the same, unchanged lesson; only lessons listed there keep their completion and their
+  concept scores. List a lesson only if it teaches the same thing.
 - A lesson a student had in progress from the earlier revision is not resumed; they continue
   from the new revision's first unfinished lesson.
 

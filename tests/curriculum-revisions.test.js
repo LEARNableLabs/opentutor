@@ -6,6 +6,8 @@ import { TutorStore } from '../lib/core/store.js';
 import { TutorState } from '../lib/core/state.js';
 import { lessonTurn } from '../lib/core/lesson-turn.js';
 import { whereYouAre } from '../lib/core/welcome.js';
+import { buildStudentModel, parseConceptScores } from '../lib/core/student-model.js';
+import { carryConceptScores } from '../lib/core/lesson-completion.js';
 import {
   completionKey, completionsFor, completionsFile, curriculumRevision, overlayProgress, revisionOf,
 } from '../lib/core/progress.js';
@@ -169,6 +171,51 @@ describe('a rebuilt course (TutorStore)', () => {
     expect((await whereYouAre(state, progress))[0].inFlight).toMatchObject({ title: 'Old lesson 1' });
     ship(NEW);
     expect((await whereYouAre(state, progress))[0]).toMatchObject({ inFlight: null, next: { title: 'New lesson 1' } });
+  });
+});
+
+describe('concept scores in learning.md', () => {
+  const graded = (concept, score) => ({ isReview: false, assessments: [{ step: 'application', concept, score }] });
+  const log = (lines) => `# Learning log\n\n${lines.join('\n')}\n`;
+  const v1 = { revision: undefined, lessons: [{ day: 1, title: 'Old', concepts: ['alpha'], status: 'completed' }] };
+  const v2 = { revision: '2', lessons: [{ day: 1, title: 'New', concepts: ['gamma'], status: 'completed' }] };
+
+  it('files a score under the revision it was earned in, and reads only that revision back', () => {
+    const old = log(carryConceptScores('', { lesson: { day: 1 }, session: graded('alpha', 0.2), grade: 'incorrect' }));
+    expect(parseConceptScores(old, v1).get(1)).toEqual(new Map([['alpha', 0.2]]));
+    // A rebuilt course's lesson 1 is another lesson: the old score is not its score.
+    expect(parseConceptScores(old, v2).size).toBe(0);
+    expect(buildStudentModel(old, v2).concepts).toEqual({ solid: [], shaky: [] });
+    expect(buildStudentModel(old, v1).concepts.shaky).toEqual(['alpha']);
+  });
+
+  it('keeps every revision\'s rows, so a rolled-back course finds its own again', () => {
+    const old = log(carryConceptScores('', { lesson: { day: 1 }, session: graded('alpha', 0.2), grade: 'incorrect' }));
+    const both = log(carryConceptScores(old, { lesson: { day: 1 }, session: graded('gamma', 0.9), grade: 'correct', revision: '2' }));
+    expect(both).toContain('- [1,[["alpha",0.2]]]');
+    expect(both).toContain('- [1,[["gamma",0.9]],"2"]');
+    expect(parseConceptScores(both, v2).get(1)).toEqual(new Map([['gamma', 0.9]]));
+    expect(parseConceptScores(both, v1).get(1)).toEqual(new Map([['alpha', 0.2]]));
+  });
+
+  it('carries a score over only for a lesson the carryover maps', () => {
+    const old = log(carryConceptScores('', { lesson: { day: 1 }, session: graded('alpha', 0.2), grade: 'incorrect' }));
+    const mapped = { ...v2, carryover: { from: '1', lessons: { 1: 2 } }, lessons: [...v2.lessons, { day: 2, concepts: ['alpha'], status: 'completed' }] };
+    expect([...parseConceptScores(old, mapped)]).toEqual([[2, new Map([['alpha', 0.2]])]]);
+  });
+
+  it('files a finished lesson\'s scores under its course revision', async () => {
+    ship(NEW);
+    // The plan names the lesson's concept, so its questions are scored by concept (#512).
+    const plan = JSON.parse(JSON.stringify(PLAN).replaceAll('alpha', 'gamma'));
+    adapter.generate.mockImplementation(async (system) => (system.includes('## Current Step:')
+      ? { text: '<assessment>{"understanding":"full","score":0.9}</assessment>\nNice work.' }
+      : { text: JSON.stringify(plan) }));
+    await finishLesson();
+    const rows = state.readDomainFile('demo', 'learning.md').split('## Concept scores')[1] ?? '';
+    const found = rows.match(/^- \[.*\]$/gm) || [];
+    expect(found.length).toBeGreaterThan(0);
+    for (const row of found) expect(JSON.parse(row.slice(2))[2]).toBe('2');
   });
 });
 
