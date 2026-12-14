@@ -7,7 +7,7 @@
 - **Lucas critique (Wikipedia)** — Short introduction to why policy-based relationships in models break when policy changes. Useful for the Module 1 lesson on related laws. https://en.wikipedia.org/wiki/Lucas_critique
 - **Cobra effect (Wikipedia)** — The perverse-incentive hook story, with caveats about how well documented the original anecdote is. https://en.wikipedia.org/wiki/Cobra_effect
 - **Manheim & Garrabrant, "Categorizing Variants of Goodhart's Law" (2018)** — The regressional, extremal, causal and adversarial taxonomy that anchors Module 2. https://arxiv.org/abs/1803.04585
-- **Strathern, "'Improving ratings': audit in the British University system" (1997), European Review 5(3)** — Source of the popular phrasing "when a measure becomes a target, it ceases to be a good measure." https://doi.org/10.1002/(SICI)1234-981X(199707)5:3<305::AID-EURO184>3.0.CO;2-4
+- **Strathern, "'Improving ratings': audit in the British University system" (1997), European Review 5(3)** — Source of the popular phrasing "when a measure becomes a target, it ceases to be a good measure." <305::AID-EURO184>3.0.CO;2-4
 - **Muller, *The Tyranny of Metrics* (Princeton University Press, 2018)** — Book-length critique of metric fixation across education, medicine, policing, business and philanthropy. Anchors Module 5 and the question of when not to measure.
 - **Rudin, "Stop explaining black box machine learning models for high stakes decisions and use interpretable models instead" (2019), Nature Machine Intelligence** — Argues for interpretable models in high-stakes settings; used in Module 5 as a defence. https://doi.org/10.1038/s42256-019-0048-x
 

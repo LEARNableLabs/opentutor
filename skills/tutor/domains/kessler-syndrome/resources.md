@@ -33,7 +33,7 @@ Every link was checked.
 
 ### Lesson 1: What is actually orbiting Earth right now?
 - ▶ [End of Space – Creating a Prison for Humanity \(Kurzgesagt – In a Nutshell\)](https://www.youtube.com/watch?v=yS1ibDImAYU) — Kurzgesagt's animation shows that the defunct satellites and junk we've left in orbit could end up walling us in on our own planet\.
-- 🕹 [LeoLabs Low Earth Orbit Visualizer](https://leolabs.space/seeleo/) — You can spin a globe built from real radar data, switch on the debris layer and type 'Cosmos 1408' to find the debris cloud left by a 2021 anti-satellite test\.
+- 🕹 LeoLabs Low Earth Orbit Visualizer — You can spin a globe built from real radar data, switch on the debris layer and type 'Cosmos 1408' to find the debris cloud left by a 2021 anti-satellite test\.
 - 📄 [What is space junk and why is it a problem? \(Natural History Museum\)](https://www.nhm.ac.uk/discover/what-is-space-junk-and-why-is-it-a-problem) — Its census of what's up there puts a few thousand satellites against tens of thousands of tracked pieces and about 128 million bits too small to track\.
 
 ### Lesson 2: Why doesn't a satellite just fall down?
@@ -151,7 +151,7 @@ Every link was checked.
 - ▶ [Space Debris Simulation - Fengyun 1C \(Chinese Anti-Satellite Missile Test Debris\)](https://www.youtube.com/watch?v=2Kwdc8VjotA) — Watching one satellite turn into a ring around the whole planet gives you the benchmark for the worst case when ranking long-term harm\.
 - 🕹 [KeepTrack: Top 10 Anti-Satellite Tests](https://keeptrack.space/top-10/10-anti-satellite-tests) — A ready-made ranking you can argue with: check whether its order matches yours once you weigh altitude against debris count\.
 - 📑 [NASA Orbital Debris Quarterly News \(April 2024\): Evolution of the Cosmos 1408 Breakup Cloud](https://ntrs.nasa.gov/citations/20240004032) — NASA's own account of how fast the Kosmos 1408 cloud came down is the evidence you need to place that test in your ranking\.
-- 📄 [LeoLabs: Analysis of the Cosmos 1408 breakup](https://leolabs.space/?p=3874) — A commercial tracking company shows conjunction assessment at work, cataloguing new debris and judging the risk to every satellite in low orbit\.
+- 📄 LeoLabs: Analysis of the Cosmos 1408 breakup — A commercial tracking company shows conjunction assessment at work, cataloguing new debris and judging the risk to every satellite in low orbit\.
 
 ### Lesson 23: What are the rules for a satellite's retirement?
 - ▶ [What Do the New FCC Space Debris Rules Mean for Operations & Sustainability?](https://www.youtube.com/watch?v=jxD0LI2pIPA) — People who actually run satellites discuss what cutting 25 years to five changes in practice\.

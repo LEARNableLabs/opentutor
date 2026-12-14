@@ -253,7 +253,7 @@ Every link was checked.
 
 ### Lesson 3: How does your body position change the letters you make?
 - ▶ [Starting Calligraphy - Posture](https://www.youtube.com/watch?v=L3o-XqiDohs) — It shows how your feet, back and shoulders set up the arm before the pen touches paper, so you see posture change your lines\.
-- 📄 [Correct Posture of Practicing Chinese Calligraphy](https://art-virtue.com/basics/2-posture.htm) — It treats the body as a stable base that the arm and brush move from, and it ties posture to breath\.
+- 📄 Correct Posture of Practicing Chinese Calligraphy — It treats the body as a stable base that the arm and brush move from, and it ties posture to breath\.
 - 📄 [Vivien Li on Effects of Grip and Wrist Position on Calligraphic Writing](https://pressbooks.library.virginia.edu/xizhiwangbrushstrokemethods/chapter/calligraphy-and-language/vivien-li-on-effects-of-grip-and-wrist-position-on-calligraphic-writing) — This open-access piece shows how a small change in grip and wrist changes the stroke, which is a good thing to test yourself\.
 
 ### Lesson 7: Review: Can you identify scripts and choose the right tool?

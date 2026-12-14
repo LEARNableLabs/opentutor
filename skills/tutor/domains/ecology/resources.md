@@ -150,7 +150,7 @@
   - Comprehensive R guide using ecological datasets
   - Population models, GLMs, mixed models
   - Standard reference for ecological statistics
-  - https://www.wiley.com/en-us/The+R+Book%2C+2nd+Edition-p-9780470973929
+
 
 ### People (researchers and practitioners to follow)
 

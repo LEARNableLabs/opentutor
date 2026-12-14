@@ -295,7 +295,6 @@
       "difficulty": 3,
       "type": "question",
       "resources": [
-        "https://www.mercatus.org/research/research-areas/regulatory-studies",
         "https://www.journals.uchicago.edu/doi/10.1086/466865"
       ],
       "status": "pending"

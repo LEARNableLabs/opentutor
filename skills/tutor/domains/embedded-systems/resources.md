@@ -33,7 +33,7 @@
   - Python on ESP32. Less low-level than this curriculum but good for project ideas.
 
 - **UT Austin Embedded Systems - Shape the World**
-  - edX course by Jonathan Valvano: https://www.edx.org/course/embedded-systems-shape-the-world-microcontroller-i
+  - edX course by Jonathan Valvano:
   - Hands-on with TM4C microcontroller. Excellent lab exercises.
 
 - **FastBit Embedded Brain Academy**

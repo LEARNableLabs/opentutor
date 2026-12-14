@@ -344,7 +344,6 @@
       "difficulty": 4,
       "type": "teach-back",
       "resources": [
-        "https://www.fema.gov/emergency-managers/risk-management/earthquake/hazus",
         "https://www.asce.org/publications-and-news/asce-7/"
       ],
       "status": "pending"
