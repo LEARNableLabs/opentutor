@@ -5,9 +5,9 @@
 ### Textbooks & Books
 - **"Skywatchers" by Anthony Aveni** — comprehensive survey of archaeoastronomy across cultures, intermediate level, excellent for Americas focus
 - **"The Oxford Handbook of Archaeoastronomy and Ethnoastronomy"** — academic reference covering methodology and case studies globally
-- **"The Star Atlas Companion" by Philip Simpson** — cultural star lore from around the world, accessible
+- **"Guidebook to the Constellations: Telescopic Sights, Tales, and Myths" by Phil Simpson** (Springer, 2012) — constellation lore and myths, accessible
 - **"Astronomy Across Cultures" edited by Helaine Selin** — multi-author volume with chapters on different cultural traditions
-- **"Polynesian Navigation and Settlement of the Pacific" by Ben Finney** — definitive work on Polynesian wayfinding
+- **"Voyage of Rediscovery: A Cultural Odyssey through Polynesia" by Ben Finney** (University of California Press, 1994) — Polynesian voyaging and wayfinding
 
 ### Academic Courses
 - **Cornell University: Cultural Astronomy** — open syllabus available, covers multiple traditions
@@ -15,8 +15,8 @@
 - **MIT OpenCourseWare: Ancient Astronomy** — lecture notes and problem sets available
 
 ### Online Databases
-- **World Archaeoastronomy Database** (https://www.worldarchaeoastronomy.com/) — searchable database of sites with astronomical alignments
-- **International Astronomical Union: Astronomy and World Heritage** (https://www.iau.org/public/themes/cultural_astronomy/) — official IAU resources on cultural astronomy
+- **World Archaeoastronomy Database** — searchable database of sites with astronomical alignments
+- **International Astronomical Union: Astronomy and World Heritage** — official IAU resources on cultural astronomy
 
 ## Supplementary (for engagement)
 

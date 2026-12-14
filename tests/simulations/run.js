@@ -1,197 +1,202 @@
 #!/usr/bin/env node
 /**
- * Simulation runner — tests full learning trajectories with simulated students.
- * No LLM calls — uses the student's scripted answer generator.
- *
- * Tests: mode selection, directive enforcement, student model evolution,
- * engagement detection, session resume, accuracy trends.
- *
+ * Scripted learning trajectories with no model calls.
  * Usage: node tests/simulations/run.js [student-name] [--lessons N]
  */
 
-import fs from 'fs';
-import path from 'path';
-import os from 'os';
-import { fileURLToPath } from 'url';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { parseArgs } from 'node:util';
 import { STUDENTS, STUDENT_LIST } from './students.js';
-import { TutorState } from '../../lib/core/state.js';
-import { buildStudentModel, formatStudentModel } from '../../lib/core/student-model.js';
-import { evaluatePractice, formatPracticeFeedback, parseDirectives, applyDirectives } from '../../lib/core/deliberate-practice.js';
+import { ROOT, withStudentStore } from './store.js';
+import { lessonTurn } from '../../lib/core/lesson-turn.js';
+import { getSkills } from '../../api/_lib/init.js';
+import { buildStudentModel } from '../../lib/core/student-model.js';
+import { selectMode } from '../../lib/core/lesson-mode.js';
+import { parseDirectives, parseRetested } from '../../lib/core/deliberate-practice.js';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(__dirname, '../..');
+function snapshot(dir = '', files = new Map()) {
+  for (const entry of fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {
+    // Include ignored runtime files, which git status would miss (#296).
+    if (!dir && (entry.name === '.git' || entry.name === 'node_modules')) continue;
+    const relative = path.join(dir, entry.name);
+    const file = path.join(ROOT, relative);
+    const { mode, ctimeNs } = fs.lstatSync(file, { bigint: true });
+    if (entry.isDirectory()) {
+      files.set(relative, String(mode));
+      snapshot(relative, files);
+    } else if (entry.isSymbolicLink()) {
+      files.set(relative, `${mode}:${fs.readlinkSync(file)}`);
+    } else if (entry.isFile()) {
+      // ctime also catches an identical rewrite of a shipped file (#296).
+      files.set(relative, `${mode}:${ctimeNs}:${createHash('sha256').update(fs.readFileSync(file)).digest('hex')}`);
+    }
+  }
+  return files;
+}
 
-const args = process.argv.slice(2);
-const studentFilter = args.find((a) => !a.startsWith('--'));
-const lessonCount = parseInt(args.find((a) => a.startsWith('--lessons'))?.split('=')[1] || '10');
+function seededRandom(seed) {
+  return () => {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    return seed / 2 ** 32;
+  };
+}
 
-const students = studentFilter ? [studentFilter] : STUDENT_LIST;
+const plan = JSON.stringify({
+  goal: 'Explain the key idea', diagnostic: 'What do you think the key idea is?',
+  followUp: 'What example comes to mind?', application: 'How would you use it?',
+});
 
-for (const name of students) {
+async function runStudent(name, lessonCount) {
   const student = STUDENTS[name];
-  if (!student) {
-    console.error(`Unknown student: ${name}. Available: ${STUDENT_LIST.join(', ')}`);
-    continue;
-  }
+  const { slug } = student;
+  const random = seededRandom(296);
+  await withStudentStore(student, async (state, reopen) => {
+    const curriculum = state.readCurriculum(slug);
+    assert.ok(curriculum?.lessons?.length, `No lessons in curriculum for ${slug}`);
+    assert.equal(state.getTopicProgress(slug).completed, 0);
+    const targetCount = Math.min(lessonCount, curriculum.lessons.length);
+    const grades = [];
+    let score;
+    let retry;
+    let calls = 0;
 
-  console.log(`\n${'='.repeat(60)}`);
-  console.log(`SIMULATING: ${student.name} — ${student.slug} (${lessonCount} lessons)`);
-  console.log(`${'='.repeat(60)}`);
+    const replies = {
+      'lesson-start': () => plan,
+      'lesson-continue': () => `<assessment>${JSON.stringify({ score: retry ? 0.7 : score })}</assessment>\nThink of a concrete example.`,
+      'learner-context': () => '{"statements":[]}',
+    };
+    const getAdapter = (use) => {
+      assert.ok(Object.hasOwn(replies, use), `Unexpected model request: ${use}`);
+      return { generate: async () => {
+        calls++;
+        return { text: replies[use]() };
+      } };
+    };
+    const turn = async (input) => {
+      const { status, body } = await lessonTurn({ state, getAdapter, skills: getSkills() }, { topicSlug: slug, ...input });
+      assert.equal(status, 200, body.error);
+      assert.equal(body.warning, undefined);
+      assert.doesNotMatch(body.reply || '', /<assessment>/i);
+      return body;
+    };
 
-  // Create isolated temp directory
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), `opentutor-sim-${name}-`));
-  const domainsDir = path.join(ROOT, 'skills', 'tutor', 'domains');
+    const savedLesson = () => JSON.parse(state.readKV(`web_lesson:${slug}`));
 
-  // Create a state instance pointing to the real domains
-  const state = new TutorState(ROOT);
-
-  // Write student profile
-  const userPath = path.join(ROOT, 'workspace', 'USER.md');
-  const originalUser = fs.existsSync(userPath) ? fs.readFileSync(userPath, 'utf-8') : '';
-  fs.writeFileSync(userPath, student.profile);
-
-  const curriculum = state.readCurriculum(student.slug);
-  if (!curriculum) {
-    console.log(`  SKIP: no curriculum for ${student.slug}`);
-    continue;
-  }
-
-  const trajectory = [];
-  const STEPS = ['retrieval', 'diagnostic', 'followUp', 'application'];
-
-  for (let i = 0; i < Math.min(lessonCount, curriculum.lessons.length); i++) {
-    const lesson = curriculum.lessons[i];
-    if (!lesson) break;
-
-    const lessonDay = lesson.day || lesson.lesson;
-    const learningMd = state.readDomainFile(student.slug, 'learning.md') || '';
-    const studentModel = buildStudentModel(learningMd, curriculum, student.profile);
-
-    // Read directives
-    const feedbackMd = state.readDomainFile(student.slug, 'practice-feedback.md') || '';
-    const directives = parseDirectives(feedbackMd);
-    const constraints = applyDirectives(directives);
-
-    // Select mode
-    const mode = selectMode(studentModel, constraints);
-
-    // Simulate lesson steps
-    const history = [];
-    for (const step of STEPS) {
-      const answer = student.generateAnswer(step, null, history);
-      history.push({ role: 'user', content: answer });
-      history.push({ role: 'assistant', content: `[simulated response to: ${answer.slice(0, 40)}]` });
+    async function finish(current, answer) {
+      for (let step = 0; !current.done; step++) {
+        assert.ok(step < 20, `${name}: lesson did not finish`);
+        const active = savedLesson();
+        retry = !!active.retry;
+        const said = retry ? 'With the clue, I can give a specific example.' : answer(active.steps[active.step]);
+        current = await turn({
+          answer: said, lessonId: current.lessonId, step: current.step, revision: current.revision,
+        });
+        if (step === 0 && !current.done) {
+          const count = calls;
+          state = reopen();
+          const resumed = await turn();
+          assert.equal(resumed.resumed, true);
+          assert.equal(resumed.reply, current.reply);
+          assert.equal(resumed.step, current.step);
+          assert.equal(resumed.lessonId, current.lessonId);
+          assert.equal(resumed.revision, current.revision);
+          assert.equal(calls, count, 'Resume must not call the model');
+          current = resumed;
+        }
+      }
+      assert.equal(current.skipped, undefined, 'The student must submit at least one graded answer');
     }
 
-    // Assess engagement
-    const engagement = assessEngagement(history);
+    console.log(`\nSIMULATING: ${student.name} — ${slug} (${targetCount} lessons)`);
+    // Force a BLOCK in a short run so the review assertions do not depend on a chance trajectory (#296).
+    const concept = curriculum.lessons[0].concepts[0];
+    state.writeDomainFile(slug, 'practice-feedback.md', `- **BLOCK** [critical]: ${concept} — Retest before advancing`);
+    const before = calls;
+    const review = await turn();
+    assert.equal(review.lesson.review, true);
+    assert.deepEqual(review.lesson.concepts, [concept]);
+    assert.equal(calls, before, 'A BLOCK review must not call the planner');
+    score = 0.95;
+    await finish(review, () => 'I think this concept explains the outcome because it links the two ideas.');
+    assert.match(state.readDomainFile(slug, 'learning.md'), /\*\*Engagement:\*\* high/);
+    assert.equal(parseRetested(state.readDomainFile(slug, 'practice-feedback.md'))[concept]?.passed, true);
+    assert.equal(state.getTopicProgress(slug).completed, 0, 'Review must not advance course progress');
+    assert.ok(!parseDirectives(state.readDomainFile(slug, 'practice-feedback.md'))
+      .some(({ type, target }) => type === 'BLOCK' && target === concept));
+    console.log('  Passed BLOCK retest persisted without advancing the course.');
 
-    // Determine accuracy from student behavior
-    const accurate = Math.random() < student.behavior.accuracy;
-    const engagementLabel = accurate ? 'correct' : 'incorrect';
-
-    // Mark complete
-    lesson.status = 'completed';
-    lesson.delivered = new Date().toISOString().split('T')[0];
-    lesson.engagement = engagementLabel;
-
-    // Run deliberate practice evaluation
-    const evaluation = evaluatePractice(learningMd, curriculum, student.profile);
-    const feedback = formatPracticeFeedback(evaluation, curriculum.topic || student.slug);
-    state.writeDomainFile(student.slug, 'practice-feedback.md', feedback);
-
-    // Write learning log
-    const completedCount = curriculum.lessons.filter((l) => l.status === 'completed').length;
-    state.writeDomainFile(student.slug, 'learning.md', [
-      `# Learning Log: ${curriculum.topic}`,
-      '',
-      `## Position`,
-      `- **Last lesson:** Day ${lessonDay} — ${lesson.title}`,
-      `- **Progress:** ${completedCount}/${curriculum.lessons.length} (${Math.round(completedCount / curriculum.lessons.length * 100)}%)`,
-      '',
-      `## Accuracy Trend`,
-      `- **Last exercise:** ${engagementLabel}`,
-      `- **Engagement:** ${engagement}`,
-    ].join('\n'));
-
-    const activeDirectives = evaluation.directives.filter((d) => d.priority === 'critical' || d.priority === 'high');
-
-    trajectory.push({
-      lesson: lessonDay,
-      title: lesson.title.slice(0, 50),
-      mode,
-      accurate,
-      engagement,
-      directives: activeDirectives.map((d) => `${d.type}:${d.target.slice(0, 20)}`),
-      accuracy: studentModel.recentAccuracy,
-      difficulty: studentModel.difficulty.level,
-    });
-
-    console.log(
-      `  Day ${String(lessonDay).padStart(2)} | ${mode.padEnd(8)} | ` +
-      `${accurate ? '✓' : '✗'} | ${engagement.padEnd(8)} | ` +
-      `acc=${Math.round(studentModel.recentAccuracy * 100).toString().padStart(3)}% | ` +
-      `diff=${studentModel.difficulty.level} | ` +
-      `${activeDirectives.length ? activeDirectives.map((d) => d.type).join(',') : '-'}`
-    );
-  }
-
-  // Summary
-  const correct = trajectory.filter((t) => t.accurate).length;
-  const modes = {};
-  trajectory.forEach((t) => { modes[t.mode] = (modes[t.mode] || 0) + 1; });
-  const allDirectives = trajectory.flatMap((t) => t.directives);
-
-  console.log(`\n  Summary:`);
-  console.log(`    Accuracy: ${correct}/${trajectory.length} (${Math.round(correct / trajectory.length * 100)}%)`);
-  console.log(`    Modes: ${Object.entries(modes).map(([m, c]) => `${m}=${c}`).join(', ')}`);
-  console.log(`    Directives issued: ${allDirectives.length} (${[...new Set(allDirectives)].join(', ') || 'none'})`);
-
-  // Restore original user profile
-  fs.writeFileSync(userPath, originalUser);
-
-  // Reset curriculum status
-  for (const lesson of curriculum.lessons) {
-    lesson.status = 'pending';
-    delete lesson.delivered;
-    delete lesson.engagement;
-  }
-  state.writeCurriculum(student.slug, curriculum);
-
-  // Clean up domain artifacts
-  try { fs.unlinkSync(path.join(domainsDir, student.slug, 'learning.md')); } catch {}
-  try { fs.unlinkSync(path.join(domainsDir, student.slug, 'practice-feedback.md')); } catch {}
-
-  fs.rmSync(tmpDir, { recursive: true, force: true });
+    for (let index = 0; index < targetCount; index++) {
+      const expected = state.getNextLesson(slug);
+      let start = await turn();
+      // A later lesson can open its own BLOCK. Retest it before spending a curriculum slot.
+      for (let reviews = 0; start.lesson.review; reviews++) {
+        assert.ok(reviews < 2, 'A BLOCK must allow advancement after two attempts');
+        score = 0.95;
+        await finish(start, () => 'I would use the concept because it explains this example.');
+        assert.equal(state.getTopicProgress(slug).completed, index);
+        start = await turn();
+      }
+      assert.equal(start.lesson.day, expected.day || expected.lesson);
+      assert.equal(start.lesson.title, expected.title);
+      assert.ok(!start.lesson.review);
+      const active = savedLesson();
+      if (!index) assert.equal(active.mode, 'standard', 'A fresh student should start in standard mode');
+      const accurate = random() < student.behavior.accuracy;
+      score = accurate ? 0.95 : 0;
+      await finish(start, (step) => {
+        const answer = student.generateAnswer(step, random);
+        // Keep command inputs separate from the seeded grade trajectory (#296).
+        return /^(skip|go deeper|idk|i'm not sure)/i.test(answer) ? 'This one is difficult. Could we use an example?' : answer;
+      });
+      grades.push(accurate);
+      assert.equal(state.getTopicProgress(slug).completed, grades.length);
+      const current = state.readCurriculum(slug);
+      const finished = current.lessons[index];
+      assert.equal(finished.engagement, accurate ? 'correct' : 'incorrect');
+      const learning = state.readDomainFile(slug, 'learning.md');
+      const model = buildStudentModel(learning, current, null);
+      const recent = grades.slice(-5);
+      assert.equal(model.exerciseCount, recent.length);
+      assert.equal(model.recentAccuracy, recent.filter(Boolean).length / recent.length,
+        `${name}, day ${start.lesson.day}: recent accuracy reflects the last five grades`);
+      assert.ok(parseDirectives(state.readDomainFile(slug, 'practice-feedback.md')).some(({ type }) => type === 'GOAL'));
+      console.log(`  Day ${start.lesson.day} | ${active.mode} | ${finished.engagement} | accuracy ${model.recentAccuracy}`);
+    }
+    console.log(`  Completed ${grades.length} lessons, ${grades.filter(Boolean).length} correct`);
+  });
 }
 
-// ── Copied from lesson.js (to avoid bot dependencies) ──────
+const { values, positionals } = parseArgs({
+  options: { lessons: { type: 'string', default: '10' } },
+  allowPositionals: true,
+});
+assert.ok(positionals.length <= 1 && positionals.every((name) => STUDENT_LIST.includes(name)),
+  `Choose one student from: ${STUDENT_LIST.join(', ')}`);
+const lessonCount = Number(values.lessons);
+assert.ok(Number.isSafeInteger(lessonCount) && lessonCount > 0, '--lessons must be a positive integer');
 
-function selectMode(studentModel, constraints) {
-  if (constraints.blocked) return 'deep';
-  if (studentModel.recentAccuracy < 0.3) return 'deep';
-  if (studentModel.trend === 'declining') return 'deep';
-  if (studentModel.recentAccuracy > 0.85
-    && studentModel.trend === 'improving'
-    && studentModel.engagement !== 'low'
-    && studentModel.engagement !== 'declining') {
-    return 'quick';
-  }
-  return 'standard';
-}
-
-function assessEngagement(history) {
-  const studentMessages = history.filter((m) => m.role === 'user');
-  if (!studentMessages.length) return 'minimal';
-  const avgLength = studentMessages.reduce((sum, m) => sum + m.content.length, 0) / studentMessages.length;
-  const askedQuestions = studentMessages.some((m) => m.content.includes('?'));
-  const usedBecause = studentMessages.some((m) => /because|since|therefore|so that/i.test(m.content));
-  const saidSkip = studentMessages.some((m) => /^(skip|next|move on|idk|i don'?t know)$/i.test(m.content.trim()));
-  if (saidSkip) return 'minimal';
-  if (askedQuestions) return 'high';
-  if (usedBecause && avgLength > 20) return 'high';
-  if (studentMessages.length >= 3 && avgLength > 15) return 'engaged';
-  if (avgLength > 30) return 'engaged';
-  if (avgLength > 10) return 'brief';
-  return 'minimal';
+const gitStatus = () => execFileSync('git', ['--no-optional-locks', 'status', '--porcelain=v1', '-z', '--untracked-files=all'], { cwd: ROOT });
+const beforeStatus = gitStatus();
+const before = snapshot();
+try {
+  // These mode boundaries may not occur in a short seeded run (#296).
+  const improving = { recentAccuracy: 0.9, trend: 'improving', engagement: 'high' };
+  assert.equal(selectMode(improving, {}), 'quick');
+  assert.equal(selectMode({ ...improving, engagement: 'low' }, {}), 'standard');
+  assert.equal(selectMode({ ...improving, recentAccuracy: 0.2 }, {}), 'deep');
+  assert.equal(selectMode({ ...improving, trend: 'declining' }, {}), 'deep');
+  for (const name of positionals.length ? positionals : STUDENT_LIST) await runStudent(name, lessonCount);
+} catch (error) {
+  console.error(error);
+  process.exitCode = 1;
+} finally {
+  const afterStatus = gitStatus();
+  const after = snapshot();
+  const changed = [...new Set([...before.keys(), ...after.keys()])].filter((file) => before.get(file) !== after.get(file));
+  assert.ok(!changed.length, `Repository files changed during simulation:\n${changed.join('\n')}`);
+  assert.ok(beforeStatus.equals(afterStatus), 'Git status changed during simulation');
 }

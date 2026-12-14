@@ -12,9 +12,14 @@ import {
   OllamaAdapter,
   BaseLLMAdapter,
 } from '../lib/adapters/index.js';
+import { openRouterModels } from '../lib/adapters/openrouter-models.js';
 
-// The CLI adapter's `claude` process, faked; only the timeout test below starts one.
-vi.mock('child_process', async (importOriginal) => ({ ...(await importOriginal()), spawn: vi.fn() }));
+// Keep Claude calls and the automatic Agy probe offline (#532).
+vi.mock('child_process', async (importOriginal) => ({
+  ...(await importOriginal()),
+  spawn: vi.fn(),
+  execFileSync: vi.fn(() => ''),
+}));
 
 describe('createAdapter', () => {
   it('creates ClaudeCLIAdapter for "cli"', () => {
@@ -69,35 +74,35 @@ describe('createAdapter', () => {
 });
 
 describe('createAdapterFromEnv', () => {
-  const originalEnv = { ...process.env };
-
-  afterEach(() => {
-    process.env = { ...originalEnv };
-  });
+  afterEach(() => vi.unstubAllEnvs());
 
   it('defaults to CLI when no env vars set', () => {
-    delete process.env.OPENTUTOR_LLM;
-    delete process.env.CLAUDE_BACKEND;
+    // Any configured provider key overrides the CLI default (#326).
+    vi.stubEnv('OPENTUTOR_LLM', undefined);
+    vi.stubEnv('CLAUDE_BACKEND', undefined);
+    vi.stubEnv('ANTHROPIC_API_KEY', undefined);
+    vi.stubEnv('OPENAI_API_KEY', undefined);
+    vi.stubEnv('OPENROUTER_API_KEY', undefined);
     const adapter = createAdapterFromEnv();
     expect(adapter).toBeInstanceOf(ClaudeCLIAdapter);
   });
 
   it('reads OPENTUTOR_LLM', () => {
-    process.env.OPENTUTOR_LLM = 'openai';
+    vi.stubEnv('OPENTUTOR_LLM', 'openai');
     const adapter = createAdapterFromEnv();
     expect(adapter).toBeInstanceOf(OpenAIAdapter);
   });
 
   it('OPENTUTOR_LLM takes precedence over CLAUDE_BACKEND', () => {
-    process.env.OPENTUTOR_LLM = 'ollama';
-    process.env.CLAUDE_BACKEND = 'sdk';
+    vi.stubEnv('OPENTUTOR_LLM', 'ollama');
+    vi.stubEnv('CLAUDE_BACKEND', 'sdk');
     const adapter = createAdapterFromEnv();
     expect(adapter).toBeInstanceOf(OllamaAdapter);
   });
 
   it('falls back to CLAUDE_BACKEND', () => {
-    delete process.env.OPENTUTOR_LLM;
-    process.env.CLAUDE_BACKEND = 'sdk';
+    vi.stubEnv('OPENTUTOR_LLM', undefined);
+    vi.stubEnv('CLAUDE_BACKEND', 'sdk');
     const adapter = createAdapterFromEnv();
     expect(adapter).toBeInstanceOf(ClaudeSDKAdapter);
   });
@@ -162,6 +167,59 @@ describe('Adapter defaults', () => {
   });
 });
 
+describe('Ollama generate()', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  // #325: a slow local model needs a deadline, including while reading its response.
+  it('aborts a stalled response at the deadline supplied by the caller', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (_url, { signal }) => ({
+      ok: true,
+      json: () => {
+        if (!signal) throw new Error('Fetch received no abort signal');
+        return new Promise((_, reject) => {
+          signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+        });
+      },
+    })));
+    // Keep the event loop alive because AbortSignal.timeout uses an unref'ed timer.
+    const keepAlive = setTimeout(() => {}, 1000);
+    try {
+      await expect(new OllamaAdapter().generate('system', [], { timeout: 20 }))
+        .rejects.toMatchObject({ name: 'TimeoutError' });
+    } finally {
+      clearTimeout(keepAlive);
+    }
+  });
+
+  it('gives cold local models five minutes when the caller has no deadline', async () => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout');
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"message":{"content":"ok"}}')));
+
+    await new OllamaAdapter().generate('system', []);
+
+    expect(timeout).toHaveBeenCalledWith(300_000);
+  });
+
+  // #325: long prompts can need a larger context, which costs memory when enabled.
+  it.each([
+    [undefined, { num_predict: 150 }],
+    ['16384', { num_predict: 150, num_ctx: 16384 }],
+    ['invalid', { num_predict: 150 }],
+  ])('sends context options for OLLAMA_NUM_CTX=%s', async (context, expected) => {
+    vi.stubEnv('OLLAMA_NUM_CTX', context);
+    const fetchMock = vi.fn(async () => new Response('{"message":{"content":"ok"}}'));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await new OllamaAdapter().generate('system', [], { maxTokens: 150 });
+
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).options).toEqual(expected);
+  });
+});
+
 describe('OpenAI-compatible generate()', () => {
   afterEach(() => vi.unstubAllGlobals());
 
@@ -184,15 +242,29 @@ describe('OpenAI-compatible generate()', () => {
     });
   });
 
-  // #239: the model OpenTutor runs on. A deployment missing the two env vars must not
-  // quietly fall back to a far more expensive one.
-  it('OpenRouterAdapter defaults both roles to DeepSeek V4.1 Flash', () => {
+  // #239, #538: the models OpenTutor runs on. A deployment missing the two env vars must not
+  // quietly fall back to a far more expensive one, and every surface reads the same pair.
+  it('OpenRouterAdapter defaults both roles to DeepSeek V4.1 Flash 1017', () => {
     vi.stubEnv('OPENROUTER_CHEAP_MODEL', '');
     vi.stubEnv('OPENROUTER_STRONG_MODEL', '');
     const adapter = new OpenRouterAdapter({ apiKey: 'secret' });
+    expect(openRouterModels()).toEqual({ strong: 'deepseek/deepseek-v4.1-flash-1017', cheap: 'deepseek/deepseek-v4.1-flash-1017' });
     vi.unstubAllEnvs();
-    expect(adapter.cheapModel).toBe('deepseek/deepseek-v4.1-flash');
-    expect(adapter.strongModel).toBe('deepseek/deepseek-v4.1-flash');
+    expect(adapter.cheapModel).toBe('deepseek/deepseek-v4.1-flash-1017');
+    expect(adapter.strongModel).toBe('deepseek/deepseek-v4.1-flash-1017');
+    // The 1017 snapshot takes images, so screenshots reach the reviewer (#287).
+    expect(typeof adapter.withImages).toBe('function');
+  });
+
+  it('OpenRouterAdapter and openRouterModels follow the same env variables', () => {
+    vi.stubEnv('OPENROUTER_CHEAP_MODEL', 'deepseek/deepseek-v4.1-flash');
+    vi.stubEnv('OPENROUTER_STRONG_MODEL', 'anthropic/claude-sonnet-5');
+    const adapter = new OpenRouterAdapter({ apiKey: 'secret' });
+    expect(openRouterModels()).toEqual({ strong: adapter.strongModel, cheap: adapter.cheapModel });
+    vi.unstubAllEnvs();
+    expect(adapter.strongModel).toBe('anthropic/claude-sonnet-5');
+    // #287: the older text-only flash still gets scene descriptions, not screenshots.
+    expect(adapter.withImages).toBeUndefined();
   });
 
   it('OpenAIAdapter picks the strong model when asked', async () => {
@@ -261,5 +333,111 @@ describe('ClaudeCLIAdapter timeout', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+// #330: a curriculum build on Claude Code names the model for each tier.
+describe('ClaudeCLIAdapter model', () => {
+  const run = async (adapter, options) => {
+    const child = Object.assign(new EventEmitter(), { stdout: new EventEmitter(), stderr: new EventEmitter(), kill: vi.fn() });
+    spawn.mockReturnValue(child);
+    const reply = adapter.generate('system', [{ role: 'user', content: 'hi' }], options);
+    child.stdout.emit('data', 'ok');
+    child.emit('close', 0);
+    await reply;
+    return spawn.mock.calls.at(-1)[1];
+  };
+
+  it('passes --model for the tier asked for, and nothing when none is set', async () => {
+    const adapter = new ClaudeCLIAdapter({ strongModel: 'opus', cheapModel: 'haiku' });
+    const strong = await run(adapter, { model: 'strong' });
+    expect(strong.slice(strong.indexOf('--model'))).toEqual(['--model', 'opus']);
+    expect((await run(adapter, { model: 'cheap' })).join(' ')).toContain('--model haiku');
+    expect((await run(new ClaudeCLIAdapter(), { model: 'strong' })).includes('--model')).toBe(false);
+  });
+});
+
+describe('ClaudeCLIAdapter tools', () => {
+  it('has none unless the call asks, then allows exactly those', async () => {
+    const run = async (options) => {
+      const child = Object.assign(new EventEmitter(), { stdout: new EventEmitter(), stderr: new EventEmitter(), kill: vi.fn() });
+      spawn.mockReturnValue(child);
+      const reply = new ClaudeCLIAdapter().generate('system', [{ role: 'user', content: 'hi' }], options);
+      child.stdout.emit('data', 'ok');
+      child.emit('close', 0);
+      await reply;
+      return spawn.mock.calls.at(-1)[1];
+    };
+    const none = await run({});
+    expect(none[none.indexOf('--tools') + 1]).toBe('');
+    expect(none.includes('--allowedTools')).toBe(false);
+    const web = await run({ tools: 'WebSearch,WebFetch' });
+    expect(web[web.indexOf('--tools') + 1]).toBe('WebSearch,WebFetch');
+    expect(web[web.indexOf('--allowedTools') + 1]).toBe('WebSearch,WebFetch');
+  });
+});
+
+describe('ClaudeCLIAdapter failure', () => {
+  it('recognizes a usage limit without including the CLI output', async () => {
+    const child = Object.assign(new EventEmitter(), { stdout: new EventEmitter(), stderr: new EventEmitter(), kill: vi.fn() });
+    spawn.mockReturnValue(child);
+    const reply = new ClaudeCLIAdapter().generate('system', [{ role: 'user', content: 'hi' }], {});
+    const failed = expect(reply).rejects.toThrow(/^Claude CLI usage limit reached$/);
+    child.stdout.emit('data', 'Usage limit reached\nprivate prompt material');
+    child.emit('close', 1);
+    await failed;
+  });
+
+  it('does not expose partial completions or tool diagnostics on failure', async () => {
+    const child = Object.assign(new EventEmitter(), { stdout: new EventEmitter(), stderr: new EventEmitter(), kill: vi.fn() });
+    spawn.mockReturnValue(child);
+    const reply = new ClaudeCLIAdapter().generate('system', [{ role: 'user', content: 'hi' }], {});
+    const failed = expect(reply).rejects.toThrow(/^Claude CLI exited with code 1$/);
+    child.stdout.emit('data', 'private completion with pasted credentials');
+    child.stderr.emit('data', 'private tool diagnostics');
+    child.emit('close', 1);
+    await failed;
+  });
+});
+
+// #533: The visual tier selects Fable where available and the strong tier elsewhere.
+describe('visual model tier', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    ['', 'fable', 'claude-fable-5-2'],
+    ['visual-override', 'visual-override', 'visual-override'],
+  ])('selects the Claude models with OPENTUTOR_VISUAL_MODEL=%s', async (override, cliModel, sdkModel) => {
+    vi.stubEnv('OPENTUTOR_VISUAL_MODEL', override);
+    const child = new EventEmitter();
+    child.stdout = new EventEmitter();
+    child.stderr = new EventEmitter();
+    spawn.mockReturnValueOnce(child);
+    const pending = new ClaudeCLIAdapter({ cheapModel: 'cheap' }).generate('system', [], { model: 'visual' });
+    child.stdout.emit('data', 'ok');
+    child.emit('close', 0);
+    await pending;
+    expect.soft(spawn.mock.lastCall[1].slice(-2)).toEqual(['--model', cliModel]);
+
+    const sdk = new ClaudeSDKAdapter();
+    const create = vi.fn().mockResolvedValue({ content: [{ type: 'text', text: 'ok' }] });
+    sdk._client = { messages: { create } };
+    await sdk.generate('system', [], { model: 'visual' });
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ model: sdkModel }), expect.any(Object));
+  });
+
+  it.each(['openai', 'openrouter', 'ollama', 'gemini'])('selects the strong model on %s', async (provider) => {
+    const fetchMock = vi.fn(async () => Response.json({
+      choices: [{ message: { content: 'ok' } }],
+      message: { content: 'ok' },
+      candidates: [{ content: { parts: [{ text: 'ok' }] } }],
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+    const result = await createAdapter(provider, { cheapModel: 'small', strongModel: 'big' })
+      .generate('system', [], { model: 'visual' });
+    expect(result.model).toBe('big');
   });
 });

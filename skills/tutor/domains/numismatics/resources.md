@@ -14,9 +14,9 @@
 
 ### Online Courses and Structured Learning
 
-- **Yale Online Numismatics Resources** (https://guides.library.yale.edu/numismatics) — Curated research guides, bibliography, methodology resources.
+- **Yale Online Numismatics Resources** — Curated research guides, bibliography, methodology resources.
 
-- **American Numismatic Society Education Programs** (https://numismatics.org/learn/) — Introductory tutorials, terminology guides, and educational materials.
+- **American Numismatic Society Education Programs** — Introductory tutorials, terminology guides, and educational materials.
 
 - **British Museum Coin Collection** (https://www.britishmuseum.org/collection/subjects/coins-and-medals) — Educational materials, curator essays, and thematic collections.
 
@@ -58,7 +58,7 @@
 
 - **MANTIS (Material and Analytical Tools for Images and Coins)** (https://numismatics.org/mantis/) — ANS's coin cataloging system. Learn professional documentation standards.
 
-- **Roman Economy Project** (https://romaneconomy.ox.ac.uk/) — Oxford's research initiative on Roman economic history. Includes databases, GIS mapping of coin finds, and scholarly articles. Essential for Lessons 17, 21-22.
+- **Roman Economy Project** — Oxford's research initiative on Roman economic history. Includes databases, GIS mapping of coin finds, and scholarly articles. Essential for Lessons 17, 21-22.
 
 - **Nomisma.org** (http://nomisma.org/) — Linked Open Data for numismatics. Allows cross-database searching and data export for analysis.
 
@@ -189,7 +189,6 @@ All major museums now have significant online collections accessible remotely.
 - **ACCG vs archaeological community** — Ongoing debates about collecting ancient coins
 - **Portable Antiquities Scheme model** — How legal frameworks can balance collecting and scholarship
 - **Readings**: 
-  - Brodie, N. *The Destruction and Plunder of Archaeological Heritage* (2002)
   - Renfrew, C. *Loot, Legitimacy and Ownership* (2000)
 
 **Teaching approach**: Present multiple perspectives. Many students enter numismatics through collecting; don't alienate, but raise awareness of ethical issues. Emphasize that **museum and database study is now as valuable as physical access**.

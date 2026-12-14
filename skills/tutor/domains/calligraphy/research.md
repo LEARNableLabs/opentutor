@@ -58,8 +58,6 @@
 ### Textbooks & Manuals
 - **Edward Johnston**, *Writing & Illuminating, & Lettering* (1906) — foundational Western text
 - **Sheila Waters**, *Foundations of Calligraphy* — comprehensive modern guide
-- **Hassan Massoudy**, *Calligraphy: The Rhythm of Writing* — Arabic tradition
-- **Ou-yang Hsun**, *Structure of Regular Script Characters* — classical Chinese
 - **Yujiro Nakata**, *The Art of Japanese Calligraphy* — comprehensive Japanese survey
 
 ### Digital Resources

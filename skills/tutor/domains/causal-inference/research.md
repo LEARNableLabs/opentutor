@@ -40,8 +40,8 @@
 ### Key Papers
 - "A Survey on Causal Inference" (Yao et al., 2020) — comprehensive overview
 - "Causal Inference Using Invariant Prediction" (Peters et al., 2016)
-- "Double/Debiased Machine Learning" (Chernozhukov et al., 2018)
-- "Meta-learners for Estimating Heterogeneous Treatment Effects" (Künzel et al., 2019)
+- "Double/Debiased Machine Learning for Treatment and Structural Parameters" (Chernozhukov et al., 2018)
+- "Metalearners for Estimating Heterogeneous Treatment Effects Using Machine Learning" (Künzel et al., 2019)
 
 ## Available Resources
 

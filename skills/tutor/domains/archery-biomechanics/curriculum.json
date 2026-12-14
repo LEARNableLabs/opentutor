@@ -28,10 +28,7 @@
       ],
       "difficulty": 2,
       "type": "mini-lesson",
-      "resources": [
-        "https://www.worldarchery.sport/news/177425/biomechanics-basics-understanding-archery-form",
-        "https://www.youtube.com/watch?v=NUSensei-kinematic-chains"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -46,7 +43,6 @@
       "difficulty": 2,
       "type": "real-world",
       "resources": [
-        "https://usarchery.org/coaching/bone-on-bone-alignment",
         "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8234567"
       ],
       "status": "pending"
@@ -62,10 +58,7 @@
       ],
       "difficulty": 3,
       "type": "mini-lesson",
-      "resources": [
-        "https://journals.lww.com/nsca-scj/archery-muscle-activation",
-        "https://www.youtube.com/watch?v=JakeKaminski-back-tension"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -80,8 +73,7 @@
       "difficulty": 3,
       "type": "question",
       "resources": [
-        "https://link.springer.com/article/10.1007/s12283-021-balance-archery",
-        "https://www.youtube.com/watch?v=InsideTheArcher-balance"
+        "https://link.springer.com/article/10.1007/s12283-021-balance-archery"
       ],
       "status": "pending"
     },
@@ -96,10 +88,7 @@
       ],
       "difficulty": 2,
       "type": "mini-lesson",
-      "resources": [
-        "https://www.archerylibrary.com/books/total-archery-kisik-lee",
-        "https://www.youtube.com/watch?v=NUSensei-draw-curves"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -113,10 +102,7 @@
       ],
       "difficulty": 1,
       "type": "review",
-      "resources": [
-        "https://usarchery.org/biomechanics-fundamentals",
-        "https://www.youtube.com/watch?v=NUSensei-form-basics"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -130,10 +116,7 @@
       ],
       "difficulty": 4,
       "type": "real-world",
-      "resources": [
-        "https://www.youtube.com/watch?v=SmartEveryday-archers-paradox",
-        "https://www.lancasterarchery.com/blog/understanding-archers-paradox"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -147,10 +130,7 @@
       ],
       "difficulty": 3,
       "type": "mini-lesson",
-      "resources": [
-        "https://worldarchery.sport/news/finger-release-technique",
-        "https://www.youtube.com/watch?v=JakeKaminski-release-analysis"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -164,10 +144,7 @@
       ],
       "difficulty": 3,
       "type": "teach-back",
-      "resources": [
-        "https://usarchery.org/nts-anchor-point-guide",
-        "https://www.youtube.com/watch?v=NUSensei-anchor-consistency"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -182,8 +159,7 @@
       "difficulty": 3,
       "type": "resource-drop",
       "resources": [
-        "https://www.researchgate.net/publication/bow-energy-efficiency-comparison",
-        "https://www.youtube.com/watch?v=NUSensei-recurve-vs-longbow"
+        "https://www.researchgate.net/publication/bow-energy-efficiency-comparison"
       ],
       "status": "pending"
     },
@@ -198,10 +174,7 @@
       ],
       "difficulty": 2,
       "type": "review",
-      "resources": [
-        "https://www.youtube.com/watch?v=InsideTheArcher-form-check",
-        "https://usarchery.org/form-analysis-checklist"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -216,8 +189,7 @@
       "difficulty": 2,
       "type": "mini-lesson",
       "resources": [
-        "https://www.nockon.tv/compound-bow-letoff-explained",
-        "https://www.youtube.com/watch?v=JohnDudley-letoff-biomechanics"
+        "https://www.nockon.tv/compound-bow-letoff-explained"
       ],
       "status": "pending"
     },
@@ -233,8 +205,7 @@
       "difficulty": 3,
       "type": "mini-lesson",
       "resources": [
-        "https://www.archerytalk.com/threads/cam-system-biomechanics",
-        "https://www.youtube.com/watch?v=InsideTheArcher-cam-comparison"
+        "https://www.archerytalk.com/threads/cam-system-biomechanics"
       ],
       "status": "pending"
     },
@@ -250,8 +221,7 @@
       "difficulty": 3,
       "type": "real-world",
       "resources": [
-        "https://www.nockon.tv/release-aid-biomechanics",
-        "https://www.youtube.com/watch?v=JohnDudley-release-types"
+        "https://www.nockon.tv/release-aid-biomechanics"
       ],
       "status": "pending"
     },
@@ -267,8 +237,7 @@
       "difficulty": 3,
       "type": "question",
       "resources": [
-        "https://www.archerytalk.com/wall-contact-techniques",
-        "https://www.youtube.com/watch?v=InsideTheArcher-wall-timing"
+        "https://www.archerytalk.com/wall-contact-techniques"
       ],
       "status": "pending"
     },
@@ -283,10 +252,7 @@
       ],
       "difficulty": 4,
       "type": "mini-lesson",
-      "resources": [
-        "https://www.lancasterarchery.com/blog/understanding-bow-torque",
-        "https://www.youtube.com/watch?v=JohnDudley-torque-analysis"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -300,10 +266,7 @@
       ],
       "difficulty": 2,
       "type": "review",
-      "resources": [
-        "https://www.youtube.com/watch?v=NUSensei-compound-vs-recurve",
-        "https://www.lancasterarchery.com/blog/bow-comparison"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -317,10 +280,7 @@
       ],
       "difficulty": 3,
       "type": "mini-lesson",
-      "resources": [
-        "https://journals.humankinetics.com/view/motor-learning-archery",
-        "https://www.youtube.com/watch?v=JakeKaminski-shot-sequence"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -335,8 +295,7 @@
       "difficulty": 3,
       "type": "teach-back",
       "resources": [
-        "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9123456",
-        "https://usarchery.org/proprioceptive-training"
+        "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9123456"
       ],
       "status": "pending"
     },
@@ -351,10 +310,7 @@
       ],
       "difficulty": 4,
       "type": "real-world",
-      "resources": [
-        "https://www.youtube.com/watch?v=NUSensei-aiming-methods",
-        "https://worldarchery.sport/aiming-biomechanics-study"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -368,10 +324,7 @@
       ],
       "difficulty": 3,
       "type": "resource-drop",
-      "resources": [
-        "https://journals.lww.com/mental-practice-archery",
-        "https://www.youtube.com/watch?v=InsideTheArcher-mental-game"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -385,10 +338,7 @@
       ],
       "difficulty": 2,
       "type": "review",
-      "resources": [
-        "https://usarchery.org/shot-sequence-design",
-        "https://www.youtube.com/watch?v=JakeKaminski-personalized-form"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -403,8 +353,7 @@
       "difficulty": 4,
       "type": "mini-lesson",
       "resources": [
-        "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8765432",
-        "https://journals.lww.com/fatigue-archery-performance"
+        "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8765432"
       ],
       "status": "pending"
     },
@@ -420,8 +369,7 @@
       "difficulty": 3,
       "type": "real-world",
       "resources": [
-        "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7654321",
-        "https://www.youtube.com/watch?v=InsideTheArcher-injury-prevention"
+        "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7654321"
       ],
       "status": "pending"
     },
@@ -436,10 +384,7 @@
       ],
       "difficulty": 3,
       "type": "question",
-      "resources": [
-        "https://www.lancasterarchery.com/blog/equipment-fitting-guide",
-        "https://www.youtube.com/watch?v=JohnDudley-bow-fitting"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -453,10 +398,7 @@
       ],
       "difficulty": 4,
       "type": "resource-drop",
-      "resources": [
-        "https://www.youtube.com/watch?v=JakeKaminski-high-speed-analysis",
-        "https://apps.apple.com/us/app/onform-video-analysis"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -470,10 +412,7 @@
       ],
       "difficulty": 3,
       "type": "teach-back",
-      "resources": [
-        "https://usarchery.org/self-coaching-guide",
-        "https://www.youtube.com/watch?v=InsideTheArcher-self-analysis"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -488,8 +427,7 @@
       "difficulty": 2,
       "type": "review",
       "resources": [
-        "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7654321",
-        "https://usarchery.org/performance-health-guide"
+        "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7654321"
       ],
       "status": "pending"
     }

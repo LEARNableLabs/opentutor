@@ -39,7 +39,7 @@
 ## Key Sources
 
 ### Textbooks and Comprehensive Works
-- **Aveni, A. (2001). _Skywatchers_.** Yale University Press. Comprehensive survey of archaeoastronomy across cultures.
+- **Aveni, A. (2001). _Skywatchers_.** University of Texas Press. Comprehensive survey of archaeoastronomy across cultures.
 - **Ruggles, C. (2005). _Ancient Astronomy: An Encyclopedia of Cosmologies and Myth_.** ABC-CLIO. Reference work covering global practices.
 - **Krupp, E. C. (1983). _Echoes of the Ancient Skies_.** Oxford University Press. Cultural astronomy and mythology.
 - **Hoskin, M. (2001). _Tombs, Temples and Their Orientations_.** Cambridge University Press. Mediterranean and Middle Eastern focus.

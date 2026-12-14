@@ -48,14 +48,14 @@
 - **Penn State GEOG 480/580: Introduction to Remote Sensing**
   - Free online course materials
   - Practical labs using ENVI and other tools
-  - https://www.e-education.psu.edu/geog480/
+
 
 ### Mission-Specific Documentation
 
 - **Copernicus Sentinel Online**
   - Complete documentation for Sentinel-1 (SAR), Sentinel-2 (optical), Sentinel-3 (ocean/land), etc.
   - Data access guides
-  - https://sentinel.esa.int/web/sentinel/home
+
 
 - **NASA MODIS Website**
   - Documentation for Moderate Resolution Imaging Spectroradiometer
@@ -173,7 +173,7 @@
 
 - **ENVI** — advanced image processing
   - Free trial, academic licenses
-  - https://www.l3harrisgeospatial.com/Software-Technology/ENVI
+
 
 - **ArcGIS** — Esri's platform
   - Image Analyst extension for remote sensing
@@ -372,3 +372,11 @@ Remote sensing is a **rapidly evolving field**. New satellites launch constantly
 - **Apply**: find a project that matters to you and use remote sensing to address it
 
 The best way to learn remote sensing is to **do** remote sensing. These resources will support you — now go explore the planet from space.
+
+## Lesson by lesson
+
+Every link was checked.
+
+### Lesson 9: How can radar see through clouds when cameras can't?
+- ▶ [Sentinel-1 seeing through clouds \(ESA\)](https://www.esa.int/ESA_Multimedia/Videos/2014/03/Sentinel-1_seeing_through_clouds) — A short ESA clip that shows the same area in radar and in optical imagery, so students can see for themselves what the cloud blocks and what the radar still sees\.
+- 📄 [Radar vision \(ESA Sentinel-1\)](https://www.esa.int/Applications/Observing_the_Earth/Copernicus/Sentinel-1/Radar_vision) — A primary-source ESA page on how C-band radar images polar night and cloud-covered tropical forest, and how interferometry picks up ground movement of a few millimetres\.

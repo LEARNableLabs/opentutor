@@ -49,7 +49,7 @@
 ### Textbooks and References
 - **"Mastering Cone 6 Glazes"** by John Hesselberth & Ron Roy — comprehensive chemistry foundation for mid-range firing
 - **"The Potter's Dictionary of Materials and Techniques"** by Frank & Janet Hamer — encyclopedic reference
-- **"Glazes: Materials, Recipes, and Techniques"** by Richard Zakin — systematic approach to understanding glaze chemistry
+- **"Glazes: Materials, Recipes and Techniques"** edited by Anderson Turner (2003) — a collection of articles on glaze materials and techniques
 - **"Understanding Glazes"** by Richard Eppler & Mimi Obstler — oxide chemistry depth
 
 ### Online Resources

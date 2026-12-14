@@ -8,7 +8,7 @@
 
 - **Neville H. Fletcher & Thomas D. Rossing, "The Physics of Musical Instruments" (Springer-Verlag, 1998)** — Comprehensive reference on instrument acoustics. Detailed treatment of strings, air columns, percussion, and brass. Best for lessons 14-20 (Musical Instruments module). Used at UIUC Physics 406.
 
-- **Thomas D. Rossing (ed.), "The Science of Sound" (Addison-Wesley, 2001)** — Broad coverage from fundamentals through applications. Accessible mathematics, excellent diagrams. Good for wave fundamentals and resonance lessons.
+- **Thomas D. Rossing, F. Richard Moore, and Paul A. Wheeler, "The Science of Sound" (3rd ed., Addison-Wesley, 2002)** — Broad coverage from fundamentals through applications. Accessible mathematics, excellent diagrams. Good for wave fundamentals and resonance lessons.
 
 ### University Courses (Free Online Materials)
 
@@ -28,7 +28,6 @@
   - URL: https://www.umdphysics.umd.edu/academics/courses/989-physics-102-physics-of-music.html
 
 - **Northern Illinois University Physics 180: Acoustics, Music and Hearing** — Syllabus covering fundamentals through perception and hearing.
-  - URL: https://www.niu.edu/clas/physics/_pdf/spring-2019/Phys-180-syllabus.pdf
 
 ## Supplementary Resources
 

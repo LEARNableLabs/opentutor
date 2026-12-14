@@ -13,7 +13,7 @@
   - Site of October 16, 1846 demonstration
   - Historical context, architectural information, primary documents
 
-- **American Society of Anesthesiologists Timeline** — [asahq.org/timeline](https://www.asahq.org/timeline/)
+- **American Society of Anesthesiologists Timeline** — asahq.org/timeline
   - Interactive chronological overview
   - Key dates, people, and innovations from 1842 to present
 
@@ -38,7 +38,7 @@
   - Historical medical texts, images, manuscripts
   - Digital collections on surgery and anesthesia
 
-- **Wellcome Collection** — [wellcome.org/collections](https://wellcome.org/collections)
+- **Wellcome Collection** — wellcome.org/collections
   - UK-based medical history archive
   - Strong on British anesthesia history (Simpson, Snow)
 
@@ -60,7 +60,7 @@
 
 ### Interactive Tools and Visualizations
 
-- **ASA Interactive Timeline** — [asahq.org/timeline](https://www.asahq.org/timeline/)
+- **ASA Interactive Timeline** — asahq.org/timeline
   - Clickable events with images and descriptions
   - Good for visual learners and timeline orientation
 
@@ -73,16 +73,12 @@
 - **"The Greatest Benefit to Mankind" by Roy Porter** — Chapter on anesthesia in broader medical history context
 - **"Ether Day" by Julie M. Fenster** — Narrative account of October 16, 1846 demonstration and aftermath
 - **"The History of Surgical Anesthesia" by Thomas E. Keys** — Classic comprehensive text (1945)
-- **"Sixteen Thousand Anesthesias" by Alice Magaw** — Primary source on early nurse anesthesia (1906)
+- **"A Review of Over Fourteen Thousand Surgical Anesthesias" by Alice Magaw** — Primary source on early nurse anesthesia (1906)
 
 ### Academic References
 
-- **"History of Anesthesia" by Bankston and Mackenzie** (BJA Education)
-  - Concise review article, good for overview
-  - [academic.oup.com/bjaed](https://academic.oup.com/bjaed)
-
-- **"The History of Anesthesiology" by Vandam and Eckenhoff**
-  - Chapter in Miller's Anesthesia textbook
+- **"History of Anesthetic Practice" by Leroy D. Vandam**
+  - Chapter in Ronald D. Miller's Anesthesia (5th ed., 2000)
   - Authoritative, technical depth
 
 ## People to Explore

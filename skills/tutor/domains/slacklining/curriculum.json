@@ -25,8 +25,7 @@
       "difficulty": 2,
       "type": "mini-lesson",
       "resources": [
-        "https://www.khanacademy.org/science/physics/forces-newtons-laws",
-        "https://www.youtube.com/watch?v=example-catenary-demo"
+        "https://www.khanacademy.org/science/physics/forces-newtons-laws"
       ],
       "status": "pending"
     },
@@ -37,10 +36,7 @@
       "concepts": ["force vectors", "anchor loads", "mechanical equilibrium"],
       "difficulty": 2,
       "type": "real-world",
-      "resources": [
-        "https://slacklineindustries.com/rigging-basics",
-        "https://www.youtube.com/watch?v=example-force-analysis"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -50,10 +46,7 @@
       "concepts": ["dynamic loading", "oscillations", "energy transfer"],
       "difficulty": 3,
       "type": "question",
-      "resources": [
-        "https://www.physicsclassroom.com/class/waves/Lesson-0/Waves-and-Wavelike-Motion",
-        "https://balancecommunity.com/dynamic-slacklining"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -63,10 +56,7 @@
       "concepts": ["resonance", "natural frequency", "standing waves"],
       "difficulty": 3,
       "type": "mini-lesson",
-      "resources": [
-        "https://www.youtube.com/watch?v=example-resonance-slackline",
-        "https://www.isa-slackline.org/physics-fundamentals"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -76,10 +66,7 @@
       "concepts": ["safety factors", "working load limits", "risk assessment"],
       "difficulty": 2,
       "type": "real-world",
-      "resources": [
-        "https://www.slackline.com/safety-guidelines",
-        "https://www.youtube.com/watch?v=example-tensioning-demo"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -89,10 +76,7 @@
       "concepts": ["material elasticity", "stretch characteristics", "damping properties"],
       "difficulty": 3,
       "type": "mini-lesson",
-      "resources": [
-        "https://slacklineindustries.com/webbing-comparison",
-        "https://www.youtube.com/watch?v=example-material-comparison"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -102,10 +86,7 @@
       "concepts": ["base of support", "stability margins", "sensory feedback"],
       "difficulty": 2,
       "type": "question",
-      "resources": [
-        "https://balancecommunity.com/choosing-your-line",
-        "https://www.youtube.com/watch?v=example-line-width-effects"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -115,10 +96,7 @@
       "concepts": ["span-to-sag ratio", "effective stiffness", "feedback latency"],
       "difficulty": 4,
       "type": "teach-back",
-      "resources": [
-        "https://www.isa-slackline.org/line-dynamics",
-        "https://www.youtube.com/watch?v=example-length-progression"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -129,8 +107,9 @@
       "difficulty": 4,
       "type": "real-world",
       "resources": [
-        "https://slacklinetools.com/tension-calculator",
-        "https://github.com/slackline-physics/simulator"
+        "https://www.youtube.com/watch?v=sYYqEuG2UaU",
+        "https://www.youtube.com/watch?v=16hAcDNp68U",
+        "https://www.bergfreunde.eu/slackline-forces-calculator/"
       ],
       "status": "pending"
     },
@@ -142,8 +121,7 @@
       "difficulty": 2,
       "type": "review",
       "resources": [
-        "https://www.khanacademy.org/science/physics",
-        "https://balancecommunity.com/physics-quiz"
+        "https://www.khanacademy.org/science/physics"
       ],
       "status": "pending"
     },
@@ -155,8 +133,7 @@
       "difficulty": 2,
       "type": "mini-lesson",
       "resources": [
-        "https://www.physio-pedia.com/Center_of_Mass",
-        "https://www.youtube.com/watch?v=example-COM-analysis"
+        "https://www.physio-pedia.com/Center_of_Mass"
       ],
       "status": "pending"
     },
@@ -167,10 +144,7 @@
       "concepts": ["joint articulation", "kinematic chains", "moment distribution"],
       "difficulty": 3,
       "type": "question",
-      "resources": [
-        "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC-example-balance-biomechanics",
-        "https://www.youtube.com/watch?v=example-joint-analysis"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -180,10 +154,7 @@
       "concepts": ["muscle co-contraction", "agonist-antagonist pairs", "motor unit recruitment"],
       "difficulty": 3,
       "type": "mini-lesson",
-      "resources": [
-        "https://www.youtube.com/watch?v=example-muscle-activation-EMG",
-        "https://balancecommunity.com/muscle-mechanics"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -193,10 +164,7 @@
       "concepts": ["gait adaptation", "dynamic stability", "perturbation response"],
       "difficulty": 3,
       "type": "real-world",
-      "resources": [
-        "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC-example-gait-perturbation",
-        "https://www.youtube.com/watch?v=example-slackline-gait"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -206,10 +174,7 @@
       "concepts": ["movement efficiency", "minimal intervention control", "anticipatory adjustments"],
       "difficulty": 4,
       "type": "teach-back",
-      "resources": [
-        "https://www.youtube.com/watch?v=example-expert-analysis",
-        "https://balancecommunity.com/expert-vs-novice"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -220,8 +185,7 @@
       "difficulty": 2,
       "type": "mini-lesson",
       "resources": [
-        "https://www.physio-pedia.com/Proprioception",
-        "https://www.youtube.com/watch?v=example-proprioception-explained"
+        "https://www.physio-pedia.com/Proprioception"
       ],
       "status": "pending"
     },
@@ -233,8 +197,7 @@
       "difficulty": 3,
       "type": "question",
       "resources": [
-        "https://www.khanacademy.org/science/health-and-medicine/nervous-system-and-sensory-infor/vestibular-system",
-        "https://www.youtube.com/watch?v=example-vestibular-demo"
+        "https://www.khanacademy.org/science/health-and-medicine/nervous-system-and-sensory-infor/vestibular-system"
       ],
       "status": "pending"
     },
@@ -245,10 +208,7 @@
       "concepts": ["sensory reweighting", "visual dependence", "proprioceptive training"],
       "difficulty": 4,
       "type": "mini-lesson",
-      "resources": [
-        "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC-example-sensory-integration",
-        "https://balancecommunity.com/eyes-closed-training"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -258,10 +218,7 @@
       "concepts": ["feedback loops", "latency", "predictive control", "reactive correction"],
       "difficulty": 4,
       "type": "real-world",
-      "resources": [
-        "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC-example-motor-control",
-        "https://www.youtube.com/watch?v=example-neuroscience-balance"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -271,10 +228,7 @@
       "concepts": ["sensory conflict", "multisensory integration", "Bayesian inference"],
       "difficulty": 4,
       "type": "teach-back",
-      "resources": [
-        "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC-example-sensory-conflict",
-        "https://www.youtube.com/watch?v=example-perception-illusions"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -284,10 +238,7 @@
       "concepts": ["biomechanics integration", "proprioception", "vestibular function"],
       "difficulty": 1,
       "type": "review",
-      "resources": [
-        "https://balancecommunity.com/quiz-biomechanics",
-        "https://www.youtube.com/watch?v=example-review-sensory-systems"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -297,10 +248,7 @@
       "concepts": ["motor learning stages", "skill acquisition", "neural plasticity"],
       "difficulty": 3,
       "type": "mini-lesson",
-      "resources": [
-        "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC-example-motor-learning",
-        "https://www.youtube.com/watch?v=example-skill-acquisition"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -310,10 +258,7 @@
       "concepts": ["contextual interference", "transfer of learning", "adaptive expertise"],
       "difficulty": 3,
       "type": "question",
-      "resources": [
-        "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC-example-practice-variability",
-        "https://balancecommunity.com/training-design"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -323,10 +268,7 @@
       "concepts": ["progressive overload", "specificity", "recovery", "periodization"],
       "difficulty": 4,
       "type": "real-world",
-      "resources": [
-        "https://balancecommunity.com/training-programs",
-        "https://www.isa-slackline.org/coaching-guide"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -336,10 +278,7 @@
       "concepts": ["internal models", "forward prediction", "motor expertise", "system integration"],
       "difficulty": 5,
       "type": "teach-back",
-      "resources": [
-        "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC-example-internal-models",
-        "https://www.youtube.com/watch?v=example-expert-cognition"
-      ],
+      "resources": [],
       "status": "pending"
     }
   ]

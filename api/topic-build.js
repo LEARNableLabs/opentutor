@@ -9,7 +9,7 @@ export default async function handler(req, res) {
   if (!auth.ok) { const { status, body } = authFailure(auth); return res.status(status).json(body); }
   try {
     const slug = req.query?.slug ?? new URL(req.url || '/api/topic-build', 'http://localhost').searchParams.get('slug');
-    const state = await getState(auth.userId);
+    const state = await getState(auth.userId, auth.account?.generation);
     if (slug == null) return res.status(200).json(await listTopicBuilds(state));
     const doc = await readTopicBuild(state, slug);
     return doc ? res.status(200).json(buildSummary(doc)) : res.status(404).json({ error: 'No build found' });

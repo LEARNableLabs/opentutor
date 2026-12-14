@@ -1,358 +1,1523 @@
 {
   "topic": "Luthiery — building stringed instruments",
   "slug": "luthiery",
-  "created": "2026-08-21",
+  "created": "2026-11-30",
   "student_level": "intermediate",
-  "level": "intermediate",
-  "prerequisites": [
-    "basic woodworking",
-    "hand tool use (planes, chisels, saws)",
-    "wood grain awareness",
-    "precision measurement"
-  ],
   "exit_criteria": [
-    "select and evaluate tonewoods for acoustic properties",
-    "construct a complete neck with proper geometry",
-    "carve or brace a soundboard with appropriate stiffness",
-    "execute clean joinery for body assembly",
-    "set up an instrument for playability (action, intonation)",
-    "apply a traditional finish (varnish or French polish)",
-    "diagnose and correct common acoustic issues"
+    "Explain how string energy becomes sound, calculate total string tension and estimate bridge torque, and explain how sustained load bellies the top, distorts it in front of the bridge and lifts the bridge's rear edge",
+    "Select and source tonewood: choose species for top, back and sides, neck, fretboard and bridge, inspect a set, read the current CITES Appendices and annotation text at build time, distinguish raw sets from finished instruments and parts, recognise Dalbergia nigra as Appendix I, and know that a Musical Instrument Certificate is for qualifying (pre-Convention, pre-Act or antique) instruments of US residents, covers non-commercial border crossings and does not authorise sale",
+    "Choose a glue for a given joint by creep resistance and reversibility, and describe how to prepare, apply and clamp hot hide glue",
+    "Compute an equal-tempered fret layout from d = L(1 - 2^(-n/12)), explain that 17.817 is the rounded exact divisor 1/(1 - 2^(-1/12)), and explain why the historical rule of 18 places frets progressively toward the nut",
+    "Estimate bridge setback and treble/bass compensation, compute neck projection and target saddle height, and place them on a full-size layout",
+    "Sequence a complete steel-string flat-top build from plate joining to first stringing, including the neck joint decision before the neck block, bridge location and masking before finish, and the fret recheck after neck attachment",
+    "Perform a setup in the correct order: strung at pitch and settled, then relief, nut, saddle height, intonation",
+    "Diagnose high action across four branches (relief, nut/saddle setup, neck angle, top and bridge failure), stating the confirming evidence for each, and recommend a neck reset only after top and bridge failure is ruled out",
+    "Diagnose fret buzz from where it occurs, and recognise loose braces and cracks well enough to protect the instrument and refer the repair",
+    "Describe ukulele, mandolin, violin-family, oud and pipa construction accurately and distinctly",
+    "Critique blind-test evidence (violin players, published 2012; violin listeners 2017; guitar back woods 2018), naming what each can and cannot show",
+    "Plan a tenor ukulele build: scale, fret layout, setback, bracing, bridge type, neck joint, finish system, setup targets and build sequence, with every unsourced value marked as an assumption"
   ],
   "lessons": [
     {
       "lesson": 1,
-      "module": "Foundations & Wood Science",
-      "title": "Why do some woods sing while others thud?",
-      "concepts": ["tonewood properties", "stiffness-to-weight ratio", "grain structure"],
+      "module": "Foundations",
+      "title": "How does a plucked string become sound you can hear across a room?",
+      "concepts": ["string vibration and energy transfer", "saddle, bridge and soundboard", "air cavity and soundhole", "guitar parts vocabulary"],
       "difficulty": 2,
       "type": "mini-lesson",
       "resources": [
-        "https://www.lmii.com/learning-center/tonewood-101",
-        "https://www.stewmac.com/video-and-ideas/online-resources/learn-about-guitar-acoustic-guitar-and-amplifier-design-and-construction/tone-wood-guitar-choices/"
+        "https://m.youtube.com/watch?v=gc_K2Lu77Nc",
+        "https://www.phys.unsw.edu.au/~jw/guitarintro.html",
+        "https://newt.phys.unsw.edu.au/music/guitaracoustics/anatomy.html",
+        "Optional further reading: Cumpiano & Natelson, Guitarmaking: Tradition and Technology (topic: anatomy of the guitar)",
+        "Optional further reading: Fletcher & Rossing, The Physics of Musical Instruments (topic: the guitar)"
       ],
       "status": "pending"
     },
     {
       "lesson": 2,
-      "module": "Foundations & Wood Science",
-      "title": "How does moisture ruin an instrument before you even finish it?",
-      "concepts": ["equilibrium moisture content", "wood movement", "seasoning"],
-      "difficulty": 2,
+      "module": "Foundations",
+      "title": "Why does a steel-string guitar spend its whole life trying to tear off its own bridge?",
+      "concepts": ["string load on the bridge", "bridge rotation", "top bellying behind the bridge and distortion in front of it", "bridge lift at the rear edge"],
+      "difficulty": 3,
       "type": "real-world",
       "resources": [
-        "https://www.luth.org/articles/moisture-and-wood-stability",
-        "https://www.wood-database.com/wood-articles/understanding-wood-moisture-content/"
+        "https://www.youtube.com/watch?v=uAekYlJX-yU",
+        "https://www.premierguitar.com/sure-your-acoustics-woods-are-important-but-is-its-bridge-plate-up-to-snuff",
+        "https://reverb.com/news/guitar-makeover-looking-at-bridge-resets",
+        "Optional further reading: R. M. French, Technology of the Guitar (topic: string loads and top deformation)",
+        "Optional further reading: Gore & Gilet, Contemporary Acoustic Guitar Design and Build (topic: structural loads on the top)"
       ],
       "status": "pending"
     },
     {
       "lesson": 3,
-      "module": "Foundations & Wood Science",
-      "title": "What makes a $50 top different from a $500 top?",
-      "concepts": ["wood grading", "visual vs. sonic selection", "quarter-sawn vs. slab-cut"],
-      "difficulty": 2,
-      "type": "question",
+      "module": "Foundations",
+      "title": "How hard are six strings pulling, and how hard are they twisting the bridge?",
+      "concepts": [
+        "string tension T = m(2Lf)^2, where m is mass per unit length (SI units); bridge torque estimate = total tension x string height above the top",
+        "what the estimate assumes: the speaking-string pull is treated as horizontal, taking moments about a point on the top surface at the bridge; downward and behind-the-saddle force components are left out",
+        "exercise data: D'Addario EJ16 light set tensions in lb: .012=23.4, .016=23.3, .024=30.1, .032=29.9, .042=28.9, .053=24.9 (25.5 in scale assumed); string height at saddle 0.500 in",
+        "check string: plain steel 0.012 in diameter, density 7850 kg/m^3, E4 = 329.63 Hz, L = 25.5 in",
+        "answer key (accept 1%): total 160.5 lb (714 N); torque 80.3 lbf-in (9.07 N m); check string m = 0.000573 kg/m, T = 104 N = 23.5 lb; string height 0.050 in lower gives 72.2 lbf-in (10% less)"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
       "resources": [
-        "https://www.lmii.com/learning-center/wood-grading",
-        "https://www.thewoodwhisperer.com/articles/quartersawn-vs-flatsawn/"
+        "https://www.daddario.com/products/ej16-phosphor-bronze-acoustic-guitar-strings-light-12-53",
+        "https://www.phys.unsw.edu.au/~jw/guitarintro.html",
+        "Optional further reading: R. M. French, Technology of the Guitar (topic: string loads)"
       ],
       "status": "pending"
     },
     {
       "lesson": 4,
-      "module": "Foundations & Wood Science",
-      "title": "Can carbon fiber replace spruce, or is tradition holding us back?",
-      "concepts": ["alternative materials", "composite soundboards", "tradition vs. innovation"],
+      "module": "Foundations",
+      "title": "When you tap a guitar body, what is the box itself singing?",
+      "concepts": ["top resonances", "back resonances", "Helmholtz air resonance", "coupling between top, back and air"],
       "difficulty": 3,
-      "type": "resource-drop",
+      "type": "mini-lesson",
       "resources": [
-        "https://www.emeraldguitars.com/carbon-fiber-guitars",
-        "https://www.youtube.com/watch?v=qXJv8V8kZ8Q"
+        "https://www.youtube.com/watch?v=WKnbsx_ykjA",
+        "https://m.youtube.com/watch?v=xpncdpeHDCU",
+        "https://newt.phys.unsw.edu.au/music/guitaracoustics/modes.html",
+        "https://newt.phys.unsw.edu.au/~jw/guitar/patterns_engl.html",
+        "Optional further reading: Fletcher & Rossing, The Physics of Musical Instruments (topic: guitar body and air resonances)"
       ],
       "status": "pending"
     },
     {
       "lesson": 5,
-      "module": "Acoustic Principles",
-      "title": "Why does tapping a soundboard tell you if it will sound good?",
-      "concepts": ["tap tones", "plate modes", "resonant frequencies"],
-      "difficulty": 3,
-      "type": "mini-lesson",
+      "module": "Foundations",
+      "title": "Which hazard in a guitar shop is most likely to hurt you: the blade, the router or the dust?",
+      "concepts": [
+        "edge-tool, saw and router safety: guards, clamped work, correct feed direction",
+        "wood dust: extraction at source and a suitable respirator",
+        "sensitising dusts: rosewoods (Dalbergia) and western redcedar; hardwood dust and nasal cancer"
+      ],
+      "difficulty": 2,
+      "type": "question",
       "resources": [
-        "https://www.luth.org/articles/tap-tuning-basics",
-        "https://www.youtube.com/watch?v=_7lH5K8mXYo"
+        "https://www.youtube.com/watch?v=bm5a2eqWRp0",
+        "https://www.youtube.com/watch?v=NF9eXu5FyUI",
+        "https://www.hse.gov.uk/woodworking/wooddust.htm",
+        "https://www.hse.gov.uk/woodworking/hazard.htm"
       ],
       "status": "pending"
     },
     {
       "lesson": 6,
-      "module": "Acoustic Principles",
-      "title": "Review: Wood, Moisture, and Sound Fundamentals",
-      "concepts": ["tonewood review", "moisture review", "tap tone practice"],
-      "difficulty": 1,
-      "type": "review",
+      "module": "Foundations",
+      "title": "How sharp is sharp enough, and which tools do you actually need first?",
+      "concepts": ["flattening the back and honing the bevel", "testing an edge on end grain", "essential tool kit for a first build, including a router and bits"],
+      "difficulty": 2,
+      "type": "real-world",
       "resources": [
-        "https://www.stewmac.com/video-and-ideas/online-resources/learn-about-guitar-acoustic-guitar-and-amplifier-design-and-construction/"
+        "https://www.youtube.com/watch?v=wUWSRnH_B5s",
+        "https://www.stewmac.com/globalassets/video-and-ideas/online-resources/building-instruments/stewmac-ukulele-kit-instructions/ukulele-kit-instructions",
+        "Optional further reading: Lee, The Complete Guide to Sharpening"
       ],
       "status": "pending"
     },
     {
       "lesson": 7,
-      "module": "Acoustic Principles",
-      "title": "How does the bridge transmit vibration without choking the top?",
-      "concepts": ["bridge mass", "vibration transmission", "coupling efficiency"],
-      "difficulty": 4,
-      "type": "mini-lesson",
+      "module": "Foundations",
+      "title": "Why do luthiers build the jigs before they build the guitar?",
+      "concepts": [
+        "full-scale plans: get the reference build plan (StewMac OM, see teacher.md) before making a jig; the mold outline, braces and rim depths come from it",
+        "body mold",
+        "radius dishes matched to the reference braces: 28 ft for the top, 20 ft for the back",
+        "go-bar deck"
+      ],
+      "difficulty": 2,
+      "type": "resource-drop",
       "resources": [
-        "https://www.luth.org/articles/bridge-design-acoustics",
-        "https://www.frets.com/FretsPages/Musician/Guitar/Setup/BridgeSetup/bridgesetup.html"
+        "https://www.youtube.com/watch?v=9zKvYUNdJ58",
+        "https://www.youtube.com/watch?v=0gJenftsrgs",
+        "https://liutaiomottola.com/Tools/Go.htm",
+        "https://www.stewmac.com/shop-by-brand/stewmac/om-guitar-plan",
+        "https://www.stewmac.com/globalassets/video-and-ideas/online-resources/building-instruments/om-guitar-kit-instructions/download-om-acoustic-guitar-kit-instructions",
+        "https://www.premierguitar.com/pro-advice/jol-dantzigs-esoterica-electrica-tooling-up",
+        "Optional further reading: Gore & Gilet, Contemporary Acoustic Guitar Design and Build (topic: jigs and fixtures)"
       ],
       "status": "pending"
     },
     {
       "lesson": 8,
-      "module": "Acoustic Principles",
-      "title": "What's actually happening when a guitar 'booms' in the low end?",
-      "concepts": ["Helmholtz resonance", "air cavity modes", "soundhole tuning"],
-      "difficulty": 4,
-      "type": "question",
+      "module": "Foundations",
+      "title": "Can you explain what the top has to survive, and stay safe while building it?",
+      "concepts": [
+        "sound and string-load review",
+        "tension and torque recalculation",
+        "shop safety, sharpening and jig review",
+        "prompt: using the L3 EJ16 tensions with string height 0.480 in, recalculate total tension and torque, and name one control each for the router and for rosewood dust",
+        "answer key: 160.5 lb; 160.5 x 0.480 = 77.0 lbf-in (4% below 80.25); router: clamped work and correct feed direction; dust: extraction at source plus a suitable respirator"
+      ],
+      "difficulty": 2,
+      "type": "review",
       "resources": [
-        "https://newt.phys.unsw.edu.au/jw/guitars.html",
-        "https://www.youtube.com/watch?v=qK7p5WLlYYk"
+        "https://newt.phys.unsw.edu.au/music/guitaracoustics/construction.html",
+        "https://www.hse.gov.uk/woodworking/wooddust.htm"
       ],
       "status": "pending"
     },
     {
       "lesson": 9,
-      "module": "Essential Techniques & Tools",
-      "title": "Why do luthiers obsess over plane sharpness?",
-      "concepts": ["edge sharpening", "surface preparation", "scraping vs. sanding"],
-      "difficulty": 2,
-      "type": "teach-back",
+      "module": "Materials",
+      "title": "Why does a luthier care which way the tree was sawn?",
+      "concepts": ["quartersawn versus flatsawn grain", "runout", "stiffness-to-weight ratio", "density and species"],
+      "difficulty": 3,
+      "type": "mini-lesson",
       "resources": [
-        "https://www.stewmac.com/video-and-ideas/online-resources/learn-about-instrument-building-and-repair/sharpening-basics/",
-        "https://www.youtube.com/watch?v=Ki8tt-VjwqI"
+        "https://www.youtube.com/watch?v=ZbyrA82sicc",
+        "https://liutaiomottola.com/myth/quartersawn.htm",
+        "https://woodandsteel.taylorguitars.com/issue/2023-issue-2/feature-story/making-the-cut/",
+        "https://www.core77.com/posts/24891/How-Logs-Are-Turned-Into-Boards-Part-2-Quartersawn",
+        "Optional further reading: Hoadley, Understanding Wood (topic: wood structure and grain)"
       ],
       "status": "pending"
     },
     {
       "lesson": 10,
-      "module": "Essential Techniques & Tools",
-      "title": "How do you bend wood without breaking it?",
-      "concepts": ["steam bending", "heat bending", "bending jigs"],
+      "module": "Materials",
+      "title": "Why do guitars crack in winter?",
+      "concepts": ["moisture content", "relative humidity and equilibrium moisture content", "shrinkage and swelling across the grain", "building at controlled humidity: Martin gives 50% RH as optimum for guitars"],
       "difficulty": 3,
-      "type": "mini-lesson",
+      "type": "real-world",
       "resources": [
-        "https://www.stewmac.com/video-and-ideas/online-resources/learn-about-guitar-acoustic-guitar-and-amplifier-design-and-construction/bending-guitar-sides/",
-        "https://www.youtube.com/watch?v=Y0m8E7Q7TgM"
+        "https://www.youtube.com/watch?v=GS6GqjP-zMY",
+        "https://extension.oregonstate.edu/catalog/pub/em-8600-wood-moisture-relationships",
+        "https://www.martinguitar.com/on/demandware.static/-/Library-Sites-MartinSharedLibrary/default/pdf/2020-humidity-bulletin.pdf",
+        "https://www.premierguitar.com/articles/26707-acoustic-soundboard-humidityfriend-and-foe",
+        "Optional further reading: USDA Forest Products Laboratory, Wood Handbook (topic: moisture relations and dimensional change)"
       ],
       "status": "pending"
     },
     {
       "lesson": 11,
-      "module": "Essential Techniques & Tools",
-      "title": "When should precision be 0.1mm vs. 1mm?",
-      "concepts": ["tolerance stacking", "functional precision", "obsession vs. efficiency"],
+      "module": "Materials",
+      "title": "Which wood goes where, and how do you judge a set before you pay for it?",
+      "concepts": [
+        "candidates: top spruces or western redcedar; back and sides maple, walnut, Indian rosewood; neck maple or mahogany; fretboard and bridge ebony or rosewood",
+        "for each candidate, write down the scientific name and country of origin, and do not buy until its listing has been read in L12 (names to look up include Dalbergia, Swietenia macrophylla, Khaya, Cedrela and Diospyros; check maple and walnut too)",
+        "inspecting a set: end-grain angle, runout, cracks, knots, flatness, thickness allowance, moisture reading and supplier paperwork"
+      ],
       "difficulty": 3,
       "type": "real-world",
       "resources": [
-        "https://www.luth.org/articles/precision-in-lutherie",
-        "https://www.maestronet.com/forum/index.php?/topic/333291-how-precise-do-you-need-to-be/"
+        "https://www.wood-database.com/wood-articles/restricted-and-endangered-wood-species/",
+        "https://www.aphis.usda.gov/sites/default/files/cites.pdf",
+        "https://liutaiomottola.com/myth/quartersawn.htm",
+        "Optional further reading: Hoadley, Understanding Wood (topic: species and selection)"
       ],
       "status": "pending"
     },
     {
       "lesson": 12,
-      "module": "Neck Construction",
-      "title": "Review: Tools, Techniques, and Material Behavior",
-      "concepts": ["sharpening review", "bending review", "precision review"],
-      "difficulty": 1,
-      "type": "review",
+      "module": "Materials",
+      "title": "Can you legally build, sell or fly with that rosewood guitar?",
+      "concepts": [
+        "CITES Appendices I, II and III and annotations, read on the date of the transaction; Dalbergia nigra is Appendix I",
+        "raw sets versus finished instruments and parts: the 2019 rosewood exemption does not make raw sets generally exempt",
+        "CITES paperwork and the US Lacey Act declaration are separate questions: APHIS says only commercially imported instruments (formal consumption entry) require the declaration, and that it is not currently enforced for personal items such as instruments carried in passenger baggage",
+        "Musical Instrument Certificate (FWS form 3-200-88): for pre-Convention, pre-Act or antique instruments, for applicants whose primary residence is in the US, for repeated non-commercial border crossings; it does not authorise sale",
+        "exercise: work cases A-C in teacher.md; for each, state scientific name, provenance, origin, destination, raw or finished state and purpose, then what to read and which document may apply (answer key beside each case)"
+      ],
+      "difficulty": 3,
+      "type": "question",
       "resources": [
-        "https://www.stewmac.com/video-and-ideas/online-resources/learn-about-instrument-building-and-repair/"
+        "https://www.youtube.com/watch?v=jGNXeifmYBo",
+        "https://www.namm.org/regulatory-compliance/what-new-cites-exemptions-rosewood-mean-guitar-industry",
+        "https://www.npr.org/2019/08/27/754509680/musical-instruments-to-be-exempt-from-restrictions-on-heavily-trafficked-rosewoo",
+        "https://www.aphis.usda.gov/traveling-with-ag-products/musical-instruments",
+        "https://www.fws.gov/service/3-200-88-pre-convention-pre-act-antique-musical-instruments-certificate-cites-mmpa-andor",
+        "CITES official site (home page; open the current Appendices and annotations from it) — https://cites.org"
       ],
       "status": "pending"
     },
     {
       "lesson": 13,
-      "module": "Neck Construction",
-      "title": "What makes a neck straight, and why does it matter?",
-      "concepts": ["neck relief", "truss rod function", "action height"],
+      "module": "Materials",
+      "title": "Which glue would you trust to hold a bridge for fifty years?",
+      "concepts": [
+        "hide glue: resists creep in normal indoor conditions and releases with heat and moisture, so it can also soften in hot, humid storage",
+        "PVA/aliphatic: creep under sustained load, limited reversibility",
+        "epoxy (skin sensitiser: gloves, no skin contact) and CA (bonds skin, irritant vapour: eye protection and ventilation)",
+        "fitted, clean bare-wood joints"
+      ],
       "difficulty": 3,
-      "type": "mini-lesson",
+      "type": "teach-back",
       "resources": [
-        "https://www.frets.com/FretsPages/Musician/Guitar/Setup/NeckRod/neckrod.html",
-        "https://www.stewmac.com/video-and-ideas/online-resources/learn-about-guitar-and-bass-setup-and-maintenance/understanding-guitar-neck-relief/"
+        "https://www.youtube.com/watch?v=5DK5OcVz64Y",
+        "https://mail.frets.com/FretsPages/Luthier/Data/Materials/GlueTest/gluetest.html",
+        "https://www.stewmac.com/video-and-ideas/online-resources/learn-about-repair-tools-and-repair-techniques/using-three-different-glues-where-and-why/",
+        "https://www.youtube.com/watch?v=J8OSea4817M",
+        "https://valleywoodworkers.org/wp-content/uploads/2022/03/Hot-Hide-Glue-Information-2023.pdf",
+        "Optional further reading: USDA Forest Products Laboratory, Wood Handbook (topic: adhesive bonding of wood)"
       ],
       "status": "pending"
     },
     {
       "lesson": 14,
-      "module": "Neck Construction",
-      "title": "Why is the Spanish heel joint so revered (and so hard)?",
-      "concepts": ["Spanish heel", "neck-to-body joinery", "structural integrity"],
-      "difficulty": 5,
+      "module": "Materials",
+      "title": "You chose hide glue. Can you get the joint closed before it gels?",
+      "concepts": [
+        "preparing hot hide glue: 192 gram strength, soak in cool water, about 1.6-2 parts water to 1 part dry glue by weight, hold near 140 F (60 C), never boil",
+        "open time: gels near 95 F, so warm the parts and room, rehearse dry, then clamp at once",
+        "clamping: close the joint fully; the Titebond Original sheet lists 5 min open (70 F, 50% RH), 100-150 psi softwoods, 175-250 psi hardwoods, and says not for structural use",
+        "exercise: softwood top centre joint 20 in x 0.125 in at the sheet's softwood PVA pressure; answer key: area 2.5 in^2, total clamping force 250-375 lbf"
+      ],
+      "difficulty": 3,
       "type": "mini-lesson",
       "resources": [
-        "https://www.luth.org/articles/spanish-heel-construction",
-        "https://www.youtube.com/watch?v=7KW4GxZ7WpQ"
+        "https://valleywoodworkers.org/wp-content/uploads/2022/03/Hot-Hide-Glue-Information-2023.pdf",
+        "https://www.popularwoodworking.com/finishing/hide-glue-3-preparing-the-glue/",
+        "https://ardec.ca/media/catalog/specs/tds-originale-wood-glue-titebond.pdf"
       ],
       "status": "pending"
     },
     {
       "lesson": 15,
-      "module": "Neck Construction",
-      "title": "How do you cut fret slots that actually play in tune?",
-      "concepts": ["fret spacing math", "scale length", "intonation"],
-      "difficulty": 3,
-      "type": "real-world",
+      "module": "Materials",
+      "title": "Can you choose the wood and the glue for every joint, and defend the choice?",
+      "concepts": [
+        "wood, species and moisture review",
+        "sourcing and permit review",
+        "glue choice review",
+        "gluing procedure review",
+        "prompt: a raw Dalbergia latifolia back set is to be shipped from India to a US builder who will sell the guitar; list what to check before paying, and choose a bridge glue with one reason",
+        "answer key: scientific name, provenance, origin, destination, raw state, commercial purpose; current Appendices and annotation, export and import documents, FWS guidance, whether a Lacey declaration applies to the commercial entry; raw wood gets no assumed finished-instrument exemption; hide glue (resists creep indoors, reversible with heat and moisture)"
+      ],
+      "difficulty": 2,
+      "type": "review",
       "resources": [
-        "https://www.stewmac.com/fret-calculator",
-        "https://www.liutaiomottola.com/formulae/fret.htm"
+        "https://newt.phys.unsw.edu.au/~jw/guitarintro.html",
+        "https://www.youtube.com/watch?v=1xm0uQLbk6o",
+        "https://www.frets.com/FretsPages/Luthier/Data/Materials/hideglue.html",
+        "https://www.wri.org/index%2Ephp/insights/guitar-industry-grapples-trade-restrictions-rosewood-one-its-most-prized-timbers",
+        "Optional further reading: Cumpiano & Natelson, Guitarmaking (topic: overview chapters)"
       ],
       "status": "pending"
     },
     {
       "lesson": 16,
-      "module": "Body & Soundboard",
-      "title": "What's the difference between X-bracing and fan bracing?",
-      "concepts": ["bracing patterns", "structural vs. acoustic function", "tradition vs. experimentation"],
+      "module": "Geometry Before Cutting",
+      "title": "Where exactly does each fret go, and why does 17.817 work?",
+      "concepts": [
+        "equal-tempered fret formula d = L(1 - 2^(-n/12))",
+        "17.817 as the rounded exact divisor, versus the historical rule of 18",
+        "exercise data: L = 645.16 mm (25.4 in); compute frets 1, 5, 7 and 12 both ways",
+        "answer key, mm from nut as equal temperament / rule of 18 (accept 0.05 mm): f1 36.21/35.84; f5 161.84/160.37; f7 214.57/212.74; f12 322.58/320.23 (2.35 mm short, about 12.5 cents flat)"
+      ],
       "difficulty": 4,
       "type": "mini-lesson",
       "resources": [
-        "https://www.luth.org/articles/guitar-bracing-patterns",
-        "https://www.youtube.com/watch?v=Zq9K8kZ3wXg"
+        "https://www.youtube.com/watch?v=Or2C1w3HfQA",
+        "https://liutaiomottola.com/PrevPubs/RuleOf18/RuleOf18.htm",
+        "https://liutaiomottola.com/formulae/fret.htm",
+        "https://www.stewmac.com/FretCalculator",
+        "Optional further reading: Gore & Gilet, Contemporary Acoustic Guitar Design and Build (topic: scale length and fret placement)"
       ],
       "status": "pending"
     },
     {
       "lesson": 17,
-      "module": "Body & Soundboard",
-      "title": "How thin is too thin for a soundboard?",
-      "concepts": ["thickness graduation", "stiffness targets", "flexibility vs. durability"],
-      "difficulty": 4,
-      "type": "question",
+      "module": "Geometry Before Cutting",
+      "title": "What do action, relief and string gauge actually measure?",
+      "concepts": [
+        "action: gap from fret top to string underside, usually quoted at the 12th fret",
+        "relief: slight forward bow of the neck under string tension",
+        "gauge: string diameter in thousandths of an inch (a light set is .012-.053)",
+        "reference targets (Martin SC sheet): 12th-fret action .055-.065 in treble, .080-.090 in bass"
+      ],
+      "difficulty": 2,
+      "type": "mini-lesson",
       "resources": [
-        "https://www.luth.org/articles/soundboard-thickness",
-        "https://maestronet.com/forum/index.php?/topic/330045-top-thickness-for-violins/"
+        "https://www.martinguitar.com/on/demandware.static/-/Library-Sites-MartinSharedLibrary/default/dwafd01159/SC-Service-Kit-2024.pdf",
+        "https://stewmac.com/video-and-ideas/online-resources/neck-building-and-repair-and-setup/neck-relief-gauge-instructions",
+        "https://www.daddario.com/products/ej16-phosphor-bronze-acoustic-guitar-strings-light-12-53"
       ],
       "status": "pending"
     },
     {
       "lesson": 18,
-      "module": "Body & Soundboard",
-      "title": "Review: Neck Geometry and Soundboard Design",
-      "concepts": ["neck relief review", "bracing review", "thickness review"],
-      "difficulty": 2,
-      "type": "review",
+      "module": "Geometry Before Cutting",
+      "title": "Why isn't the saddle where the scale length says it should be?",
+      "concepts": [
+        "setback: the string contact point sits beyond the nominal scale length, farther on the bass; causes are stretch when fretting at a given action, stiffness and gauge",
+        "starting values (StewMac Saddlematic, 24.75-25.5 in scales, 3/32 in saddle): front edge of slot .062 in treble and .156 in bass beyond scale length",
+        "exercise: L = 25.4 in; locate the slot front edge and centre at each side",
+        "answer key from nut face (accept 0.005 in): front edge 25.462 treble / 25.556 bass; slot centre 25.509 / 25.603 in"
+      ],
+      "difficulty": 4,
+      "type": "question",
       "resources": [
-        "https://www.stewmac.com/video-and-ideas/online-resources/learn-about-guitar-acoustic-guitar-and-amplifier-design-and-construction/"
+        "https://www.stewmac.com/video-and-ideas/online-resources/learn-about-guitar-bridge-and-tailpiece-installation-and-repair/finding-saddle-location-with-the-saddlematic/",
+        "https://www.youtube.com/watch?v=NQluHjOjUaI",
+        "https://liutaiomottola.com/formulae/compensation.htm",
+        "https://www.premierguitar.com/articles/DIY_How_to_Intonate_a_Flattop_Guitar",
+        "https://www.youtube.com/watch?v=sHic2yweL2g",
+        "Optional further reading: Gore & Gilet, Contemporary Acoustic Guitar Design and Build (topic: intonation and compensation)"
       ],
       "status": "pending"
     },
     {
       "lesson": 19,
-      "module": "Body & Soundboard",
-      "title": "Why do violin makers carve arched plates instead of bending them?",
-      "concepts": ["arched plate construction", "carving techniques", "graduated thickness"],
-      "difficulty": 5,
+      "module": "Geometry Before Cutting",
+      "title": "How high must the bridge be, and what does that decide about the neck?",
+      "concepts": [
+        "fret-top plane projection P = h + D tan(angle): h = fret-top height above the top at the body joint, D = joint to the nominal scale line (11.314 in for L 25.4 with a 14-fret join), not to the compensated slot (11.42 treble / 11.52 bass)",
+        "side view, with the top surface as datum: the fret-top plane is h high at the joint and P high at the nominal scale line; nut clearance c1 is measured over fret 1; the string stands n above the extended fret plane at the nut and 2a - n above it at the scale line, where a is 12th-fret action",
+        "keyed relations: n = (c1 - 2ka)/(1 - 2k), with k = fret 1 distance / L = 0.056126; loaded saddle target above the top = P + 2a - n; saddle protrusion = that height - bridge height",
+        "a flat, nominal-scale approximation: it ignores slot compensation, dome, relief and top movement, so its angle is not the reference build angle (its kit sheet gives about 1.5 degrees against a domed top)",
+        "exercise (illustrative D, h and heights): D = 11.314 in, h = 0.290 in, bridge height = P = 0.350 in; a = .085 bass / .060 treble; c1 = .016 bass / .012 treble (StewMac OM kit sheet)",
+        "answer key: angle 0.30 deg (accept 0.02); n .007 bass / .006 treble; string height above the top .513 / .464 in; saddle protrusion .163 / .114 in (accept 0.005)",
+        "plausibility: mean protrusion .138 in sits just under the Martin SC .140-.200 in centre range (a different model, and crown radius adds at the centre), so discuss the margin"
+      ],
+      "difficulty": 4,
       "type": "mini-lesson",
       "resources": [
-        "https://www.maestronet.com/forum/index.php?/topic/333456-carving-violin-plates/",
-        "https://www.youtube.com/watch?v=3VhN0Z2Z7vE"
+        "https://www.youtube.com/watch?v=ldYR1KSYmaM",
+        "https://www.youtube.com/watch?v=FVTLGe8USrA",
+        "https://liutaiomottola.com/formulae/bridgeHeight.htm",
+        "https://www.stewmac.com/video-and-ideas/online-resources/learn-about-guitar-bridge-and-tailpiece-installation-and-repair/neck-set-gauge-instructions/",
+        "https://www.martinguitar.com/on/demandware.static/-/Library-Sites-MartinSharedLibrary/default/dwafd01159/SC-Service-Kit-2024.pdf",
+        "https://www.stewmac.com/globalassets/video-and-ideas/online-resources/building-instruments/om-guitar-kit-instructions/download-om-acoustic-guitar-kit-instructions",
+        "Optional further reading: Gore & Gilet, Contemporary Acoustic Guitar Design and Build (topic: neck geometry)"
       ],
       "status": "pending"
     },
     {
       "lesson": 20,
-      "module": "Body & Soundboard",
-      "title": "What does purfling actually do besides look pretty?",
-      "concepts": ["purfling function", "crack prevention", "aesthetic vs. structural"],
+      "module": "Geometry Before Cutting",
+      "title": "Dovetail or bolt-on: what must you decide before the neck block exists?",
+      "concepts": [
+        "dovetail versus bolt-on mortise and tenon (course default: bolt-on)",
+        "serviceability and neck resets",
+        "truss rod type and access end: headstock or soundhole",
+        "what the choice fixes: neck block size, mortise, bolt hardware and upper brace clearance"
+      ],
       "difficulty": 3,
-      "type": "teach-back",
+      "type": "question",
       "resources": [
-        "https://www.maestronet.com/forum/index.php?/topic/330256-purpose-of-purfling/",
-        "https://www.luth.org/articles/purfling-inlay"
+        "https://www.youtube.com/shorts/v7niEIlk8PI",
+        "https://www.premierguitar.com/pro-advice/acoustic-soundboard/the-evolution-of-neck-joints",
+        "https://www.stewmac.com/video-and-ideas/online-resources/routing-and-templates/acoustic-neck-joint-routing-template-instructions/",
+        "https://mail.frets.com/FretsPages/Luthier/Technique/Guitar/NeckReset/00028Reset/00028reset01.html",
+        "https://www.youtube.com/watch?v=3yoFmFW3bSg"
       ],
       "status": "pending"
     },
     {
       "lesson": 21,
-      "module": "Assembly & Setup",
-      "title": "How do you glue a guitar together without it twisting?",
-      "concepts": ["clamping strategy", "glue squeeze-out", "alignment jigs"],
+      "module": "Geometry Before Cutting",
+      "title": "Can one full-size drawing tell you where every brace, hole and bridge will go?",
+      "concepts": [
+        "draw on the reference build plan (teacher.md): centreline, body outline, neck-body join, fretboard end, soundhole and rosette, X and other braces, bridge plate, neck block with mortise and rod access, tail block; copy each dimension with its source",
+        "lay out the string paths, saddle slot and bridge-pin row together: outer strings cross the slot 1.100 in each side of the centreline; the pin row is parallel to the slot, 0.450 in behind its centre (both course exercise values, replaced by the plan figures); the bridge plate covers the slot line and the whole pin row",
+        "for a real bridge, choose one source for the saddle position now and record its stations on the layout (teacher.md saddle warning); the figures below are for the exercise",
+        "exercise: L 25.4 in, 14-fret join, 20 frets, body length 19-1/4 in, soundhole top edge 4 in tailward of the neck end of the body, saddle slot centre 25.509 treble / 25.603 bass",
+        "answer key from the nut face (accept 0.02 in): join 14.086, fret 20 17.40, soundhole top edge 18.09, tail end of body 33.34; slot centre 11.42 treble / 11.52 bass tailward of the join, slot angle 2.45 degrees; pin row on the centreline 26.01, which is 11.92 from the join",
+        "stage check: every listed feature drawn, every plan dimension recorded; a missing feature fails even when the stations are right; without the plan this is a layout study and the check is recorded as not performed"
+      ],
       "difficulty": 3,
       "type": "real-world",
       "resources": [
-        "https://www.youtube.com/watch?v=oJ5KjZ8X9zE",
-        "https://www.stewmac.com/video-and-ideas/online-resources/learn-about-guitar-acoustic-guitar-and-amplifier-design-and-construction/gluing-a-guitar-body/"
+        "https://www.youtube.com/watch?v=9zKvYUNdJ58",
+        "https://www.stewmac.com/shop-by-brand/stewmac/om-guitar-plan",
+        "https://www.stewmac.com/globalassets/video-and-ideas/online-resources/building-instruments/om-guitar-kit-instructions/download-om-acoustic-guitar-kit-instructions",
+        "https://www.stewmac.com/globalassets/video-and-ideas/online-resources/building-instruments/stewmac-ukulele-kit-instructions/tenor-ukulele-bracing-plan",
+        "Optional further reading: Cumpiano & Natelson, Guitarmaking (topic: drawing and templates)"
       ],
       "status": "pending"
     },
     {
       "lesson": 22,
-      "module": "Assembly & Setup",
-      "title": "Why does soundpost position change a violin's entire character?",
-      "concepts": ["soundpost fitting", "tonal adjustment", "pressure distribution"],
-      "difficulty": 4,
-      "type": "mini-lesson",
+      "module": "Geometry Before Cutting",
+      "title": "Can you lay out a whole guitar on paper before touching a saw?",
+      "concepts": [
+        "fret layout practice, including the rule of 18 comparison",
+        "setback and compensation estimate",
+        "neck projection and saddle height",
+        "joint decision and full-size layout check",
+        "prompt: for L 25.4 in with a 14-fret join, give the join from the nut, the join to the nominal scale line, both slot centres from the join, and say which distance the L19 angle uses",
+        "answer key: 14.086; 11.314; 11.42 treble / 11.52 bass; the angle uses 11.314, the flat nominal approximation"
+      ],
+      "difficulty": 3,
+      "type": "review",
       "resources": [
-        "https://www.maestronet.com/forum/index.php?/topic/331982-soundpost-positioning/",
-        "https://www.youtube.com/watch?v=8Z7qK8vZ8Zg"
+        "https://www.youtube.com/watch?v=a9A_yQ4Odog",
+        "https://liutaiomottola.com/PrevPubs/RuleOf18/RuleOf18.htm",
+        "https://liutaiomottola.com/formulae/fret.htm",
+        "https://www.youtube.com/watch?v=_lp-KclqVgQ",
+        "Optional further reading: Gore & Gilet, Contemporary Acoustic Guitar Design and Build (topic: design geometry)"
       ],
       "status": "pending"
     },
     {
       "lesson": 23,
-      "module": "Assembly & Setup",
-      "title": "How low can the action go before buzzing ruins playability?",
-      "concepts": ["action height", "fret leveling", "playability vs. tone"],
+      "module": "Plates",
+      "title": "How thin can a guitar top get before it stops working as a top?",
+      "concepts": [
+        "checkpoint 1, joint: bookmatch, then dry-fit until no light shows through the centre seam; glue only after that and let it cure",
+        "checkpoint 2, thickness: separate session; measure marked stations before each final pass; top figures run about .095-.130 in and stiffness decides; accept stations within 0.1 mm of the chosen target",
+        "back: take its target from the reference plan or use a supplied pre-thicknessed back; this course has no verified back figure, so without either practise on an offcut and leave the build back unthinned",
+        "deflection rig (course): supports 400 mm apart under a plate whose grain spans them, 1 kg load across midspan, dial indicator under the centre zeroed unloaded; three readings, same face up, record load, span and RH",
+        "checkpoint 3: accept the measurement when the three readings agree within 0.1 mm; no sourced target deflection exists here, so record it and compare plates only on the same rig",
+        "exercise: for one plate deflection varies roughly with 1/thickness^3; a 3.2 mm plate deflects 4.0 mm, predict 2.9 mm under the same load. Answer key: 4.0 x (3.2/2.9)^3 = 5.4 mm"
+      ],
       "difficulty": 3,
-      "type": "question",
+      "type": "real-world",
       "resources": [
-        "https://www.frets.com/FretsPages/Musician/Guitar/Setup/GeneralSetup/gensetup.html",
-        "https://www.stewmac.com/video-and-ideas/online-resources/learn-about-guitar-and-bass-setup-and-maintenance/guitar-action-how-low-can-you-go/"
+        "https://www.youtube.com/watch?v=JHs7s1_pbAg",
+        "https://www.youtube.com/watch?v=m5Epr3U0rDw",
+        "https://www.youtube.com/watch?v=AYGJdSEnLaw",
+        "https://www.guitarworld.com/features/how-luthiers-voice-acoustic-guitar-top",
+        "https://esomogyi.com/articles/specific-top-thickness-in-the-guitar/",
+        "Optional further reading: Gore & Gilet, Contemporary Acoustic Guitar Design and Build (topic: plate deflection testing)"
       ],
       "status": "pending"
     },
     {
       "lesson": 24,
-      "module": "Finishing",
-      "title": "Does the finish type actually affect tone, or is that mythology?",
-      "concepts": ["finish mass", "damping effects", "tone myths"],
-      "difficulty": 3,
+      "module": "Plates",
+      "title": "Why cut the rosette and soundhole before a single brace goes on?",
+      "concepts": [
+        "soundhole position taken from the full-size layout",
+        "rosette channel routing: pin jig, shallow passes, clamped plate, eye and dust protection",
+        "rosette inlay and soundhole cutting",
+        "sequencing before bracing"
+      ],
+      "difficulty": 2,
       "type": "resource-drop",
       "resources": [
-        "https://www.luth.org/articles/finish-and-tone",
-        "https://www.youtube.com/watch?v=d8kZ9K8X9zE"
+        "https://www.youtube.com/watch?v=Im_-28qmSEY",
+        "https://www.youtube.com/watch?v=dgciZQc1ARU",
+        "https://www.stewmac.com/video-and-ideas/online-resources/routing-and-templates/soundhole-and-rosette-routing-jig-instructions",
+        "https://www.premierguitar.com/articles/A_Flattop_is_Born",
+        "Optional further reading: Cumpiano & Natelson, Guitarmaking (topic: rosette)"
       ],
       "status": "pending"
     },
     {
       "lesson": 25,
-      "module": "Finishing",
-      "title": "Review: Assembly, Setup, and Finishing Foundations",
-      "concepts": ["assembly review", "setup review", "finish review"],
-      "difficulty": 1,
-      "type": "review",
+      "module": "Plates",
+      "title": "Why does a guitar top have a dome you can barely see?",
+      "concepts": [
+        "radius dish matched to the top braces: 28 ft for the reference build (StewMac OM kit sheet)",
+        "doming braces",
+        "stiffness from curvature",
+        "tolerance to humidity movement"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
       "resources": [
-        "https://www.stewmac.com/video-and-ideas/online-resources/learn-about-guitar-and-bass-setup-and-maintenance/"
+        "https://www.youtube.com/watch?v=wlarPd7yWIQ",
+        "https://www.premierguitar.com/pro-advice/acoustic-soundboard/acoustic-guitar-curves",
+        "https://www.youtube.com/watch?v=A87-jIJ6des",
+        "https://www.youtube.com/watch?v=2FGnYv8uEik",
+        "Optional further reading: Gore & Gilet, Contemporary Acoustic Guitar Design and Build (topic: domed plates)",
+        "https://www.stewmac.com/globalassets/video-and-ideas/online-resources/building-instruments/om-guitar-kit-instructions/download-om-acoustic-guitar-kit-instructions"
       ],
       "status": "pending"
     },
     {
       "lesson": 26,
-      "module": "Finishing",
-      "title": "How do you French polish without leaving witness lines?",
-      "concepts": ["French polishing", "shellac application", "rubbing technique"],
+      "module": "Plates",
+      "title": "What job does each brace under the top actually do?",
+      "concepts": [
+        "X-braces placed from the layout: scale length, neck join and saddle line",
+        "upper transverse brace, with clearance for truss rod access",
+        "tone bars and finger braces",
+        "bridge plate under the saddle line and the whole pin row from the L21 layout; check both before gluing, because the closed box hides them"
+      ],
+      "difficulty": 3,
+      "type": "teach-back",
+      "resources": [
+        "https://www.youtube.com/watch?v=e4x2icRetNY",
+        "https://www.youtube.com/watch?v=EnawaPgGPPU",
+        "https://en.wikipedia.org/wiki/Guitar_bracing",
+        "Optional further reading: Somogyi, The Responsive Guitar (topic: bracing function)",
+        "Optional further reading: R. M. French, Technology of the Guitar (topic: top bracing and loads)"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 27,
+      "module": "Plates",
+      "title": "Can you hear a brace being carved, and how sure should you be?",
+      "concepts": [
+        "brace carving and scalloping",
+        "tap tones and voicing",
+        "evidence limits of tap-tone claims",
+        "blinding: the person judging cannot tell which sample is which; name what is varied, what is held the same, and who judges",
+        "model study (it did not test braces): Carcagno et al. 2018 varied back and side wood between six guitars of one design, and guitarists rated them in dim light wearing welder's goggles"
+      ],
+      "difficulty": 4,
+      "type": "question",
+      "resources": [
+        "https://www.youtube.com/watch?v=QyMaXl5OUzQ",
+        "https://www.youtube.com/watch?v=HQ9WosApXvA",
+        "https://acta-acustica.edpsciences.org/articles/aacus/abs/2026/01/aacus250198/aacus250198.html",
+        "https://newt.phys.unsw.edu.au/music/guitar/guitarchladni.html",
+        "https://eprints.lancs.ac.uk/id/eprint/129434",
+        "Optional further reading: Somogyi, The Responsive Guitar (topic: voicing)"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 28,
+      "module": "Plates",
+      "title": "Why is the back braced so differently from the top?",
+      "concepts": [
+        "back braces",
+        "center strip",
+        "back arching: the reference back braces are radiused to 20 ft",
+        "back's role in the box"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
+      "resources": [
+        "https://community.middlebury.edu/~sax/guitar_building/back_bracing.htm",
+        "https://www.premierguitar.com/pro-advice/acoustic-soundboard/acoustic-guitar-curves",
+        "https://www.stewmac.com/globalassets/video-and-ideas/online-resources/building-instruments/om-guitar-kit-instructions/download-om-acoustic-guitar-kit-instructions",
+        "https://newt.phys.unsw.edu.au/music/guitaracoustics/modes.html",
+        "Optional further reading: Cumpiano & Natelson, Guitarmaking (topic: back bracing)",
+        "Optional further reading: Gore & Gilet, Contemporary Acoustic Guitar Design and Build (topic: back design)"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 29,
+      "module": "Plates",
+      "title": "Can you build a braced top in the right order, from memory?",
+      "concepts": [
+        "plate sequence review",
+        "bracing roles review",
+        "doming review",
+        "evidence caveats review",
+        "prompt: put in order and name each dependency: glue X-braces; layout drawing; fit bridge plate; carve braces; cut rosette and soundhole",
+        "answer key: drawing (positions everything); rosette and soundhole (routed while the plate is flat and unbraced); X-braces (placed from drawing); bridge plate (fitted between them over saddle line and pin row); carving (needs glued braces)"
+      ],
+      "difficulty": 3,
+      "type": "review",
+      "resources": [
+        "https://www.youtube.com/watch?v=7ClFeZ769BE",
+        "https://www.youtube.com/watch?v=h4JnHLietUQ",
+        "https://newt.phys.unsw.edu.au/music/guitaracoustics/construction.html",
+        "https://acta-acustica.edpsciences.org/articles/aacus/abs/2026/01/aacus250198/aacus250198.html",
+        "Optional further reading: Somogyi, The Responsive Guitar (topic: bracing overview)"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 30,
+      "module": "Rim and Box",
+      "title": "How thin must a side be before it will bend, and how thin is too thin?",
+      "concepts": [
+        "side thickness: StewMac bends stock near .095 in and some builders use about .085 in; test an offcut of each wood",
+        "thicknessing with dust extraction; leave .002-.005 in for later sanding",
+        "exercise: stock .130 in, target before bending .090 in. Answer key: remove .040 in (1.02 mm); about .085-.088 in remains after later sanding"
+      ],
+      "difficulty": 2,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.stewmac.com/video-and-ideas/online-resources/learn-about-building-instruments-and-kits/bending-sides-with-a-bending-iron/",
+        "Optional further reading: Cumpiano & Natelson, Guitarmaking (topic: preparing the sides)"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 31,
+      "module": "Rim and Box",
+      "title": "How do you bend wood into a guitar's waist without cracking it?",
+      "concepts": [
+        "hot-pipe bending",
+        "heated bender with blankets",
+        "springback: let the side cool and dry on the form",
+        "burns and fire: never leave heat unattended, control temperature, keep shavings and solvents away, extinguisher at hand"
+      ],
+      "difficulty": 3,
+      "type": "real-world",
+      "resources": [
+        "https://www.youtube.com/watch?v=uyoURi28_gw",
+        "https://www.youtube.com/watch?v=TLSezmXN97E",
+        "https://www.stewmac.com/video-and-ideas/online-resources/learn-about-building-instruments-and-kits/bending-sides-with-a-bending-iron/",
+        "https://www.premierguitar.com/bending-evolution",
+        "Optional further reading: Cumpiano & Natelson, Guitarmaking (topic: bending the sides)"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 32,
+      "module": "Rim and Box",
+      "title": "How do two bent strips become one rigid rim?",
+      "concepts": [
+        "neck block sized for the chosen joint and rod access",
+        "tail block; mold outline and the 19-1/4 in body length taken from the reference plan",
+        "sides in the mold: trim the ends and join them to both blocks",
+        "checkpoint: rim square to the mold board, joints closed on the centreline"
+      ],
+      "difficulty": 2,
+      "type": "mini-lesson",
+      "resources": [
+        "https://community.middlebury.edu/~sax/guitar_building/assembling_sides.htm",
+        "https://www.stewmac.com/globalassets/video-and-ideas/online-resources/building-instruments/stewmac-ukulele-kit-instructions/ukulele-kit-instructions",
+        "https://www.youtube.com/watch?v=SEiR-K06llw",
+        "Optional further reading: Cumpiano & Natelson, Guitarmaking (topic: blocks)"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 33,
+      "module": "Rim and Box",
+      "title": "How tall should the sides be, and what gives the plates something to stick to?",
+      "concepts": [
+        "profiling side heights: mark the top and back edge profile from the reference plan side view, then cut to it",
+        "kerfed linings",
+        "glue surface for plates",
+        "checkpoint: linings tight to the sides, blocks flush, matching heights left and right"
+      ],
+      "difficulty": 3,
+      "type": "real-world",
+      "resources": [
+        "https://www.youtube.com/watch?v=GCyUTRnHCAE",
+        "https://www.waterpigs.co.uk/articles/linings/",
+        "https://www.stewmac.com/globalassets/video-and-ideas/online-resources/building-instruments/stewmac-ukulele-kit-instructions/ukulele-kit-instructions",
+        "https://www.youtube.com/watch?v=608oFVBD8NY"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 34,
+      "module": "Rim and Box",
+      "title": "How does a flat rim meet a domed top without gaps?",
+      "concepts": [
+        "radiusing the top face of the rim to the same 28 ft dish as the top braces (a course method; the kit sheet instead levels the top linings flat)",
+        "notching linings for top braces",
+        "gluing the top",
+        "clamping with the go-bar deck"
+      ],
+      "difficulty": 3,
+      "type": "question",
+      "resources": [
+        "https://www.youtube.com/watch?v=ja9x_6zw4yE",
+        "https://www.youtube.com/watch?v=kfXaOuz076U",
+        "https://www.stewmac.com/video-and-ideas/online-resources/learn-about-building-instruments-and-kits/go-bar-decks-fast-flexible-gluing",
+        "https://www.mimf.com/library/Radius_Dish_Usage__Diagram_-03-21-2011.html",
+        "https://www.stewmac.com/globalassets/video-and-ideas/online-resources/building-instruments/om-guitar-kit-instructions/download-om-acoustic-guitar-kit-instructions"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 35,
+      "module": "Rim and Box",
+      "title": "What must be right before the back goes on, since you'll never see inside again?",
+      "concepts": [
+        "radiusing the back face of the rim to the 20 ft back-brace radius, following the plan taper at the neck block",
+        "notching linings for back braces",
+        "side supports",
+        "closing the box"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=608oFVBD8NY",
+        "https://www.youtube.com/watch?v=uFmv70PeWck",
+        "https://guitarmaking.co.uk/?p=3829",
+        "https://www.youtube.com/watch?v=6Rr891IWaYg",
+        "https://www.stewmac.com/globalassets/video-and-ideas/online-resources/building-instruments/om-guitar-kit-instructions/download-om-acoustic-guitar-kit-instructions"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 36,
+      "module": "Rim and Box",
+      "title": "Could you close a box and explain every surface inside it?",
+      "concepts": [
+        "side thicknessing and bending review",
+        "blocks, side heights and linings review",
+        "rim radiusing review",
+        "box-closing sequence review",
+        "prompt: find two errors: bend sides; join to blocks in the mold; glue the top; notch linings; profile the sides; close the back",
+        "answer key: sides are profiled and lined after joining and before either plate; linings are notched before the top goes on. Both rim faces need radiusing first"
+      ],
+      "difficulty": 2,
+      "type": "review",
+      "resources": [
+        "https://www.youtube.com/watch?v=NytAI8BUpTI",
+        "https://www.collingsguitars.com/shop-tour/acoustic-guitar-body-build",
+        "https://community.middlebury.edu/~sax/guitar_building/assembling_back&sides.htm",
+        "https://www.youtube.com/watch?v=Cylr2aG6zAw",
+        "Optional further reading: Cumpiano & Natelson, Guitarmaking (topic: body assembly)"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 37,
+      "module": "Body Trim",
+      "title": "Why does the end graft go in before the binding?",
+      "concepts": [
+        "trimming overhangs",
+        "routing binding and purfling channels: test the bearing on an offcut, cut in the grain-safe direction, clamp the body, wear eye, ear and dust protection",
+        "cutting and fitting the end graft",
+        "sequencing trim work"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.stewmac.com/globalassets/video-and-ideas/online-resources/building-instruments/stewmac-ukulele-kit-instructions/ukulele-kit-instructions",
+        "https://acousticguitarconstructionforum.com/viewtopic.php?p=8388",
+        "https://www.youtube.com/watch?v=w0O_DlThmNk",
+        "https://www.stewmac.com/video-and-ideas/trade-secrets/routing-for-guitar-binding-fixing-a-mistake/",
+        "Optional further reading: Cumpiano & Natelson, Guitarmaking (topic: binding the body)"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 38,
+      "module": "Body Trim",
+      "title": "How do you glue a strip of wood to every curve of a body at once?",
+      "concepts": ["binding installation", "purfling lines", "tape clamping", "scraping bindings flush"],
+      "difficulty": 3,
+      "type": "real-world",
+      "resources": [
+        "https://www.youtube.com/watch?v=WBGm_sRESic",
+        "https://www.stewmac.com/video-and-ideas/tips-du-jour/mailbag-episode-63---twill-tape/",
+        "https://www.stewmac.com/video-and-ideas/online-resources/how-to-install-and-repair-instrument-binding-and-purfling/how-to-install-bindings/",
+        "https://www.stewmac.com/video-and-ideas/online-resources/learn-about-instrument-finishing-and-finish-repair/scraping-for-sharp-looking-binding-heres-how-its-done/"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 39,
+      "module": "Neck",
+      "title": "How does a straight board become a neck with an angled headstock?",
+      "concepts": ["neck blank grain and orientation", "headstock angle by scarf joint or from a one-piece blank", "headplate", "nut seat located at the fret layout zero point"],
+      "difficulty": 3,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=ftjBRxD_uGE",
+        "Optional further reading: Cumpiano & Natelson, Guitarmaking (topic: neck and headstock)"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 40,
+      "module": "Neck",
+      "title": "Can you cut a neck joint that closes tight and still comes apart?",
+      "concepts": [
+        "tenon and mortise routed from templates (StewMac template instructions describe the dimensions), with router safety",
+        "bolt hardware: inserts or barrel nuts, holes aligned through the neck block",
+        "fitting the heel to the sides on the centreline",
+        "dovetail alternative: hand-fitted tapered joint"
+      ],
+      "difficulty": 4,
+      "type": "real-world",
+      "resources": [
+        "https://www.stewmac.com/video-and-ideas/online-resources/routing-and-templates/acoustic-neck-joint-routing-template-instructions/",
+        "https://www.stewmac.com/video-and-ideas/tool-demo-videos/how-to-rout-a-mortise-and-tenon-neck-joint/",
+        "https://liutaiomottola.com/PrevPubs/AdjustingNeckJoint/adjustingNeckJoint.htm",
+        "https://www.youtube.com/watch?v=ndrQy2GaJZg"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 41,
+      "module": "Neck",
+      "title": "Where does the truss rod go, and can you still reach it once everything is glued?",
+      "concepts": [
+        "routing the truss rod channel on the centreline",
+        "channel depth and fit taken from the rod maker's instructions",
+        "installing the rod with the access end chosen at the joint decision",
+        "checkpoint: rod works as designed and the wrench reaches it, tested before the fretboard covers it"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=3yoFmFW3bSg",
+        "https://www.stewmac.com/video-and-ideas/trade-secrets/understanding-guitar-truss-rod-adjustment/",
+        "Optional further reading: Cumpiano & Natelson, Guitarmaking (topic: truss rod)"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 42,
+      "module": "Neck",
+      "title": "Before the fretboard hides it: is your trimmed body and neck structure right?",
+      "concepts": [
+        "trim and binding sequence review",
+        "headstock and blank review",
+        "neck joint review",
+        "truss rod review",
+        "prompt: find two errors: rout binding channels, install binding, fit the end graft; fit fretboard over the truss rod, then test the rod",
+        "answer key: the end graft goes in before binding, which butts into it; the rod is tested before the fretboard covers it"
+      ],
+      "difficulty": 2,
+      "type": "review",
+      "resources": [
+        "https://www.youtube.com/watch?v=-u3eTSxH_6s",
+        "https://www.stewmac.com/video-and-ideas/online-resources/routing-and-templates/acoustic-neck-joint-routing-template-instructions/"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 43,
+      "module": "Neck",
+      "title": "How does a page of numbers become a slotted fretboard?",
+      "concepts": [
+        "fretboard radius",
+        "slotting from the fret layout",
+        "inlays: shell and wood dust harm the lungs, so cut wet or with extraction and a fitted respirator",
+        "gluing the fretboard to the neck over the rod"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.stewmac.com/globalassets/video-and-ideas/online-resources/building-instruments/stewmac-ukulele-kit-instructions/ukulele-kit-instructions",
+        "https://www.youtube.com/watch?v=ItDiSJflNPE",
+        "https://www.youtube.com/watch?v=tOPPp49mtAc",
+        "https://www.stewmac.com/FretCalculator",
+        "https://www.youtube.com/watch?v=43WkyjeYEmY"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 44,
+      "module": "Neck",
+      "title": "How do you carve a neck that feels right in the hand?",
+      "concepts": ["final profile with the fretboard glued on", "headstock outline", "drilling tuner holes", "checkpoint: symmetrical profile, straight board, rod still free"],
+      "difficulty": 3,
+      "type": "real-world",
+      "resources": [
+        "https://www.youtube.com/watch?v=ZWkt3jc1Et0",
+        "https://www.stewmac.com/video-and-ideas/trade-secrets/dan-erlewines-tips-for-shaping-a-guitar-neck/",
+        "https://www.stewmac.com/video-and-ideas/online-resources/guitar-tuning-machine-installation-and-repair-information/guitar-tuner-drill-jig-instructions-/",
+        "Optional further reading: Cumpiano & Natelson, Guitarmaking (topic: carving the neck)"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 45,
+      "module": "Neck",
+      "title": "Why do brand-new frets need levelling the day you install them?",
+      "concepts": ["fret installation: eye protection when cutting wire, ventilation if wicking in CA", "levelling", "crowning", "dressing fret ends"],
+      "difficulty": 4,
+      "type": "teach-back",
+      "resources": [
+        "https://www.stewmac.com/globalassets/video-and-ideas/online-resources/building-instruments/stewmac-ukulele-kit-instructions/ukulele-kit-instructions",
+        "https://www.youtube.com/watch?v=-BKZadbY6lc",
+        "https://www.premierguitar.com/keeping-frets-on-the-level",
+        "https://www.youtube.com/watch?v=yIffXVEepFw",
+        "https://www.stewmac.com/video-and-ideas/tool-demo-videos/why-you-should-level-frets-under-string-tension/"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 46,
+      "module": "Neck",
+      "title": "Will the strings land at the right height? Dry-fitting the neck.",
+      "concepts": [
+        "dry-fitting the bolt-on mortise-and-tenon heel with the bolts snug, without permanent attachment",
+        "fit the cheeks: undercut them, leaving a contact band about 1/8-3/16 in wide at the outer edges; correct the centreline first by taking a little from one cheek",
+        "set the angle: the bridge is not made until L48, so stand a gauge block of the planned bridge-top height (L19; .350 in is illustrative) on the top at the L21 saddle station; a straightedge on the frets should just graze the block; to tip the neck back, take a wedge from the bottom of both cheeks, tapering to nothing at the top",
+        "amount at the heel bottom: X = A x B / C (A = miss at the bridge position, B = heel height, C = joint to saddle); remove about half, strip-sand, recheck",
+        "exercise: A = .040 in low, B = 3.156 in, C = 11.314 in (nominal approximation from L19). Answer key: X = .011 in",
+        "checkpoint (course illustrative tolerance): centreline within 1/32 in at the bridge, projection within .020 in of the gauge-block target; the angle stays provisional until L50 rechecks it on the fitted bridge",
+        "dovetail path alternative: fitted with shims instead of bolts"
+      ],
+      "difficulty": 4,
+      "type": "question",
+      "resources": [
+        "https://www.stewmac.com/video-and-ideas/online-resources/learn-about-guitar-bridge-and-tailpiece-installation-and-repair/neck-set-gauge-instructions/",
+        "https://www.youtube.com/watch?v=ndrQy2GaJZg",
+        "https://www.stewmac.com/globalassets/video-and-ideas/online-resources/building-instruments/om-guitar-kit-instructions/download-om-acoustic-guitar-kit-instructions",
+        "Optional further reading: Cumpiano & Natelson, Guitarmaking (topic: neck set)"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 47,
+      "module": "Neck",
+      "title": "Can you take a neck blank all the way to a dry-fitted guitar?",
+      "concepts": [
+        "fretboard review",
+        "carving review",
+        "fretting review",
+        "neck angle review",
+        "prompt: order: carve final profile; install rod; slot and glue fretboard; fret; cut neck joint; dry fit",
+        "answer key: joint, rod, fretboard, final carve, frets, dry fit; each needs the surface or access the one before it leaves"
+      ],
+      "difficulty": 3,
+      "type": "review",
+      "resources": [
+        "https://www.youtube.com/watch?v=-u3eTSxH_6s",
+        "https://www.youtube.com/watch?v=B5kg1fLJSdk",
+        "https://www.youtube.com/watch?v=UrWaZKKsthk",
+        "https://www.youtube.com/watch?v=rnydJ04V9_4",
+        "Optional further reading: Gore & Gilet, Contemporary Acoustic Guitar Design and Build (topic: neck and body)"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 48,
+      "module": "Bridge and Finish",
+      "title": "What does a bridge have to survive, and where does its saddle slot go?",
+      "concepts": [
+        "shaping the bridge",
+        "cutting the saddle slot at the L21 stations: centre 25.509 treble / 25.603 bass from the nut face at 1.100 in each side of the centreline (2.45 degrees)",
+        "those are exercise stations: a real bridge uses the stations recorded at L21 from one source (teacher.md saddle warning)",
+        "drilling the six pin holes in the loose bridge on the L21 pin row (3/16 in, the drill size the OM kit sheet uses for its pin holes); nothing is drilled in the top yet",
+        "saddle materials: bone and synthetics",
+        "provisional saddle: fit the blank to the slot floor, match its top radius to the fretboard with the taller side to the bass, round the crown, and set protrusion to the L19 figure plus a course illustrative .030 in (about .193 bass / .144 treble); final compensation waits for L63"
+      ],
+      "difficulty": 4,
+      "type": "real-world",
+      "resources": [
+        "https://www.youtube.com/watch?v=Lpx6vBMrALQ",
+        "https://www.stewmac.com/video-and-ideas/online-resources/learn-about-guitar-bridge-and-tailpiece-installation-and-repair/finding-the-right-location-for-a-guitars-saddle-slot",
+        "https://www.stewmac.com/video-and-ideas/trade-secrets/acoustic-guitar-saddle-how-to-cut-the-slot/",
+        "https://blog.taylorguitars.com/ask-bob-bone-vs-nut-saddle-tone-differences",
+        "https://www.stewmac.com/globalassets/video-and-ideas/online-resources/building-instruments/om-guitar-kit-instructions/download-om-acoustic-guitar-kit-instructions",
+        "Optional further reading: Gore & Gilet, Contemporary Acoustic Guitar Design and Build (topic: bridge and saddle)"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 49,
+      "module": "Bridge and Finish",
+      "title": "Which finish, and what surface does it need before the first coat?",
+      "concepts": [
+        "choose first: oil, shellac and French polish, nitrocellulose lacquer or waterborne, judged on equipment, safety and repair (the reference build uses aerosol nitrocellulose)",
+        "surface preparation for that system: sand the body to 220 grit with the grain (the reference sheet takes the neck to 320)",
+        "raising the grain",
+        "grain filling open-pored woods with a filler and washcoat that the chosen finish allows",
+        "checkpoint: no cross-grain scratches under raking light"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=6d8cY087Au4",
+        "https://www.premierguitar.com/pro-advice/esoterica-electrica/quick-and-dirty-on-guitar-finishes",
+        "https://www.stewmac.com/video-and-ideas/online-resources/learn-about-instrument-finishing-and-finish-repair/finishing-a-blue-guitar-wood-preparation",
+        "https://www.youtube.com/watch?v=W7g1zw8qcdc",
+        "https://woodweb.com/knowledge_base/Grain_Filling_Methods_for_Guitar_Bodies.html",
+        "Optional further reading: Flexner, Understanding Wood Finishing (topic: finish types, surface preparation and grain filling)"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 50,
+      "module": "Bridge and Finish",
+      "title": "How do you mark where an unglued bridge will live, and keep finish off it?",
+      "concepts": [
+        "repeat the dry fit and check the neck centreline",
+        "dry-fit the bridge underside to the domed top before masking: sand the underside on abrasive held face up on the top until no light shows under the wings or edges",
+        "place the made bridge by its saddle slot: scale length plus compensation, centred, slot at its angle (exercise, L 25.4 in: slot centre 25.509 treble, 25.603 bass from the nut face; a real bridge uses the stations recorded at L21)",
+        "with its saddle out, recheck the neck angle against the fitted bridge: the straightedge on the frets grazes its top within .020 in; if not, correct the heel by the L46 method, then recheck centreline and placement; accept the dry fit only then",
+        "mask the bridge footprint just inside its outline, plus the fretboard-extension footprint and neck joint",
+        "record the placement so it can be verified at gluing"
+      ],
+      "difficulty": 3,
+      "type": "real-world",
+      "resources": [
+        "https://liutaiomottola.com/PrevPubs/BridgeMask/bridgeMask.htm",
+        "https://www.stewmac.com/globalassets/video-and-ideas/online-resources/building-instruments/stewmac-ukulele-kit-instructions/ukulele-kit-instructions",
+        "https://www.stewmac.com/video-and-ideas/online-resources/learn-about-guitar-bridge-and-tailpiece-installation-and-repair/finding-the-right-location-for-a-guitars-saddle-slot",
+        "https://www.stewmac.com/video-and-ideas/online-resources/learn-about-guitar-bridge-and-tailpiece-installation-and-repair/how-to-fix-a-loose-acoustic-guitar-bridge/"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 51,
+      "module": "Bridge and Finish",
+      "title": "How do you spray without poisoning or burning yourself?",
+      "concepts": [
+        "flammable lacquer is sprayed only in a spray booth or a separate spray area whose mechanical exhaust is designed to remove flammable vapour; a shop dust collector or ordinary extraction is not that",
+        "no ignition source in the spray or drying area; respirator matched to the safety data sheet (it does not remove fire risk)",
+        "oily rags: spread flat to dry outdoors or submerge in water in a closed metal container",
+        "exercise: find four hazards when nitro is sprayed in a basement, wearing a dust mask, beside a space heater, with oily rags heaped in a bin, and give a control for each",
+        "answer key, hazards and controls: trapped vapour - move to a suitable booth or spray area, or do not spray; wrong respirator - cartridge and filter the safety data sheet names, fitted; heater - remove every ignition source; heaped rags - water in a closed metal container or spread flat outdoors"
+      ],
+      "difficulty": 3,
+      "type": "question",
+      "resources": [
+        "https://osha.gov/etools/woodworking/finishing-chemicals/hazards-solutions",
+        "https://www.law.cornell.edu/cfr/text/29/1910.107",
+        "https://nps.gov/articles/fire-prevention-52-spontaneous-combustion.htm",
+        "Optional further reading: NFPA 33 (spray application using flammable or combustible materials)"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 52,
+      "module": "Bridge and Finish",
+      "title": "What goes on the guitar, coat by coat?",
+      "concepts": [
+        "one complete schedule, for the reference aerosol nitrocellulose (StewMac OM kit sheet), planned only after the L51 controls are in place; the product label overrides it",
+        "before day 1: one washcoat, dry overnight; grain filler on open pores, dry overnight, sand lightly at 320",
+        "spray days 1, 2, 6 and 7, three clear coats each and never more than three a day, an hour apart (running totals 3, 6, 9, 12); day 1 opens with a light tack coat followed minutes later by a heavier wet coat; dry overnight",
+        "between them: scuff at 320 on day 2 before spraying, again on day 3 followed by two more days of drying, and on day 7 before spraying",
+        "day 8: scuff at 600, then leave two weeks in a warm dry place",
+        "exercise: how many counted clear coats, and the earliest rub-out day? Answer key: 12 coats; day 8 plus 14 days = day 22, later if the label says so"
+      ],
       "difficulty": 4,
       "type": "mini-lesson",
       "resources": [
-        "https://www.luth.org/articles/french-polishing",
-        "https://www.youtube.com/watch?v=qK7p5WLlYYo"
+        "https://www.stewmac.com/globalassets/video-and-ideas/online-resources/building-instruments/om-guitar-kit-instructions/download-om-acoustic-guitar-kit-instructions",
+        "https://www.stewmac.com/video-and-ideas/online-resources/learn-about-instrument-finishing-and-finish-repair/nitrocellulose-finishing-schedule",
+        "https://www.stewmac.com/video-and-ideas/online-resources/learn-about-instrument-finishing-and-finish-repair/waterbase-finishing-schedule/",
+        "Optional further reading: Flexner, Understanding Wood Finishing (topic: application)"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 53,
+      "module": "Bridge and Finish",
+      "title": "When is a finish actually finished?",
+      "concepts": [
+        "cure times by finish system (reference nitro: two weeks on the kit sheet, 10-14 days on the StewMac schedule; the label governs)",
+        "levelling the film",
+        "sanding grit progression (reference: flatten dry at 800, wet-sand at 1200, then compounds)",
+        "buffing and readiness for assembly"
+      ],
+      "difficulty": 3,
+      "type": "real-world",
+      "resources": [
+        "https://www.youtube.com/watch?v=MQZQlygYtAs",
+        "https://www.stewmac.com/globalassets/video-and-ideas/online-resources/building-instruments/om-guitar-kit-instructions/download-om-acoustic-guitar-kit-instructions",
+        "https://www.stewmac.com/video-and-ideas/online-resources/learn-about-instrument-finishing-and-finish-repair/nitrocellulose-finishing-schedule",
+        "https://www.stewmac.com/video-and-ideas/online-resources/learn-about-instrument-finishing-and-finish-repair/waterbase-finishing-schedule/",
+        "https://www.stewmac.com/video-and-ideas/online-resources/learn-about-instrument-finishing-and-finish-repair/wet-sand-before-buffing/",
+        "Optional further reading: Flexner, Understanding Wood Finishing (topic: curing and rubbing out)"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 54,
+      "module": "Bridge and Finish",
+      "title": "Is this guitar ready to be assembled?",
+      "concepts": [
+        "bridge and saddle-slot review",
+        "surface preparation and masking review",
+        "finish choice and safety review",
+        "cure and readiness review",
+        "prompt: a builder masks no footprint, sprays nitro, and plans to attach the neck on day 9. Name the faults, using L52",
+        "answer key: bridge not dry-fitted, located and masked before finish; extension and joint unmasked; day 9 is inside the two-week cure that ends no earlier than day 22"
+      ],
+      "difficulty": 2,
+      "type": "review",
+      "resources": [
+        "https://www.stewmac.com/video-and-ideas/online-resources/learn-about-instrument-finishing-and-finish-repair/nitrocellulose-finishing-schedule",
+        "https://liutaiomottola.com/PrevPubs/BridgeMask/bridgeMask.htm"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 55,
+      "module": "Final Assembly",
+      "title": "How do you join a finished neck to a finished body for good?",
+      "concepts": ["permanent bolt-on attachment", "gluing the fretboard extension to the bare masked footprint", "dovetail timing relative to finish", "confirming neck angle and centreline"],
+      "difficulty": 4,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=wWfYruLPhbo",
+        "https://www.stewmac.com/video-and-ideas/online-resources/learn-about-building-instruments-and-kits/bolt-on-necks/",
+        "https://mail.frets.com/FretsPages/Musician/Guitar/Setup/NeckAngle/neckangle.html",
+        "https://www.guitarworld.com/features/acoustic-guitar-neck-joints"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 56,
+      "module": "Final Assembly",
+      "title": "You levelled the frets once. Why check them again after the neck goes on?",
+      "concepts": [
+        "the neck-body junction can leave a hump or fall-away in the fretboard extension",
+        "straightedge and fret rocker across every group of three frets",
+        "spot level, recrown and polish",
+        "course pass criterion (illustrative): the rocker does not rock on any three frets"
+      ],
+      "difficulty": 3,
+      "type": "real-world",
+      "resources": [
+        "https://www.premierguitar.com/keeping-frets-on-the-level",
+        "https://www.stewmac.com/video-and-ideas/tool-demo-videos/fix-fret-buzz-with-the-strings-on/",
+        "https://www.stewmac.com/video-and-ideas/tool-demo-videos/why-you-should-level-frets-under-string-tension/"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 57,
+      "module": "Final Assembly",
+      "title": "How do you glue the bridge to a finished top without letting it drift?",
+      "concepts": [
+        "peel the footprint mask, scrape only stray finish inside the footprint (never beyond the bridge outline), and confirm position from the saddle slot and centreline",
+        "with the bridge held in that position and a backing caul inside, drill only the two outer pin holes through the top and bridge plate, then set locating pins",
+        "dry run with locating pins, cauls and clamps; the assembly window depends on the glue, the temperature and that rehearsal (L14), not on a fixed number of minutes",
+        "glue, squeeze-out cleanup and full cure before stringing"
+      ],
+      "difficulty": 4,
+      "type": "question",
+      "resources": [
+        "https://www.youtube.com/watch?v=WoEdUqJXep0",
+        "https://www.youtube.com/watch?v=hAvbJoibvgg",
+        "https://www.stewmac.com/video-and-ideas/trade-secrets/dan-erlewines-2-minute-bridge-gluing-challenge/",
+        "https://www.stewmac.com/luthier-tools-and-supplies/types-of-tools/acoustic-bridge-locating-pins-package-of-6",
+        "https://www.stewmac.com/video-and-ideas/online-resources/learn-about-guitar-bridge-and-tailpiece-installation-and-repair/fixing-a-loose-bridge-on-a-yard-sale-special/",
+        "https://www.stewmac.com/globalassets/video-and-ideas/online-resources/building-instruments/stewmac-ukulele-kit-instructions/ukulele-kit-instructions",
+        "Optional further reading: Cumpiano & Natelson, Guitarmaking (topic: gluing the bridge)"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 58,
+      "module": "Final Assembly",
+      "title": "What shape is your top before the strings start pulling it?",
+      "concepts": [
+        "as-built baseline before strings: bridge on, record top rise behind the bridge against a straightedge across the lower bout at marked stations, plus RH",
+        "timed follow-ups at the same stations and similar RH: day 0 at pitch (L59), 24 hours (L60), one week (L61)",
+        "compare strung readings with strung readings: change from unstrung to strung can be normal elastic deflection",
+        "exercise: sag of a domed top over a chord, s = c^2/(8R), with c = 15 in and R = 28 ft (336 in), the reference top radius",
+        "answer key: .084 in of designed dome is not bellying; only change from the matching baseline is evidence"
+      ],
+      "difficulty": 3,
+      "type": "real-world",
+      "resources": [
+        "https://www.premierguitar.com/pro-advice/acoustic-soundboard/acoustic-guitar-curves",
+        "https://www.youtube.com/watch?v=uAekYlJX-yU",
+        "https://www.martinguitar.com/on/demandware.static/-/Library-Sites-MartinSharedLibrary/default/pdf/2020-humidity-bulletin.pdf"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 59,
+      "module": "Final Assembly",
+      "title": "First strings: why bring it to pitch with the action deliberately high?",
+      "concepts": [
+        "checkpoint 1, drilling: drill the remaining four pin holes through the bridge into the top and plate, then ream all six to the taper of the supplied grooved pins, testing as you go",
+        "checkpoint 2, slots: cut string slots through bridge, top and plate, and ramp them toward the saddle",
+        "checkpoint 3, hardware: tuners; nut rough-slotted high (kit sheet first stage, capo clearance over fret 1: .030 in bass, .020 in treble); provisional saddle from L48 seated, protrusion recorded",
+        "before loading to pitch: mirror and light confirm every ball end sits against the bridge plate, not on a pin tip",
+        "day 0: bring to pitch, repeat the L58 stations and record RH"
+      ],
+      "difficulty": 3,
+      "type": "real-world",
+      "resources": [
+        "https://www.youtube.com/watch?v=kkfOjzl-Rgc",
+        "https://www.youtube.com/watch?v=1SmPbgqO89s",
+        "https://www.stewmac.com/video-and-ideas/online-resources/learn-about-guitar-bridge-and-tailpiece-installation-and-repair/bridge-pin-hole-slotting/",
+        "https://www.stewmac.com/video-and-ideas/online-resources/learn-about-guitar-bridge-and-tailpiece-installation-and-repair/custom-fit-your-bridge-pins-for-better-sound",
+        "https://www.stewmac.com/globalassets/video-and-ideas/online-resources/building-instruments/om-guitar-kit-instructions/download-om-acoustic-guitar-kit-instructions",
+        "Optional further reading: Cumpiano & Natelson, Guitarmaking (topic: stringing up)"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 60,
+      "module": "Final Assembly",
+      "title": "Can you put an entire guitar build in the right order?",
+      "concepts": [
+        "finish sequence review",
+        "neck attachment, fret recheck and bridge review",
+        "order of saddle and bridge operations",
+        "take the 24-hour strung reading of the top (L58 stations and RH)",
+        "prompt (sequencing), order and give each dependency: glue bridge; cure finish; mask footprint; attach neck; recheck frets; unstrung baseline; dry-fit neck; drill remaining pin holes and string; locate and fit bridge; apply finish",
+        "answer key: dry-fit neck; locate and fit bridge (needs the neck centreline); mask; apply finish; cure; attach neck (cured finish, bare footprint); recheck frets (extension now fixed); glue bridge (bare wood, confirmed position); unstrung baseline (bridge on, no strings); drill and string (bridge cured)"
+      ],
+      "difficulty": 3,
+      "type": "review",
+      "resources": [
+        "https://www.youtube.com/watch?v=jzs90q1Czco",
+        "https://www.premierguitar.com/articles/A_Flattop_is_Born",
+        "https://www.stewmac.com/video-and-ideas/online-resources/learn-about-building-instruments-and-kits/making-an-acoustic-guitar-with-michael-bashkin/",
+        "https://www.youtube.com/watch?v=DfvQxldiPSg",
+        "Optional further reading: Cumpiano & Natelson, Guitarmaking (topic: build sequence)"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 61,
+      "module": "Setup and Diagnosis",
+      "title": "Why measure relief before touching anything else?",
+      "concepts": [
+        "let the strung guitar settle, and take the one-week baseline reading (L58 stations and RH)",
+        "Martin SC method: playing position, capo at fret 1, lightly fret 12 on the high E, gauge at fret 5; .003-.005 in, max .008",
+        "StewMac string method: playing position, capo at fret 1, hold the low E at the fret near where neck joins body, gauge at fret 7 or 8; typical acoustic start .006-.012 in; check the high E too",
+        "name the method with every reading and never judge one method against the other range",
+        "truss rod adjustment in small turns, and why relief comes first"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.martinguitar.com/on/demandware.static/-/Library-Sites-MartinSharedLibrary/default/dwafd01159/SC-Service-Kit-2024.pdf",
+        "https://www.youtube.com/watch?v=XXaERG7omDY",
+        "https://stewmac.com/video-and-ideas/online-resources/neck-building-and-repair-and-setup/neck-relief-gauge-instructions",
+        "https://www.stewmac.com/video-and-ideas/trade-secrets/understanding-guitar-truss-rod-adjustment/",
+        "Optional further reading: Cumpiano & Natelson, Guitarmaking (topic: adjusting the guitar)"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 62,
+      "module": "Setup and Diagnosis",
+      "title": "Nut first, then saddle: why does that order matter?",
+      "concepts": [
+        "nut slot depth: open-string clearance over fret 1 (StewMac OM kit sheet): .016 in bass, .012 in treble, measured with feeler gauges",
+        "12th-fret action targets (Martin SC): .080-.090 in bass, .055-.065 in treble",
+        "saddle bottom: height change is about 2 x the change wanted at fret 12; protrusion should stay at or above .140 in at the centre (Martin SC range .140-.200)",
+        "exercise: bass action .110, target .085, so remove about .050 in; decide for (a) centre protrusion .190 and (b) .170",
+        "answer key: (a) leaves .140, at the minimum, so proceed in small passes; (b) would leave .120, so do not sand that far and investigate neck angle and top (L64)"
+      ],
+      "difficulty": 4,
+      "type": "teach-back",
+      "resources": [
+        "https://www.martinguitar.com/on/demandware.static/-/Library-Sites-MartinSharedLibrary/default/dwafd01159/SC-Service-Kit-2024.pdf",
+        "https://www.stewmac.com/globalassets/video-and-ideas/online-resources/building-instruments/om-guitar-kit-instructions/download-om-acoustic-guitar-kit-instructions",
+        "https://www.stewmac.com/video-and-ideas/tips-du-jour/mailbag-episode4-string-height-at-the-nut/",
+        "https://www.youtube.com/watch?v=2fcu6Tm_nVc",
+        "Optional further reading: R. M. French, Technology of the Guitar (topic: playability)"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 63,
+      "module": "Setup and Diagnosis",
+      "title": "Why does the 12th-fret note go sharp, and how does the saddle fix it?",
+      "concepts": [
+        "checking intonation at the 12th fret",
+        "shaping the saddle crown",
+        "final per-string compensation",
+        "effect of action and gauge on intonation",
+        "gate, all measured and recorded: relief within the named method range; nut clearance over fret 1 .016 bass / .012 treble (course tolerance .002); 12th-fret action within the Martin range; each string fretted at 12 within 3 cents of its 12th-fret harmonic (course illustrative)"
+      ],
+      "difficulty": 4,
+      "type": "question",
+      "resources": [
+        "https://www.youtube.com/watch?v=sHic2yweL2g",
+        "https://www.premierguitar.com/articles/DIY_How_to_Intonate_a_Flattop_Guitar",
+        "https://arxiv.org/pdf/0906.0127",
+        "https://www.stewmac.com/video-and-ideas/tool-demo-videos/how-to-intonate-a-guitar"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 64,
+      "module": "Setup and Diagnosis",
+      "title": "High action: is it the neck, the setup, the angle, or the top?",
+      "concepts": [
+        "branches 1 and 2: relief; nut and saddle setup, including saddle reserve",
+        "branch 3: neck angle. Signed projection = fret-plane height at the bridge minus bridge-top height; negative means the straightedge lands below the bridge top. StewMac supports a reset at .050-.075 in or more low",
+        "branch 4: top change from baseline at matched RH under the same string load, bridge lift, failed braces or bridge plate",
+        "case (course illustrative): relief .004 at fret 5 (Martin); nut .016/.012; action .120 bass / .085 treble; centre protrusion .150; signed projection -.060; RH 49% against a 50% baseline; strung top station +.004 in from the one-week strung reading; no gap under the bridge; braces and plate sound",
+        "answer key: 1 excluded (in range); 2 not the cause, and lowering bass action to .090 needs .060 off, leaving .090 protrusion; 3 supported (-.060); 4 excluded here (course illustrative: change under .010) - refer for a reset",
+        "variant: station +.030 in and a feeler entering under the rear of the bridge puts branch 4 first: no reset, slacken and refer the top and bridge repair"
+      ],
+      "difficulty": 4,
+      "type": "real-world",
+      "resources": [
+        "https://www.stewmac.com/video-and-ideas/online-resources/learn-about-guitar-bridge-and-tailpiece-installation-and-repair/neck-set-gauge-instructions/",
+        "https://mail.frets.com/FretsPages/Musician/Guitar/Setup/NeckAngle/neckangle.html",
+        "https://www.youtube.com/watch?v=5vG9ug5XhTI",
+        "https://www.stewmac.com/video-and-ideas/trade-secrets/fixing-the-angle-of-an-acoustic-neck-joint/",
+        "https://www.stewmac.com/video-and-ideas/online-resources/learn-about-guitar-bridge-and-tailpiece-installation-and-repair/fixing-a-potbelly-with-the-belly-reducer",
+        "Optional further reading: R. M. French, Technology of the Guitar (topic: top deformation and long-term behaviour)"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 65,
+      "module": "Setup and Diagnosis",
+      "title": "It buzzes. Is it the nut, the neck, one fret or the saddle?",
+      "concepts": [
+        "map the buzz: which string, which fretted position; open string only suggests the nut or saddle, several low positions relief, one spot a high or loose fret, widespread low action",
+        "confirm with feeler gauge, rocker and straightedge before filing",
+        "scenario: buzz only when fretting 8 on two strings, relief and action in range, rocker tips on fret 9",
+        "answer key: the rocker shows fret 9 is high relative to its neighbors; rock the neighboring groups and check seating (tap, look for a gap) before removing material; reseat a lifted fret, spot level only a seated one"
+      ],
+      "difficulty": 4,
+      "type": "question",
+      "resources": [
+        "https://frets.com/FretsPages/Luthier/Technique/Setup/BuzzDiagnosis/startbuzz.html",
+        "https://www.stewmac.com/video-and-ideas/tool-demo-videos/fix-fret-buzz-with-the-strings-on/",
+        "https://frets.com/FretsPages/Luthier/Technique/Setup/BuzzDiagnosis/LooseFret/loosefret.html",
+        "https://www.premierguitar.com/keeping-frets-on-the-level"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 66,
+      "module": "Setup and Diagnosis",
+      "title": "A rattle and a crack: which can you handle, and which do you refer?",
+      "concepts": [
+        "loose brace: tap around the body, listen, inspect with mirror and light",
+        "crack or finish check: a line may be in the finish only; look for open or offset edges, shattered finish along the line and a matching line inside",
+        "scenario: winter, 25% RH, sharp fret ends, sunken top, new line beside the fretboard extension; inside not yet inspected",
+        "answer key: severe dryness and a suspected crack, not yet confirmed (it could be a finish check); slacken strings, record, rehumidify gradually, inspect without flexing and refer; a line also found inside would confirm a wood crack"
+      ],
+      "difficulty": 3,
+      "type": "question",
+      "resources": [
+        "https://www.frets.com/pages/ylkr7cj0/Loose-or-Broken-Braces.php",
+        "https://frets.com/FretsPages/Musician/GenMaint/CrackID/crackid1.html",
+        "https://www.martinguitar.com/on/demandware.static/-/Library-Sites-MartinSharedLibrary/default/pdf/2020-humidity-bulletin.pdf"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 67,
+      "module": "Setup and Diagnosis",
+      "title": "Given these measurements, what's wrong with this guitar?",
+      "concepts": [
+        "prompt: review setup order, then answer each case branch by branch; give the measurement, what it excludes and what to do next (signed projection as defined in L64; all cases course illustrative, nut .016/.012, relief by the StewMac method, baseline matched in RH and string load)",
+        "case A: relief .014; action .105 bass; protrusion .180; signed projection 0; top change +.002; bridge and braces sound",
+        "case B: relief .008; action .115; protrusion .145; signed projection -.065; top change +.003; bridge and braces sound",
+        "case C: relief .008; action .120; protrusion .150; signed projection -.060; top change +.035; feeler enters under the rear of the bridge",
+        "answer key: A relief is high - adjust the rod, remeasure, change nothing else yet; B branch 4 excluded and angle supported - refer for a reset, do not lower the saddle further; C top and bridge failure first - slacken, inspect, refer; the projection reading does not justify a reset until that is resolved"
+      ],
+      "difficulty": 3,
+      "type": "review",
+      "resources": [
+        "https://hazeguitars.com/blog/neck-reset-introduction",
+        "https://www.youtube.com/watch?v=y6RbaKQB2pA",
+        "https://www.stewmac.com/video-and-ideas/online-resources/learn-about-guitar-bridge-and-tailpiece-installation-and-repair/neck-set-gauge-instructions/",
+        "Optional further reading: R. M. French, Technology of the Guitar (topic: mechanics overview)"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 68,
+      "module": "Beyond the Guitar, and Evidence",
+      "title": "What changes when you shrink a guitar into a ukulele?",
+      "concepts": [
+        "StewMac nut-to-saddle-centre distances: soprano 13 37/64 in, concert 14 29/32, tenor 16 31/32, baritone 20 1/4 (includes compensation, so not the scale length)",
+        "StewMac kit bracing: soprano has fewer top braces and no bridge plate; concert and tenor use an X with short braces and a bridge plate",
+        "tie bridge, dowelled butt neck joint, friction or geared tuners",
+        "lower string tension permits a lighter structure"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.stewmac.com/globalassets/video-and-ideas/online-resources/building-instruments/stewmac-ukulele-kit-instructions/ukulele-kit-instructions",
+        "https://www.stewmac.com/globalassets/video-and-ideas/online-resources/building-instruments/stewmac-ukulele-kit-instructions/tenor-ukulele-bracing-plan",
+        "https://www.youtube.com/watch?v=SjjdcOYWvfo",
+        "https://www.martinguitar.com/blog-072121-Understanding-Uke-Bod-Size.html",
+        "https://www.gotaukulele.com/2014/03/a-look-inside-ukulele-friction-tuners.html?m=0",
+        "https://www.thomann.co.uk/onlineexpert_page_scale_length_and_size.html"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 69,
+      "module": "Beyond the Guitar, and Evidence",
+      "title": "Why do violins and archtop mandolins have carved tops?",
+      "concepts": [
+        "carved, graduated plates in the violin family and the archtop mandolin; flat-top mandolins also exist and are not covered by this carved-top account",
+        "floating bridges and tailpieces",
+        "violin family: bass bar and soundpost",
+        "archtop mandolin: two tone bars or X-bracing under the top, which are not a violin bass bar, and no soundpost"
+      ],
+      "difficulty": 3,
+      "type": "resource-drop",
+      "resources": [
+        "https://www.youtube.com/watch?v=uxHYMGGtQ1o",
+        "https://www.youtube.com/watch?v=DCJmYYwnc8k",
+        "https://www.youtube.com/watch?v=LRPG_01SW9g",
+        "https://www.yamaha.com/en/musical_instrument_guide/violin/manufacturing/manufacturing002.html",
+        "Optional further reading: Siminoff, Constructing a Bluegrass Mandolin"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 70,
+      "module": "Beyond the Guitar, and Evidence",
+      "title": "A bowl of ribs and a hollowed back: how do the oud and pipa get their voices?",
+      "concepts": ["oud: fretless, bent-rib bowl, soundboard with rosettes, bent-back pegbox", "pipa: hollowed wooden back closed by a soundboard", "pipa: high frets on neck and soundboard", "comparing construction across traditions"],
+      "difficulty": 3,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=EkvqQ36tW58",
+        "https://www.atlasobscura.com/articles/origins-of-the-oud",
+        "https://www.youtube.com/watch?v=nYWuXqLSSQM",
+        "https://en.wikipedia.org/wiki/Pipa",
+        "Optional further reading: Thrasher, Chinese Musical Instruments (topic: pipa)"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 71,
+      "module": "Beyond the Guitar, and Evidence",
+      "title": "Blindfolded, which violins did 21 players prefer, and could they tell old from new?",
+      "concepts": [
+        "double-blind playing test",
+        "Fritz et al., published 2012: the test ran in Indianapolis in 2010, 21 players, 3 new and 3 old violins, in a hotel room",
+        "results: the most preferred violin was new and the least preferred a Stradivari; asked about the making school of the violin they chose to take home, 17 answered: 7 had no idea, 7 guessed wrong, 3 right (a take-home result only)",
+        "a second study, published 2014: soloists tested in Paris in 2012 (10 players, 6 new and 6 old violins); the linked Paris footage shows this one",
+        "limits of each study"
+      ],
+      "difficulty": 4,
+      "type": "question",
+      "resources": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC3271912/",
+        "https://www.youtube.com/watch?v=OHXOPjI9l0I",
+        "https://www.nationalgeographic.com/science/article/violinists-cant-tell-the-difference-between-stradivarius-violins-and-new-ones",
+        "https://hal.archives-ouvertes.fr/hal-01461742",
+        "https://www.dalembert.upmc.fr/lelam/Membres/Fritz/HomePage/Indianapolis_FAQ.html",
+        "Fritz et al. (2012), Player preferences among new and old violins, PNAS — https://doi.org/10.1073/pnas.1114999109"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 72,
+      "module": "Beyond the Guitar, and Evidence",
+      "title": "Do listeners agree with players, and can guitarists tell back woods apart?",
+      "concepts": [
+        "Fritz et al. 2017 listeners (55 in Paris, 82 in New York; 3 new vs 3 Stradivari violins in each): new violins judged to project better, generally preferred, and old and new not reliably told apart",
+        "Carcagno et al. 2018: six steel-string guitars differing in back and side wood; 52 guitarists gave very similar ratings while blinded; another 31 took an ABX test (play A, play B, then X, which is one of them, and say which X is; guessing scores half) and could not easily tell them apart",
+        "limits: few instruments, a null result does not prove no effect, and neither study tests tops, glue or finish"
+      ],
+      "difficulty": 4,
+      "type": "question",
+      "resources": [
+        "https://doi.org/10.1073/pnas.1619443114",
+        "https://hudelmayer.com/wp-content/uploads/2017/05/FritzEtAl_PNAS2017.pdf",
+        "https://eprints.lancs.ac.uk/id/eprint/129434",
+        "https://doi.org/10.1121/1.5084735"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 73,
+      "module": "Beyond the Guitar, and Evidence",
+      "title": "Capstone: can you plan a tenor ukulele build from scale length to setup?",
+      "concepts": [
+        "data: StewMac tenor nut-to-saddle centre 16 31/32 in (16.969); ASSUMPTION nominal scale L = 16.875 in; compute frets 1, 5, 7 and 12",
+        "answer key from nut (accept 0.002 in): 0.947, 4.233, 5.612, 8.438 in (24.06, 107.52, 142.55, 214.31 mm); the 0.094 in difference is a worked implication of those two inputs, not a measured setback",
+        "intonation check before bridge placement: measure nut to fret 12 on the actual board and double it; if that is not the assumed scale, redo frets and setback, and re-measure the saddle position; confirm fretted 12th against harmonic after stringing",
+        "specify StewMac tenor bracing, tie bridge, two-dowel neck joint, wipe-on poly, nut and saddle targets and 12th-fret action about .093-.125 in (Got A Ukulele); mark top thickness and every other unsourced size ASSUMPTION",
+        "full build sequence, compared with the guitar order (the kit attaches the neck before finishing); score it with the capstone rubric in teacher.md, and say which kit-supplied parts a scratch build must make or buy"
+      ],
+      "difficulty": 4,
+      "type": "teach-back",
+      "resources": [
+        "https://www.stewmac.com/globalassets/video-and-ideas/online-resources/building-instruments/stewmac-ukulele-kit-instructions/ukulele-kit-instructions",
+        "https://www.stewmac.com/globalassets/video-and-ideas/online-resources/building-instruments/stewmac-ukulele-kit-instructions/tenor-ukulele-bracing-plan",
+        "https://www.stewmac.com/FretCalculator",
+        "https://woodgears.ca/ukulele/fretboard.html",
+        "https://www.youtube.com/watch?v=bw4RpUKyAF8",
+        "https://www.gotaukulele.com/2016/05/how-to-adjust-ukulele-action-at-saddle.html"
       ],
       "status": "pending"
     }
-  ]
+  ],
+  "level": "intermediate",
+  "prerequisites": [
+    "Comfortable, safe use of basic hand tools (saws, chisels, planes, scrapers)",
+    "Safe use of a handheld or table router, or supervised instruction before the routing lessons (L24, L37, L40, L41); the course safety notes do not replace hands-on training",
+    "Algebra including exponents and roots (for equal-tempered fret layout)",
+    "Accurate measurement in both inches and millimetres, including reading a rule, calipers and feeler gauges",
+    "Basic physics intuition for force, torque and vibration (helpful for L2-L4; reviewed in-lesson)",
+    "Basic right-triangle geometry (for neck angle and projection in L19)"
+  ],
+  "preliminary": false
 }

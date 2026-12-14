@@ -16,7 +16,7 @@
 
 - **"The Fountain Pen: A Collector's Companion" by Alexander Crum Ewing** — Focused on design history and technical specifications. Good for understanding the evolution of nib geometry and filling systems.
 
-- **"Fountain Pens: A Collector's Guide" by Stuart Schneider** — Accessible introduction with enough technical detail for intermediate study. Good starting point before diving into specialist texts.
+- **"The Book of Fountain Pens and Pencils" by Stuart Schneider and George Fischler** — Accessible introduction with enough technical detail for intermediate study. Good starting point before diving into specialist texts.
 
 ### Academic and Technical Papers
 
@@ -30,7 +30,7 @@
 
 ### Videos
 
-- **Goulet Pens YouTube Channel** (https://www.youtube.com/user/TheGouletPenCompany) — "Nib Nook" series explains nib terminology and characteristics. "Ink Drop" videos review ink properties including shading, sheen, and flow. Beginner to intermediate level, very accessible.
+- **Goulet Pens YouTube Channel** — "Nib Nook" series explains nib terminology and characteristics. "Ink Drop" videos review ink properties including shading, sheen, and flow. Beginner to intermediate level, very accessible.
 
 - **Pen Habit YouTube Channel** (https://www.youtube.com/c/PenHabit) — "Fountain Pen 101" series covers basics with some engineering discussion. Good for visual learners.
 

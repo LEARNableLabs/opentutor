@@ -1,0 +1,32 @@
+.parent-layout {
+  margin: 2rem auto 4rem;
+  width: min(46rem, calc(100% - 2rem));
+}
+
+.parent-layout .auth-card {
+  margin-block: 1rem;
+  max-width: none;
+}
+
+.parent-layout [hidden] {
+  display: none;
+}
+
+.parent-actions,
+.sharing-links li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.sharing-links li {
+  justify-content: space-between;
+  padding-block: 0.4rem;
+  overflow-wrap: anywhere;
+}
+
+.parent-layout h3,
+#new-invite {
+  margin-top: 1rem;
+}

@@ -67,3 +67,33 @@ it('gives the planner the whole of a long critique', () => {
   expect(system).not.toContain('[reference data truncated]');
 });
 
+
+it('pairs the Critic descriptions with inline PNGs on vision adapters and keeps plain text elsewhere (#287)', async () => {
+  const { OpenAIAdapter } = await import('../lib/adapters/openai.js');
+  const { ClaudeSDKAdapter } = await import('../lib/adapters/claude-sdk.js');
+  const sceneFrames = [{
+    lesson: 'Vector length', file: 'lesson-1-step-1.png', step: 1,
+    description: 'Draw the vector.', png: Buffer.from('test PNG'),
+  }];
+  const ctx = { topic: 'Vectors', parsed: { curriculum: { lessons: [] } } };
+  const seen = [];
+  for (const adapter of [new OpenAIAdapter(), new ClaudeSDKAdapter(), {}]) {
+    adapter.generate = async (system, messages) => {
+      expect(system).toContain('Draw the vector.');
+      expect(system).not.toContain('test PNG');
+      seen.push(messages[0].content);
+      return { text: '{"status":"APPROVED","critique":""}' };
+    };
+    await new CurriculumPipeline({ adapter, state: { writeDomainFile() {} } })._critique(ctx, { sceneFrames });
+  }
+  const encoded = sceneFrames[0].png.toString('base64');
+  expect(seen[0].slice(1)).toEqual([
+    { type: 'text', text: 'lesson-1-step-1.png' },
+    { type: 'image_url', image_url: { url: `data:image/png;base64,${encoded}` } },
+  ]);
+  expect(seen[1].slice(1)).toEqual([
+    { type: 'text', text: 'lesson-1-step-1.png' },
+    { type: 'image', source: { type: 'base64', media_type: 'image/png', data: encoded } },
+  ]);
+  expect(seen[2]).toBe('Review this curriculum for "Vectors".');
+});

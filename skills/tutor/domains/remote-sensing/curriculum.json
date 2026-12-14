@@ -127,9 +127,7 @@
       ],
       "difficulty": 2,
       "type": "mini-lesson",
-      "resources": [
-        "https://earth.esa.int/eogateway/instruments"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -160,7 +158,8 @@
       "difficulty": 4,
       "type": "real-world",
       "resources": [
-        "https://earth.esa.int/eogateway/missions/sentinel-1"
+        "https://www.esa.int/ESA_Multimedia/Videos/2014/03/Sentinel-1_seeing_through_clouds",
+        "https://www.esa.int/Applications/Observing_the_Earth/Copernicus/Sentinel-1/Radar_vision"
       ],
       "status": "pending"
     },
@@ -192,8 +191,7 @@
       "difficulty": 2,
       "type": "resource-drop",
       "resources": [
-        "https://www.usgs.gov/landsat-missions",
-        "https://sentinel.esa.int/web/sentinel/missions"
+        "https://www.usgs.gov/landsat-missions"
       ],
       "status": "pending"
     },
@@ -288,9 +286,7 @@
       ],
       "difficulty": 2,
       "type": "real-world",
-      "resources": [
-        "https://www.usgs.gov/landsat-missions/landsat-data-quality"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {

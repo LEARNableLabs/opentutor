@@ -4,8 +4,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { TutorStore } from '../lib/core/store.js';
 import {
-  saveKey, readKey, deleteKey, adapterFor, trialLessonsLeft, trimHistory, turnText,
-  KeyRequired, TRIAL_LESSONS, ONBOARDING_MESSAGES, TRIAL_CALLS_PER_DAY,
+  sealKey, saveKey, readKey, deleteKey, adapterFor, trialLessonsLeft, trimHistory, turnText,
+  KeyRequired, TRIAL_LESSONS, ONBOARDING_MESSAGES, TRIAL_CALLS_PER_DAY, trialChatStatus,
 } from '../lib/core/llm-access.js';
 
 let root, store, host;
@@ -28,57 +28,79 @@ afterEach(() => {
 
 it('seals a student key, binds it to that student, and forgets it on tampering, rotation or disconnect', async () => {
   const state = account();
-  await saveKey(state, 'sk-or-student');
-  const sealed = state.readKV('openrouter_key');
+  // #240: pre-existing OpenRouter rows had no provider tag.
+  const sealed = sealKey(state.userId, 'sk-or-student');
+  state.writeKV('openrouter_key', sealed);
   expect(sealed.startsWith('v1.')).toBe(true);
   expect(sealed).not.toContain('sk-or-student');
-  expect(await readKey(state)).toBe('sk-or-student');
+  expect(await readKey(state)).toEqual({ provider: 'openrouter', apiKey: 'sk-or-student' });
 
   const theirs = other();
   theirs.writeKV('openrouter_key', sealed); // copied into another student's record
-  expect(await readKey(theirs)).toBeNull();
+  expect(await readKey(theirs)).toMatchObject({ apiKey: null });
 
   const [version, iv, tag, body] = sealed.split('.');
   state.writeKV('openrouter_key', [version, iv, tag, body.slice(0, -2) + (body.endsWith('AA') ? 'BB' : 'AA')].join('.'));
-  expect(await readKey(state)).toBeNull();
+  expect(await readKey(state)).toMatchObject({ apiKey: null });
 
   const truncatedTag = Buffer.from(tag, 'base64url').subarray(0, 4).toString('base64url');
   state.writeKV('openrouter_key', [version, iv, truncatedTag, body].join('.'));
-  expect(await readKey(state)).toBeNull();
+  expect(await readKey(state)).toMatchObject({ apiKey: null });
 
   state.writeKV('openrouter_key', sealed + '.junk');
-  expect(await readKey(state)).toBeNull();
+  expect(await readKey(state)).toMatchObject({ apiKey: null });
 
   await saveKey(state, 'sk-or-student');
+  expect(state.readKV('openrouter_key')).toMatch(/^openrouter:v1\./);
   vi.stubEnv('SUPABASE_SECRET_KEY', 'rotated-secret');
-  expect(await readKey(state)).toBeNull();
+  expect(await readKey(state)).toMatchObject({ apiKey: null });
 
   vi.stubEnv('SUPABASE_SECRET_KEY', 'server-secret');
   await deleteKey(state);
   expect(await readKey(state)).toBeNull();
 });
-it('is deleted with the account', async () => {
+
+it('uses the dedicated secret for new seals and reads legacy rows in place (#468)', async () => {
+  const state = account();
+  const legacy = sealKey(state.userId, 'legacy-key');
+  state.writeKV('openrouter_key', legacy);
+  vi.stubEnv('OPENTUTOR_KEY_SECRET', 'dedicated-secret');
+  expect(await readKey(state)).toEqual({ provider: 'openrouter', apiKey: 'legacy-key' });
+  expect(state.readKV('openrouter_key')).toBe(legacy);
+  await saveKey(state, 'new-key', 'openai');
+  expect(state.readKV('openrouter_key')).toMatch(/^openai:v2\./);
+  vi.stubEnv('SUPABASE_SECRET_KEY', '');
+  expect(await readKey(state)).toEqual({ provider: 'openai', apiKey: 'new-key' });
+  vi.stubEnv('SUPABASE_SECRET_KEY', 'server-secret');
+  vi.stubEnv('OPENTUTOR_KEY_SECRET', 'different-dedicated-secret');
+  expect(await readKey(state)).toEqual({ provider: 'openai', apiKey: null });
+});
+it.each(['openrouter', 'anthropic', 'openai'])('deletes the saved %s key with the account', async (provider) => {
   const { ensureAccount, accountId } = await import('../lib/core/accounts.js');
   const { decommissionStudent } = await import('../lib/core/students.js');
-  const user = { id: '11111111-1111-4111-8111-111111111111', email: 'a@example.test', email_confirmed_at: '2026-01-01' };
+  const user = { id: '11111111-1111-4111-8111-111111111111', email: 'a@example.test', email_confirmed_at: '2026-01-01', user_metadata: { age_statement_accepted_at: '2026-01-01T00:00:00Z' } };
   await ensureAccount(store, user);
-  await saveKey(store.forStudent(accountId(user)), 'sk-or-student');
+  await saveKey(store.forStudent(accountId(user)), 'fixture-student-key', provider);
   await decommissionStudent(store, accountId(user));
   expect(store.forStudent(accountId(user)).readKV('openrouter_key')).toBeNull();
 });
 
-const USES = ['lesson-start', 'lesson-continue', 'onboarding', 'chat', 'custom-topic'];
+const USES = ['lesson-start', 'lesson-continue', 'lesson-hint', 'onboarding', 'chat', 'custom-topic'];
 const outcome = async (promise) => {
   try { await promise; return 'allowed'; }
   catch (err) { return err instanceof KeyRequired ? err.reason : `other: ${err.message}`; }
 };
 
-it('keeps the owner and admin-created students on the deployment key for everything, without touching the store', async () => {
+it('keeps the owner and admin-created students on the deployment key without reading trial or key state', async () => {
   for (const state of [store, store.forStudent('alice')]) {
     const reads = [vi.spyOn(state, 'readKV'), vi.spyOn(state, 'listKV')];
-    for (const use of USES) expect(await adapterFor({ state, use, host: () => host })).toBe(host);
+    for (const use of USES) {
+      const adapter = await adapterFor({ state, use, host: () => host });
+      await adapter.generate('fixture', []);
+    }
     for (const read of reads) expect(read).not.toHaveBeenCalled();
   }
+  expect(host.generate).toHaveBeenCalledTimes(2 * USES.length);
 });
 
 it('gives a self-signup account 3 lessons, then asks for its own key; a lesson in progress finishes', async () => {
@@ -90,10 +112,9 @@ it('gives a self-signup account 3 lessons, then asks for its own key; a lesson i
   expect(await outcome((await adapterFor({ state, use: 'lesson-continue', host: () => host })).generate('answer', []))).toBe('allowed');
 });
 
-it('refuses custom topics and free chat without a key, and stops onboarding after 12 messages', async () => {
+it('refuses custom topics without a key, and stops onboarding after 12 messages', async () => {
   const state = account();
   expect(await outcome(adapterFor({ state, use: 'custom-topic', host: () => host }))).toBe('custom_topic');
-  expect(await outcome(adapterFor({ state, use: 'chat', host: () => host }))).toBe('chat');
   for (let i = 0; i < ONBOARDING_MESSAGES; i++) await (await adapterFor({ state, use: 'onboarding', host: () => host })).generate('hi', []);
   expect(await outcome(adapterFor({ state, use: 'onboarding', host: () => host }))).toBe('onboarding_limit');
 });
@@ -118,7 +139,7 @@ it('turns OpenRouter 401 and 402 on a student key into reconnect and no_credits,
     expect(fetch).toHaveBeenCalledOnce();
   }
   expect(host.generate).not.toHaveBeenCalled();
-  expect(new KeyRequired('chat').body).toEqual({ error: new KeyRequired('chat').message, connect: true, reason: 'chat' });
+  expect(new KeyRequired('chat_limit').body).toEqual({ error: new KeyRequired('chat_limit').message, connect: true, reason: 'chat_limit' });
 });
 
 it('keeps only real, recent, bounded onboarding turns from the browser', () => {
@@ -155,6 +176,54 @@ it('holds both trial caps when requests arrive at the same time', async () => {
     (await adapterFor({ state, use: 'onboarding', host: () => host })).generate('hi', [])));
   expect(messages.filter((r) => r.status === 'fulfilled')).toHaveLength(ONBOARDING_MESSAGES);
   expect(host.generate).toHaveBeenCalledTimes(TRIAL_LESSONS + ONBOARDING_MESSAGES);
+});
+
+it('claims a separate chat allowance and shares the daily cap with lessons (#462)', async () => {
+  vi.stubEnv('OPENTUTOR_TRIAL_CHAT_TURNS', '2');
+  vi.stubEnv('OPENTUTOR_TRIAL_CALLS_PER_DAY', '3');
+  const chat = (state) => adapterFor({ state, use: 'chat', host: () => host });
+  const state = account();
+  const day = new Date().toISOString().slice(0, 10);
+  host.generate.mockImplementation(() => {
+    expect(state.listKV('openrouter-trial:chat:')).not.toHaveLength(0);
+    expect(store.listKV(`openrouter-trial-day:${day}:`)).not.toHaveLength(0);
+  });
+  const burst = await Promise.all(Array.from({ length: 8 }, async () =>
+    outcome(chat(state).then((adapter) => adapter.generate('question', [])))));
+  expect(burst.sort()).toEqual(['allowed', 'allowed', ...Array(6).fill('chat_limit')]);
+  expect(await trialLessonsLeft(state)).toBe(TRIAL_LESSONS);
+  host.generate.mockReset();
+  const lesson = await adapterFor({ state: other(), use: 'lesson-start', host: () => host });
+  await lesson.generate('plan', []);
+  expect(await outcome(chat(other()).then((adapter) => adapter.generate('question', [])))).toBe('daily_limit');
+  expect(host.generate).toHaveBeenCalledTimes(1);
+  expect(other().listKV('openrouter-trial:chat:')).toHaveLength(0);
+  await saveKey(state, 'fixture-student-key');
+  const provider = vi.fn(async () => new Response(JSON.stringify({
+    choices: [{ message: { content: 'Answer' } }],
+  })));
+  vi.stubGlobal('fetch', provider);
+  await expect((await chat(state)).generate('question', [])).resolves.toMatchObject({ text: 'Answer' });
+  expect(provider).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({
+    headers: expect.objectContaining({ Authorization: 'Bearer fixture-student-key' }),
+  }));
+  expect(host.generate).toHaveBeenCalledTimes(1);
+  expect(store.listKV(`openrouter-trial-day:${day}:`)).toHaveLength(3);
+});
+
+it('spends one Ask turn per visual and shares the atomic cap with Ask (#533)', async () => {
+  vi.stubEnv('OPENTUTOR_TRIAL_CHAT_TURNS', '2');
+  const state = account();
+  host.generate.mockResolvedValue({ text: 'Answer' });
+  const call = async (use) => (await adapterFor({ state, use, host: () => host })).generate('question', []);
+  await call('lesson-visual');
+  expect(await trialChatStatus(state)).toEqual({ remaining: 1 });
+  const burst = await Promise.all(['lesson-visual', 'chat', 'lesson-visual'].map((use) => outcome(call(use))));
+  expect(burst.sort()).toEqual(['allowed', 'chat_limit', 'chat_limit']);
+  expect(await trialChatStatus(state)).toEqual({ remaining: 0, reason: 'chat_limit' });
+  expect(await trialLessonsLeft(state)).toBe(TRIAL_LESSONS);
+  expect(host.generate).toHaveBeenCalledTimes(2);
+  expect(store.listKV('openrouter-trial-day:')).toHaveLength(2);
 });
 
 it('gives a free lesson back when the provider refuses the call', async () => {
@@ -201,7 +270,7 @@ describe('the daily budget of trial calls', () => {
     // The refused request gave its own free lesson back: the student did not get the call.
     expect(await trialLessonsLeft(late)).toBe(TRIAL_LESSONS);
     expect(new KeyRequired('daily_limit').body).toEqual({
-      error: 'Free lessons are used up for today. Connect your OpenRouter account to keep going, or come back tomorrow.',
+      error: 'Free lessons are used up for today. Connect OpenRouter, add a provider key, or come back tomorrow.',
       connect: true,
       reason: 'daily_limit',
     });
@@ -256,12 +325,16 @@ describe('the daily budget of trial calls', () => {
   });
 });
 
-it('bounds the answers inside trial lessons, even when they arrive at the same time', async () => {
+it.each([
+  ['answers', 'lesson-continue', 'trial_used'],
+  ['hints', 'lesson-hint', 'hint_limit'],
+])('bounds trial %s even when they arrive at the same time', async (_kind, use, reason) => {
+  vi.stubEnv('OPENTUTOR_TRIAL_CALLS_PER_DAY', '30');
   const state = account();
-  const answers = await Promise.allSettled(Array.from({ length: 30 }, async () =>
-    (await adapterFor({ state, use: 'lesson-continue', host: () => host })).generate('answer', [])));
-  expect(answers.filter((r) => r.status === 'fulfilled')).toHaveLength(TRIAL_LESSONS * 4);
-  expect(await outcome(adapterFor({ state, use: 'lesson-continue', host: () => host }))).toBe('trial_used');
+  const calls = await Promise.allSettled(Array.from({ length: 30 }, async () =>
+    (await adapterFor({ state, use, host: () => host })).generate('question', [])));
+  expect(calls.filter((r) => r.status === 'fulfilled')).toHaveLength(TRIAL_LESSONS * 4);
+  expect(await outcome(adapterFor({ state, use, host: () => host }))).toBe(reason);
 });
 
 // #279: the day's greeting spends one of the day's shared trial calls, never a lesson or a message.
@@ -275,5 +348,57 @@ it('pays for a trial account\'s greeting from the day\'s shared calls, and from 
   expect(host.generate).toHaveBeenCalledTimes(1);
 
   await saveKey(state, 'sk-or-own');
-  expect((await adapterFor({ state, use: 'greeting', host: () => host })).constructor.name).toBe('StudentOpenRouterAdapter');
+  const fetch = vi.fn(async () => new Response(JSON.stringify({ choices: [{ message: { content: 'hello' } }] })));
+  vi.stubGlobal('fetch', fetch);
+  const adapter = await adapterFor({ state, use: 'greeting', host: () => host });
+  expect((await adapter.generate('x', [])).text).toBe('hello');
+  expect(fetch.mock.calls[0][1].headers.Authorization).toBe('Bearer sk-or-own');
+  expect(host.generate).toHaveBeenCalledTimes(1);
+});
+
+it.each([
+  ['anthropic', 'claude-sdk', { content: [{ type: 'text', text: 'reply' }], usage: { input_tokens: 3, output_tokens: 1 } }],
+  ['openai', 'openai', { choices: [{ message: { content: 'reply' } }], usage: { prompt_tokens: 3, completion_tokens: 1 } }],
+])('routes %s cheap and strong calls to the configured pair and records student spend (#240)', async (provider, backend, reply) => {
+  const state = account();
+  const hostFn = vi.fn(() => host);
+  const record = vi.spyOn(state, 'recordModelCall');
+  vi.stubEnv(`OPENTUTOR_STUDENT_${provider.toUpperCase()}_CHEAP_MODEL`, 'student-cheap');
+  vi.stubEnv(`OPENTUTOR_STUDENT_${provider.toUpperCase()}_STRONG_MODEL`, 'student-strong');
+  const fetch = vi.fn(async () => Response.json(reply));
+  vi.stubGlobal('fetch', fetch);
+  await saveKey(state, 'fixture-key', provider);
+  const adapter = await adapterFor({ state, use: 'chat', host: hostFn });
+  expect(adapter.name).toBe(backend);
+  for (const model of ['cheap', 'strong']) {
+    expect(await adapter.generate('system', [{ role: 'user', content: 'hi' }], { model })).toMatchObject({ model: `student-${model}`, text: 'reply' });
+    expect(JSON.parse(fetch.mock.calls.at(-1)[1].body).model).toBe(`student-${model}`);
+    expect(record).toHaveBeenLastCalledWith(expect.objectContaining({ payer: 'student', trial: false, backend, model: `student-${model}`, input_tokens: 3, output_tokens: 1, purpose: 'chat' }));
+  }
+  expect(hostFn).not.toHaveBeenCalled();
+});
+
+it.each(['anthropic', 'openai'])('maps %s provider refusals without retries or a host fallback (#240)', async (provider) => {
+  const state = account();
+  const hostFn = vi.fn(() => host);
+  await saveKey(state, 'fixture-key', provider);
+  const adapter = await adapterFor({ state, use: 'chat', host: hostFn });
+  for (const [status, reason] of [[401, 'reconnect'], [402, 'no_credits'], [429, 'no_credits']]) {
+    const fetch = vi.fn(async () => Response.json({ error: { message: 'upstream-private fixture-key' } }, { status }));
+    vi.stubGlobal('fetch', fetch);
+    await expect(adapter.generate('system', [{ role: 'user', content: 'hi' }])).rejects.toMatchObject({ reason, message: expect.not.stringMatching(/upstream-private|fixture-key/) });
+    expect(fetch).toHaveBeenCalledOnce();
+  }
+  expect(hostFn).not.toHaveBeenCalled();
+});
+
+it('authenticates the provider tag and refuses a relabelled credential (#240)', async () => {
+  const state = account();
+  const hostFn = vi.fn(() => host);
+  await saveKey(state, 'fixture-anthropic-key', 'anthropic');
+  const row = state.readKV('openrouter_key');
+  expect(row).toMatch(/^anthropic:/);
+  state.writeKV('openrouter_key', row.replace(/^anthropic:/, 'openai:'));
+  await expect(adapterFor({ state, use: 'chat', host: hostFn })).rejects.toMatchObject({ reason: 'reconnect' });
+  expect(hostFn).not.toHaveBeenCalled();
 });

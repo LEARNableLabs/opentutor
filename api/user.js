@@ -4,6 +4,8 @@ import { dailyGreeting } from '../lib/core/greeting.js';
 import { readsJson } from './_lib/body.js';
 import { authenticateRequest, authFailure } from './_lib/auth.js';
 import { userView } from '../lib/core/welcome.js';
+import { learnerRequest } from '../lib/core/learner-record.js';
+import { preferencesRequest } from '../lib/core/onboarding-profile.js';
 
 export default readsJson(handler);
 
@@ -16,11 +18,26 @@ async function handler(req, res) {
     return res.status(status).json(body);
   }
   try {
-    const state = await getState(auth.userId);
+    const state = await getState(auth.userId, auth.account?.generation);
+    const params = new URL(req.url || '/api/user', 'http://localhost').searchParams;
+
+    // #211: the learner record, which a profile save must never be mistaken for.
+    if ((req.query?.learner ?? params.get('learner')) != null) {
+      const sent = req.method === 'POST' ? req.body : undefined; // nothing else carries one
+      const { status, body } = await learnerRequest(state, { method: req.method, body: sent, timeZone: req.headers['x-time-zone'] });
+      return res.status(status).json(body);
+    }
+
+    // #560: explicit teaching preferences stored in USER.md, distinct from inferred observations.
+    if ((req.query?.preferences ?? params.get('preferences')) != null) {
+      const sent = req.method === 'POST' ? req.body : undefined;
+      const { status, body } = await preferencesRequest(state, { method: req.method, body: sent });
+      return res.status(status).json(body);
+    }
 
     if (req.method === 'GET') {
       // #279: asked for after the page shows the welcome, so a model call never holds it up.
-      const greeting = req.query?.greeting ?? new URL(req.url || '/api/user', 'http://localhost').searchParams.get('greeting');
+      const greeting = req.query?.greeting ?? params.get('greeting');
       if (greeting) {
         const getAdapter = () => adapterFor({ state, use: 'greeting', host: getHostAdapter });
         return res.status(200).json({ greeting: await dailyGreeting({ state, account: auth.account, getAdapter }) });

@@ -19,7 +19,7 @@
 - **Power System Analysis and Design** by Glover, Sarma, and Overbye — industry standard, strong on fundamentals and practical examples
 - **Power System Analysis** by Grainger and Stevenson — classic reference, rigorous treatment
 - **Power System Stability and Control** by Kundur — definitive stability reference
-- **Electric Energy Systems** by Olle Elgerd — clear explanations, good for intermediate learners
+- **Electric Energy Systems Theory: An Introduction** by Olle Elgerd — clear explanations, good for intermediate learners
 
 ### University Courses
 - **MIT 6.061** (Introduction to Power Systems) — covers fundamentals through stability
@@ -53,12 +53,12 @@
 - The Engineering Mindset grid videos: https://www.youtube.com/c/TheEngineeringMindset
 
 ### Analysis Methods
-- PowerWorld educational resources: https://www.powerworld.com/products/simulator/educational-resources
+- PowerWorld educational resources
 - NPTEL Power Systems lectures: https://nptel.ac.in/courses/108105053
 
 ### Modern Grid Topics
 - IEEE Smart Grid portal: https://smartgrid.ieee.org/
-- NREL renewable integration studies: https://www.nrel.gov/grid/
+- NREL renewable integration studies
 - Practical Engineering grid infrastructure: https://www.youtube.com/c/PracticalEngineeringChannel
 
 ### Software and Simulation

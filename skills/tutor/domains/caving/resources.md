@@ -2,13 +2,13 @@
 
 ## Primary Sources (for lesson content)
 
-- **On Rope: North American Vertical Rope Techniques** (NSS) — The definitive SRT manual. Multiple editions available through NSS bookstore. Covers everything from basic knots to complex rigging. At intermediate level, focus on chapters 5-9 (ascending/descending systems and changeovers). Available at https://caves.org/pub/bnl/bnl.htm
+- **On Rope: North American Vertical Rope Techniques** (NSS) — The definitive SRT manual. Multiple editions available through NSS bookstore. Covers everything from basic knots to complex rigging. At intermediate level, focus on chapters 5-9 (ascending/descending systems and changeovers).
 
 - **Vertical Caving** (NSS Vertical Section publications) — Technical articles, rigging guides, and technique refinements published by the NSS Vertical Section. More advanced and specialized than On Rope. https://caves.org/section/vertical/
 
 - **Alpine Caving Techniques** (Georges Marbach and Bernard Tourte) — European perspective with more alpine-influenced rigging. Good for comparing American vs European approaches. Shows alternative techniques like the Mitchell system and alpine-style rebelays.
 
-- **NSS Safety and Techniques Committee** — Accident reports, safety bulletins, and best practices. Essential reading for understanding what goes wrong and why. https://caves.org/committee/salonsafety/
+- **NSS Safety and Techniques Committee** — Accident reports, safety bulletins, and best practices. Essential reading for understanding what goes wrong and why.
 
 - **NFPA Standards** — National Fire Protection Association standards for rope (NFPA 1983) and equipment. Technical but important for understanding equipment ratings. https://www.nfpa.org/
 
@@ -46,7 +46,7 @@
 
 - **ISC (International Safety Components)** — Welsh manufacturer, strong in rope access and industrial markets. https://www.iscwales.com/
 
-- **PMI (Pigeon Mountain Industries)** — American rope manufacturer, produces caving-specific static ropes. https://www.pmiclimb.com/
+- **PMI (Pigeon Mountain Industries)** — American rope manufacturer, produces caving-specific static ropes.
 
 ### Rope Manufacturers
 - **BlueWater Ropes** — American, makes dedicated caving ropes with good abrasion resistance. https://www.bluewaterropes.com/
@@ -65,7 +65,7 @@
 
 - **CavingUK** — British caving forums with active technical discussions. Good for European perspective. https://www.cavinguk.co.uk/
 
-- **CaveChat** — Active online caving community with vertical techniques subforum. https://cavechat.org/
+- **CaveChat** — Active online caving community with vertical techniques subforum.
 
 ## People (influential in vertical caving)
 
@@ -138,3 +138,21 @@ Search academic databases (Google Scholar, ResearchGate) for:
 - "mechanical ascender efficiency"  
 - "cave rescue techniques"
 - "static rope elongation"
+
+## Lesson by lesson
+
+Every link was checked.
+
+### Lesson 12: Why does a rappel rack give you more control than a figure-8?
+- ▶ [Vertical Caving - Micro-Rack Descenders](https://www.youtube.com/watch?v=msl10WG05xE) — It shows how a 4-bar micro-rack is threaded and how the caver adjusts friction on the rope, which is the control a figure-8 doesn't give you\.
+- ▶ [Rig & Operate a 6 Bar Brake Rack for a Rappel](https://www.youtube.com/watch?v=x6hNCplwIiA) — It shows a full-size 6-bar rack being rigged and operated, so you can see how adding or removing bars changes the friction\.
+- 📄 [Rappel rack \(Wikipedia\)](https://en.wikipedia.org/wiki/Rappel_rack) — It covers where the rack came from \(Huntsville cavers wanting long descents\) and why aluminum or steel bars handle heat differently\.
+- 📄 [Newcastle University Caving Club: Advanced SRT](https://nucc.caves.org.au/advsrt) — It's a working caving club explaining why the rack is its preferred descender, and it points to the standard books on the subject\.
+
+### Lesson 13: What happens when you descend too fast on a long drop?
+- 📄 [Rappel Error – Burned Hands \(American Alpine Club\)](https://publications.americanalpineclub.org/articles/13201214787) — It is a first-hand accident report of what a too-fast rappel does to bare or poorly protected hands\.
+- 📄 [Black Diamond QC Lab: Can a hot belay device melt my rappel slings?](https://blackdiamondequipment.com/en_EU/stories/experience-story-qc-lab-can-a-hot-belay-device-melt-my-rappel-slings) — Engineers heat-test a fast rappel, and the results are less dramatic than you'd expect, which makes you rethink where the real heat risk is\.
+
+### Lesson 15: Why is edge protection the most important part of rigging a drop?
+- ▶ [Protect a fixed rope with a rebelay](https://www.youtube.com/watch?v=yNqMDO2-3tE) — It shows how one extra anchor takes the weighted rope off an abrasive edge\.
+- ▶ [Rappelling Basics: 5 Affordable, DIY rope edge protection options](https://www.youtube.com/watch?v=xKYNcDUJXHA) — It gives cheap, practical ways to keep rope off an edge, which suits a student on a budget\.

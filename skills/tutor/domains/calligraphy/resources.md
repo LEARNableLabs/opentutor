@@ -7,22 +7,18 @@
 - **Edward Johnston, *Writing & Illuminating, & Lettering* (1906)** — [Internet Archive](https://archive.org/details/writingilluminat00john)  
   The foundational text of the modern Western calligraphy revival. Dense but essential. Covers Roman capitals, Uncial, Gothic, Italic. Best for intermediate+ students due to Victorian prose.
 
-- **Sheila Waters, *Foundations of Calligraphy*** — [John Neal Books](https://www.johnnealbookseller.com/)  
+- **Sheila Waters, *Foundations of Calligraphy*** — John Neal Books
   Modern, comprehensive guide to Western broad-edge calligraphy. Clear instructions, excellent exemplars. Good for systematic learning.
 
 - **Marc Drogin, *Medieval Calligraphy: Its History and Technique*** — [Internet Archive](https://archive.org/details/medievalcalligra0000drog)  
   Historical scripts with technical breakdowns. Includes Gothic, Uncial, Carolingian, Beneventan. Strong on historical context.
 
-- **Yujiro Nakata, *The Art of Japanese Calligraphy*** — [Internet Archive](https://archive.org/details/artofjapanesecal0000nakata)  
+- **Yujiro Nakata, *The Art of Japanese Calligraphy*** — Internet Archive
   Comprehensive survey of Japanese calligraphic traditions (kaisho, gyosho, sosho, kana). Well-illustrated, translated.
-
-- **Hassan Massoudy, *Calligraphy: The Rhythm of Writing*** — Contemporary Arabic calligraphy from a master artist. Emphasizes creative expression while respecting tradition.
-
-- **Ou-yang Hsun, *Structure of Regular Script Characters*** — Classical Chinese text on kaishu (regular script) structure. Detailed stroke analysis. Pairs well with modern commentary.
 
 ### Online Courses & Syllabi
 
-- **IAMPETH (International Association of Master Penmen)** — [https://www.iampeth.com/lessons](https://www.iampeth.com/lessons)  
+- **IAMPETH (International Association of Master Penmen)**
   Free lessons on Engrosser's Script, Spencerian, Ornamental Penmanship, Business Writing. Historical exemplars and modern instruction.
 
 - **Qalam.org** — [https://qalam.org/](https://qalam.org/)  
@@ -39,23 +35,23 @@
 - **Metropolitan Museum of Art — Islamic Calligraphy** — [https://www.metmuseum.org/toah/hd/cali/hd_cali.htm](https://www.metmuseum.org/toah/hd/cali/hd_cali.htm)  
   Timeline of Art History section on Islamic calligraphy. High-res images, historical context, script identification.
 
-- **British Library — Sacred Texts** — [https://www.bl.uk/sacred-texts](https://www.bl.uk/sacred-texts)  
+- **British Library — Sacred Texts**
   Digitized manuscripts from Christian, Islamic, Jewish, Hindu, Buddhist traditions. Search by script, region, date. Invaluable for exemplars.
 
-- **Victoria & Albert Museum — Calligraphy Collections** — [https://www.vam.ac.uk/collections/calligraphy](https://www.vam.ac.uk/collections/calligraphy)  
+- **Victoria & Albert Museum — Calligraphy Collections**
   Western and Islamic calligraphy. Strong on Arts & Crafts movement and Edward Johnston materials.
 
 - **Freer|Sackler (Smithsonian) — Asian Calligraphy** — [https://asia.si.edu/learn/for-educators/teaching-china-with-the-smithsonian/explore-by-topic/calligraphy/](https://asia.si.edu/learn/for-educators/teaching-china-with-the-smithsonian/explore-by-topic/calligraphy/)  
   Chinese and Japanese calligraphy. Educator resources include lesson plans and object analysis guides.
 
-- **Library of Congress — Islamic Manuscript Collection** — [https://www.loc.gov/exhibits/world/islamic.html](https://www.loc.gov/exhibits/world/islamic.html)  
+- **Library of Congress — Islamic Manuscript Collection**
   Quranic manuscripts, poetry, scientific texts. High-resolution scans.
 
 ## Supplementary (for engagement)
 
 ### Video Demonstrations
 
-- **Schin Loong (YouTube)** — [https://www.youtube.com/c/SchinLoong](https://www.youtube.com/c/SchinLoong)  
+- **Schin Loong (YouTube)**
   Western calligraphy tutorials. Copperplate, Italic, flourishing. Clear demonstrations, real-time practice sessions.
 
 - **Takumi (YouTube)** — [https://www.youtube.com/user/takumichannel](https://www.youtube.com/user/takumichannel)  
@@ -158,7 +154,7 @@
 
 ### Where to Buy
 
-- **John Neal Bookseller** — [https://www.johnnealbookseller.com/](https://www.johnnealbookseller.com/)  
+- **John Neal Bookseller**
   Specialty calligraphy supplier. Broad-edge pens, nibs, holders, inks, paper. US-based, ships internationally.
 
 - **Scribblers (UK)** — [https://www.scribblers.co.uk/](https://www.scribblers.co.uk/)  
@@ -250,3 +246,22 @@
 **For community:** Join a local calligraphy guild (Society for Calligraphy, CLAS, regional groups). Attend workshops. Share work online (#calligraphy, #moderncalligraphy).
 
 **For troubleshooting:** Post work to r/Calligraphy (Reddit), IAMPETH forums, or calligraphy Discord servers. Ask specific questions: "Why is my pen angle inconsistent?" not "How do I get better?"
+
+## Lesson by lesson
+
+Every link was checked.
+
+### Lesson 3: How does your body position change the letters you make?
+- ▶ [Starting Calligraphy - Posture](https://www.youtube.com/watch?v=L3o-XqiDohs) — It shows how your feet, back and shoulders set up the arm before the pen touches paper, so you see posture change your lines\.
+- 📄 [Correct Posture of Practicing Chinese Calligraphy](https://art-virtue.com/basics/2-posture.htm) — It treats the body as a stable base that the arm and brush move from, and it ties posture to breath\.
+- 📄 [Vivien Li on Effects of Grip and Wrist Position on Calligraphic Writing](https://pressbooks.library.virginia.edu/xizhiwangbrushstrokemethods/chapter/calligraphy-and-language/vivien-li-on-effects-of-grip-and-wrist-position-on-calligraphic-writing) — This open-access piece shows how a small change in grip and wrist changes the stroke, which is a good thing to test yourself\.
+
+### Lesson 7: Review: Can you identify scripts and choose the right tool?
+- ▶ [5-Minute Calligraphy Warm-Up Routine \(Follow Along\)](https://www.youtube.com/watch?v=iZmgWeGKooc) — It's a short routine you can follow along with and reuse as a daily warm-up\.
+- 📄 [The 5 Types Of Calligraphy Pens Compared](https://loveleighloops.com/blog/types-of-calligraphy-pens) — It lays out which tool fits which style \(broad-edge, pointed, brush\), so it works as a quick tool-choice cheat sheet\.
+
+### Lesson 26: Can you design a multi-script composition?
+- ▶ [Sini Script \(Chinese Style Arabic Calligraphy\)](https://www.youtube.com/watch?v=nZdccsOXEfA) — Arabic words written with Chinese brush rhythm show what blending two traditions looks like when it's done well\.
+- 📄 [With Brush and Qalam \(Museum of Islamic Art, Berlin\)](https://islamic-art.smb.museum/en/story/chinese_arabic_calligraphy) — It's a museum story on Chinese and Arabic calligraphy meeting in one work, including how the layout is hierarchically arranged\.
+- 📄 [The Secrets To Calligraphy Composition & Layout](https://loveleighloops.com/blog/calligraphy-composition-and-layout) — It gives practical layout rules \(line direction, spacing, embellishment\) you can apply when arranging several scripts\.
+- ▶ [Ma Delong and China's Sini-Arabic Calligraphic Tradition](https://www.youtube.com/shorts/szgS2YzJKjY) — It introduces a living master of Sini-Arabic work, a reminder to respect the culture behind a script you borrow\.

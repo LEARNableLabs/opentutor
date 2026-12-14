@@ -10,13 +10,14 @@
   "homepage": "https://github.com/LEARNableLabs/opentutor#readme",
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.9"
   },
   "bin": {
     "opentutor": "./scripts/setup.js"
   },
   "files": [
     "lib/",
+    "platforms/",
     "scripts/",
     "skills/",
     "workspace/AGENTS.md",
@@ -27,25 +28,26 @@
     "public/",
     "assets/",
     "supabase/",
-    "openclaw/",
-    "hermes/",
-    "claude-code/",
-    "claude-web/",
-    "codex/",
-    "nanoclaw/",
-    "nemoclaw/",
     "vercel.json"
   ],
   "scripts": {
-    "bot": "node scripts/bot/index.js",
-    "bot:dev": "node --watch scripts/bot/index.js",
-    "bot:test": "OPENTUTOR_DATA_DIR=.test-data node scripts/bot/index.js",
-    "web": "node scripts/web/server.js",
-    "host": "node scripts/web/host.js",
-    "web:dev": "node --watch scripts/web/server.js",
-    "web:test": "OPENTUTOR_DATA_DIR=.test-data node scripts/web/server.js",
-    "lint": "eslint lib scripts api",
-    "test": "vitest run",
+    "bot": "node platforms/messaging/index.js",
+    "bot:dev": "node --watch platforms/messaging/index.js",
+    "bot:test": "OPENTUTOR_DATA_DIR=.test-data node platforms/messaging/index.js",
+    "web": "node --env-file-if-exists=.env platforms/web/server.js",
+    "host": "node platforms/web/host.js",
+    "web:dev": "node --watch --env-file-if-exists=.env platforms/web/server.js",
+    "web:test": "OPENTUTOR_DATA_DIR=.test-data node platforms/web/server.js",
+    "cost": "node scripts/cost.js",
+    "test-learner": "node scripts/test-learner.js",
+    "retention": "node scripts/retention.js",
+    "lint": "eslint lib platforms scripts api",
+    "bundle-report": "node scripts/bundle-report.js",
+    "eval:lessons": "node scripts/eval-lessons/index.js",
+    "test": "vitest run -c vitest.fast.config.js",
+    "test:heavy": "vitest run -c vitest.heavy.config.js",
+    "test:all": "vitest run",
+    "test:journey": "node tests/journey/run.mjs",
     "build:claude-web-skill": "node scripts/build-claude-web-skill.js"
   },
   "dependencies": {
@@ -57,8 +59,10 @@
     "pino": "^10.3.1"
   },
   "devDependencies": {
+    "@vercel/nft": "1.10.0",
     "eslint": "^10.9.1",
     "pino-pretty": "^13.1.3",
+    "playwright-core": "1.65.1",
     "vitest": "^4.1.11"
   }
 }

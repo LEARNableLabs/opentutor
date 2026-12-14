@@ -2,8 +2,8 @@
 
 ## Core Concepts (in learning order)
 
-1. **Probability spaces and σ-algebras** — measure-theoretic foundation for defining probability
-2. **Conditional probability and independence** — updating beliefs and factorizing joint distributions
+1. **Conditional probability and independence** — updating beliefs and factorizing joint distributions; taught first, on events and intuition, so beginners meet it before any measure theory (#518)
+2. **Probability spaces and σ-algebras** — measure-theoretic foundation for defining probability; builds on the events from 1
 3. **Random variables** — measurable functions mapping outcomes to real numbers
 4. **Expectation and variance** — central tendency and spread; linearity of expectation
 5. **Joint and marginal distributions** — multivariate probability; dependence vs independence

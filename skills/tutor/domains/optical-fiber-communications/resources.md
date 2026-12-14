@@ -4,11 +4,11 @@
 
 ### Textbooks
 
-- **Gerd Keiser, "Optical Fiber Communications" (5th edition, McGraw-Hill, 2021)**
+- **Gerd Keiser, "Optical Fiber Communications" (5th edition, McGraw-Hill, 2013)**
   - Comprehensive coverage from fundamentals to advanced systems
   - Best for intermediate level: includes both theory and practical design
   - Excellent problem sets and worked examples
-  - https://www.mheducation.com/highered/product/optical-fiber-communications-keiser/M9781260571301.html
+  - https://lib.cst.edu.bt/cgi-bin/koha/opac-detail.pl?biblionumber=7099
 
 - **Govind P. Agrawal, "Fiber-Optic Communication Systems" (5th edition, Wiley, 2021)**
   - Deeper theoretical treatment, especially for nonlinear effects and coherent systems
@@ -61,11 +61,11 @@
 - **LessemsOnline (YouTube)**
   - Clear explanations of fiber optics fundamentals
   - Good animations for mode propagation and dispersion
-  - https://www.youtube.com/user/LessemsOnline
+
 
 - **The Photonics Spotlight (YouTube)**
   - Industry updates and deep-dives into photonic technologies
-  - https://www.youtube.com/channel/UCvpZYYYYYYYYYYYYYYYYYYYY
+
 
 - **Branch Education (YouTube)**
   - "How do Fiber Optic Cables Work?" — excellent visual explanation
@@ -89,7 +89,7 @@
 - **RP Fiber Power (software)**
   - Simulation software for fiber optics and amplifiers
   - Free demo version available
-  - https://www.rp-photonics.com/fiber_power.html
+
 
 - **Lumerical MODE Solutions**
   - Professional fiber mode solver
@@ -113,7 +113,6 @@
 
 - **GitHub: Fiber Optic Simulations**
   - Search for "fiber optic simulation python" or "SSMF dispersion matlab"
-  - Example: https://github.com/xmhk/FiberPropagation (Python-based fiber propagation)
 
 - **GitHub: OptiCommPy**
   - Open-source Python library for simulating optical communications systems
@@ -139,7 +138,7 @@
 
 - **Cisco Dense Wavelength Division Multiplexing Guide**
   - Practical DWDM design guide
-  - https://www.cisco.com/c/en/us/products/collateral/optical-networking/dense-wavelength-division-multiplexing-dwdm/white-paper-c11-743214.html
+
 
 - **Submarine Cable Map**
   - Interactive map of undersea fiber optic cables
@@ -227,7 +226,6 @@
 
 - **Link budget calculators**
   - Online tools: search "fiber optic link budget calculator"
-  - Example: https://www.fiberoptics4sale.com/blogs/archive-posts/95048006-link-power-budget-calculation
 
 - **BER testers and analyzers**
   - Keysight, Anritsu, EXFO — learn what industry measures

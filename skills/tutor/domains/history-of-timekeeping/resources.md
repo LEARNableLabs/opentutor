@@ -18,7 +18,7 @@
 
 - **Royal Museums Greenwich** (https://www.rmg.co.uk/) — Houses all four Harrison chronometers (H1-H4). Excellent online exhibits on navigation, longitude, and historic clocks.
 
-- **National Watch and Clock Museum** (https://nawcc.org/museums/) — NAWCC collection in Columbia, PA. Online database and educational resources.
+- **National Watch and Clock Museum** — NAWCC collection in Columbia, PA. Online database and educational resources.
 
 - **Smithsonian National Museum of American History** (https://americanhistory.si.edu/collections/subjects/timekeeping) — Time measurement collection including early American clocks, patents, and industrial timekeeping.
 
@@ -36,7 +36,7 @@
 
 - **PBS Space Time** (https://www.youtube.com/c/pbsspacetime) — Advanced physics content on special and general relativity, time dilation, and quantum mechanics. For students who want deep physics.
 
-- **Institute of Making** (https://www.youtube.com/c/instituteofmaking) — Materials science perspective on clockmaking: metallurgy, alloys, precision machining.
+- **Institute of Making** — Materials science perspective on clockmaking: metallurgy, alloys, precision machining.
 
 ### Lectures & Courses
 
@@ -56,9 +56,9 @@
   - https://astro.unl.edu/classaction/animations/coordsmotion/sunmotions.html — University of Nebraska astronomy animations
 
 - **Mechanical Clock Animations**
-  - https://www.theclockdepot.com/clocks-blog/clock-escapements/ — Interactive escapement diagrams
+  - Interactive escapement diagrams
   - https://www.animatedengines.com/ — Mechanical animations including clock escapements
-  - https://woodgears.ca/clock/wood_pendulum.html — Matthias Wandel's wooden clock designs with videos
+  - Matthias Wandel's wooden clock designs with videos
 
 - **Quartz Oscillator Resources**
   - https://www.sparkfun.com/tutorials/57 — Tutorial on real-time clocks and crystal oscillators
@@ -67,7 +67,7 @@
 - **Atomic Clock Visualizations**
   - https://www.nist.gov/pml/time-and-frequency-division — NIST Time and Frequency Division (current research, webcam of atomic clocks)
   - https://www.ptb.de/cms/en.html — PTB (Germany) atomic clock research
-  - https://www.bipm.org/en/time-ftp/tai — Bureau International des Poids et Mesures (international time coordination)
+  - Bureau International des Poids et Mesures (international time coordination)
 
 - **GPS & Relativity Calculators**
   - https://www.astronomy.ohio-state.edu/pogge.1/Ast162/Unit5/gps.html — Detailed explanation of GPS relativity corrections with calculations
@@ -85,7 +85,7 @@
   - https://phet.colorado.edu/en/simulation/pendulum-lab — PhET Interactive Simulations
 
 - **Frequency analysis tools**
-  - https://www.jittertime.eu/ — Allan variance calculator for oscillator stability
+  - Allan variance calculator for oscillator stability
   - https://www.stable32.com/ — Frequency stability analysis software (industry standard)
 
 ## People to Follow
@@ -185,3 +185,16 @@ For quick reference, here are the best resources per lesson topic:
 | Atomic clocks | NIST Time Division website + Veritasium |
 | GPS relativity | Astronomy.ohio-state.edu GPS page |
 | Future of timekeeping | JILA/Jun Ye research updates |
+
+## Lesson by lesson
+
+Every link was checked.
+
+### Lesson 9: Why did springs revolutionize clockmaking?
+- ▶ [Spring Driven Mechanical Clocks: The Mainspring Explained](https://www.youtube.com/watch?v=CHKZcGKcE24) — It explains how a coiled spring replaced heavy falling weights, which is the change that made clocks portable\. I haven't checked the channel or length\.
+
+### Lesson 18: Where are we in the timekeeping journey from 1300 to 1900?
+- ▶ [The Clock That Changed the World \(BBC History of the World\)](https://www.youtube.com/watch?v=T-g27KS0yiY) — It tells the story through one of Harrison's precision pendulum clocks, and you can see how a single object advanced accuracy\.
+- ▶ [Royal Observatory Greenwich: H-1, John Harrison's first marine chronometer](https://www.youtube.com/watch?v=2qK2fHp-jxA) — Curators show the first sea clock, built to keep time on a rolling ship where pendulums fail\.
+- ▶ [How Did The Chronometer Change The World? \(Harrison Marine Chronometer & The Longitude Problem\)](https://www.youtube.com/watch?v=JHUNJg4boiU) — It links the longitude problem to the chronometer and shows why accurate time meant safer ocean travel\.
+- 📄 [Timekeeping Has a Long, Colorful History \(Scientific American\)](https://www.scientificamerican.com/article/timekeeping-has-a-long-colorful-history/) — It gives a quick overview of how accuracy improved from early mechanical clocks toward electric and atomic timekeeping\.

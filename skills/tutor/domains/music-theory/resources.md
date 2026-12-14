@@ -37,7 +37,7 @@
 
 ### YouTube Educators
 - **[Adam Neely](https://www.youtube.com/c/AdamNeely)** — Video essays, lessons, and vlogs on music theory, jazz harmony, and new horizons in music. Accessible, engaging, connects theory to contemporary practice.
-- **[Dr. Kati Meyer](https://www.youtube.com/c/DrKatiMeyer)** — Videos on standard music theory curriculum topics. Clear explanations, good for supplementary viewing.
+- **Dr. Kati Meyer** — Videos on standard music theory curriculum topics. Clear explanations, good for supplementary viewing.
 - **[Music Harmony Lessons (YouTube/Class Central)](https://www.classcentral.com/course/youtube-music-harmony-lessons-56100)** — Free video course on music harmony fundamentals.
 
 ### University Lecture Series

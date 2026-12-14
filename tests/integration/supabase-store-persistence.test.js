@@ -4,6 +4,7 @@ import os from 'os';
 import path from 'path';
 import { generatedTopicKey } from '../../lib/core/generated-topics.js';
 import { whereYouAre } from '../../lib/core/welcome.js';
+import { progressView } from '../../lib/core/progress-stats.js';
 
 // #117 — SupabaseStore moved kv to Postgres and left three writes on disk.
 // On Vercel everything outside /tmp is read-only, so all three threw, the
@@ -14,7 +15,7 @@ import { whereYouAre } from '../../lib/core/welcome.js';
 // A test with a writable temp dir cannot fail the way production does — that
 // is why 378 of them passed while the deployment forgot everything.
 
-const TABLES = ['kv', 'lessons_completed', 'domain_files', 'curricula', 'memory', 'sessions'];
+const TABLES = ['kv', 'lessons_completed', 'domain_files', 'curricula', 'memory', 'sessions', 'model_calls', 'learning_events'];
 const MAX_ROWS = 1000; // Supabase's default
 
 /**
@@ -30,6 +31,7 @@ function fakePostgrest() {
     const filters = [];
     const sorts = [];
     let span = [0, Infinity];
+    let inserted;
     const match = (row) => filters.every(([op, col, val]) =>
       op === 'eq' ? String(row[col]) === String(val)
         : op === 'like' ? String(row[col]).startsWith(val.replace(/%$/, ''))
@@ -57,8 +59,15 @@ function fakePostgrest() {
       select() { return builder; },
       maybeSingle: async () => ({ data: builder._rows()[0] ?? null, error: null }),
       single: async () => ({ data: builder._rows()[0] ?? null, error: null }),
-      then: (resolve) => resolve({ data: builder._rows(), error: null }),
-      insert: async (row) => { db[table].push({ ...row }); return { error: null }; },
+      then: (resolve) => {
+        if (inserted) {
+          db[table].push({ id: db[table].length + 1, ...inserted });
+          return resolve({ error: null });
+        }
+        return resolve({ data: builder._rows(), error: null });
+      },
+      insert(row) { inserted = row; return builder; },
+      abortSignal() { return builder; },
       upsert: async (rows) => {
         for (const row of [rows].flat()) { // one row, or an array of them, as PostgREST takes
           const keys = Object.keys(row).filter((k) => ['user_id', 'key', 'slug', 'day', 'filename'].includes(k));
@@ -72,7 +81,16 @@ function fakePostgrest() {
     return builder;
   };
 
-  const fake = { db, requests: 0, maxRows: MAX_ROWS, from: (t) => { fake.requests += 1; return query(t); } };
+  const rpc = async (name, { p_user_id, p_key, p_expected, p_value }) => {
+    if (name !== 'compare_and_set_kv') throw new Error(`Unexpected RPC: ${name}`);
+    fake.requests += 1;
+    const i = db.kv.findIndex(({ user_id, key }) => user_id === p_user_id && key === p_key);
+    if (JSON.stringify(db.kv[i]?.value ?? null) !== JSON.stringify(p_expected)) return { data: false };
+    const row = { user_id: p_user_id, key: p_key, value: p_value };
+    if (i < 0) db.kv.push(row); else db.kv[i] = row;
+    return { data: true };
+  };
+  const fake = { db, requests: 0, maxRows: MAX_ROWS, rpc, from: (t) => { fake.requests += 1; return query(t); } };
   return fake;
 }
 
@@ -129,6 +147,48 @@ const freeze = () => {
 
 const store = (opts) => new SupabaseStore(root, opts);
 
+it('exports scoped Supabase data across multiple pages without reading another workspace (#520)', async () => {
+  const { accountHandler } = await import('../../api/account.js');
+  const { provisionStudent } = await import('../../lib/core/students.js');
+  const { issueStudentToken } = await import('../../lib/core/student-auth.js');
+  const state = store();
+  await provisionStudent(state, 'alice');
+  const token = await issueStudentToken(state, 'alice');
+  const alice = state.forStudent('alice');
+  const bob = state.forStudent('bob');
+  for (const [student, name] of [[alice, 'Alice'], [bob, 'Bob']]) {
+    await student.writeUser(`${name} profile`);
+    await student.writeDomainFile('game-theory', 'learning.md', `${name} notes`);
+    await student.writeKV('learner_record', { observations: [], note: `${name} learner note` });
+    await student.writeKV(generatedTopicKey('custom'), { topic: `${name} topic`, curriculum: { topic: name } });
+    await student.writeKV('openrouter_key', { ciphertext: 'fixture sealed key' });
+    await student.writeKV('web_lesson:game-theory', { plan: {}, history: [{ role: 'user', content: `${name} answer` }] });
+    for (const day of [1, 2]) {
+      client.db.lessons_completed.push({ user_id: student.userId, slug: 'game-theory', day, date: '2026-01-01', engagement: name });
+    }
+  }
+  client.maxRows = 1;
+  freeze();
+  const req = { method: 'POST', headers: { host: 'localhost', origin: 'http://localhost', authorization: `Bearer ${token}` }, body: { action: 'export', userId: 'bob' } };
+  const res = {
+    setHeader() {},
+    status(code) { this.code = code; return this; },
+    json(body) { this.body = body; },
+  };
+  await accountHandler({ getStore: async () => state })(req, res);
+  expect(res.code).toBe(200);
+  expect(res.body).toMatchObject({
+    student: { id: 'alice' },
+    profile: 'Alice profile',
+    completions: { 'game-theory': { 1: { engagement: 'Alice' }, 2: { engagement: 'Alice' } } },
+    topics: [{ slug: 'game-theory', learning: 'Alice notes' }],
+    learnerRecord: { note: 'Alice learner note' },
+    generatedTopics: [{ slug: 'custom', curriculum: { topic: 'Alice' } }],
+    inFlightLessons: [{ slug: 'game-theory', lesson: { history: [{ content: 'Alice answer' }] } }],
+  });
+  expect(JSON.stringify(res.body)).not.toMatch(/Bob|fixture sealed key/);
+});
+
 it('pages saved lesson rows for the welcome even when Supabase caps each response at fifty', async () => {
   client.maxRows = 50;
   const alice = store({ userId: 'alice' });
@@ -153,6 +213,9 @@ describe('on a read-only filesystem, as on Vercel', () => {
     const done = curriculum.lessons.filter((l) => l.status === 'completed');
     expect(done, 'the lesson the student just finished').toHaveLength(1);
     expect(done[0].lesson).toBe(1);
+    const [entry] = (await s.readProgress()).history;
+    expect(entry.at).toBe(new Date(Date.parse(entry.at)).toISOString()); // #310: when, not only which UTC date
+    expect(entry.date).toBe(entry.at.slice(0, 10));
   });
 
   it('keeps the completion across a restart', async () => {
@@ -287,6 +350,27 @@ describe('listTopicProgress reads every topic in a fixed number of queries', () 
     expect(await alice.listTopicProgress()).toStrictEqual(expected);
   });
 
+  it('indexes only the visible curriculum and its map, without more PostgREST queries (#471)', async () => {
+    ship('bread', { topic: 'Bread', lessons: lessons(8) });
+    fs.writeFileSync(path.join(domains(), 'bread', 'concept-map.md'), '- **Yeast cultures**');
+    const alice = store({ userId: 'alice' });
+    const bob = store({ userId: 'bob' });
+    await bob.writeKV(generatedTopicKey('bread'), {
+      curriculum: { topic: 'Sourdough', description: 'A custom course.', lessons: lessons(7) },
+      files: { 'concept-map.md': '- **Wild fermentation**' },
+    });
+    freeze();
+
+    client.requests = 0;
+    await bob.listTopicProgress();
+    const ordinaryRequests = client.requests;
+    client.requests = 0;
+    const findBread = async (student) => (await student.listTopicProgress({ discovery: true })).find((t) => t.slug === 'bread');
+    expect(await findBread(bob)).toMatchObject({ topic: 'Sourdough', concepts: ['Wild fermentation'], starter: true });
+    expect(client.requests).toBe(ordinaryRequests);
+    expect(await findBread(alice)).toMatchObject({ topic: 'Bread', concepts: ['Yeast cultures'], starter: false });
+  });
+
   it('makes a fixed number of queries, however many topics there are', async () => {
     const alice = store({ userId: 'alice' });
     const requests = async () => {
@@ -339,6 +423,80 @@ describe('listTopicProgress reads every topic in a fixed number of queries', () 
   });
 });
 
+// #292 — GET /api/progress reads each active topic's curriculum, learning log and practice
+// feedback: four round trips a topic on Supabase, done one at a time. It must stay bounded, as
+// #143 made GET /api/topics.
+describe('progressView reads every active topic in a fixed number of queries', () => {
+  const domains = () => path.join(root, 'skills', 'tutor', 'domains');
+  const ship = (slug, curriculum) => {
+    fs.mkdirSync(path.join(domains(), slug), { recursive: true });
+    fs.writeFileSync(path.join(domains(), slug, 'curriculum.json'), JSON.stringify(curriculum));
+  };
+  const lessons = (n) => Array.from({ length: n }, (_, i) => ({ lesson: i + 1, title: `L${i + 1}`, concepts: [`c${i + 1}`], status: 'pending' }));
+  const generated = (s, slug, curriculum) => s.writeKV(generatedTopicKey(slug), { id: slug, revision: 1, curriculum });
+  // The same store, without its batch read: what each topic costs when read on its own.
+  const oneByOne = (s) => ({
+    readProgress: () => s.readProgress(),
+    readCurriculum: (slug) => s.readCurriculum(slug),
+    readDomainFile: (slug, file) => s.readDomainFile(slug, file),
+  });
+
+  it('answers what reading each topic on its own answers', async () => {
+    ship('algebra', { topic: 'Algebra', lessons: lessons(3) });
+    const alice = store({ userId: 'alice' });
+    await generated(alice, 'knots', { topic: 'Knots', lessons: lessons(4) });
+    await alice.writeCurriculum('old-topic', { topic: 'Old topic', lessons: lessons(2) });
+    // 'Bad Slug' is no topic slug: generatedTopicKey() throws on it, which must not cost the other topics.
+    await alice.writeProgress({ active_topics: ['algebra', 'game-theory', 'Bad Slug', 'knots', 'old-topic', 'gone'], history: [] });
+    await alice.markLessonComplete('algebra', 1, 'correct');
+    await alice.markLessonComplete('knots', 2, 'incorrect');
+    await alice.markLessonComplete('old-topic', 1);
+    await alice.writeDomainFile('algebra', 'learning.md', '- **Last 5:** ✓ ✗ ✓\n');
+    await alice.writeDomainFile('knots', 'practice-feedback.md', '## Retested\n- c2 — passed after 2 lessons\n');
+    const bob = store({ userId: 'bob' });
+    await bob.markLessonComplete('algebra', 2, 'correct');
+    await bob.writeDomainFile('algebra', 'learning.md', '- **Last 5:** ✗ ✗\n');
+    freeze();
+
+    const expected = await progressView(oneByOne(alice));
+    expect(expected.topics.map((t) => t.slug)).toEqual(['algebra', 'game-theory', 'knots', 'old-topic']);
+    expect(expected.topics.find((t) => t.slug === 'algebra')).toMatchObject({ completed: 1, accuracy: 67, mastered: 0 });
+    expect(expected.topics.find((t) => t.slug === 'knots')).toMatchObject({ completed: 1, mastered: 1, reviewDue: 0 });
+    expect(await progressView(alice)).toStrictEqual(expected);
+  });
+
+  it('makes a fixed number of queries, however many topics are active', async () => {
+    const alice = store({ userId: 'alice' });
+    const requests = async (s = alice) => {
+      client.requests = 0;
+      await progressView(s);
+      return client.requests;
+    };
+    const add = async (i) => {
+      const slugs = [`shipped-${i}`, `generated-${i}`, `legacy-${i}`];
+      ship(slugs[0], { topic: `Shipped ${i}`, lessons: lessons(3) });
+      await generated(alice, slugs[1], { topic: `Generated ${i}`, lessons: lessons(3) });
+      await alice.writeCurriculum(slugs[2], { topic: `Legacy ${i}`, lessons: lessons(3) });
+      await alice.updateProgress((p) => { p.active_topics.push(...slugs); });
+      for (const slug of slugs) {
+        await alice.markLessonComplete(slug, 1, 'correct');
+        await alice.writeDomainFile(slug, 'learning.md', '- **Last 5:** ✓\n');
+        await alice.writeDomainFile(slug, 'practice-feedback.md', '## Directives\n');
+      }
+    };
+
+    expect(await requests()).toBe(1); // no active topic: the progress record and nothing else
+    await add(0);
+    // The progress record, then a query per table, each ending on an empty page.
+    expect(await requests()).toBe(9);
+    for (let i = 1; i < 20; i++) await add(i);
+    expect((await progressView(alice)).topics).toHaveLength(60);
+    expect(await requests()).toBe(9);
+    // Read one topic at a time, the same 60 topics cost four or five round trips each.
+    expect(await requests(oneByOne(alice))).toBeGreaterThan(60 * 4);
+  });
+});
+
 // #180: a student's view reaches the unnamed store through forStudent(null), on the same
 // client, so every account's trial calls are counted in one place, the day's shared budget.
 describe('the daily budget of trial calls', () => {
@@ -353,5 +511,10 @@ describe('the daily budget of trial calls', () => {
     expect(host.generate).toHaveBeenCalledTimes(2);
     const day = client.db.kv.filter((row) => row.key.startsWith('openrouter-trial-day:'));
     expect(day.map((row) => row.user_id)).toEqual(['', '']);
+    expect(await store().readModelCalls('2000-01-01')).toMatchObject([
+      { purpose: 'onboarding', trial: true, payer: 'deployment', input_tokens: null, output_tokens: null },
+      { purpose: 'onboarding', trial: true, payer: 'deployment', input_tokens: null, output_tokens: null },
+    ]);
+    expect(client.db.model_calls.map((row) => row.user_id)).toEqual(['acct-1111', 'acct-2222']);
   });
 });

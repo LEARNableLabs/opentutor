@@ -77,7 +77,6 @@
 - *Out on the Wire* by Jessica Abel
 - *Sound Reporting* by Jonathan Kern
 - *The Podcast Book* by Maeve Adams
-- *Audio Storytelling: Creating Narrative in Sound* by Rick Berry
 
 ### Online Courses and Video Resources
 - **Berklee Online** — Audio production and podcasting courses

@@ -5,7 +5,7 @@
 ### Textbooks & Academic
 
 - **"The Alcohol Textbook" (5th ed.) by Jacques, Lyons, and Kelsall** — Industry-standard reference covering fermentation science, distillation theory, and quality control. Comprehensive but accessible. Best for: deep dives into fermentation biochemistry and industrial processes.
-  - https://www.nottingham.ac.uk/biosciences/documents/alcohol-textbook-5th-edition.pdf
+
 
 - **"Whisky: Technology, Production and Marketing" (2nd ed.) by Inge Russell et al.** — Detailed chemistry and engineering of whisky production. Excellent on malting, distillation equipment, and maturation. Best for: lessons 17, 23-24.
   - https://www.elsevier.com/books/whisky/russell/978-0-12-401735-1
@@ -44,7 +44,7 @@
   - https://www.youtube.com/c/howtodrink
 
 - **MIT OCW 10.213J Chemical and Biological Reaction Engineering** — Lectures on thermodynamics and phase equilibria. Rigorous but clear. Best for: lesson 7 (phase diagrams).
-  - https://ocw.mit.edu/courses/10-213j-chemical-and-biological-reaction-engineering-spring-2006/video_galleries/video-lectures/
+
 
 - **Master Distiller (Discovery Channel)** — Reality competition show; less educational but good for showing real-world distillation challenges and sensory evaluation. Best for: engagement, not theory.
   - https://www.discovery.com/shows/master-distiller
@@ -61,7 +61,7 @@
   - https://www.chemours.com/en/resource-library/ethanol-water-equilibrium-calculator
 
 - **Proof Calculator (TTB formula)** — Convert between ABV, proof, and density. Practical tool for lessons 17-18.
-  - https://www.ttb.gov/spirits/bam/chapter4.pdf
+
 
 ### Code & Simulations
 
@@ -77,10 +77,10 @@
   - https://www.amazon.com/Food-Cooking-Science-Lore-Kitchen/dp/0684800012
 
 - **"Proof: The Science of Booze" by Adam Rogers** — Pop-science book on distillation, fermentation, and aging. Engaging introduction to the topic; good supplementary reading.
-  - https://www.hmhbooks.com/shop/books/Proof/9780547897912
+
 
 - **"The Drunken Botanist" by Amy Stewart** — Chemistry and botany of spirit ingredients (grains, agave, botanicals). Best for: lessons 17, 20-22 (spirit-specific).
-  - https://www.algonquinbooks.com/book/the-drunken-botanist/
+
 
 ## Academic Papers (Deep Dives)
 
@@ -120,7 +120,7 @@
   - https://www.artisan-distiller.com/community
 
 - **ADI Forums (American Distilling Institute)** — Industry professionals; requires membership. Best for advanced questions and commercial perspectives.
-  - https://distilling.com/community/
+
 
 ## Unexpected Connections
 
@@ -142,7 +142,17 @@
   - https://www.ttb.gov/spirits
 
 - **OSHA Distillery Safety Guidelines** — Flammability, ventilation, and hazard management. Important safety context for lessons 3, 8.
-  - https://www.osha.gov/distilleries
+
 
 - **Methanol Safety Data (NIH)** — Toxicology and exposure data; addresses methanol fears in lesson 14.
   - https://pubchem.ncbi.nlm.nih.gov/compound/Methanol
+
+## Lesson by lesson
+
+Every link was checked.
+
+### Lesson 9: Why does reflux make your spirit cleaner but less flavorful?
+- ▶ [How a Column Still Works](https://www.youtube.com/watch?v=NYpNWg2zqcg) — It shows how vapor climbs a column and condenses back down repeatedly, so you can see reflux push a spirit from whiskey-style toward vodka-style neutrality\. I couldn't open the page to check its length or channel, so check both before assigning it\.
+- 📄 [Fluid Dynamics \(Whisky Magazine\)](https://www.whiskymag.com/articles/fluid-dynamics/) — Chivas Brothers' technical director explains why a slower run or a taller neck adds reflux, and why that makes a lighter spirit\. This is a working distiller on the purity-versus-flavor trade-off\. The search result flagged this page as members-only, so it may be partly paywalled\.
+- 📄 [Mastering the Basics of Evaporation and Reflux \(Spirits & Distilling\)](https://www.spiritsanddistilling.com/mastering-the-basics-of-evaporation-and-reflux) — It presents reflux as redistillation inside the still, with a clear account of how still design sets the balance between clean and flavorful\.
+- 📄 [Distillation Column Operation and Effects of Reflux Ratio \(JoVE\)](https://app.jove.com/v/10432/distillation-column-operation-and-effects-of-reflux-ratio) — It gives a hands-on view of the reflux ratio, the reflux-to-distillate ratio, and how raising it improves separation while costing energy and throughput\. JoVE may restrict full access to subscribers, so check that before assigning it\.

@@ -58,7 +58,7 @@
   - Excellent visuals for starter maintenance, fermentation stages, scoring techniques
   - Data-driven approach (uses pH meters, thermometers, timers)
 
-- **Adam Ragusea** (YouTube: https://www.youtube.com/c/AdamRagusea)
+- **Adam Ragusea** (YouTube)
   - Accessible explanations of food science including bread chemistry
   - "Why does X work?" format aligns well with curriculum question-based titles
   - Home-baker perspective with scientific rigor

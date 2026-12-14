@@ -104,6 +104,23 @@ it('resumes the lesson in progress after the free lessons are used, without a mo
   expect(host.generate).not.toHaveBeenCalled();
 });
 
+// #54: a reply the provider blocks mid-stream must not stay on the student's screen.
+it('tells the browser to discard a streamed reply the provider rejected, and only that', async () => {
+  await startNewLessons(1);
+  for (const rejected of [true, false]) {
+    host.generate.mockImplementationOnce(async (_system, _messages, { onToken }) => {
+      onToken('Earlier words. ');
+      throw Object.assign(new Error('no complete reply'), { rejected });
+    });
+    const res = sseResponse();
+    await lesson({ method: 'POST', headers: { accept: 'text/event-stream' }, body: { topicSlug: 'demo', answer: 'alpha' } }, res);
+    expect(res.events.at(-1)).toEqual({ event: 'error', data: {
+      error: 'The tutor is unavailable right now. Please try again.', ...(rejected && { discard: true }),
+    } });
+    expect(res.ended).toBe(1);
+  }
+});
+
 it('streams the trial refusal for a new lesson as one error event, with headers written once', async () => {
   await startNewLessons(3);
   store.forStudent(ACCT).deleteKV('web_lesson:demo');
@@ -142,7 +159,7 @@ it('answers a spent daily budget with the 402 connect prompt, as JSON and as one
   vi.stubEnv('OPENTUTOR_TRIAL_CALLS_PER_DAY', '1');
   expect((await call(onboard, { message: 'hi' })).statusCode).toBe(200);
   const refusal = {
-    error: 'Free lessons are used up for today. Connect your OpenRouter account to keep going, or come back tomorrow.',
+    error: 'Free lessons are used up for today. Connect OpenRouter, add a provider key, or come back tomorrow.',
     connect: true,
     reason: 'daily_limit',
   };
@@ -190,10 +207,40 @@ it('refuses a custom topic without recording or enqueueing a build, and activate
   expect((await call(addTopicRoute, { topic: 'Demo' })).body).toEqual({ slug: 'demo', status: 'existing', lessonCount: 1 });
 });
 
-it('refuses free chat without a key and stops onboarding after 12 messages', async () => {
+it('gives Vercel chat its own trial allowance (#462)', async () => {
+  vi.stubEnv('OPENTUTOR_TRIAL_CHAT_TURNS', '1');
+  expect((await call(chat, { message: 'hi' })).statusCode).toBe(200);
   const buddy = await call(chat, { message: 'hi' });
   expect(buddy.statusCode).toBe(402);
-  expect(buddy.body).toMatchObject({ connect: true, reason: 'chat' });
+  expect(buddy.body).toMatchObject({ connect: true, reason: 'chat_limit' });
+  expect(host.generate).toHaveBeenCalledOnce();
+});
+
+it('streams only sanitized visuals and charges them to the Ask allowance (#533)', async () => {
+  vi.stubEnv('OPENTUTOR_TRIAL_CHAT_TURNS', '2');
+  const { body: { lessonId, step } } = await call(lesson, { topicSlug: 'demo' });
+  const body = { topicSlug: 'demo', lessonId, step, visual: true };
+  const stream = async () => {
+    const res = sseResponse();
+    await lesson({ method: 'POST', headers: { accept: 'text/event-stream' }, body }, res);
+    expect(res.statusCode).toBe(200);
+    expect(res.ended).toBe(1);
+    return res.events;
+  };
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg"><desc>A ball rolls left.</desc><circle r="5"/></svg>';
+  host.generate.mockResolvedValueOnce({ text: svg });
+  expect(await stream()).toEqual([{ event: 'done', data: { svg, alt: 'A ball rolls left.' } }]);
+  host.generate.mockResolvedValueOnce({ text: '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"/>' });
+  expect(await stream()).toEqual([{ event: 'error', data: { error: 'A visual could not be generated for this step. Please try again.' } }]);
+
+  const refused = await call(chat, { message: 'hi' });
+  expect(refused.statusCode).toBe(402);
+  expect(refused.body).toMatchObject({ connect: true, reason: 'chat_limit' });
+  expect(host.generate).toHaveBeenCalledTimes(3);
+  expect(await trialLessonsLeft(store.forStudent(ACCT))).toBe(2);
+});
+
+it('stops onboarding after 12 messages', async () => {
   for (let i = 0; i < 12; i++) expect((await call(onboard, { message: `m${i}` })).statusCode).toBe(200);
   const thirteenth = await call(onboard, { message: 'one more' });
   expect(thirteenth.statusCode).toBe(402);

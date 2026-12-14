@@ -10,7 +10,7 @@
 
 - **"Fundamentals of Microfabrication and Nanotechnology" by Marc Madou** (CRC Press, 3rd edition 2011) — Encyclopedic coverage of fabrication. Goes deep into chemistry and process details. Use as reference for specific processes (wet etching, LIGA, electroplating). More process-focused than device-focused.
 
-- **"MEMS and Microsystems: Design, Manufacture, and Nanoscale Engineering" by Tai-Ran Hsu** (Wiley, 3rd edition 2022) — Design-oriented with case studies. Good for seeing complete design workflows from specification to fabrication. Includes chapters on MEMS CAD tools.
+- **"MEMS and Microsystems: Design, Manufacture, and Nanoscale Engineering" by Tai-Ran Hsu** (Wiley, 2nd edition, 2020) — Design-oriented with case studies. Good for seeing complete design workflows from specification to fabrication. Includes chapters on MEMS CAD tools.
 
 ### Online Courses
 
@@ -26,7 +26,7 @@
   - Often available on Stanford Online or EdX. Covers fundamentals, fabrication, and applications.
 
 - **NPTEL (India): MEMS courses**
-  - https://nptel.ac.in/courses/112/106/112106234/
+
   - Free video lectures from IITs. Good for alternative explanations and additional examples.
 
 ### Journal Articles and Reviews
@@ -59,7 +59,7 @@
   - Cleanroom processes, microfabrication tutorials, fab safety. Good for visualizing processes.
 
 - **Texas Instruments DLP Technology**
-  - https://www.youtube.com/watch?v=7V4IjHWHfNI
+
   - Official videos explaining DMD technology. Great for lesson 19.
 
 - **How It's Made: MEMS** (YouTube, various)
@@ -76,7 +76,7 @@
   - MEMS-specific FEM and system-level simulation. Process-aware modeling.
 
 - **SUGAR** (open-source)
-  - http://www-bsac.eecs.berkeley.edu/cadtools/sugar/sugar/
+
   - Nodal simulation tool from UC Berkeley. MATLAB-based. Good for quick mechanical analysis of beams, plates, comb drives. Free but dated.
 
 - **MEMSolver** (open-source Python)
@@ -197,3 +197,18 @@
 - **MEMS Exchange** — https://www.mems-exchange.org/ — Community resource, introductory material.
 - **Yole Développement** — Market research on MEMS industry trends and forecasts.
 - **ResearchGate, arXiv, and Google Scholar** — For finding specific papers and preprints.
+
+## Lesson by lesson
+
+Every link was checked.
+
+### Lesson 3: Why is air so sticky at the microscale?
+- ▶ [Low Reynolds number flows and reversibility \(G\.I\. Taylor, 1967\)](https://www.youtube.com/watch?v=rA6T83FKuE8) — Taylor's classic film shows dye smeared through thick fluid and then unmixed by running the flow backwards, which makes viscosity-dominated Stokes flow easy to see\.
+- ▶ [Taylor Reversibility Experiment](https://www.youtube.com/watch?v=tM2_UFH1xcU) — A modern recreation of the dye-in-syrup experiment, so you can see the time-reversible behaviour in a setup like a micro-scale flow\.
+- 📑 [Life at Low Reynolds Number \(E\. M\. Purcell, 1977\)](https://www.gwern.net/doc/science/1977-purcell.pdf) — The original paper is written for a general audience, and it explains why swimming in a microscale world is like swimming in honey\.
+- 📄 [Life at low Reynolds number isn't such a drag \(Datta, 2024\)](https://arxiv.org/html/2410.20648v1) — A recent, open-access look at Purcell's ideas, useful as a modern companion to the 1977 paper\.
+
+### Lesson 17: How strong is the force between two charged plates?
+- 📑 [On the dynamic pull-in instability in a mass-spring model of electrostatically actuated MEMS devices](https://arxiv.org/pdf/1603.02060) — It uses a simple mass-spring model to show how a plate can snap shut at a lower voltage when the voltage is applied suddenly instead of ramped\.
+- 📑 [A new model for static pull-in voltage with fringe fields \(2020\)](https://link.springer.com/doi/10.1186/s43067-020-00022-7) — It shows that real plate edges \(fringe fields\) shift the textbook pull-in prediction, which is a good reality check on the ideal parallel-plate formula\.
+- 📑 [Dynamics and structure of pull-in and touchdown in parallel-plate electrostatic MEMS actuators](https://arxiv.org/pdf/2606.06796) — A recent open-access paper on the one-third-gap rule, where the plate suddenly snaps shut\.

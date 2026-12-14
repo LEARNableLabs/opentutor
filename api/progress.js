@@ -1,5 +1,6 @@
 import { getState } from './_lib/init.js';
 import { authenticateRequest, authFailure } from './_lib/auth.js';
+import { progressView } from '../lib/core/progress-stats.js';
 
 export default async function handler(req, res) {
   res.setHeader?.('Cache-Control','private, no-store');
@@ -12,8 +13,10 @@ export default async function handler(req, res) {
   }
 
   try {
-    const state = await getState(auth.userId);
-    res.status(200).json(await state.readProgress());
+    const state = await getState(auth.userId, auth.account?.generation);
+    // The streak and each topic's numbers, as the local server answers too (#292),
+    // counted in the days of the time zone the page names (#310).
+    res.status(200).json(await progressView(state, req.headers['x-time-zone']));
   } catch (err) {
     // Database error text stays in the log, not the browser (#144).
     console.error('[progress]', err.message);

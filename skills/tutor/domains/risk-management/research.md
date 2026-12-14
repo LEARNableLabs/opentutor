@@ -1,113 +1,54 @@
-# Risk Management and Actuarial Science — Research Summary
+# Research: Risk Management and Actuarial Science
 
-## Major Subtopics
+## Key Papers (arxiv)
 
-### 1. Probability and Statistical Foundations
-- Survival models and life tables
-- Probability distributions (normal, exponential, Pareto, Weibull, gamma)
-- Maximum likelihood estimation
-- Hypothesis testing in insurance contexts
+- **A Stochastic Processes Toolkit for Risk Management** (2008) — Damiano Brigo, Antonio Dalessandro, Matthias Neugebauer et al.
+  In risk management it is desirable to grasp the essential statistical features of a time series representing a risk factor. This tutorial aims to introduce a number of different stochastic processes that can help in grasping the essential features of risk factors describing different asset classes o
+  http://arxiv.org/abs/0812.4210v1
+- **Robust blue-green urban flood risk management optimised with a genetic algorithm for multiple rainstorm return periods** (2025) — Asid Ur Rehman, Vassilis Glenis, Elizabeth Lewis et al.
+  Flood risk managers seek to optimise Blue-Green Infrastructure (BGI) designs to maximise return on investment. Current systems often use optimisation algorithms and detailed flood models to maximise benefit-cost ratios for single rainstorm return periods. However, these schemes may lack robustness i
+  http://arxiv.org/abs/2502.12174v2
+- **Neural-Actuarial Longevity Forecasting: Anchoring LSTMs for Explainable Risk Management** (2026) — Davide Rindori
+  Traditional multi-population models, such as the Li-Lee framework, rely on the assumption of mean-reverting country-specific deviations. However, recent data from high-longevity clusters suggest a systemic break in this paradigm. We identify a stationarity paradox where mortality residuals in countr
+  http://arxiv.org/abs/2605.06438v1
+- **Modelo de maturidade em gerenciamento de riscos em projetos (Project Risk Management Model Maturity)** (2018) — Ricardo Antunes, Daniel Birchal, João Márcio Abijaodi et al.
+  The globalization feeded by the technology explosion that begans in the end of the last century, started the world to change faster every day. The only today's certain is the tomorrow's uncertain. Risk is defined as uncertain where one or many causes composed of ocurrence probality can generate an i
+  http://arxiv.org/abs/1801.06595v1
+- **Sequential Design and Spatial Modeling for Portfolio Tail Risk Measurement** (2017) — Michael Ludkovski, James Risk
+  We consider calculation of capital requirements when the underlying economic scenarios are determined by simulatable risk factors. In the respective nested simulation framework, the goal is to estimate portfolio tail risk, quantified via VaR or TVaR of a given collection of future economic scenarios
+  http://arxiv.org/abs/1710.05204v2
+- **Understanding and managing blockchain protocol risks** (2023) — Alex Nathan, Dimosthenis Kaponis, Saul Lustgarten
+  This paper addresses the issue of blockchain protocol risks, a foundational category of risks affecting Distributed Ledger Technology (DLT) which underpins digital assets, smart contracts, and decentralised applications. It presents a comprehensive risk management framework developed in collaboratio
+  http://arxiv.org/abs/2310.10797v1
+- **Contraction or steady state? An analysis of credit risk management in Italy in the period 2008-2012** (2013) — Stefano Olgiati, Alessandro Danovi
+  Credit risk management in Italy is characterized, in the period June 2008 to June 2012, by frequent (frequency=0.5 cycles per year) and intense (peak amplitude: mean=39.2 billion Euros, s.e.=2.83 billion Euros) quarterly contractions and expansions around the mean (915.4 billion Euros, s.e.=3.59 bil
+  http://arxiv.org/abs/1307.2465v1
+- **The role of the Model Validation function to manage and mitigate model risk** (2012) — Alberto Elices
+  This paper describes the current taxonomy of model risk, ways for its mitigation and management and the importance of the model validation function in collaboration with other departments to design and implement them.
+  http://arxiv.org/abs/1211.0225v1
+- **Next Generation Models for Portfolio Risk Management: An Approach Using Financial Big Data** (2021) — Kwangmin Jung, Donggyu Kim, Seunghyeon Yu
+  This paper proposes a dynamic process of portfolio risk measurement to address potential information loss. The proposed model takes advantage of financial big data to incorporate out-of-target-portfolio information that may be missed when one considers the Value at Risk (VaR) measures only from cert
+  http://arxiv.org/abs/2102.12783v3
+- **A generic nonparametric value-at-risk estimator for high dimensions** (2026) — Siyuan Sun
+  We present in this article a non-parametric value-at-risk (VaR+CVaR) algorithm that remains accurate for an arbitrarily large number of underlying positions. The algorithm solves the two inherent problems of VaR estimation. First, past history is not directly applicable to the future, but all predic
+  http://arxiv.org/abs/2608.17481v1
 
-### 2. Life Contingencies
-- Life tables and mortality modeling
-- Present value of life insurance and annuities
-- Premium calculation principles
-- Reserves and policy values
+---
 
-### 3. Loss Models and Severity
-- Individual and aggregate loss models
-- Parametric distributions for insurance losses
-- Policy modifications (deductibles, limits, coinsurance)
-- Reinsurance structures
+## Highly Cited Works (OpenAlex)
 
-### 4. Frequency Models
-- Poisson and negative binomial distributions
-- (a,b,0) and (a,b,1) classes
-- Zero-truncated and zero-modified models
-- Exposure and rate-making
-
-### 5. Risk Theory and Ruin
-- Collective risk models
-- Compound distributions
-- Adjustment coefficient and ruin probability
-- Lundberg's inequality
-
-### 6. Credibility Theory
-- Limited fluctuation credibility
-- Greatest accuracy credibility (Bühlmann)
-- Empirical Bayes methods
-- Experience rating
-
-### 7. Enterprise Risk Management (ERM)
-- Risk identification and assessment
-- Economic capital and solvency
-- Risk governance frameworks
-- Regulatory requirements (Solvency II, RBC)
-
-### 8. Financial Mathematics
-- Time value of money and interest theory
-- Bond pricing and duration
-- Portfolio immunization
-- Asset-liability management
-
-## Key Educational Sources
-
-### Textbooks
-- **Loss Models: From Data to Decisions** (Klugman, Panjer, Willmot) — standard for SOA exams
-- **Actuarial Mathematics for Life Contingent Risks** (Dickson, Hardy, Waters) — excellent for life insurance
-- **Introduction to Ratemaking and Loss Reserving for Property and Casualty Insurance** (Brown, Gottlieb)
-- **Risk Theory** (Kaas et al.) — rigorous treatment of collective risk
-
-### Professional Organizations
-- Society of Actuaries (SOA) — exam syllabi, study materials, research papers
-- Casualty Actuarial Society (CAS) — property/casualty focus
-- Be An Actuary — career resources and introductory materials
-
-### University Courses
-- University of Iowa Actuarial Science Program
-- University of Connecticut (ranked #1 in US)
-- Columbia University MS in Actuarial Science
-- Heriot-Watt University (Edinburgh) — excellent online resources
-
-### Online Resources
-- Coaching Actuaries — exam prep platform with video lectures
-- Khan Academy — probability and statistics fundamentals
-- SOA Learning Library
-- CAS exam resources and monographs
-
-## Available Learning Materials
-
-### Video Content
-- Coaching Actuaries video library (exam P, FM, IFM, STAM, LTAM)
-- Society of Actuaries webinar archive
-- University actuarial program YouTube channels
-
-### Interactive Tools
-- Mortality tables and calculators (SOA)
-- Life contingencies calculators
-- R and Python packages (actuar, lifecontingencies, ChainLadder)
-- Excel-based insurance models
-
-### Practice Problems
-- SOA past exam questions
-- CAS exam sample problems
-- Textbook end-of-chapter exercises
-- Coaching Actuaries problem sets
-
-## Topic Scope for Intermediate Level
-
-This curriculum assumes:
-- **Prerequisites**: calculus (through multivariable), linear algebra, probability theory (through moment generating functions), basic statistics
-- **Target**: Students preparing for professional exams (SOA/CAS track) or graduate study
-- **Depth**: Rigorous but not measure-theoretic; balance theory with practical application
-- **Applications**: Mix of life insurance, property/casualty, and enterprise risk management
-
-## Content Strategy
-
-The curriculum will:
-1. Build from probability foundations to applied actuarial models
-2. Interleave life and P&C content to show different applications
-3. Emphasize computational skills (R/Python) alongside theory
-4. Include real insurance datasets and case studies
-5. Prepare students for professional exam material (SOA Exams P, FM, FAM, ALTAM)
-6. Connect to modern topics (machine learning in insurance, climate risk)
+- **Global, regional, and national incidence, prevalence, and years lived with disability for 354 diseases and injuries for 195 countries and territories, 1990–2017: a systematic analysis for the Global Burden of Disease Study 2017** — 2018 — 16668 citations
+  Spencer Lewis James, Degu Abate, Kalkidan Hassen Abate
+  https://doi.org/10.1016/s0140-6736(18)32279-7
+- **Explainable Artificial Intelligence (XAI): Concepts, taxonomies, opportunities and challenges toward responsible AI** — 2019 — 15768 citations
+  Alejandro Barredo Arrieta, Natalia Díaz-Rodríguez, Javier Del Ser
+  https://doi.org/10.1016/j.inffus.2019.12.012
+- **Coherent Measures of Risk** — 1999 — 11019 citations
+  Philippe Artzner, Freddy Delbaen, Jean‐Marc Eber
+  https://doi.org/10.1111/1467-9965.00068
+- **2013 ACCF/AHA Guideline for the Management of Heart Failure: A report of the American College of Cardiology Foundation/American Heart Association Task Force on Practice Guidelines** — 2013 — 7216 citations
+  Clyde W. Yancy, Mariell L Jessup, Biykem Bozkurt
+  https://doi.org/10.1016/j.jacc.2013.05.019
+- **Sirolimus-Eluting Stents versus Standard Stents in Patients with Stenosis in a Native Coronary Artery** — 2003 — 4520 citations
+  Jeffrey W. Moses, Martin B. Leon, Jeffrey J. Popma
+  https://doi.org/10.1056/nejmoa035071

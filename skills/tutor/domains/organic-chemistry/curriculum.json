@@ -40,8 +40,10 @@
       "difficulty": 2,
       "type": "question",
       "resources": [
-        "https://ocw.mit.edu/courses/5-12-organic-chemistry-i-spring-2005/pages/lecture-notes/",
-        "https://www.masterorganicchemistry.com/2011/02/03/introduction-to-curved-arrows-in-organic-chemistry/"
+        "https://www.youtube.com/watch?v=SeXRR2F5aHU",
+        "https://www.youtube.com/watch?v=VH8Ae9CPh9Y",
+        "https://masterorganicchemistry.com/2012/02/15/curved-arrows-for-reactions/",
+        "https://en.wikipedia.org/wiki/Arrow_pushing"
       ],
       "status": "pending"
     },
@@ -53,8 +55,9 @@
       "difficulty": 2,
       "type": "mini-lesson",
       "resources": [
-        "https://www.youtube.com/watch?v=IKxlXvY1bkU",
-        "https://chem.libretexts.org/Bookshelves/Organic_Chemistry/Organic_Chemistry_(Morsch_et_al.)/06%3A_An_Overview_of_Organic_Reactions/6.07%3A_Describing_a_Reaction_-_Nucleophiles_and_Electrophiles"
+        "https://www.youtube.com/watch?v=0kHHZQuiwec",
+        "https://www.youtube.com/watch?v=KMViVV-7700",
+        "https://edu.rsc.org/education-research/how-to-help-students-identify-electrophiles-and-nucleophiles/4017277.article"
       ],
       "status": "pending"
     },
@@ -66,7 +69,6 @@
       "difficulty": 2,
       "type": "real-world",
       "resources": [
-        "https://www.youtube.com/watch?v=PF36HoQ8Qfw",
         "https://chemistry.stackexchange.com/questions/39896/mechanism-of-action-of-aspirin"
       ],
       "status": "pending"
@@ -79,7 +81,6 @@
       "difficulty": 1,
       "type": "review",
       "resources": [
-        "https://www.masterorganicchemistry.com/2017/01/27/practice-problems-nucleophiles-electrophiles/",
         "https://chem.libretexts.org/Bookshelves/Organic_Chemistry/Organic_Chemistry_(Morsch_et_al.)/06%3A_An_Overview_of_Organic_Reactions"
       ],
       "status": "pending"
@@ -104,10 +105,7 @@
       "concepts": ["nucleophile strength", "substrate structure", "leaving group ability", "solvent effects"],
       "difficulty": 3,
       "type": "question",
-      "resources": [
-        "https://www.masterorganicchemistry.com/2012/05/16/what-makes-a-good-nucleophile/",
-        "https://www.youtube.com/watch?v=LMXJ-EIW_uw"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -131,7 +129,6 @@
       "difficulty": 2,
       "type": "resource-drop",
       "resources": [
-        "https://www.masterorganicchemistry.com/2012/05/24/deciding-sn1sn2e1e2-the-decision-chart/",
         "https://www.organic-chemistry.org/namedreactions/"
       ],
       "status": "pending"
@@ -144,8 +141,9 @@
       "difficulty": 3,
       "type": "teach-back",
       "resources": [
-        "https://www.youtube.com/watch?v=5hKXLs2NUug",
-        "https://chem.libretexts.org/Bookshelves/Organic_Chemistry/Organic_Chemistry_(Morsch_et_al.)/11%3A_Reactions_of_Alkyl_Halides-_Nucleophilic_Substitutions_and_Eliminations/11.06%3A_A_Comparison_of_SN1_and_SN2_Reactions"
+        "https://www.youtube.com/watch?v=NRPW7Ngoo9c",
+        "https://www.youtube.com/watch?v=ILf8mo3FGoQ",
+        "https://ecampusontario.pressbooks.pub/mcmasterchem1aa3/chapter/3-1-4-sn1-vs-sn2/"
       ],
       "status": "pending"
     },
@@ -157,8 +155,10 @@
       "difficulty": 1,
       "type": "review",
       "resources": [
-        "https://www.masterorganicchemistry.com/2012/06/01/practice-problems-for-sn1-sn2-e1-e2/",
-        "https://ocw.mit.edu/courses/5-12-organic-chemistry-i-spring-2005/pages/study-materials/"
+        "https://www.youtube.com/watch?v=Ad5kuei4IKc",
+        "https://www.youtube.com/watch?v=-LbPMjhnw94",
+        "https://openstax.org/books/organic-chemistry/pages/11-additional-problems",
+        "https://chem.indiana.edu/assets/files/courses/c341/DiscussionWorksheet6answers_001.pdf"
       ],
       "status": "pending"
     },
@@ -182,10 +182,7 @@
       "concepts": ["regioselectivity", "Zaitsev product", "Hofmann product", "steric effects on base"],
       "difficulty": 3,
       "type": "question",
-      "resources": [
-        "https://www.masterorganicchemistry.com/2012/06/15/regiochemistry-in-elimination-reactions/",
-        "https://www.youtube.com/watch?v=ZZnHAP3UQPE"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -196,8 +193,7 @@
       "difficulty": 2,
       "type": "mini-lesson",
       "resources": [
-        "https://www.khanacademy.org/science/organic-chemistry/alkenes-alkynes/alkene-reactions-v/v/markovnikov-s-rule-and-carbocation-stability",
-        "https://chem.libretexts.org/Bookshelves/Organic_Chemistry/Organic_Chemistry_(Morsch_et_al.)/08%3A_Alkenes-_Reactions_and_Synthesis/8.05%3A_Electrophilic_Addition_of_HX_to_Alkenes"
+        "https://www.khanacademy.org/science/organic-chemistry/alkenes-alkynes/alkene-reactions-v/v/markovnikov-s-rule-and-carbocation-stability"
       ],
       "status": "pending"
     },
@@ -208,10 +204,7 @@
       "concepts": ["carbocation stability", "hyperconjugation", "resonance stabilization", "rearrangements preview"],
       "difficulty": 3,
       "type": "question",
-      "resources": [
-        "https://www.masterorganicchemistry.com/2011/02/10/3-factors-that-stabilize-carbocations/",
-        "https://www.youtube.com/watch?v=aS-V6vJ4Q1A"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -222,8 +215,10 @@
       "difficulty": 2,
       "type": "real-world",
       "resources": [
-        "https://www.youtube.com/watch?v=Rj2c58Pgxxw",
-        "https://chem.libretexts.org/Bookshelves/Organic_Chemistry/Supplemental_Modules_(Organic_Chemistry)/Polymers/Synthesis_of_Polymers/Addition_Polymers"
+        "https://www.youtube.com/watch?v=NVFr8FT5GKk",
+        "https://chem.libretexts.org/Bookshelves/Organic_Chemistry/Supplemental_Modules_(Organic_Chemistry)/Polymers/Synthesis_of_Addition_Polymers",
+        "https://openstax.org/books/organic-chemistry/pages/31-1-chain-growth-polymers",
+        "https://www.sciencehistory.org/education/scientific-biographies/karl-ziegler/"
       ],
       "status": "pending"
     },
@@ -235,7 +230,6 @@
       "difficulty": 1,
       "type": "review",
       "resources": [
-        "https://www.masterorganicchemistry.com/2012/06/01/practice-problems-for-sn1-sn2-e1-e2/",
         "https://chem.libretexts.org/Bookshelves/Organic_Chemistry/Organic_Chemistry_(Morsch_et_al.)/08%3A_Alkenes-_Reactions_and_Synthesis"
       ],
       "status": "pending"
@@ -248,8 +242,7 @@
       "difficulty": 3,
       "type": "mini-lesson",
       "resources": [
-        "https://www.khanacademy.org/science/organic-chemistry/aromatic-compounds/aromatic-stability-and-reactions/v/aromatic-stability",
-        "https://chem.libretexts.org/Bookshelves/Organic_Chemistry/Organic_Chemistry_(Morsch_et_al.)/16%3A_Chemistry_of_Benzene-_Electrophilic_Aromatic_Substitution/16.01%3A_Electrophilic_Aromatic_Substitution_Reactions-_Bromination"
+        "https://www.khanacademy.org/science/organic-chemistry/aromatic-compounds/aromatic-stability-and-reactions/v/aromatic-stability"
       ],
       "status": "pending"
     },
@@ -260,10 +253,7 @@
       "concepts": ["directing effects", "activating groups", "deactivating groups", "ortho/meta/para selectivity"],
       "difficulty": 4,
       "type": "question",
-      "resources": [
-        "https://www.masterorganicchemistry.com/2011/06/22/electrophilic-aromatic-substitution-ortho-meta-para-directors/",
-        "https://www.youtube.com/watch?v=CLXFQW3VVfE"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -286,10 +276,7 @@
       "concepts": ["retrosynthetic analysis", "functional group transformations", "strategic disconnections"],
       "difficulty": 2,
       "type": "resource-drop",
-      "resources": [
-        "https://www.masterorganicchemistry.com/2015/03/13/retrosynthesis-organic-chemistry/",
-        "https://www.organic-chemistry.org/topics/retrosynthesis.shtm"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -300,8 +287,7 @@
       "difficulty": 4,
       "type": "mini-lesson",
       "resources": [
-        "https://www.khanacademy.org/science/organic-chemistry/carbon-nuclear-magnetic-resonance-spectroscopy-ir/enols-enolates-tutorial/v/enols-and-enolates",
-        "https://chem.libretexts.org/Bookshelves/Organic_Chemistry/Organic_Chemistry_(Morsch_et_al.)/23%3A_Carbonyl_Condensation_Reactions/23.01%3A_Carbonyl_Alpha-Substitution_Reactions"
+        "https://www.khanacademy.org/science/organic-chemistry/carbon-nuclear-magnetic-resonance-spectroscopy-ir/enols-enolates-tutorial/v/enols-and-enolates"
       ],
       "status": "pending"
     },
@@ -313,7 +299,6 @@
       "difficulty": 4,
       "type": "teach-back",
       "resources": [
-        "https://www.youtube.com/watch?v=OVhzEcZMpL4",
         "https://chem.libretexts.org/Bookshelves/Organic_Chemistry/Organic_Chemistry_(Morsch_et_al.)/21%3A_Carboxylic_Acid_Derivatives-_Nucleophilic_Acyl_Substitution_Reactions"
       ],
       "status": "pending"
@@ -326,7 +311,6 @@
       "difficulty": 2,
       "type": "review",
       "resources": [
-        "https://www.masterorganicchemistry.com/tips/big-topics-in-org-1-and-org-2/",
         "https://ocw.mit.edu/courses/5-12-organic-chemistry-i-spring-2005/pages/exams/"
       ],
       "status": "pending"
@@ -338,10 +322,7 @@
       "concepts": ["carbocation rearrangements", "hydride shifts", "alkyl shifts", "pinacol rearrangement"],
       "difficulty": 4,
       "type": "mini-lesson",
-      "resources": [
-        "https://www.masterorganicchemistry.com/2013/04/05/carbocation-rearrangements/",
-        "https://www.youtube.com/watch?v=nAz0PqYFAG8"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -352,8 +333,7 @@
       "difficulty": 3,
       "type": "mini-lesson",
       "resources": [
-        "https://www.khanacademy.org/science/organic-chemistry/alkanes-cycloalkanes-n-functional-groups/free-radical-reaction-alkanes-tutorial/v/free-radical-halogenation",
-        "https://chem.libretexts.org/Bookshelves/Organic_Chemistry/Organic_Chemistry_(Morsch_et_al.)/10%3A_Organohalides/10.03%3A_Radical_Reactions"
+        "https://www.khanacademy.org/science/organic-chemistry/alkanes-cycloalkanes-n-functional-groups/free-radical-reaction-alkanes-tutorial/v/free-radical-halogenation"
       ],
       "status": "pending"
     }

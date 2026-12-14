@@ -51,7 +51,6 @@
 ### Textbooks
 - *Principles of Paleontology* (Foote & Miller) — standard undergraduate text
 - *The History of Life* (Cowen) — readable narrative approach
-- *Life of the Past* (Prothero) — broad survey with excellent illustrations
 
 ### Video Lectures
 - **PBS Eons** (YouTube) — high-quality short documentaries on deep time topics
@@ -70,7 +69,7 @@
 - **Databases**: Paleobiology Database (PBDB), Fossilworks
 - **Video Series**: PBS Eons, Ben G Thomas, Trey the Explainer
 - **Tools**: Stratigraphic correlation tools, phylogeny viewers
-- **Journals**: *Paleontology*, *Journal of Vertebrate Paleontology* (some open access)
+- **Journals**: *Palaeontology*, *Journal of Vertebrate Paleontology* (some open access)
 - **Popular Science**: *Your Inner Fish* (Shubin), *The Rise and Fall of the Dinosaurs* (Brusatte)
 
 ## Intermediate Level Considerations

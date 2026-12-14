@@ -45,7 +45,7 @@
 
 ### Textbooks
 - **"Introduction to Information Retrieval"** by Manning, Raghavan, and Schütze (Cambridge, 2008) — the foundational text, freely available online at https://nlp.stanford.edu/IR-book/
-- **"Search Engines: Information Retrieval in Practice"** by Croft, Metzler, and Strohman (Pearson, 2015)
+- **"Search Engines: Information Retrieval in Practice"** by Croft, Metzler, and Strohman (Pearson, 2010)
 - **"Information Retrieval: Implementing and Evaluating Search Engines"** by Büttcher, Clarke, and Cormack (MIT Press, 2010)
 
 ### Online Courses

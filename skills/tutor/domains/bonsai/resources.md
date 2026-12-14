@@ -10,7 +10,7 @@
 - **"The Art of Bonsai"** by Yuji Yoshimura & Giovanni M. Halford  
   Classic introduction to Japanese aesthetics and traditional styles. Beautiful photography. Less technical than Naka, more philosophical. Good complement for Module 3 (aesthetic principles).
 
-- **"Modern Bonsai Practice"** by Larry W. Jackel  
+- **"Modern Bonsai Practice: 501 Principles of Good Bonsai Horticulture"** by Larry W. Morton\
   Science-based approach with detailed soil science, root physiology, and fertilization research. Challenges some traditional "rules" with experimental data. Excellent for students who want to understand mechanisms, not just follow procedures.
 
 - **"Bonsai: The Art of Growing and Keeping Miniature Trees"** by Peter Chan  
@@ -39,8 +39,6 @@
 - **Best for:** Self-paced learning, species identification, technique demonstrations
 - **Key resources:**  
   - Tree species guide: https://bonsaiempire.com/tree-species  
-  - Care basics: https://bonsaiempire.com/origin/bonsai-care  
-  - Styling guide: https://bonsaiempire.com/inspiration/bonsai-styles  
 
 ### Bonsai Mirai (live.bonsaimirai.com)
 - **Structure:** Subscription-based professional instruction by Ryan Neil
@@ -57,16 +55,13 @@
 - **Strengths:** Community connection, hands-on workshops, mentorship opportunities
 - **Resources:** Species guides, care sheets, event calendar
 - **Best for:** Finding local teachers, attending workshops, seeing trees in person
-- **Key resource:** Species care guides: https://www.absbonsai.org/species-guides
+- **Key resource:** Species care guides
 
 ### National Bonsai Foundation (nationalbonsai.org)
 - **Structure:** Supports the US National Arboretum bonsai collection in Washington, DC
 - **Strengths:** World-class collection (many trees 300+ years old), educational programs, documentation
 - **Resources:** Tree profiles, care basics, virtual tours
 - **Best for:** Inspiration, aesthetic study, historical context
-- **Key resources:**  
-  - Collection tours: https://www.nationalbonsai.org/collections/  
-  - Bonsai basics: https://www.nationalbonsai.org/bonsai-basics/  
 
 ## Video Resources
 
@@ -99,10 +94,10 @@ Tropical bonsai from the Philippines. Ficus, bougainvillea, schefflera. Essentia
 ### Specific Video Playlists
 
 - **Vascular transport demonstration:** https://www.youtube.com/watch?v=BickMFHAZR0 (science explainer)
-- **Soil particle size comparison:** https://www.youtube.com/watch?v=jSDvmVr34wY (Herons Bonsai)
-- **Wiring fundamentals:** https://www.youtube.com/watch?v=K5NEUsAWoHs (Bonsai Empire)
-- **Repotting step-by-step:** https://www.youtube.com/watch?v=dUPFy1KnLBs (Bonsai Empire)
-- **Air layering demonstration:** https://www.youtube.com/watch?v=H48KFiVcZ8s (Herons Bonsai)
+- **Soil particle size comparison** (Herons Bonsai)
+- **Wiring fundamentals** (Bonsai Empire)
+- **Repotting step-by-step** (Bonsai Empire)
+- **Air layering demonstration** (Herons Bonsai)
 
 ## Interactive Tools
 
@@ -122,7 +117,7 @@ Tropical bonsai from the Philippines. Ficus, bougainvillea, schefflera. Essentia
 ### Design & Aesthetics
 
 - **Virtual Bonsai Collections:**  
-  - US National Arboretum: https://www.nationalbonsai.org/collections/  
+  - US National Arboretum
   - Pacific Bonsai Museum: https://pacificbonsaimuseum.org/  
   - Kokufu-ten (Japan's premier exhibition): photos circulate annually on social media and forums
 
@@ -151,7 +146,7 @@ Not directly applicable to bonsai, but related plant science tools:
 
 - **Nigel Saunders** (YouTube) — relatable hobbyist, cold-climate focus
 - **Bonsai Empire team** (Oscar Jonker, et al.) — international educational platform
-- **Larry Jackel** (author, "Modern Bonsai Practice") — science-based skepticism of tradition
+- **Larry W. Morton** (author, "Modern Bonsai Practice") — science-based skepticism of tradition
 
 ### Historical Figures (for context)
 
@@ -217,7 +212,7 @@ For an intermediate student using this curriculum:
 
 **Tier 3 (Advanced):**  
 - Bonsai Mirai subscription  
-- "Modern Bonsai Practice" by Jackel  
+- "Modern Bonsai Practice" by Morton
 - Workshop with a professional (Ryan Neil, Bjorn Bjorholm, regional professionals)  
 - Yamadori collecting with experienced mentor  
 

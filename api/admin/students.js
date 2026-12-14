@@ -4,6 +4,7 @@
  *   GET    /api/admin/students          every student on this instance
  *   GET    /api/admin/students?id=alice one student's progress
  *   POST   /api/admin/students          { userId, name? }
+ *   PATCH  /api/admin/students?id=...&action=reenable restores an admin-disabled account (#131)
  *   DELETE /api/admin/students?id=alice removes them and everything they wrote
  *
  * Behind OPENTUTOR_ADMIN_PASSWORD, which is deliberately not the password
@@ -13,19 +14,51 @@
 import { issueStudentToken } from '../../lib/core/student-auth.js';
 import { getState } from '../_lib/init.js';
 import { readsJson } from '../_lib/body.js';
-import { checkAdmin, adminFailure } from '../_lib/admin-auth.js';
-import { listStudents, findStudent, provisionStudent, decommissionStudent } from '../../lib/core/students.js';
+import { checkAdmin, adminFailure, adminSessionAction, handleAdminSession } from '../_lib/admin-auth.js';
+import { listStudents, findStudent, provisionStudent, decommissionStudent, reenableAccount } from '../../lib/core/students.js';
+import { readCostReport } from '../../lib/core/cost-report.js';
+import { readLearningReport } from '../../lib/core/learning-report.js';
+import { readChatReports } from '../../lib/core/chat-reports.js';
 import { RequestError } from '../../lib/core/errors.js';
 
 const idFrom = (req) => req.query?.id ?? new URL(req.url || '/', 'http://x').searchParams.get('id');
+const actionFrom = (req) => req.query?.action ?? new URL(req.url || '/', 'http://x').searchParams.get('action');
 
-export default readsJson(handler);
+const reportFrom = (req) => req.query?.view ?? new URL(req.url || '/', 'http://x').searchParams.get('view');
+const studentHandler = readsJson(handler);
+export default (req, res) => {
+  const action = actionFrom(req);
+  if (adminSessionAction(action)) return handleAdminSession(req, res, action);
+  const report = reportFrom(req);
+  return ['cost', 'learning', 'reports'].includes(report) ? handler(req, res, report) : studentHandler(req, res);
+};
 
-async function handler(req, res) {
+async function handler(req, res, report) {
+  res.setHeader?.('Cache-Control', 'private, no-store');
   const auth = checkAdmin(req);
   if (!auth.ok) {
     const { status, body } = adminFailure(auth);
     return res.status(status).json(body);
+  }
+
+  if (report) {
+    if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
+    try {
+      if (report === 'reports') return res.status(200).json(await readChatReports(await getState()));
+      const readReport = report === 'learning' ? readLearningReport : readCostReport;
+      return res.status(200).json(await readReport(await getState()));
+    } catch {
+      if (report === 'reports') {
+        console.error('[chat-report] Could not read reply reports.');
+        return res.status(500).json({ error: 'Could not load reply reports.' });
+      }
+      if (report === 'learning') {
+        console.error('[learning-events] Could not read learning report.');
+        return res.status(500).json({ error: 'Could not load learning activity.' });
+      }
+      console.error('[model-calls] Could not read cost report.');
+      return res.status(500).json({ error: 'Could not load model call costs.' });
+    }
   }
 
   try {
@@ -33,10 +66,11 @@ async function handler(req, res) {
     const id = idFrom(req);
 
     if (req.method === 'GET') {
-      if (!id) return res.status(200).json({ students: await listStudents(store) });
+      if (!id) return res.status(200).json({ students: await listStudents(store, { includeDisabled: true }) });
 
       const student = await findStudent(store, id);
       if (!student) return res.status(404).json({ error: `Student ${id} not found` });
+      if (student.status === 'disabled') return res.status(200).json(student);
       return res.status(200).json(await statsFor(store, student));
     }
 
@@ -50,6 +84,7 @@ async function handler(req, res) {
 
     if (req.method === 'PATCH') {
       if (!id) return res.status(400).json({ error: 'id is required' });
+      if (actionFrom(req) === 'reenable') return res.status(200).json(await reenableAccount(store, id));
       return res.status(200).json({ id, token: await issueStudentToken(store, id) });
     }
 

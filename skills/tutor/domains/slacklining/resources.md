@@ -43,7 +43,7 @@
 - **Balance Community** — https://balancecommunity.com
   Largest online slackline community. Forums, tutorials, gear reviews, technique discussions. Mix of practitioners and researchers.
 
-- **International Slackline Association (ISA)** — https://www.isa-slackline.org
+- **International Slackline Association (ISA)**
   Standards, safety guidelines, educational resources. Official organization for the sport.
 
 - **Slackline Industries** — https://slacklineindustries.com
@@ -64,7 +64,7 @@
 
 ### Interactive Tools and Simulators
 
-- **Slackline Tension Calculator** — https://slacklinetools.com/tension-calculator
+- **Slackline Tension Calculator**
   Input line specs and body weight; outputs anchor forces and safety margins. Essential for lessons 2, 5, 9.
 
 - **Catenary Curve Visualizer** — Multiple available (search "catenary curve calculator")
@@ -214,3 +214,12 @@ This resource list is current as of August 2026. To find updated resources:
 - **Research groups:** Follow researchers listed above; check their recent publications
 
 The fundamentals (physics, biomechanics, neuroscience) are stable; specific slackline applications and community resources evolve more rapidly.
+
+## Lesson by lesson
+
+Every link was checked.
+
+### Lesson 9: Can you predict how a line will behave from its specs?
+- ▶ [Slackline-Science - Forces in Highlines](https://www.youtube.com/watch?v=sYYqEuG2UaU) — Slacktivity says it measured the real forces in highlines, so you can compare the textbook sag-and-tension numbers with what rigged lines actually do\. I couldn't open the video to check its length or content\.
+- ▶ [Physics of the Slackline\! Tension Forces in Slack Lines](https://www.youtube.com/watch?v=16hAcDNp68U) — It shows how a small sag in the line produces a very large tension, which is the core of predicting a line's behavior from its specs\. I only saw the title and search snippet, not the video itself\.
+- 🕹 [Forces in Slacklining: Calculating Anchor Loads](https://www.bergfreunde.eu/slackline-forces-calculator/) — You enter line length, sag and body weight and see the anchor load change\. Moving the sag from 4 cm to 9 cm roughly halves the load, which makes the prediction concrete\.

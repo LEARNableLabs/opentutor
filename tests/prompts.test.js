@@ -5,16 +5,20 @@ import {
   buildCurriculumBuilderPrompt,
   buildDomainFilesPrompt,
   buildCriticPrompt,
+  ARTIFACT_LIMITS,
   buildTeacherPrompt,
   buildOnboardingPrompt,
+  buildLessonPlanPrompt,
   buildSocraticResponsePrompt,
   untrustedData,
   clip,
   escapeXml,
   VOICE,
+  SAFETY,
   FORMAT,
   LINKS,
   SOURCES,
+  TELEGRAM_MARKDOWN,
 } from '../lib/core/prompts.js';
 
 // Mock skills map
@@ -107,6 +111,18 @@ describe('buildPlanPrompt', () => {
   });
 });
 
+// #348: the builder got the first 8K of a 27-34K plan and invented lessons past ~18.
+it('gives the builder and the domain-files agent the whole plan of a full build', () => {
+  const plan = `${'| 18 | Lesson title | mini-lesson | d3 |\n'.repeat(1_000)}PLAN-END`; // ~37K
+  for (const { system } of [
+    buildCurriculumBuilderPrompt(skills, 'Seismology', 'seismology', 'advanced', 'research', plan),
+    buildDomainFilesPrompt(skills, 'Seismology', 'advanced', 'research', plan),
+  ]) {
+    expect(system).toContain('PLAN-END');
+    expect(system).not.toContain('[reference data truncated]');
+  }
+});
+
 describe('buildCurriculumBuilderPrompt', () => {
   it('returns correct structure', () => {
     const result = buildCurriculumBuilderPrompt(skills, 'Math', 'math', 'intermediate', 'research', 'plan text');
@@ -173,6 +189,40 @@ describe('buildCriticPrompt', () => {
     expect(result.system).toContain('algebra, calculus');
     expect(result.system).toContain('wikipedia-concept-graph');
     expect(result.system).toContain('Concept coverage');
+  });
+
+  // #348: full builds write plans of 27-34K characters; a 10K cap showed the Critic a third
+  // of the plan it judges the course against, and no teacher.md at all.
+  it('shows a full-size build whole, teacher.md included, with no truncation note', () => {
+    const plan = `${'| row | plan |\n'.repeat(2_200)}PLAN-END`; // ~35K
+    const curriculum = JSON.stringify({ lessons: Array.from({ length: 60 }, (_, i) => ({ lesson: i + 1, title: 'x'.repeat(800) })) }).replace(/}]}$/, ',"end":"CURRICULUM-END"}]}');
+    const teacher = `${'teacher config\n'.repeat(500)}TEACHER-END`; // ~7.5K
+    const notes = `${'note\n'.repeat(2_200)}NOTES-END`; // ~11K
+    const { system } = buildCriticPrompt(plan, curriculum, 'map', notes, 'resources', { teacher });
+    for (const end of ['PLAN-END', 'CURRICULUM-END', 'TEACHER-END', 'NOTES-END']) expect(system).toContain(end);
+    expect(system).toContain('teacher-md');
+    expect(system).not.toContain('[reference data truncated]');
+    expect(system).not.toContain('was cut for length');
+    expect(system).not.toContain('not supplied');
+  });
+
+  it('says what was cut and that unseen material is no ground for REVISE', () => {
+    const { system } = buildCriticPrompt('p'.repeat(ARTIFACT_LIMITS.plan + 1), '{}', 'map', 'notes', 'r'.repeat(ARTIFACT_LIMITS.resources + 1));
+    expect(system).toContain('[reference data truncated]');
+    expect(system).toMatch(/cut for length \(curriculum-plan, resources;/);
+    expect(system).toContain('not grounds for REVISE');
+  });
+
+  it('names clipped optional references too, and leaves short ones alone', () => {
+    const big = buildCriticPrompt('plan', '{}', 'map', 'notes', 'resources', { syllabi: 's'.repeat(8_001), wikiConcepts: 'w'.repeat(4_001) });
+    expect(big.system).toMatch(/cut for length \(reference-syllabi, wikipedia-concept-graph;/);
+    const small = buildCriticPrompt('plan', '{}', 'map', 'notes', 'resources', { syllabi: 'MIT 18.01', deadUrls: ['https://dead.link/1'], wikiConcepts: 'algebra' });
+    expect(small.system).not.toContain('cut for length');
+    expect(small.system).toContain('dead.link/1');
+  });
+
+  it('tells the Critic to skip the teacher.md dimension when it is not supplied', () => {
+    expect(buildCriticPrompt('plan', '{}', 'map', 'notes', 'resources').system).toContain('teacher.md — domain-specific or generic? (not supplied: skip this dimension)');
   });
 
   it('omits optional sections when not provided', () => {
@@ -259,9 +309,17 @@ describe('buildSocraticResponsePrompt', () => {
   it('closes the final step with feedback and a hook into the next lesson, and asks nothing', () => {
     const last = system('application', { final: true });
     expect(last).toContain('This is the final step');
-    expect(last).toContain('hooks into the next lesson');
+    expect(last).toContain('Preview the next lesson in a declarative sentence');
+    expect(last).toContain('one short original aphorism');
+    expect(last).toContain('Never attribute a quote unless you are certain');
     expect(last).not.toContain('On a scale of 1-5');
     expect(last).not.toContain('SCAFFOLDED self-explanation');
+    // #352: a further task phrased as a command is still an unanswered prompt.
+    expect(system('application', { final: true, markdown: true })).toContain('give the student no further task');
+    // #552: skip the aphorism when the student missed twice in a row.
+    const plainClose = system('application', { final: true, markdown: true, skipAphorism: true });
+    expect(plainClose).toContain('Close plainly and kindly (skip any aphorism or light touch).');
+    expect(plainClose).not.toContain('one short original aphorism');
   });
 
   it('leaves the other steps, and the Telegram bot\'s last step, as they were', () => {
@@ -275,47 +333,116 @@ describe('buildSocraticResponsePrompt', () => {
 
   // #177: the web shows tutor text as text and renders only markdown (#156), so a reply
   // following the bot's "use <b>, <i>" rule showed the student literal tags.
-  const TELEGRAM = '- Telegram format: use <b>, <i> for emphasis. No markdown.';
+  const TELEGRAM = `- Telegram format: ${TELEGRAM_MARKDOWN}`; // #290: markdown, converted by the bot
   const MARKDOWN = '- Markdown format: use **bold** and *italic* for emphasis. No HTML tags in the student-facing text.';
   const STEPS = ['retrieval', 'diagnostic', 'followUp', 'scaffolding', 'teachBack', 'application'];
 
-  // The web also gets lines of its own (#225, #224), and the reader-friendly format and link rules
-  // (#271): the bot's prompt is pinned below.
-  const WEB_ONLY = [
+  // The web gets subject guidance (#225) and reader-friendly format and link rules (#271).
+  const WEB_GUIDANCE = [
     `${FORMAT}\n\n---\n\n`,
     `${LINKS}\n\n---\n\n`,
     `${SOURCES}\n\n---\n\n`,
-    '. A Sources footer may follow that question when you have stated facts; it never replaces the question.',
+    'A Sources footer may follow the prompt when you have stated facts.',
     "\nTeach this lesson's subject. The student profile below may mention other things they study: it tells you who they are, never what this lesson is about.",
     '- Don\'t say when earlier lessons happened ("yesterday", "last week"): you don\'t know\n',
   ];
 
-  it('asks the web for markdown emphasis and no HTML, and adds only its own guidance', () => {
+  it('asks the web for markdown emphasis and no HTML, with web-specific guidance', () => {
     for (const step of STEPS) {
       const web = system(step, { markdown: true });
       expect(web).toContain(MARKDOWN);
       expect(web).not.toContain('<b>');
-      for (const line of WEB_ONLY) expect(web).toContain(line);
-      expect(WEB_ONLY.reduce((text, line) => text.replace(line, ''), web).replace(MARKDOWN, TELEGRAM)).toBe(system(step));
+      for (const line of WEB_GUIDANCE) expect(web).toContain(line);
     }
     expect(system('application', { final: true, markdown: true })).toContain(MARKDOWN);
   });
 
+  it('adds step-level production rules for web turns after misses, idk, or off-track replies (#553)', () => {
+    const mid = system('diagnostic', { markdown: true });
+    expect(mid).toMatch(/at most 2 short sentences/);
+    expect(mid).toMatch(/smaller, doable question/);
+    expect(mid).toMatch(/off-track or minimal reply/);
+    const deferred = system('diagnostic', { markdown: true, deferQuestion: true });
+    expect(deferred).toMatch(/at most 2 short sentences of concrete hint/);
+    expect(deferred).not.toMatch(/end on a smaller, doable question/);
+    const finalTurn = system('application', { markdown: true, final: true });
+    expect(finalTurn).not.toMatch(/smaller, doable question/);
+    const taught = system('diagnostic', { markdown: true, teachAnswer: true });
+    expect(taught).not.toMatch(/smaller, doable question/);
+  });
+
+  it('honors USER.md teaching preferences and high-confidence misconception feedback (#591)', () => {
+    const plan = { goal: 'Test', diagnostic: 'Q?' };
+    const withPrefs = buildSocraticResponsePrompt(plan, 'My answer', 'application', '## Teaching preferences\n- Explanation length: detailed\n- Preferred examples: cooking', { markdown: true, confidence: 5 }).system;
+    expect(withPrefs).toContain('Honor any explicit preferences under "## Teaching preferences"');
+    expect(withPrefs).toContain('rated their confidence 5/5');
+
+    const withoutPrefs = buildSocraticResponsePrompt(plan, 'My answer', 'application', 'Name: Alex', { markdown: true, confidence: 2 }).system;
+    expect(withoutPrefs).not.toContain('Honor any explicit preferences');
+    expect(withoutPrefs).not.toContain('rated their confidence');
+  });
+
   // The Telegram bot passes no options. Its prompt is pinned byte for byte to the text
-  // before #177: sha256 of the system prompt for each step, same inputs as above. The one
-  // deliberate change since is the shared voice (#256), which every surface gets.
-  it('keeps the Telegram bot\'s prompt byte-identical, apart from the shared voice', () => {
+  // before #177: sha256 of the system prompt for each step, same inputs as above. The deliberate
+  // changes since are the shared voice (#256), which every surface gets, and the
+  // confidence rating (#210): a field in the assessment, asked with the next answer after a follow-up,
+  // Markdown instead of Telegram HTML (#290), and the shared safety guidance and pause frame (#514).
+  it('preserves the Telegram lesson prompt outside the shared guidance', () => {
     const sha = (text) => createHash('sha256').update(text).digest('hex');
-    for (const step of STEPS) expect(system(step)).toContain(`${VOICE}\n\n---\n\n`);
-    const withoutVoice = (step) => system(step).replace(`${VOICE}\n\n---\n\n`, '');
-    expect(Object.fromEntries(STEPS.map((step) => [step, sha(withoutVoice(step))]))).toEqual({
-      retrieval: '917e7f4f15ec5d74c9b9f8ac2b120dab79dd853dec9e33a8ff9b50c72c7e689f',
-      diagnostic: 'c391a6d6d234c56ecd118cdb2f560d63b77b01e8358b0718f22d44cbf1577827',
-      followUp: 'cfd8c034392b651d020cab602160e0b5d39c45a7f96ade95c4d0928ecc242c22',
-      scaffolding: 'ff372ac63f2558c5af13d838894a6bc81d3000f0cf1740550342f43a7f640c0e',
-      teachBack: 'c1336b52fbfa1bcad20518bb4380b737ab8d12110e65e0e1602c0d27a284b388',
-      application: '0c4e960a3d86d3db4c08e287a77e00e595bdb852535ec0575e9501134a2512e8',
+    const pauseFrame = /When the safety guidance applies to this turn,[^\n]+\n\n---\n\n/;
+    for (const step of STEPS) {
+      expect(system(step)).toContain(`${VOICE}\n\n---\n\n`);
+      expect(system(step)).toContain(`${SAFETY}\n\n---\n\n`);
+      expect(system(step)).toMatch(pauseFrame);
+    }
+    const original = (step) => system(step)
+      .replace(`${VOICE}\n\n---\n\n`, '')
+      .replace(`${SAFETY}\n\n---\n\n`, '')
+      .replace(pauseFrame, '');
+    expect(Object.fromEntries(STEPS.map((step) => [step, sha(original(step))]))).toEqual({
+      retrieval: '491193c871d15589736064f47cd2ea4649cb4c2f62485919ba55074026e40e47',
+      diagnostic: '7aab6f709d2dd962cb7c557a666ad6758474c0b5ecee75ef7d24b75cc220d641',
+      followUp: '4c7dd9cb95472c26a1922b194ead397ed810d2fe529516255169cbd26d719bb2',
+      scaffolding: '7629ceb7e3a1df07da4f509ee18316ebf144fa71767a70f12103256457df616a',
+      teachBack: '802ddd6ad5e6c78f4ddc230a912009c53cf16bb3a0bd9fda49395f6d66f4343e',
+      application: 'ec362326bdbaa60b83b22540f5d2377335e6105250208c7c6c8d6edc9573fb05',
     });
-    for (const step of STEPS) expect(system(step)).toContain(TELEGRAM);
+    for (const step of STEPS) {
+      expect(system(step)).toContain(TELEGRAM);
+      expect(system(step)).not.toMatch(/use <b>|Telegram HTML/); // #290
+    }
+  });
+});
+
+it('gives the Critic optional scene descriptions paired with numbered screenshots (#287)', () => {
+  const frame = { lesson: 'Vector length', step: 2, description: 'Highlight the vector.', file: 'step-02.png' };
+  const build = (options) => buildCriticPrompt('plan', '{}', 'map', 'notes', 'resources', options);
+  const { system } = build({ sceneFrames: [frame] });
+  expect(system).toContain('Vector length');
+  expect(system).toContain('Highlight the vector.');
+  expect(system).toContain('step-02.png');
+  expect(system).toContain('Check the rendered scene');
+  expect(build().system).not.toContain('Check the rendered scene');
+});
+
+describe('witty new-course kickoff intro (Phase 4)', () => {
+  const skills = new Map([['teaching-method', 'Socratic method.']]);
+  const lesson = { day: 1, title: 'Nash Equilibrium', module: 'Foundations', concepts: ['Nash equilibrium'] };
+
+  it('includes a first-time OpenTutor intro field on Lesson 1 for brand-new learners', () => {
+    const { system } = buildLessonPlanPrompt(skills, lesson, { firstLessonOfCourse: true, firstTimeEver: true });
+    expect(system).toContain('"intro":');
+    expect(system).toContain('OpenTutor');
+  });
+
+  it('includes a course-welcome intro field on Lesson 1 for returning learners starting a new course', () => {
+    const { system } = buildLessonPlanPrompt(skills, lesson, { firstLessonOfCourse: true, firstTimeEver: false });
+    expect(system).toContain('"intro":');
+    expect(system).toContain('welcoming the learner to this new course');
+  });
+
+  it('omits the intro field on subsequent lessons', () => {
+    const { system } = buildLessonPlanPrompt(skills, lesson, { firstLessonOfCourse: false, firstTimeEver: false });
+    expect(system).not.toContain('"intro":');
   });
 });

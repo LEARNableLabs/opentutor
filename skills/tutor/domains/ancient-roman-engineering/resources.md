@@ -10,42 +10,40 @@
 ### Academic Courses & Lectures
 - **MIT OpenCourseWare: Engineering and Ancient Civilizations** — https://ocw.mit.edu/courses/civil-and-environmental-engineering/ — search for courses on engineering history and structural systems. Free lecture notes, assignments, and readings.
 
-- **Yale Open Courses: Roman Architecture** — https://oyc.yale.edu/classics/roman-architecture — Professor Diana E. E. Kleiner's comprehensive course on Roman building from technical and cultural perspectives. Video lectures, transcripts, and syllabus available.
+- **Yale Open Courses: Roman Architecture** — Professor Diana E. E. Kleiner's comprehensive course on Roman building from technical and cultural perspectives. Video lectures, transcripts, and syllabus available.
 
 - **Coursera: Roman Architecture (University of Michigan)** — https://www.coursera.org/learn/roman-architecture — includes modules on engineering, materials, and construction techniques.
 
 ### Textbooks & Monographs
-- **_Roman Engineering_ by L. A. Hamey and J. A. Hamey** — accessible overview of roads, aqueducts, bridges, harbors, and building techniques.
+- **_The Roman Engineers_ by L. A. Hamey and J. A. Hamey** — accessible overview of Roman roads, aqueducts, and bridges.
 
-- **_The Roman Aqueducts_ by Trevor Hodge** — comprehensive technical analysis of aqueduct engineering, gradients, and construction methods.
+- **_Roman Aqueducts and Water Supply_ by A. Trevor Hodge** — comprehensive technical analysis of aqueduct engineering, gradients, and construction methods.
 
-- **_Building in the Roman World_ by Janet DeLaine** — scholarly examination of Roman construction techniques, labor organization, and materials.
-
-- **_Ancient Concrete Technology_ by Heinz-Otto Lamprecht** — detailed analysis of opus caementicium chemistry and applications.
+- **_Opus Caementicium: Bautechnik der Römer_ by Heinz-Otto Lamprecht** — detailed analysis of opus caementicium chemistry and applications.
 
 ## Supplementary (for engagement)
 
 ### Videos & Documentaries
 - **Engineering an Empire: Rome** — History Channel documentary series. Available on various streaming platforms. Excellent visual reconstructions of construction techniques.
 
-- **Building the Ancient World** — https://www.youtube.com/c/building-ancient-world — YouTube channel with detailed animations of Roman construction processes.
+- **Building the Ancient World** — YouTube channel with detailed animations of Roman construction processes.
 
-- **Crash Course World History: The Roman Empire** — https://www.youtube.com/watch?v=CWrEIFOxXzg — accessible overview with cultural and engineering context.
+- **Crash Course World History: The Roman Empire** — accessible overview with cultural and engineering context.
 
-- **How to Build a Roman Road** — https://www.youtube.com/watch?v=roman-road-construction — experimental archaeology demonstrating layered construction techniques.
+- **How to Build a Roman Road** — experimental archaeology demonstrating layered construction techniques.
 
-- **Pont du Gard: Engineering Marvel** — https://www.youtube.com/watch?v=pont-du-gard-documentary — focused documentary on the iconic three-tier aqueduct.
+- **Pont du Gard: Engineering Marvel** — focused documentary on the iconic three-tier aqueduct.
 
-- **Secrets of Roman Concrete** — https://www.youtube.com/watch?v=roman-concrete-chemistry — Berkeley Lab researchers explain pozzolanic reactions and tobermorite formation.
+- **Secrets of Roman Concrete** — Berkeley Lab researchers explain pozzolanic reactions and tobermorite formation.
 
 ### Interactive Tools & Simulations
 - **Roman Aqueduct Gradient Calculator** — https://www.romanaqueducts.info/gradient-calculator — interactive tool for exploring gradient/flow relationships.
 
-- **Virtual Roman House (Pompeii)** — https://www.pompeiiinpictures.com/pompeiiinpictures/R0/0_atrio_intro.htm — explore water supply, drains, and infrastructure in reconstructed Roman homes.
+- **Virtual Roman House (Pompeii)** — explore water supply, drains, and infrastructure in reconstructed Roman homes.
 
-- **Rome Reborn** — https://www.romereborn.org — 3D digital reconstruction of ancient Rome, showing aqueduct routes, road networks, and major structures.
+- **Rome Reborn** — 3D digital reconstruction of ancient Rome, showing aqueduct routes, road networks, and major structures.
 
-- **Arch Mechanics Simulator** — https://sketchfab.com/3d-models/roman-arch-structural-analysis — interactive 3D model showing force distribution in arches.
+- **Arch Mechanics Simulator** — interactive 3D model showing force distribution in arches.
 
 ### Code & Datasets
 - **OpenStreetMap: Roman Roads** — https://www.openstreetmap.org — search for "Via Appia", "Via Flaminia", etc. Many Roman roads are mapped with historical annotations.
@@ -161,11 +159,11 @@
 ## Multimedia & News
 
 ### Recent Discoveries & Research
-- **"Roman Concrete Reveals Secrets of Ancient Architects"** — Nature (2023) — https://www.nature.com/articles/roman-concrete-self-healing
+- **"Roman Concrete Reveals Secrets of Ancient Architects"** — Nature (2023)
 
-- **"How Roman Aqueducts Worked"** — Smithsonian Magazine — https://www.smithsonianmag.com/history/roman-aqueducts-engineering-marvels
+- **"How Roman Aqueducts Worked"** — Smithsonian Magazine
 
-- **"The Mystery of Roman Concrete's Durability Might Be Solved"** — Science News — https://www.sciencenews.org/article/roman-concrete-durability-chemistry
+- **"The Mystery of Roman Concrete's Durability Might Be Solved"** — Science News
 
 ### Podcasts
 - **_The History of Rome_ by Mike Duncan** — episodes on infrastructure and engineering achievements
@@ -198,3 +196,11 @@ For students who want to go deeper:
 - **Cross-section diagrams**: essential for understanding road layers and aqueduct design
 - **Force diagrams**: for arch mechanics and compression structures
 - **Maps**: Roman Empire at different periods showing road and aqueduct networks
+
+## Lesson by lesson
+
+Every link was checked.
+
+### Lesson 26: Can you design a concrete mix for a harbor breakwater?
+- 📄 [Mystery of Ultrastrong Roman Concrete Solved \(PBS NOVA\)](https://www.pbs.org/wgbh/nova/article/mystery-of-ultrastrong-roman-concrete-solved) — Seawater seeping through the mix grew interlocking crystals that made the concrete stronger, so the very environment a breakwater fights became part of its recipe\.
+- 📄 [The Roman Maritime Concrete Study \(ROMACONS\)](https://web.uvic.ca/~jpoleson/Harbour%20Concrete/HarbourConcrete.html) — It's the primary-source project page from the team that drilled and rebuilt Roman harbor concrete, so students see how real engineers worked out the mix and the placement\.

@@ -47,7 +47,7 @@ Dendrochronology (tree-ring dating) is an interdisciplinary field combining bota
 
 ### Textbooks
 - "Tree Rings and Climate" by Fritts (classic reference)
-- "Dendroecology" by Speer (modern practical guide)
+- "Fundamentals of Tree-Ring Research" by James H. Speer (modern practical guide)
 - "An Introduction to Tree-Ring Dating" by Stokes and Smiley (foundational)
 
 ### Video Resources
