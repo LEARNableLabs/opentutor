@@ -535,10 +535,16 @@ it('shows a topic-matched recorded example exchange on 429 for non-game-theory t
   expect(page.$('#demo-sample-reply').textContent).toContain('lactic acid bacteria');
 });
 
-it('shows the Learn anywhere surfaces strip with AI agent skill install command and Telegram guide (#593)', () => {
-  const html = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
-  expect(html).toContain('id="surfaces"');
-  expect(html).toContain('npx skills add LEARNableLabs/opentutor');
-  expect(html).toContain('id="copy-skill-cmd"');
-  expect(html).toContain('Telegram setup guide');
+it('shows the Learn anywhere surfaces strip on login.html with agent commands and Telegram guide (#593)', () => {
+  const landingHtml = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  const loginHtml = fs.readFileSync(new URL('../public/login.html', import.meta.url), 'utf8');
+  const loginJs = fs.readFileSync(new URL('../public/login.js', import.meta.url), 'utf8');
+  expect(landingHtml).not.toContain('id="surfaces"');
+  expect(loginHtml).toContain('id="surfaces"');
+  expect(loginHtml).toContain('npx skills add LEARNableLabs/opentutor -a claude-code');
+  expect(loginHtml).toContain('id="copy-skill-cmd"');
+  expect(loginHtml).toContain('Telegram setup guide');
+  for (const flag of ['-a claude-code', '-a codex', '-a antigravity', '-a openclaw']) {
+    expect(loginJs).toContain(flag);
+  }
 });

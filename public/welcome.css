@@ -624,6 +624,21 @@ footer .brand {
   font-weight: 600;
   margin: 16px 0 6px;
 }
+.auth-card label.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-weight: 400;
+  line-height: 1.45;
+  cursor: pointer;
+}
+.auth-card label.check input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  margin: 3px 0 0;
+  flex: none;
+  accent-color: var(--accent);
+}
 .auth-card .button {
   width: 100%;
   margin-top: 16px;
@@ -1032,14 +1047,16 @@ body.landing-page .tutor-ink-svg {
   width: auto;
   overflow: visible;
 }
-body.landing-page .wordmark-open-glyph {
+body.landing-page .wordmark-open-glyph,
+body.auth-page .wordmark-open-glyph {
   font-family: var(--serif);
   font-size: 34px;
   font-weight: 400;
   fill: var(--text);
   letter-spacing: -0.4px;
 }
-body.landing-page .tutor-ink-glyph {
+body.landing-page .tutor-ink-glyph,
+body.auth-page .tutor-ink-glyph {
   font-family: 'Pinyon Script', var(--serif);
   font-size: 48px;
   font-weight: 400;
@@ -1047,6 +1064,24 @@ body.landing-page .tutor-ink-glyph {
   stroke: var(--accent);
   stroke-width: 0.75px;
   paint-order: stroke fill;
+}
+body.auth-page .auth-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+body.auth-page .auth-brand .brand-mark {
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  fill: none;
+  color: var(--accent);
+}
+body.auth-page .auth-wordmark {
+  display: block;
+  height: 40px;
+  width: auto;
+  overflow: visible;
 }
 body.landing-page .brand-tagline {
   font-family: var(--sans);
@@ -1605,23 +1640,28 @@ body.auth-page .brand-accent {
 }
 
 /* ── Learn anywhere surfaces strip (#593) ──────────────── */
-body.landing-page .surfaces {
-  max-width: 1020px;
-  margin: 0 auto;
-  padding: 20px 24px 36px;
+.surfaces {
+  max-width: 1060px;
+  margin: 0 auto 64px;
+  padding: 0 35px;
 }
-body.landing-page .surfaces h2 {
+.surfaces h2 {
   font-family: var(--serif);
   font-size: 1.75rem;
   font-weight: 500;
   margin: 0 0 18px;
 }
-body.landing-page .surfaces-grid {
+.surfaces-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: 1fr 1.45fr 1fr;
   gap: 14px;
 }
-body.landing-page .surface-card {
+@media (max-width: 900px) {
+  .surfaces-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.surface-card {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -1630,19 +1670,42 @@ body.landing-page .surface-card {
   flex-direction: column;
   gap: 10px;
 }
-body.landing-page .surface-card h3 {
+.surface-card h3 {
   font-family: var(--serif);
   font-size: 1.2rem;
   font-weight: 500;
   margin: 0;
 }
-body.landing-page .surface-card p {
+.surface-card p {
   font-size: 0.92rem;
   line-height: 1.5;
   color: var(--text-dim);
   margin: 0;
 }
-body.landing-page .surface-cmd {
+.agent-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.agent-tab {
+  font: 500 0.75rem / 1 var(--sans);
+  padding: 5px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+.agent-tab:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.agent-tab.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.surface-cmd {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1654,21 +1717,21 @@ body.landing-page .surface-cmd {
   font-family: var(--mono);
   font-size: 0.78rem;
 }
-body.landing-page .surface-cmd code {
+.surface-cmd code {
   overflow-x: auto;
   white-space: nowrap;
 }
-body.landing-page .copy-cmd-btn {
+.copy-cmd-btn {
   flex-shrink: 0;
   font: 500 0.78rem / 1 var(--sans);
   padding: 6px 10px;
   border-radius: 6px;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
   cursor: pointer;
 }
-body.landing-page .copy-cmd-btn:hover {
+.copy-cmd-btn:hover {
   border-color: var(--accent);
   color: var(--accent);
 }

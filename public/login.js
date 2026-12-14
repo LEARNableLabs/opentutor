@@ -202,3 +202,58 @@ globalThis.addEventListener?.('pageshow', (event) => { if (event.persisted) loca
 })().catch(() => {
   $('#auth-status').textContent = 'Could not check sign-in availability. Please try again.';
 });
+
+const AGENT_COMMANDS = {
+  cc: {
+    cmd: 'npx skills add LEARNableLabs/opentutor -a claude-code',
+    label: 'Claude Code setup guide →',
+    href: 'https://github.com/LEARNableLabs/opentutor/blob/main/platforms/agents/claude-code/README.md',
+  },
+  codex: {
+    cmd: 'npx skills add LEARNableLabs/opentutor -a codex',
+    label: 'Codex setup guide →',
+    href: 'https://github.com/LEARNableLabs/opentutor/blob/main/platforms/agents/codex/README.md',
+  },
+  agy: {
+    cmd: 'npx skills add LEARNableLabs/opentutor -a antigravity',
+    label: 'Antigravity setup guide →',
+    href: 'https://github.com/LEARNableLabs/opentutor/blob/main/platforms/agents/antigravity/README.md',
+  },
+  openclaw: {
+    cmd: 'npx skills add LEARNableLabs/opentutor -a openclaw',
+    label: 'OpenClaw setup guide →',
+    href: 'https://github.com/LEARNableLabs/opentutor/blob/main/platforms/agents/claws/openclaw/README.md',
+  },
+};
+
+const skillInstallCmd = $('#skill-install-cmd');
+const copySkillBtn = $('#copy-skill-cmd');
+const agentGuideLink = $('#agent-guide-link');
+const agentTabs = document.querySelectorAll?.('.agent-tab') || [];
+for (const tab of agentTabs) {
+  tab.addEventListener('click', () => {
+    const entry = AGENT_COMMANDS[tab.dataset.agent];
+    if (!entry) return;
+    for (const btn of agentTabs) {
+      const selected = btn === tab;
+      btn.classList.toggle('active', selected);
+      btn.setAttribute('aria-selected', String(selected));
+    }
+    if (skillInstallCmd) skillInstallCmd.textContent = entry.cmd;
+    if (agentGuideLink) {
+      agentGuideLink.href = entry.href;
+      agentGuideLink.textContent = entry.label;
+    }
+    if (copySkillBtn) copySkillBtn.textContent = 'Copy';
+  });
+}
+copySkillBtn?.addEventListener('click', async () => {
+  const cmd = skillInstallCmd?.textContent?.trim() || AGENT_COMMANDS.cc.cmd;
+  try {
+    await navigator.clipboard?.writeText(cmd);
+    copySkillBtn.textContent = 'Copied!';
+    setTimeout(() => { copySkillBtn.textContent = 'Copy'; }, 2000);
+  } catch {
+    copySkillBtn.textContent = 'Select & copy';
+  }
+});
