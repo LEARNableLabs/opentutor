@@ -229,7 +229,7 @@ const AGENT_COMMANDS = {
 const skillInstallCmd = $('#skill-install-cmd');
 const copySkillBtn = $('#copy-skill-cmd');
 const agentGuideLink = $('#agent-guide-link');
-const agentTabs = document.querySelectorAll('.agent-tab');
+const agentTabs = document.querySelectorAll?.('.agent-tab') || [];
 for (const tab of agentTabs) {
   tab.addEventListener('click', () => {
     const entry = AGENT_COMMANDS[tab.dataset.agent];
