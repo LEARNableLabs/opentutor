@@ -21,13 +21,13 @@ it('keeps trial terms off the signup intro for now (#545)', () => {
   expect(read('login.js')).not.toMatch(/free Ask turns/);
 });
 
-it('explains private tutoring and the four-step deliberate practice loop without unmeasured efficacy claims (#559)', () => {
+it('keeps the original how-it-works copy, 4 pillars, and calligraphic footer wordmark', () => {
   const html = read('index.html');
-  expect(html).toContain('Learn like you have a private tutor');
-  expect(html).toContain('Attempt first');
-  expect(html).toContain('Targeted feedback');
-  expect(html).toContain('Apply to a new example');
-  expect(html).toContain('Revisit what needs work');
-  expect(html).not.toMatch(/ever measured/i);
+  expect(html).toContain('Personal tutoring is one of the most effective forms of education ever measured');
+  expect(html).toContain('Deliberate Practice');
+  expect(html).toContain('Spaced Repetition');
+  expect(html).toContain('Learning Anywhere');
+  expect(html).toContain('Effortless Consistency');
+  expect(html).toContain('class="tutor-ink-svg footer-wordmark"');
 });
 
