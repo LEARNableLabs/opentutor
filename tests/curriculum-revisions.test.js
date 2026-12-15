@@ -98,7 +98,9 @@ describe('revision helpers', () => {
     const lookup = (key) => stored[key];
     expect(completionsFor(lookup, 'demo', NEW)).toEqual({ 3: { date: '2026-02-01' } });
     const carried = { ...NEW, carryover: { from: '1', lessons: { 1: 2, 9: 1 } } };
-    expect(completionsFor(lookup, 'demo', carried)).toEqual({ 2: { date: '2026-01-01' }, 3: { date: '2026-02-01' } });
+    // A carried completion says where it was earned (#336), so the student model can order it.
+    expect(completionsFor(lookup, 'demo', carried)).toEqual({ 2: { date: '2026-01-01', carriedFrom: { revision: '1', day: 1 } }, 3: { date: '2026-02-01' } });
+    expect(overlayProgress(structuredClone(carried), 'demo', stored).lessons[1].carriedFrom).toEqual({ revision: '1', day: 1 });
     const lessons = overlayProgress(structuredClone(carried), 'demo', stored).lessons.map((l) => l.status);
     expect(lessons).toEqual(['pending', 'completed', 'completed']);
   });
@@ -374,6 +376,38 @@ describe('retests in practice-feedback.md', () => {
     };
     const log = `## Concept scores\n- [1,[["alpha",0.2]]]\n${[1, 2, 3, 4, 5].map((day) => `- [${day},[["gamma",0.9]],"2"]`).join('\n')}\n`;
     expect(evaluatePractice(log, late, '').directives).toContainEqual(expect.objectContaining({ type: 'BLOCK', target: 'alpha' }));
+  });
+
+  it('orders a carried completion first even when it has no scores', () => {
+    // An unscored revision 1 lesson is carried to day 3; an alpha review is missed with only it
+    // complete (at 1); day 1 then scores alpha 0.9, which is newer.
+    const gap = {
+      revision: '2', carryover: { from: '1', lessons: { 1: 3 } },
+      lessons: [{ day: 1, concepts: ['alpha'], status: 'completed' }, { day: 2, concepts: ['beta'] },
+        { day: 3, concepts: ['gamma'], status: 'completed', carriedFrom: { revision: '1', day: 1 } }],
+    };
+    const log = '## Concept scores\n- [1,[["alpha",0.9]],"2"]\n';
+    expect(buildStudentModel(log, gap, '', { alpha: { at: 1, passed: false, revision: '2' } }).concepts.solid).toEqual(['alpha']);
+  });
+
+  it('counts lessons since a shaky grade past carried completions that have no scores', () => {
+    // Revision 1 finished days 1-6, scoring only day 6 (alpha 0.2); all six carry; day 7 scores gamma.
+    const carry = Object.fromEntries([1, 2, 3, 4, 5, 6].map((day) => [day, day]));
+    const same = {
+      revision: '2', carryover: { from: '1', lessons: carry },
+      lessons: [...[1, 2, 3, 4, 5, 6].map((day) => ({ day, concepts: [day === 6 ? 'alpha' : 'beta'], status: 'completed', carriedFrom: { revision: '1', day } })),
+        { day: 7, concepts: ['gamma'], status: 'completed' }, { day: 8, concepts: ['gamma'] }],
+    };
+    const log = '## Concept scores\n- [6,[["alpha",0.2]]]\n- [7,[["gamma",0.9]],"2"]\n';
+    expect(evaluatePractice(log, same, '').directives.filter((d) => d.type === 'BLOCK')).toEqual([]);
+  });
+
+  it('marks carried completions through a real store, so the model orders them', async () => {
+    // Revision 1's lesson 1 is finished, then carried to revision 2's lesson 2.
+    await finishLesson();
+    ship({ ...NEW, carryover: { from: '1', lessons: { 1: 2 } } });
+    const lessons = state.readCurriculum('demo').lessons;
+    expect(lessons.map((l) => [l.status, l.carriedFrom])).toEqual([['pending', undefined], ['completed', { revision: '1', day: 1 }], ['pending', undefined]]);
   });
 
   it('names the revision a retest was taken in, and reads it back', () => {
