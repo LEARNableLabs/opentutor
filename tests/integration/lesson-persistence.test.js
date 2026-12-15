@@ -179,8 +179,10 @@ describe('a database error when a lesson starts', () => {
   afterEach(() => vi.unstubAllEnvs());
 
   it.each([
-    ['getNextLesson', {}],
-    ['readCurriculum', { async getNextLesson() { return null; } }],
+    // #336: the lesson comes from the same read as its revision, so readCurriculum is the first read.
+    ['readCurriculum', {}],
+    // A store whose curriculum carries no status is asked for its next lesson instead.
+    ['getNextLesson', { async readCurriculum() { return { topic: 'Game theory', lessons: [{ lesson: 1, title: 'Players' }] }; } }],
   ])('%s failing gets the route\'s generic 500, not a missing curriculum', async (method, overrides) => {
     routeState = { ...readOnlyStore(), ...overrides, async [method]() { throw new Error('relation "lessons_completed" does not exist'); } };
     const res = { setHeader() {}, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; } };

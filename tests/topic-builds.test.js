@@ -485,3 +485,24 @@ it('keeps frozen starter lessons at their numbers when the locked days have a ga
   const short = preserveStarterLessons(starter, { topic: 'Knots', lessons: [{ title: 'Starter 2' }] }, { lockedDays: new Set([4]) });
   expect(short.lessons.map((l) => [l.day, l.title])).toEqual([[1, 'Starter 2'], [2, 'Starter 1'], [3, 'Starter 3'], [4, 'Starter 4']]);
 });
+
+it('keeps two full-build lessons that share a title, dropping only one that repeats a frozen lesson (#613)', () => {
+  const starter = { topic: 'Maths', lessons: [{ day: 1, lesson: 1, title: 'Counting' }, { day: 2, lesson: 2, title: 'Sums' }] };
+  const full = { topic: 'Maths', lessons: [
+    { title: 'Counting' },
+    { title: 'Practice', module: 'Addition', concepts: ['addition'] },
+    { title: 'Practice', module: 'Multiplication', concepts: ['multiplication'] },
+  ] };
+  const merged = preserveStarterLessons(starter, full, { lockedDays: new Set([1]) });
+  expect(merged.lessons.map((l) => [l.day, l.title, l.module])).toEqual([
+    [1, 'Counting', undefined], [2, 'Practice', 'Addition'], [3, 'Practice', 'Multiplication'],
+  ]);
+});
+
+it('never renumbers a frozen lesson, even when the starter repeats titles the full build has (#613)', () => {
+  const titles = ['Practice', 'Practice', 'Practice', 'Locked', 'Extra'];
+  const starter = { topic: 'Drills', lessons: titles.map((title, i) => ({ day: i + 1, lesson: i + 1, title })) };
+  const merged = preserveStarterLessons(starter, { topic: 'Drills', lessons: [{ title: 'Practice' }] }, { lockedDays: new Set([4]) });
+  expect(merged.lessons.map((l) => l.day)).toEqual([1, 2, 3, 4]);
+  expect(merged.lessons[3].title).toBe('Locked');
+});

@@ -241,6 +241,22 @@ describe('on a read-only filesystem, as on Vercel', () => {
     expect((await s.readProgress()).history.map(({ lesson, revision }) => [lesson, revision])).toEqual([[1, undefined], [1, '2']]);
   });
 
+  it('reads every page of a rebuilt course\'s completions, both revisions together (#336)', async () => {
+    const s = store().forStudent('alice');
+    await s.markLessonComplete('game-theory', 1, 'engaged', { revision: '1' });
+    await s.markLessonComplete('game-theory', 2, 'engaged', { revision: '1' });
+    await s.markLessonComplete('game-theory', 1, 'engaged', { revision: '2' });
+    await s.markLessonComplete('game-theory', 2, 'engaged', { revision: '2' });
+    const file = path.join(root, 'skills', 'tutor', 'domains', 'game-theory', 'curriculum.json');
+    fs.writeFileSync(file, JSON.stringify({
+      topic: 'Game theory', revision: '2', carryover: { from: '1', lessons: { 1: 3 } },
+      lessons: [1, 2, 3].map((lesson) => ({ lesson, title: `L${lesson}`, status: 'pending' })),
+    }));
+    freeze();
+    client.maxRows = 1;
+    expect((await s.readCurriculum('game-theory')).lessons.map((l) => l.status)).toEqual(['completed', 'completed', 'completed']);
+  });
+
   it('keeps the completion across a restart', async () => {
     const s = store();
     freeze();

@@ -143,6 +143,43 @@ describe('a rebuilt course (TutorStore)', () => {
     expect(JSON.parse(state.readKV('web_lesson:demo'))).toMatchObject({ courseRevision: '2', lessonDay: 1 });
   });
 
+  it('checks the course the student is served, not the shipped file a generated course shadows', async () => {
+    const { body: opened } = await lessonTurn(ctx, { topicSlug: 'demo' });
+    // A generated course of the same slug moves to revision 2; the shipped file stays at 1.
+    const read = state.readCurriculum.bind(state);
+    vi.spyOn(state, 'readCurriculum').mockImplementation((slug) => {
+      const shipped = read(slug);
+      return { ...shipped, revision: '2', lessons: NEW.lessons.map((l) => ({ ...l, status: 'pending' })) };
+    });
+    const answered = await lessonTurn(ctx, {
+      topicSlug: 'demo', lessonId: opened.lessonId, step: opened.step, answer: 'Because alpha.',
+    });
+    expect(answered.body.done).not.toBe(true);
+    expect(answered.body.lessonId).not.toBe(opened.lessonId);
+    expect(fs.existsSync(completionsFile(path.join(root, 'workspace')))).toBe(false);
+    expect((await lessonTurn(ctx, { topicSlug: 'demo' })).body.lesson.title).toBe('New lesson 1');
+  });
+
+  it('takes the lesson and its revision from one read of the course', async () => {
+    // Were the lesson picked by one read and the revision by another, a rebuild between them
+    // would file revision 1's lesson 1 under revision 2.
+    vi.spyOn(state, 'getNextLesson').mockReturnValue(OLD.lessons[0]);
+    ship(NEW);
+    const { body } = await lessonTurn(ctx, { topicSlug: 'demo' });
+    expect(body.lesson.title).toBe('New lesson 1');
+    expect(JSON.parse(state.readKV('web_lesson:demo'))).toMatchObject({ courseRevision: '2', lessonDay: 1 });
+  });
+
+  it('does not answer a saved lesson when the course cannot be read to check it', async () => {
+    const { body: opened } = await lessonTurn(ctx, { topicSlug: 'demo' });
+    const saved = state.readKV('web_lesson:demo');
+    vi.spyOn(state, 'readCurriculum').mockImplementation(() => { throw new Error('database unavailable'); });
+    await expect(lessonTurn(ctx, {
+      topicSlug: 'demo', lessonId: opened.lessonId, step: opened.step, answer: 'Because alpha.',
+    })).rejects.toThrow('database unavailable');
+    expect(state.readKV('web_lesson:demo')).toBe(saved);
+  });
+
   it('completes a lesson of the current revision under its own key', async () => {
     ship(NEW);
     expect(await finishLesson()).toBe('New lesson 1');

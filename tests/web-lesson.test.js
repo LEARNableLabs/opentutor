@@ -980,8 +980,12 @@ it.each([
 
 it('puts the validated lesson video in the concept card and resumes it without rechecking (#284)', async () => {
   const url = 'https://www.youtube.com/watch?v=aircAruvnKk&t=62';
-  const lesson = state.getNextLesson('demo');
-  vi.spyOn(state, 'getNextLesson').mockReturnValue({ ...lesson, resources: [url] });
+  const read = state.readCurriculum.bind(state);
+  vi.spyOn(state, 'readCurriculum').mockImplementation((slug) => {
+    const curriculum = read(slug);
+    curriculum.lessons[0].resources = [url];
+    return curriculum;
+  });
   const fetch = vi.fn(async () => new Response());
   vi.stubGlobal('fetch', fetch);
   try {
