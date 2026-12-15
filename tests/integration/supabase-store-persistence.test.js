@@ -257,6 +257,22 @@ describe('on a read-only filesystem, as on Vercel', () => {
     expect((await s.readCurriculum('game-theory')).lessons.map((l) => l.status)).toEqual(['completed', 'completed', 'completed']);
   });
 
+  it('reads every revision a carryover lists (#336)', async () => {
+    const s = store().forStudent('alice');
+    await s.markLessonComplete('game-theory', 1, 'engaged', { revision: '1' });
+    await s.markLessonComplete('game-theory', 2, 'engaged', { revision: '2' });
+    const file = path.join(root, 'skills', 'tutor', 'domains', 'game-theory', 'curriculum.json');
+    fs.writeFileSync(file, JSON.stringify({
+      topic: 'Game theory', revision: '3', carryover: [{ from: '2', lessons: { 2: 2 } }, { from: '1', lessons: { 1: 3 } }],
+      lessons: [1, 2, 3].map((lesson) => ({ lesson, title: `L${lesson}`, status: 'pending' })),
+    }));
+    freeze();
+    const lessons = (await s.readCurriculum('game-theory')).lessons;
+    expect(lessons.map((l) => [l.status, l.carriedFrom])).toEqual([
+      ['pending', undefined], ['completed', { revision: '2', day: 2 }], ['completed', { revision: '1', day: 1 }],
+    ]);
+  });
+
   it('keeps the completion across a restart', async () => {
     const s = store();
     freeze();

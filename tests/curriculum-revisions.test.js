@@ -6,7 +6,7 @@ import { TutorStore } from '../lib/core/store.js';
 import { TutorState } from '../lib/core/state.js';
 import { lessonTurn } from '../lib/core/lesson-turn.js';
 import { whereYouAre } from '../lib/core/welcome.js';
-import { buildStudentModel, parseConceptScores } from '../lib/core/student-model.js';
+import { buildStudentModel, parseConceptScoreRows, parseConceptScores } from '../lib/core/student-model.js';
 import { carryConceptScores } from '../lib/core/lesson-completion.js';
 import { evaluatePractice, formatPracticeFeedback, parseRetested, withRetest } from '../lib/core/deliberate-practice.js';
 import {
@@ -402,12 +402,35 @@ describe('retests in practice-feedback.md', () => {
     expect(evaluatePractice(log, same, '').directives.filter((d) => d.type === 'BLOCK')).toEqual([]);
   });
 
+  it('carries from each revision a carryover lists, so a lesson survives two rebuilds', async () => {
+    // Revision 1's lesson 1 was carried to revision 2's lesson 3, and is unchanged in revision 3.
+    await finishLesson();
+    ship({ ...NEW, revision: '3', carryover: [{ from: '2', lessons: { 3: 3 } }, { from: '1', lessons: { 1: 3 } }] });
+    const lessons = state.readCurriculum('demo').lessons;
+    expect(lessons.map((l) => [l.status, l.carriedFrom])).toEqual([['pending', undefined], ['pending', undefined], ['completed', { revision: '1', day: 1 }]]);
+    expect(Object.keys(completions())).toEqual(['demo']);
+  });
+
   it('marks carried completions through a real store, so the model orders them', async () => {
     // Revision 1's lesson 1 is finished, then carried to revision 2's lesson 2.
     await finishLesson();
     ship({ ...NEW, carryover: { from: '1', lessons: { 1: 2 } } });
     const lessons = state.readCurriculum('demo').lessons;
     expect(lessons.map((l) => [l.status, l.carriedFrom])).toEqual([['pending', undefined], ['completed', { revision: '1', day: 1 }], ['pending', undefined]]);
+  });
+
+  it('ranks a carried score by where it stood when it was earned, not by its lesson number', () => {
+    // Revision 2: a carried completion at day 3 came first, an alpha review passed (at 1), then
+    // day 1 scored alpha 0.2 at position 1. Revision 3 carries that day 1.
+    const graded = { isReview: false, assessments: [{ step: 'application', concept: 'alpha', score: 0.2 }], completedLessons: 1 };
+    const row = carryConceptScores('', { lesson: { day: 1 }, session: graded, grade: 'incorrect', revision: '2' });
+    expect(row).toContain('- [1,[["alpha",0.2]],"2",1]');
+    const log = `${row.join('\n')}\n`;
+    const v3 = { revision: '3', carryover: { from: '2', lessons: { 1: 1 } }, lessons: [{ day: 1, concepts: ['alpha'], status: 'completed' }, { day: 2, concepts: ['beta'] }] };
+    const passed = { alpha: { at: 1, passed: true, revision: '2' } };
+    expect(buildStudentModel(log, v3, '', passed).concepts.shaky).toEqual(['alpha']);
+    // A row from before positions were kept falls back to the lesson number.
+    expect(parseConceptScoreRows('## Concept scores\n- [1,[["alpha",0.2]],"2"]\n')[0].position).toBeUndefined();
   });
 
   it('names the revision a retest was taken in, and reads it back', () => {

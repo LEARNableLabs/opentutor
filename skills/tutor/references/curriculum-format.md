@@ -72,10 +72,13 @@ Link fixes, wording and typo fixes keep the revision.
   kept, and count again if the course is rolled back to it. The per-lesson concept scores in
   `learning.md` follow the same rule: a row names its revision (`[day, scores, "2"]`; revision
   `"1"` rows have no third item), and only the current revision's rows feed the student model.
+  A row may end with the lesson's position, how many lessons were finished before it
+  (`[day, scores, "2", 4]`).
   A retest in `practice-feedback.md` names its revision too (`… after 3 lessons in revision 2`);
   one from an earlier revision ranks before every lesson earned in the new one, so their grades
   win, and counts only for a concept the new course still teaches. A score the `carryover`
-  brings keeps its place among its own revision's retests (its lesson number there), and its
+  brings keeps its place among its own revision's retests (its position there, or its lesson
+  number in an older row without one), and its
   lesson counts as finished before every lesson of the new revision, wherever the new course
   places it.
   The file's directives name their revision as well (`Revision: 2`); at the next lesson start
@@ -83,6 +86,10 @@ Link fixes, wording and typo fixes keep the revision.
 - `carryover` is optional. It maps an earlier revision's lesson number to the new number of
   the same, unchanged lesson; only lessons listed there keep their completion and their
   concept scores. List a lesson only if it teaches the same thing.
+- `carryover` names the revision a lesson was completed in. It is not followed through the
+  revisions in between, so to keep a lesson across two rebuilds, list each source:
+  `"carryover": [{ "from": "2", "lessons": { "4": 4 } }, { "from": "1", "lessons": { "3": 4 } }]`.
+  The first source with a completion for a lesson wins.
 - A lesson a student had in progress from the earlier revision is not resumed; they continue
   from the new revision's first unfinished lesson.
 
