@@ -74,6 +74,8 @@ Link fixes, wording and typo fixes keep the revision.
   `"1"` rows have no third item), and only the current revision's rows feed the student model.
   A retest in `practice-feedback.md` names its revision too (`… after 3 lessons in revision 2`);
   one from an earlier revision ranks before every lesson of the new one, so their grades win.
+  The file's directives name their revision as well (`Revision: 2`); at the next lesson start
+  under another revision they are worked out again for the course served.
 - `carryover` is optional. It maps an earlier revision's lesson number to the new number of
   the same, unchanged lesson; only lessons listed there keep their completion and their
   concept scores. List a lesson only if it teaches the same thing.

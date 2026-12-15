@@ -203,6 +203,7 @@ describe('a rebuilt course (TutorStore)', () => {
   });
 
   it('files a retest under the lesson\'s revision when the course moves on mid-turn', async () => {
+    await finishLesson();
     let { body } = await lessonTurn(ctx, { topicSlug: 'demo' });
     const saved = JSON.parse(state.readKV('web_lesson:demo'));
     // The lesson opened on a passed retest of alpha.
@@ -215,7 +216,8 @@ describe('a rebuilt course (TutorStore)', () => {
     vi.spyOn(state, 'readCurriculum').mockImplementationOnce(read).mockImplementation((slug) => { ship(NEW); return read(slug); });
     const last = await lessonTurn(ctx, { topicSlug: 'demo', lessonId: body.lessonId, step: body.step, answer: 'Because alpha.' });
     expect(last.body.done).toBe(true);
-    expect(parseRetested(state.readDomainFile('demo', 'practice-feedback.md'))).toEqual({ alpha: { at: 0, passed: true } });
+    // One lesson of revision 1 was complete when this one started: the retest ranks after it.
+    expect(parseRetested(state.readDomainFile('demo', 'practice-feedback.md'))).toEqual({ alpha: { at: 1, passed: true } });
   });
 
   it('completes a lesson of the current revision under its own key', async () => {
@@ -325,6 +327,12 @@ describe('retests in practice-feedback.md', () => {
     const now = { revision: '2', lessons: [{ day: 1, status: 'pending' }] };
     expect(withRetest({}, { concept: 'alpha', passed: true }, now, { openedThisLesson: true, revision: '1' }))
       .toEqual({ alpha: { at: 0, passed: true } });
+    // The session's own count from its start keeps its rank, should the course be rolled back.
+    expect(withRetest({}, { concept: 'alpha', passed: true }, now, { openedThisLesson: true, revision: '1', completedBefore: 3 }))
+      .toEqual({ alpha: { at: 3, passed: true } });
+    const rolledBack = { lessons: [1, 2, 3].map((day) => ({ day, status: 'completed' })) };
+    const low = '## Concept scores\n- [2,[["alpha",0.2]]]\n';
+    expect(buildStudentModel(low, rolledBack, '', { alpha: { at: 3, passed: true } }).concepts.solid).toEqual(['alpha']);
     expect(withRetest({}, { concept: 'alpha', passed: true }, v2, { openedThisLesson: true, revision: '2' }))
       .toEqual({ alpha: { at: 0, passed: true, revision: '2' } });
   });
@@ -355,6 +363,7 @@ describe('BLOCK review counters', () => {
     expect((await lessonTurn(ctx, { topicSlug: 'demo' })).body.note).toMatch(/move on/);
     // Rebuilt, revision 2's lesson 1 is another lesson: its BLOCK gets its own reviews.
     ship(NEW);
+    state.writeDomainFile('demo', 'practice-feedback.md', `Revision: 2\n${block}`);
     spent({ concept: 'alpha', day: 1, count: 2 });
     const { body } = await lessonTurn(ctx, { topicSlug: 'demo' });
     expect(body.lesson.review).toBe(true);
@@ -362,6 +371,16 @@ describe('BLOCK review counters', () => {
     // And revision 2's own spent counter still holds.
     spent({ concept: 'alpha', day: 1, count: 2, revision: '2' });
     expect((await lessonTurn(ctx, { topicSlug: 'demo' })).body.note).toMatch(/move on/);
+  });
+
+  it('works directives saved under another revision out again for the course served', async () => {
+    // Revision 1 left a BLOCK on alpha; revision 2 starts clean, with no grade to block on.
+    state.writeDomainFile('demo', 'practice-feedback.md', block);
+    ship(NEW);
+    const { body } = await lessonTurn(ctx, { topicSlug: 'demo' });
+    expect(body.lesson).toMatchObject({ title: 'New lesson 1' });
+    expect(body.lesson.review).toBeUndefined();
+    expect(body.note).toBeUndefined();
   });
 });
 
