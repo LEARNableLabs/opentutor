@@ -225,7 +225,9 @@ Computed from `learning.md` and the finished lessons.
   wins. `correct`, `delivered`, `high` or `engaged` makes a lesson's concepts solid;
   `incorrect` or `minimal` makes them shaky; `partial` and `brief` change nothing. A
   retest in `## Retested` overrides, for its one concept, every lesson among the first N
-  finished: passed is solid, missed is shaky. Keep the first 10 of each.
+  finished: passed is solid, missed is shaky. A retest line ending `in revision R` counts
+  lessons of revision R of the course; under any other revision it overrides none, so every
+  finished lesson's grade is newer. Keep the first 10 of each.
 - **Confidently wrong:** concepts whose newest rating is 4 or 5 with a score below 0.4,
   newest first.
 

@@ -8,6 +8,7 @@ import { lessonTurn } from '../lib/core/lesson-turn.js';
 import { whereYouAre } from '../lib/core/welcome.js';
 import { buildStudentModel, parseConceptScores } from '../lib/core/student-model.js';
 import { carryConceptScores } from '../lib/core/lesson-completion.js';
+import { evaluatePractice, formatPracticeFeedback, parseRetested, withRetest } from '../lib/core/deliberate-practice.js';
 import {
   completionKey, completionsFor, completionsFile, curriculumRevision, isCourseKey, overlayProgress, revisionOf,
 } from '../lib/core/progress.js';
@@ -274,6 +275,47 @@ describe('concept scores in learning.md', () => {
     const found = rows.match(/^- \[.*\]$/gm) || [];
     expect(found.length).toBeGreaterThan(0);
     for (const row of found) expect(JSON.parse(row.slice(2))[2]).toBe('2');
+  });
+});
+
+describe('retests in practice-feedback.md', () => {
+  const feedback = (lines) => `# Practice Feedback: Demo\n\n## Retested\n${lines.join('\n')}\n`;
+  const v2 = { revision: '2', lessons: [{ day: 1, title: 'New', concepts: ['alpha'], status: 'completed' }] };
+  const lowAlpha = '## Concept scores\n- [1,[["alpha",0.2]],"2"]\n';
+
+  it('ranks a retest from an earlier revision before every lesson of the new one', () => {
+    // Revision 1's retest came after its 6th lesson; revision 2 has finished one lesson.
+    const retested = parseRetested(feedback(['- alpha — passed after 6 lessons']));
+    expect(retested).toEqual({ alpha: { at: 6, passed: true } });
+    expect(buildStudentModel(lowAlpha, v2, '', retested).concepts).toEqual({ solid: [], shaky: ['alpha'] });
+    expect(evaluatePractice(lowAlpha, v2, '', retested).model.concepts.shaky).toEqual(['alpha']);
+    // The same count under revision 2 is that revision's own, and still outranks its lesson 1.
+    const own = parseRetested(feedback(['- alpha — passed after 1 lessons in revision 2']));
+    expect(buildStudentModel(lowAlpha, v2, '', own).concepts.solid).toEqual(['alpha']);
+  });
+
+  it('names the revision a retest was taken in, and reads it back', () => {
+    const retested = withRetest({ beta: { at: 4, passed: false } }, { concept: 'alpha', passed: true }, v2);
+    expect(retested).toEqual({ beta: { at: 4, passed: false }, alpha: { at: 1, passed: true, revision: '2' } });
+    const md = formatPracticeFeedback({ timestamp: 't', observations: [], directives: [], retested, model: { recentAccuracy: 0.5, trend: 'steady', difficulty: { level: 3, label: 'standard' }, engagement: 'steady', concepts: { shaky: [] } } }, 'Demo');
+    expect(md).toContain('- beta — missed after 4 lessons\n');
+    expect(md).toContain('- alpha — passed after 1 lessons in revision 2');
+    expect(parseRetested(md)).toEqual(retested);
+    expect(parseRetested(feedback(['- alpha — passed after 1 lessons in revision ../x']))).toEqual({});
+  });
+
+  it('lets a rebuilt course\'s low grade outrank the old revision\'s retest pass', async () => {
+    ship({ ...NEW, lessons: NEW.lessons.map((l, i) => (i === 0 ? { ...l, concepts: ['alpha'] } : l)) });
+    state.writeDomainFile('demo', 'practice-feedback.md', feedback(['- alpha — passed after 6 lessons']));
+    adapter.generate.mockImplementation(async (system) => (system.includes('## Current Step:')
+      ? { text: '<assessment>{"understanding":"none","score":0.2}</assessment>\nNot quite.' }
+      : { text: JSON.stringify(PLAN) }));
+    await finishLesson();
+    const md = state.readDomainFile('demo', 'practice-feedback.md');
+    expect(md).toMatch(/^- Shaky: .*alpha/m);
+    const model = buildStudentModel(state.readDomainFile('demo', 'learning.md'), state.readCurriculum('demo'), '', parseRetested(md));
+    expect(model.concepts.shaky).toContain('alpha');
+    expect(model.concepts.solid).not.toContain('alpha');
   });
 });
 

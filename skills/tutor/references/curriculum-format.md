@@ -72,6 +72,8 @@ Link fixes, wording and typo fixes keep the revision.
   kept, and count again if the course is rolled back to it. The per-lesson concept scores in
   `learning.md` follow the same rule: a row names its revision (`[day, scores, "2"]`; revision
   `"1"` rows have no third item), and only the current revision's rows feed the student model.
+  A retest in `practice-feedback.md` names its revision too (`… after 3 lessons in revision 2`);
+  one from an earlier revision ranks before every lesson of the new one, so their grades win.
 - `carryover` is optional. It maps an earlier revision's lesson number to the new number of
   the same, unchanged lesson; only lessons listed there keep their completion and their
   concept scores. List a lesson only if it teaches the same thing.
