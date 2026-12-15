@@ -202,6 +202,22 @@ describe('a rebuilt course (TutorStore)', () => {
     expect(Object.keys(completions())).toEqual(['demo']);
   });
 
+  it('files a retest under the lesson\'s revision when the course moves on mid-turn', async () => {
+    let { body } = await lessonTurn(ctx, { topicSlug: 'demo' });
+    const saved = JSON.parse(state.readKV('web_lesson:demo'));
+    // The lesson opened on a passed retest of alpha.
+    Object.assign(saved, { retestConcept: 'alpha', assessments: [{ step: 'retrieval', concept: 'alpha', score: 0.9 }] });
+    state.writeKV('web_lesson:demo', JSON.stringify(saved));
+    while (body.step < body.totalSteps - 1) {
+      body = (await lessonTurn(ctx, { topicSlug: 'demo', lessonId: body.lessonId, step: body.step, answer: 'Because alpha.' })).body;
+    }
+    const read = state.readCurriculum.bind(state);
+    vi.spyOn(state, 'readCurriculum').mockImplementationOnce(read).mockImplementation((slug) => { ship(NEW); return read(slug); });
+    const last = await lessonTurn(ctx, { topicSlug: 'demo', lessonId: body.lessonId, step: body.step, answer: 'Because alpha.' });
+    expect(last.body.done).toBe(true);
+    expect(parseRetested(state.readDomainFile('demo', 'practice-feedback.md'))).toEqual({ alpha: { at: 0, passed: true } });
+  });
+
   it('completes a lesson of the current revision under its own key', async () => {
     ship(NEW);
     expect(await finishLesson()).toBe('New lesson 1');
@@ -304,6 +320,15 @@ describe('retests in practice-feedback.md', () => {
     expect(parseRetested(feedback(['- alpha — passed after 1 lessons in revision ../x']))).toEqual({});
   });
 
+  it('files a retest under the session\'s revision when the course moved on before it was filed', () => {
+    // Revision 1's lesson finished while the course became revision 2, with nothing completed yet.
+    const now = { revision: '2', lessons: [{ day: 1, status: 'pending' }] };
+    expect(withRetest({}, { concept: 'alpha', passed: true }, now, { openedThisLesson: true, revision: '1' }))
+      .toEqual({ alpha: { at: 0, passed: true } });
+    expect(withRetest({}, { concept: 'alpha', passed: true }, v2, { openedThisLesson: true, revision: '2' }))
+      .toEqual({ alpha: { at: 0, passed: true, revision: '2' } });
+  });
+
   it('lets a rebuilt course\'s low grade outrank the old revision\'s retest pass', async () => {
     ship({ ...NEW, lessons: NEW.lessons.map((l, i) => (i === 0 ? { ...l, concepts: ['alpha'] } : l)) });
     state.writeDomainFile('demo', 'practice-feedback.md', feedback(['- alpha — passed after 6 lessons']));
@@ -316,6 +341,27 @@ describe('retests in practice-feedback.md', () => {
     const model = buildStudentModel(state.readDomainFile('demo', 'learning.md'), state.readCurriculum('demo'), '', parseRetested(md));
     expect(model.concepts.shaky).toContain('alpha');
     expect(model.concepts.solid).not.toContain('alpha');
+  });
+});
+
+describe('BLOCK review counters', () => {
+  const block = '## Directives\n- **BLOCK** [critical]: alpha\n';
+  const spent = (reviews) => state.writeKV('web_lesson:demo', JSON.stringify({ turnVersion: 'v', reviews }));
+
+  it('counts a saved counter only for the revision it was kept under', async () => {
+    state.writeDomainFile('demo', 'practice-feedback.md', block);
+    // Revision 1 spent both reviews on lesson 1, in a counter saved before revisions existed.
+    spent({ concept: 'alpha', day: 1, count: 2 });
+    expect((await lessonTurn(ctx, { topicSlug: 'demo' })).body.note).toMatch(/move on/);
+    // Rebuilt, revision 2's lesson 1 is another lesson: its BLOCK gets its own reviews.
+    ship(NEW);
+    spent({ concept: 'alpha', day: 1, count: 2 });
+    const { body } = await lessonTurn(ctx, { topicSlug: 'demo' });
+    expect(body.lesson.review).toBe(true);
+    expect(JSON.parse(state.readKV('web_lesson:demo')).reviews).toEqual({ concept: 'alpha', day: 1, count: 1, revision: '2' });
+    // And revision 2's own spent counter still holds.
+    spent({ concept: 'alpha', day: 1, count: 2, revision: '2' });
+    expect((await lessonTurn(ctx, { topicSlug: 'demo' })).body.note).toMatch(/move on/);
   });
 });
 
