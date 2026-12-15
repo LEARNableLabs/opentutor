@@ -9,7 +9,7 @@ import { whereYouAre } from '../lib/core/welcome.js';
 import { buildStudentModel, parseConceptScores } from '../lib/core/student-model.js';
 import { carryConceptScores } from '../lib/core/lesson-completion.js';
 import {
-  completionKey, completionsFor, completionsFile, curriculumRevision, overlayProgress, revisionOf,
+  completionKey, completionsFor, completionsFile, curriculumRevision, isCourseKey, overlayProgress, revisionOf,
 } from '../lib/core/progress.js';
 
 // #336: a lesson number means something only within one revision of a course. A
@@ -102,6 +102,11 @@ describe('revision helpers', () => {
     expect(lessons).toEqual(['pending', 'completed', 'completed']);
   });
 
+  it('recognises exactly the keys completionKey writes', () => {
+    for (const key of ['demo', 'demo@2', 'game-theory@2026.1']) expect(isCourseKey(key), key).toBe(true);
+    for (const key of ['demo@1', 'demo@', 'demo@2@3', 'Demo', '@2', 'demo@../x', 7]) expect(isCourseKey(key), String(key)).toBe(false);
+  });
+
   it('never lets a slug named like a revision key read another course', () => {
     // "demo@2" can't be a slug (isTopicSlug), and "constructor" must not reach the prototype (#320).
     expect(overlayProgress(structuredClone(OLD), 'constructor', {}).lessons.every((l) => l.status === 'pending')).toBe(true);
@@ -178,6 +183,22 @@ describe('a rebuilt course (TutorStore)', () => {
       topicSlug: 'demo', lessonId: opened.lessonId, step: opened.step, answer: 'Because alpha.',
     })).rejects.toThrow('database unavailable');
     expect(state.readKV('web_lesson:demo')).toBe(saved);
+  });
+
+  it('files a lesson saved before revisions under revision 1, even if the course moves on mid-turn', async () => {
+    let { body } = await lessonTurn(ctx, { topicSlug: 'demo' });
+    const saved = JSON.parse(state.readKV('web_lesson:demo'));
+    delete saved.courseRevision; // as a lesson saved before #336
+    state.writeKV('web_lesson:demo', JSON.stringify(saved));
+    while (body.step < body.totalSteps - 1) {
+      body = (await lessonTurn(ctx, { topicSlug: 'demo', lessonId: body.lessonId, step: body.step, answer: 'Because alpha.' })).body;
+    }
+    // The final turn's check reads revision 1; the course moves to revision 2 right after.
+    const read = state.readCurriculum.bind(state);
+    vi.spyOn(state, 'readCurriculum').mockImplementationOnce(read).mockImplementation((slug) => { ship(NEW); return read(slug); });
+    const last = await lessonTurn(ctx, { topicSlug: 'demo', lessonId: body.lessonId, step: body.step, answer: 'Because alpha.' });
+    expect(last.body.done).toBe(true);
+    expect(Object.keys(completions())).toEqual(['demo']);
   });
 
   it('completes a lesson of the current revision under its own key', async () => {
