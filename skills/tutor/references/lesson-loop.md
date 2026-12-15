@@ -226,8 +226,9 @@ Computed from `learning.md` and the finished lessons.
   `incorrect` or `minimal` makes them shaky; `partial` and `brief` change nothing. A
   retest in `## Retested` overrides, for its one concept, every lesson among the first N
   finished: passed is solid, missed is shaky. A retest line ending `in revision R` counts
-  lessons of revision R of the course; under any other revision it overrides none, so every
-  finished lesson's grade is newer. Keep the first 10 of each.
+  lessons of revision R of the course; under any other revision it overrides only scores the
+  carryover brought from R, for lessons numbered N or lower there, and it is ignored for a
+  concept the course no longer teaches. Keep the first 10 of each.
 - **Confidently wrong:** concepts whose newest rating is 4 or 5 with a score below 0.4,
   newest first.
 

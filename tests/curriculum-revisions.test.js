@@ -312,6 +312,36 @@ describe('retests in practice-feedback.md', () => {
     expect(buildStudentModel(lowAlpha, v2, '', own).concepts.solid).toEqual(['alpha']);
   });
 
+  it('drops an earlier revision\'s retest of a concept the rebuilt course no longer teaches', () => {
+    // Revision 2 teaches only gamma, five lessons in; revision 1 missed alpha on a retest.
+    const gammaOnly = { revision: '2', lessons: [1, 2, 3, 4, 5, 6].map((day) => ({ day, concepts: ['gamma'], status: day < 6 ? 'completed' : 'pending' })) };
+    const gammaLog = `## Concept scores\n${[1, 2, 3, 4, 5].map((day) => `- [${day},[["gamma",0.9]],"2"]`).join('\n')}\n`;
+    const missed = parseRetested(feedback(['- alpha — missed after 6 lessons']));
+    const evaluation = evaluatePractice(gammaLog, gammaOnly, '', missed);
+    expect(evaluation.model.concepts).toEqual({ solid: ['gamma'], shaky: [] });
+    expect(evaluation.directives.filter((d) => d.target === 'alpha')).toEqual([]);
+    // A concept the new course still teaches keeps the old retest's word until it is graded.
+    expect(buildStudentModel('', { ...gammaOnly, lessons: [...gammaOnly.lessons, { day: 7, concepts: ['alpha'] }] }, '', missed).concepts.shaky).toEqual(['alpha']);
+  });
+
+  it('keeps a carried-over score in its place among its own revision\'s retests', () => {
+    // Revision 1: lesson 1 scored alpha 0.2, then a retest after six lessons passed it.
+    const carried = {
+      revision: '2', carryover: { from: '1', lessons: { 1: 1 } },
+      lessons: [{ day: 1, concepts: ['alpha'], status: 'completed' }, ...[2, 3, 4, 5, 6].map((day) => ({ day, concepts: ['gamma'], status: 'completed' })), { day: 7, concepts: ['gamma'] }],
+    };
+    const lowAlpha = `## Concept scores\n- [1,[["alpha",0.2]]]\n${[2, 3, 4, 5, 6].map((day) => `- [${day},[["gamma",0.9]],"2"]`).join('\n')}\n`;
+    const passed = parseRetested(feedback(['- alpha — passed after 6 lessons']));
+    const evaluation = evaluatePractice(lowAlpha, carried, '', passed);
+    expect(evaluation.model.concepts.solid).toContain('alpha');
+    expect(evaluation.directives.filter((d) => d.target === 'alpha')).toEqual([]);
+    // A retest taken before that lesson is older than its score.
+    expect(buildStudentModel(lowAlpha, carried, '', parseRetested(feedback(['- alpha — passed after 0 lessons']))).concepts.shaky).toEqual(['alpha']);
+    // A grade earned in revision 2 is newer than any revision 1 retest.
+    const regraded = `${lowAlpha}- [1,[["alpha",0.2]],"2"]\n`;
+    expect(buildStudentModel(regraded, carried, '', passed).concepts.shaky).toEqual(['alpha']);
+  });
+
   it('names the revision a retest was taken in, and reads it back', () => {
     const retested = withRetest({ beta: { at: 4, passed: false } }, { concept: 'alpha', passed: true }, v2);
     expect(retested).toEqual({ beta: { at: 4, passed: false }, alpha: { at: 1, passed: true, revision: '2' } });
