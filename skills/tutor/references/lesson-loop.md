@@ -221,7 +221,8 @@ Computed from `learning.md` and the finished lessons.
   The first that applies: accuracy above 0.8 and not declining, one up; accuracy below 0.4,
   one down; plateaued and above 0.5, one up; declining, one down. Keep within 1-5. Labels
   1-5: review, accessible, standard, challenging, peak.
-- **Shaky and solid concepts:** go through finished lessons in order; the latest evidence
+- **Shaky and solid concepts:** go through finished lessons in order (lessons the `carryover`
+  brought from an earlier revision first, then this revision's); the latest evidence
   wins. `correct`, `delivered`, `high` or `engaged` makes a lesson's concepts solid;
   `incorrect` or `minimal` makes them shaky; `partial` and `brief` change nothing. A
   retest in `## Retested` overrides, for its one concept, every lesson among the first N

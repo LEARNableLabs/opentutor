@@ -75,7 +75,9 @@ Link fixes, wording and typo fixes keep the revision.
   A retest in `practice-feedback.md` names its revision too (`… after 3 lessons in revision 2`);
   one from an earlier revision ranks before every lesson earned in the new one, so their grades
   win, and counts only for a concept the new course still teaches. A score the `carryover`
-  brings keeps its place among its own revision's retests (its lesson number there).
+  brings keeps its place among its own revision's retests (its lesson number there), and its
+  lesson counts as finished before every lesson of the new revision, wherever the new course
+  places it.
   The file's directives name their revision as well (`Revision: 2`); at the next lesson start
   under another revision they are worked out again for the course served.
 - `carryover` is optional. It maps an earlier revision's lesson number to the new number of

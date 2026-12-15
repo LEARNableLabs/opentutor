@@ -342,6 +342,40 @@ describe('retests in practice-feedback.md', () => {
     expect(buildStudentModel(regraded, carried, '', passed).concepts.shaky).toEqual(['alpha']);
   });
 
+  it('ranks carried-over lessons before this revision\'s own, wherever the course places them', () => {
+    // Revision 1's lesson 1 (alpha 0.2) is carried to revision 2's lesson 2; revision 2's lesson 1 then scores alpha 0.9.
+    const moved = {
+      revision: '2', carryover: { from: '1', lessons: { 1: 2 } },
+      lessons: [{ day: 1, concepts: ['alpha'], status: 'completed' }, { day: 2, concepts: ['alpha'], status: 'completed' }, { day: 3, concepts: ['beta'] }],
+    };
+    const log = '## Concept scores\n- [1,[["alpha",0.2]]]\n- [1,[["alpha",0.9]],"2"]\n';
+    expect(buildStudentModel(log, moved).concepts).toEqual({ solid: ['alpha'], shaky: [] });
+  });
+
+  it('counts a retest\'s lessons in the order they were finished, carried-over ones first', () => {
+    // Revision 1's lesson 1 (gamma) is carried to day 3. With only it complete, an alpha review is
+    // missed (at 1); day 1 then scores alpha 0.9, which is newer.
+    const gap = {
+      revision: '2', carryover: { from: '1', lessons: { 1: 3 } },
+      lessons: [{ day: 1, concepts: ['alpha'], status: 'completed' }, { day: 2, concepts: ['beta'] }, { day: 3, concepts: ['gamma'], status: 'completed' }],
+    };
+    const log = '## Concept scores\n- [1,[["gamma",0.9]]]\n- [1,[["alpha",0.9]],"2"]\n';
+    const missed = { alpha: { at: 1, passed: false, revision: '2' } };
+    expect(buildStudentModel(log, gap, '', missed).concepts.solid).toEqual(['alpha', 'gamma']);
+    // A retest that opened day 1 ranks before its grade too, and one after it outranks it.
+    expect(buildStudentModel(log, gap, '', { alpha: { at: 2, passed: false, revision: '2' } }).concepts.shaky).toEqual(['alpha']);
+  });
+
+  it('counts lessons since a carried-over shaky grade in the order they were finished', () => {
+    // Revision 1 left alpha shaky; that lesson is carried to day 6, and days 1-5 came after it.
+    const late = {
+      revision: '2', carryover: { from: '1', lessons: { 1: 6 } },
+      lessons: [...[1, 2, 3, 4, 5].map((day) => ({ day, concepts: ['gamma'], status: 'completed' })), { day: 6, concepts: ['alpha'], status: 'completed' }, { day: 7, concepts: ['gamma'] }],
+    };
+    const log = `## Concept scores\n- [1,[["alpha",0.2]]]\n${[1, 2, 3, 4, 5].map((day) => `- [${day},[["gamma",0.9]],"2"]`).join('\n')}\n`;
+    expect(evaluatePractice(log, late, '').directives).toContainEqual(expect.objectContaining({ type: 'BLOCK', target: 'alpha' }));
+  });
+
   it('names the revision a retest was taken in, and reads it back', () => {
     const retested = withRetest({ beta: { at: 4, passed: false } }, { concept: 'alpha', passed: true }, v2);
     expect(retested).toEqual({ beta: { at: 4, passed: false }, alpha: { at: 1, passed: true, revision: '2' } });
