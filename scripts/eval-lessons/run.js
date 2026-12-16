@@ -100,7 +100,11 @@ async function seedStudent(tree, entry, dir) {
   if (entry.state !== 'first') {
     // REVISIT makes a mid-course lesson open on a retrieval check; BLOCK makes it a review.
     const directive = entry.state === 'block' ? '**BLOCK** [critical]' : '**REVISIT** [high]';
-    await store.writeDomainFile(entry.topic, 'practice-feedback.md', `# Practice Feedback\n\n## Directives\n- ${directive}: ${entry.priorConcept} — set up by the lesson eval\n`);
+    // #336: directives count one revision's lessons; unnamed, they belong to revision "1" and a
+    // rebuilt course works them out again, losing the one set up here.
+    const revision = curriculum.revision == null ? '1' : String(curriculum.revision);
+    const header = revision === '1' ? '' : `Revision: ${revision}\n`;
+    await store.writeDomainFile(entry.topic, 'practice-feedback.md', `# Practice Feedback\n${header}\n## Directives\n- ${directive}: ${entry.priorConcept} — set up by the lesson eval\n`);
   }
   return { store, db };
 }
