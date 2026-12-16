@@ -27,12 +27,21 @@ Never write any of them into the skill's own `domains/` folder: it is read-only 
 1. **Find the lesson.** Read the topic's `curriculum.json`, then `completions.json`:
 
    ```json
-   { "<slug>": { "<day>": { "date": "YYYY-MM-DD", "engagement": "<grade>" } } }
+   { "<course key>": { "<day>": { "date": "YYYY-MM-DD", "engagement": "<grade>" } } }
    ```
 
-   `<day>` is the lesson's `day` or `lesson` number. A lesson listed there, or marked
-   `completed` in the curriculum, is done; the next lesson is the first that is not.
-2. **Read `practice-feedback.md` first.** Its directives are binding.
+   `<day>` is the lesson's `day` or `lesson` number. A lesson number means something only
+   in one revision of a course, so the course key is the slug when the curriculum names no
+   `revision` (or `"1"`), and `<slug>@<revision>` otherwise. A lesson listed under that key,
+   or marked `completed` in the curriculum, is done; the next lesson is the first that is
+   not. Other keys for the same slug belong to earlier revisions: keep them, never count
+   them, except for lessons the curriculum's `carryover` maps (see
+   [curriculum-format.md](curriculum-format.md#revisions)).
+2. **Read `practice-feedback.md` first.** Its directives are binding for the revision they
+   name: a `Revision: R` line under `Updated:` (none means `"1"`). When that is not the
+   course's revision, they count another course's lessons: ignore them, run
+   [the practice rules](#the-practice-rules) on the current `learning.md` for the course
+   served, keeping the file's retest lines, and follow the directives that gives.
 3. **Read `learning.md`** for the student model (see [The student model](#the-student-model)).
 
 A missing file means nothing has happened yet.
@@ -149,10 +158,11 @@ records nothing.
      characters: `high`
    - three or more answers averaging over 15 characters, or an average over 30: `engaged`
    - average over 10: `brief`; otherwise `minimal`
-3. **Record completion** in `completions.json` with that grade (not for a review), and add
-   the session to `progress.json`.
+3. **Record completion** in `completions.json` under the course key of the revision you
+   taught from, with that grade (not for a review), and add the session to `progress.json`.
 4. **Rewrite `learning.md`** (below). Read the old one first for its ratings.
-5. **Run the practice rules** and rewrite `practice-feedback.md`.
+5. **Run the practice rules** and rewrite `practice-feedback.md`. When the course's revision
+   is not "1", put `Revision: R` on the line after `Updated:`.
 
 ### learning.md
 
@@ -200,6 +210,12 @@ Goal was: Predict where two rival shops will open
   concept stays as `on []`. Then add this session's: the retrieval step's rating is about
   the retrieval concept, any other about the lesson's concepts (a review's, about its
   concept). Keep the newest 20. Leave the section out when there are none.
+- **Concept scores:** the file's last section, `## Concept scores`. Carry its rows forward
+  unchanged, every revision's. Then, unless a row for this lesson and revision is already
+  there, add one for the lesson just finished (not a review):
+  `- [<day>, [], "<revision>", <lessons finished before it>, <now, ms since 1970>]`. It says
+  when the lesson was finished, which orders it if a rebuilt course carries it over. (The
+  web server writes this section itself, with the lesson's concept scores in place of `[]`.)
 
 ### The student model
 
@@ -216,13 +232,24 @@ Computed from `learning.md` and the finished lessons.
   The first that applies: accuracy above 0.8 and not declining, one up; accuracy below 0.4,
   one down; plateaued and above 0.5, one up; declining, one down. Keep within 1-5. Labels
   1-5: review, accessible, standard, challenging, peak.
-- **Shaky and solid concepts:** go through finished lessons in order; the latest evidence
+- **Shaky and solid concepts:** go through finished lessons in order (lessons the `carryover`
+  brought from an earlier revision first, then this revision's); the latest evidence
   wins. `correct`, `delivered`, `high` or `engaged` makes a lesson's concepts solid;
   `incorrect` or `minimal` makes them shaky; `partial` and `brief` change nothing. A
   retest in `## Retested` overrides, for its one concept, every lesson among the first N
-  finished: passed is solid, missed is shaky. Keep the first 10 of each.
+  finished: passed is solid, missed is shaky. A retest line ending `in revision R` counts
+  lessons of revision R of the course; under any other revision it overrides only scores the
+  carryover brought from R, for lessons that stood before position N there (the row's position,
+  or its lesson number minus 1 in a row without one), and it is ignored for a
+  concept the course no longer teaches. When the retest line ends `on <time>` and the
+  lesson's score row records when it was earned, the later of the two wins instead. Carried
+  lessons go in the order they were finished, by their rows' times (every lesson finished
+  gets a row, `[day, [], …]` when it scored nothing); those whose rows don't say when come
+  first, in the order of their lesson numbers in the revision they came from.
+  Keep the first 10 of each.
 - **Confidently wrong:** concepts whose newest rating is 4 or 5 with a score below 0.4,
-  newest first.
+  newest first, leaving out any the course no longer teaches or grades (a rebuilt course
+  dropped it).
 
 ### The practice rules
 
@@ -230,6 +257,10 @@ First update the retest results. A review retests its concept and passes as abov
 that opened on a retrieval question retests that concept, passing on a retrieval score of
 0.7 or more; with no score, it shows nothing. Write the result as
 `- <concept> — passed after N lessons` (or `missed`), replacing any earlier line for it.
+When the course's revision is not "1", end the line with ` in revision R`, the revision the
+lesson was taught from; then ` on <time>`, when the session began (ISO, e.g.
+`2026-12-15T22:54:47.000Z`). Rewriting the file yourself, you write both; the web server
+writes them for its lessons.
 N is the number of finished lessons, minus 1 when the retest opened the lesson just
 finished. Keep all other lines.
 

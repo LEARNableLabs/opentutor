@@ -35,7 +35,11 @@ vi.stubEnv('OPENAI_BASE_URL', 'http://test.invalid');
 vi.stubEnv('SUPABASE_URL', '');
 write(path.join(workspace, 'USER.md'), 'Owner profile');
 write(path.join(workspace, 'tutor/progress.json'), { active_topics: [slug], history: [], schedule: {} });
-write(path.join(workspace, 'tutor/completions.json'), { alpha: { 1: { date: '2025-01-03', engagement: 'correct' } } });
+// #336: a rebuilt course's completions, saved by the web under `<slug>@<revision>`, import too.
+write(path.join(workspace, 'tutor/completions.json'), {
+  alpha: { 1: { date: '2025-01-03', engagement: 'correct' } },
+  'alpha@2': { 1: { date: '2025-01-04', engagement: 'correct' } },
+});
 write(path.join(workspace, 'tutor/domains/alpha/learning.md'), 'Owner learning log');
 write(path.join(workspace, 'students/22/USER.md'), 'Second learner profile');
 write(path.join(data, 'domains/alpha/curriculum.json'), { topic: 'Alpha', slug, lessons: [lesson(1), lesson(2), lesson(3)] });
@@ -137,6 +141,7 @@ it('keeps taps bound to the saved question and uses the shared key, completion a
   expect(state.readProgress().spaced_repetition['alpha::alpha'].reps).toBe(0);
   expect(state.readDomainFile(slug, 'learning.md')).toContain('diagnostic=1');
   expect(JSON.parse(fs.readFileSync(path.join(workspace, 'tutor/completions.json'))).alpha).toHaveProperty('1.engagement', 'correct');
+  expect(JSON.parse(fs.readFileSync(path.join(workspace, 'tutor/completions.json')))['alpha@2']).toHaveProperty('1.engagement', 'correct');
 });
 
 it('sends a safety reply without buttons and keeps the current question for the next answer', async () => {

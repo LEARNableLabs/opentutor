@@ -53,11 +53,16 @@ function postgrest({ failing = [], overlapProgress = false } = {}) {
       else if (!new Headers(init.headers).get('Prefer')?.includes('resolution=ignore-duplicates')) rows[i] = row;
       return new Response(null, { status: 201 });
     }
-    // Every filter the store sends here is an equality, `column=eq.value`.
-    const found = rows.filter((r) => [...searchParams].every(([k, v]) => {
+    // The store filters on equality, `column=eq.value`, and on a list, `column=in.(a,b)` (#336).
+    const filtered = rows.filter((r) => [...searchParams].every(([k, v]) => {
       const value = k === 'value->>turnVersion' ? r.value?.turnVersion : r[k];
+      if (v.startsWith('in.(')) return v.slice(4, -1).split(',').map((x) => x.replace(/^"|"$/g, '')).includes(String(value));
       return !v.startsWith('eq.') || String(value) === v.slice(3);
     }));
+    // A paged read (`.range()`) sends offset and limit, as PostgREST pages.
+    const offset = Number(searchParams.get('offset') ?? 0);
+    const limit = searchParams.has('limit') ? Number(searchParams.get('limit')) : Infinity;
+    const found = init.method === 'GET' ? filtered.slice(offset, offset + limit) : filtered;
     if (init.method === 'PATCH') {
       for (const row of found) Object.assign(row, JSON.parse(init.body));
       return Response.json(found);

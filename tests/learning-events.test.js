@@ -86,6 +86,8 @@ it('finishes a lesson without waiting for a second curriculum read', async () =>
 
   const readCurriculum = state.readCurriculum.bind(state);
   vi.spyOn(state, 'readCurriculum')
+    // #336: the turn's revision check, then completeLesson's read; the reads after the save never answer.
+    .mockImplementationOnce(readCurriculum)
     .mockImplementationOnce(readCurriculum)
     .mockImplementation(() => new Promise(() => {}));
 

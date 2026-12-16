@@ -34,7 +34,8 @@ function fakePostgrest() {
     let inserted;
     const match = (row) => filters.every(([op, col, val]) =>
       op === 'eq' ? String(row[col]) === String(val)
-        : op === 'like' ? String(row[col]).startsWith(val.replace(/%$/, ''))
+        : op === 'in' ? val.map(String).includes(String(row[col]))
+          : op === 'like' ? String(row[col]).startsWith(val.replace(/%$/, ''))
           : op === 'lt' ? String(row[col]) < String(val)
             : String(row[col]) >= String(val));
     const compare = (a, b) => {
@@ -45,6 +46,7 @@ function fakePostgrest() {
     const builder = {
       _rows: () => db[table].filter(match).sort(compare).slice(span[0], Math.min(span[1], span[0] + fake.maxRows)),
       eq(col, val) { filters.push(['eq', col, val]); return builder; },
+      in(col, vals) { filters.push(['in', col, vals]); return builder; },
       gte(col, val) { filters.push(['gte', col, val]); return builder; },
       lt(col, val) { filters.push(['lt', col, val]); return builder; },
       like(col, val) { filters.push(['like', col, val]); return builder; },
@@ -216,6 +218,59 @@ describe('on a read-only filesystem, as on Vercel', () => {
     const [entry] = (await s.readProgress()).history;
     expect(entry.at).toBe(new Date(Date.parse(entry.at)).toISOString()); // #310: when, not only which UTC date
     expect(entry.date).toBe(entry.at.slice(0, 10));
+  });
+
+  it('keys completions by course revision, so a rebuilt course starts clean (#336)', async () => {
+    const s = store().forStudent('alice');
+    await s.markLessonComplete('game-theory', 1, 'engaged');
+    const file = path.join(root, 'skills', 'tutor', 'domains', 'game-theory', 'curriculum.json');
+    fs.writeFileSync(file, JSON.stringify({
+      topic: 'Game theory', revision: '2', carryover: { from: '1', lessons: { 1: 3 } },
+      lessons: [{ lesson: 1, title: 'New A' }, { lesson: 2, title: 'New B' }, { lesson: 3, title: 'Old A, unchanged' }]
+        .map((lesson) => ({ ...lesson, status: 'pending' })),
+    }));
+    freeze();
+
+    expect((await s.readCurriculum('game-theory')).lessons.map((l) => l.status === 'completed')).toEqual([false, false, true]);
+    expect((await s.getNextLesson('game-theory')).title).toBe('New A');
+    await s.markLessonComplete('game-theory', 1, 'engaged');
+    expect(client.db.lessons_completed.map(({ slug, day }) => [slug, day]))
+      .toEqual([['game-theory', 1], ['game-theory@2', 1]]);
+    const [topic] = (await s.listTopicProgress()).filter(({ slug }) => slug === 'game-theory');
+    expect(topic).toMatchObject({ completed: 2, total: 3, revision: '2' });
+    expect((await s.readProgress()).history.map(({ lesson, revision }) => [lesson, revision])).toEqual([[1, undefined], [1, '2']]);
+  });
+
+  it('reads every page of a rebuilt course\'s completions, both revisions together (#336)', async () => {
+    const s = store().forStudent('alice');
+    await s.markLessonComplete('game-theory', 1, 'engaged', { revision: '1' });
+    await s.markLessonComplete('game-theory', 2, 'engaged', { revision: '1' });
+    await s.markLessonComplete('game-theory', 1, 'engaged', { revision: '2' });
+    await s.markLessonComplete('game-theory', 2, 'engaged', { revision: '2' });
+    const file = path.join(root, 'skills', 'tutor', 'domains', 'game-theory', 'curriculum.json');
+    fs.writeFileSync(file, JSON.stringify({
+      topic: 'Game theory', revision: '2', carryover: { from: '1', lessons: { 1: 3 } },
+      lessons: [1, 2, 3].map((lesson) => ({ lesson, title: `L${lesson}`, status: 'pending' })),
+    }));
+    freeze();
+    client.maxRows = 1;
+    expect((await s.readCurriculum('game-theory')).lessons.map((l) => l.status)).toEqual(['completed', 'completed', 'completed']);
+  });
+
+  it('reads every revision a carryover lists (#336)', async () => {
+    const s = store().forStudent('alice');
+    await s.markLessonComplete('game-theory', 1, 'engaged', { revision: '1' });
+    await s.markLessonComplete('game-theory', 2, 'engaged', { revision: '2' });
+    const file = path.join(root, 'skills', 'tutor', 'domains', 'game-theory', 'curriculum.json');
+    fs.writeFileSync(file, JSON.stringify({
+      topic: 'Game theory', revision: '3', carryover: [{ from: '2', lessons: { 2: 2 } }, { from: '1', lessons: { 1: 3 } }],
+      lessons: [1, 2, 3].map((lesson) => ({ lesson, title: `L${lesson}`, status: 'pending' })),
+    }));
+    freeze();
+    const lessons = (await s.readCurriculum('game-theory')).lessons;
+    expect(lessons.map((l) => [l.status, l.carriedFrom])).toEqual([
+      ['pending', undefined], ['completed', { revision: '2', day: 2 }], ['completed', { revision: '1', day: 1 }],
+    ]);
   });
 
   it('keeps the completion across a restart', async () => {

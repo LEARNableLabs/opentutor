@@ -134,7 +134,9 @@ describe('the worked example', () => {
 
   it('shows learning.md exactly as lib/core writes it', async () => {
     const { learning } = await run();
-    expect(timeless(learning)).toBe(`${timeless(example('learning.md'))}\n${PRIOR_SCORES}`);
+    // #336: a lesson with no concept scores still gets a row saying when it was finished.
+    const finished = (text) => text.replace(/^(- \[7,\[\],"1",null,)\d+\]$/m, '$1T]');
+    expect(finished(timeless(learning))).toBe(`${timeless(example('learning.md'))}\n${PRIOR_SCORES}\n- [7,[],"1",null,T]`);
   });
 
   it('shows practice-feedback.md exactly as the practice rules write it', async () => {

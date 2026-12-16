@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createStateGetter } from '../../api/_lib/init.js';
 import { hasProfileContent } from '../../lib/core/onboarding-profile.js';
-import { completionsFile } from '../../lib/core/progress.js';
+import { completionsFile, isCourseKey } from '../../lib/core/progress.js';
 import { conceptKey } from '../../lib/core/spaced-repetition.js';
 import { findStudent } from '../../lib/core/students.js';
 import { PATHS, TELEGRAM } from './config.js';
@@ -97,7 +97,8 @@ export async function migrateBotLessonFiles(state, workspace, canImport) {
     }
   }
   for (const [slug, lessons] of Object.entries(completions || {})) {
-    if (!validTopicSlug(slug) || !lessons || typeof lessons !== 'object' || Array.isArray(lessons)
+    // #336: a rebuilt course's completions are kept under `<slug>@<revision>`.
+    if (!isCourseKey(slug) || !lessons || typeof lessons !== 'object' || Array.isArray(lessons)
       || Object.entries(lessons).some(([day, record]) => !/^\d+$/.test(day) || typeof record?.date !== 'string')) {
       throw new LegacyLessonStateError(workspace, completionFile, 'TypeError');
     }
