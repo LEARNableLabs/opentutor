@@ -12,6 +12,7 @@ function browser({ held, server = {}, hold }) {
   const local = held && { endpoint: held.endpoint, options: { applicationServerKey: held.key.buffer }, unsubscribe: vi.fn(async () => true), toJSON: () => ({ endpoint: held.endpoint }) };
   const fresh = { endpoint: 'https://fcm.googleapis.com/fcm/send/fresh', unsubscribe: vi.fn(async () => true), toJSON: () => ({ endpoint: 'https://fcm.googleapis.com/fcm/send/fresh' }) };
   let current = local || null;
+  for (const sub of [local, fresh]) if (sub) sub.unsubscribe = vi.fn(async () => { if (current === sub) current = null; return true; });
   const pushManager = { getSubscription: vi.fn(async () => current), subscribe: vi.fn(async () => (current = fresh)) };
   const registration = { pushManager };
   const nodes = {};
@@ -171,4 +172,33 @@ it('a slow load does not uncheck a switch the student turned on meanwhile', asyn
   answer();
   await loading;
   expect(toggle.checked).toBe(true);
+});
+
+it('an opt-in saving across a failed sign-out takes back what the sign-out unsubscribed', async () => {
+  let release;
+  const b = browser({ hold: new Promise((resolve) => { release = resolve; }) });
+  const { loadReminders, forgetRemindersHere, signOutFailed } = await import('../public/js/reminders.js');
+  await loadReminders();
+  const toggle = b.node('reminders-toggle');
+  toggle.checked = true;
+  b.node('reminders-status').textContent = 'On. You’ll get one reminder on days when something is ready to review.';
+  const opting = toggle.listeners.change({ currentTarget: toggle });
+  await vi.waitFor(() => expect(b.calls.some((c) => c.method === 'POST')).toBe(true));
+  const leaving = forgetRemindersHere(); // unsubscribes, then waits on the save
+  await vi.waitFor(() => expect(b.fresh.unsubscribe).toHaveBeenCalled());
+  await signOutFailed(); // the sign-out timed out and logout failed: its cleanup stops
+  release();
+  await Promise.all([opting, leaving]);
+  expect(b.calls.filter((c) => c.method === 'DELETE').map((c) => c.url)).toEqual([`/api/user?push=1&endpoint=${encodeURIComponent(b.fresh.endpoint)}`]);
+  expect(toggle.checked).toBe(false);
+  expect(toggle.disabled).toBe(false);
+});
+
+it('a load that finds reminders off clears an earlier "On." message', async () => {
+  const b = browser({});
+  const { loadReminders } = await import('../public/js/reminders.js');
+  b.node('reminders-status').textContent = 'On. You’ll get one reminder on days when something is ready to review.';
+  await loadReminders();
+  expect(b.node('reminders-toggle').checked).toBe(false);
+  expect(b.node('reminders-status').textContent).toBe('');
 });

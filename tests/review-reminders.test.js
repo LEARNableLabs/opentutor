@@ -74,10 +74,10 @@ describe('pushRequest', () => {
 
   it('keeps the subscription in the student\'s store and only an index row in the shared one', async () => {
     expect((await subscribe('ada')).body).toEqual({ subscribed: true });
-    expect(JSON.parse(studentState('ada').readKV('push_subscription'))).toEqual({ subscription: SUB, timeZone: 'Europe/Rome' });
+    expect(JSON.parse(studentState('ada').readKV('push_subscription'))).toEqual({ subscription: SUB, timeZone: 'Europe/Rome', rev: expect.any(String) });
     const [row] = root.listKV(PUSH_INDEX);
     expect(row.key).toBe('push_sub:ada');
-    expect(JSON.parse(row.value)).toEqual({ sub: expect.stringMatching(/^[\w-]{22}$/) }); // no endpoint, no time zone
+    expect(JSON.parse(row.value)).toEqual({ sub: expect.stringMatching(/^[\w-]{22}$/), rev: expect.any(String) }); // no endpoint, no time zone
     expect(row.value).not.toContain('fcm.googleapis.com'); // no endpoint in the shared store
     expect(root.readKV('push_subscription')).toBeFalsy();
 
@@ -88,7 +88,7 @@ describe('pushRequest', () => {
 
   it('drops a time zone the browser could not have sent', async () => {
     await subscribe('ada', { subscription: SUB, timeZone: 'Not/AZone' });
-    expect(JSON.parse(studentState('ada').readKV('push_subscription'))).toEqual({ subscription: SUB });
+    expect(JSON.parse(studentState('ada').readKV('push_subscription'))).toEqual({ subscription: SUB, rev: expect.any(String) });
   });
 });
 
@@ -351,6 +351,29 @@ describe('sendDueReminders', () => {
     const send = vi.fn(async () => {});
     expect(await run(send)).toMatchObject({ sent: 1 });
     expect(send.mock.calls[0][0].endpoint).toBe(other.endpoint);
+  });
+
+  it('a sync from an earlier save cannot land after the same subscription is saved again (#593)', async () => {
+    await subscribe('ada'); // A
+    const other = { ...SUB, endpoint: 'https://fcm.googleapis.com/fcm/send/other' };
+    const cas = root.compareAndSetKV.bind(root);
+    let reached, resume;
+    const atCas = new Promise((r) => { reached = r; });
+    const gate = new Promise((r) => { resume = r; });
+    root.compareAndSetKV = async (k, expected, next) => {
+      if (k === 'push_sub:ada' && reached) { const hit = reached; reached = null; hit(); await gate; }
+      return cas(k, expected, next);
+    };
+    const saveB = subscribe('ada', { subscription: other }); // its sync reads the row, then waits
+    await atCas;
+    await subscribe('ada'); // A again, while B's sync is still pending
+    resume();
+    await saveB;
+    root.compareAndSetKV = cas;
+    dueOn(studentState('ada'), '2026-12-16');
+    const send = vi.fn(async () => {});
+    expect(await run(send)).toMatchObject({ sent: 1 });
+    expect(send.mock.calls[0][0].endpoint).toBe(SUB.endpoint);
   });
 
   it('never deletes a row itself: decommissioning removes it, while the account cannot subscribe', async () => {

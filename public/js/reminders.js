@@ -56,6 +56,7 @@ async function load() {
   toggle.checked = !!data.subscribed && Notification.permission === 'granted' && local?.endpoint === data.endpoint;
   if (data.retired) show('Reminders stopped reaching this browser. Turn them on again to renew them.');
   else if (data.subscribed && !toggle.checked) show('Reminders are on in another browser. Turning them on here moves them to this one.');
+  else if (!toggle.checked) show(''); // an earlier "On." no longer holds
   if (Notification.permission === 'denied') {
     toggle.disabled = true;
     show('Notifications are blocked for this site. Allow them in your browser settings to get reminders.');
@@ -97,6 +98,16 @@ async function turnOn(toggle) {
     toggle.checked = false;
     const data = await res.json().catch(() => null);
     show(data?.error || 'Could not turn on reminders. Please try again.');
+    return;
+  }
+  // A sign-out that started while this was saving unsubscribed this browser: what was saved
+  // then reaches no one. The sign-out's own cleanup removes it; if that sign-out has since
+  // failed, its cleanup stopped, so this takes it back.
+  const still = await localSubscription().catch(() => null);
+  if (still?.endpoint !== subscription.endpoint) {
+    toggle.checked = false;
+    if (!signingOut) await removeHere(subscription.endpoint).catch(() => {});
+    show('Reminders were not turned on. Please try again.');
     return;
   }
   show('On. You’ll get one reminder on days when something is ready to review.');
