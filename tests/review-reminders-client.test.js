@@ -202,3 +202,13 @@ it('a load that finds reminders off clears an earlier "On." message', async () =
   expect(b.node('reminders-toggle').checked).toBe(false);
   expect(b.node('reminders-status').textContent).toBe('');
 });
+
+it('after logout, drops a subscription another tab made while this one signed out', async () => {
+  const b = browser({});
+  const { forgetRemindersHere, dropBrowserSubscription } = await import('../public/js/reminders.js');
+  await forgetRemindersHere(); // nothing here yet
+  await b.pushManager.subscribe({}); // another tab subscribes and saves
+  await dropBrowserSubscription();
+  expect(b.fresh.unsubscribe).toHaveBeenCalled();
+  expect(await b.pushManager.getSubscription()).toBeNull();
+});

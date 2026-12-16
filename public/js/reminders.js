@@ -96,6 +96,7 @@ async function turnOn(toggle) {
   });
   if (!res.ok) {
     toggle.checked = false;
+    await subscription.unsubscribe().catch(() => {}); // saved nowhere, so it reaches no one
     const data = await res.json().catch(() => null);
     show(data?.error || 'Could not turn on reminders. Please try again.');
     return;
@@ -172,6 +173,21 @@ export async function forgetRemindersHere() {
     // An opt-in already saving finishes first, so the removal below finds what it saved.
     await pending?.catch(() => {});
     if (local && attempt === signOutAttempt) await removeHere(local.endpoint);
+  } catch {
+    // Signing out goes ahead.
+  }
+}
+
+/**
+ * After logout: drop whatever push subscription this browser now holds. The flags above guard
+ * only this tab, and the subscription is shared by every tab, so one another tab made while this
+ * one was signing out is dropped here. Its saved record then reaches no browser (#593).
+ */
+export async function dropBrowserSubscription() {
+  try {
+    if (!supported()) return;
+    const local = await localSubscription();
+    await local?.unsubscribe();
   } catch {
     // Signing out goes ahead.
   }
