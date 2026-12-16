@@ -154,11 +154,15 @@ export class TelegramChannel extends BaseChannel {
     const body = {
       chat_id: chatId,
       question,
-      options: pollOptions,
+      // Bot API 7.3 made options InputPollOption objects; plain strings are no longer documented.
+      options: pollOptions.map((option) => (typeof option === 'string' ? { text: option } : option)),
       is_anonymous: false,
     };
     if (quiz.correctOptionId !== undefined) {
       body.type = 'quiz';
+      // Bot API 9.6 (April 2026) replaced correct_option_id with correct_option_ids. Both are
+      // sent: Telegram ignores a parameter it doesn't know, so either server version gets one.
+      body.correct_option_ids = [quiz.correctOptionId];
       body.correct_option_id = quiz.correctOptionId;
       if (quiz.explanation) body.explanation = quiz.explanation;
     }
