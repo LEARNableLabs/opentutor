@@ -6,7 +6,7 @@ import { TutorStore } from '../lib/core/store.js';
 import { TutorState } from '../lib/core/state.js';
 import { lessonTurn } from '../lib/core/lesson-turn.js';
 import { whereYouAre } from '../lib/core/welcome.js';
-import { buildStudentModel, parseConceptScoreRows, parseConceptScores } from '../lib/core/student-model.js';
+import { buildStudentModel, carriedScores, completedInOrder, parseConceptScoreRows, parseConceptScores } from '../lib/core/student-model.js';
 import { carryConceptScores } from '../lib/core/lesson-completion.js';
 import { evaluatePractice, formatPracticeFeedback, parseRetested, withRetest } from '../lib/core/deliberate-practice.js';
 import {
@@ -408,6 +408,19 @@ describe('retests in practice-feedback.md', () => {
     };
     const log = '## Concept scores\n- [6,[["alpha",0.2]]]\n- [7,[["gamma",0.9]],"2"]\n';
     expect(evaluatePractice(log, same, '').directives.filter((d) => d.type === 'BLOCK')).toEqual([]);
+  });
+
+  it('keeps unscored carried completions after a timed score they followed', () => {
+    // Revision 1 failed alpha on day 1 (a timed row), then skipped days 2-6; all six carry into revision 2.
+    const carry = Object.fromEntries([1, 2, 3, 4, 5, 6].map((day) => [day, day]));
+    const v2 = {
+      revision: '2', carryover: { from: '1', lessons: carry },
+      lessons: [...[1, 2, 3, 4, 5, 6].map((day) => ({ day, concepts: [day === 1 ? 'alpha' : 'beta'], status: 'completed', carriedFrom: { revision: '1', day } })),
+        { day: 7, concepts: ['gamma'] }],
+    };
+    const log = '## Concept scores\n- [1,[["alpha",0.2]],"1",0,100]\n';
+    expect(completedInOrder(v2, carriedScores(log, v2)).map((l) => l.day)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(evaluatePractice(log, v2, '').directives.filter((d) => d.type === 'BLOCK')).not.toEqual([]);
   });
 
   it('carries from each revision a carryover lists, so a lesson survives two rebuilds', async () => {
