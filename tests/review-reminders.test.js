@@ -200,6 +200,21 @@ describe('sendDueReminders', () => {
     expect(await get()).toMatchObject({ subscribed: true, retired: false, endpoint: renewed.endpoint });
   });
 
+  it.each([[410], [500]])('gives the day back when a send fails (%i) while a new subscription is saved', async (statusCode) => {
+    dueOn(studentState('ada'), '2026-12-16');
+    const renewed = { ...SUB, endpoint: `${SUB.endpoint}-renewed` };
+    await run(vi.fn(async () => {
+      await subscribe('ada', { subscription: renewed, timeZone: 'Europe/Rome' }); // another browser, mid-send
+      throw Object.assign(new Error('failed'), { statusCode });
+    }));
+    const row = JSON.parse(root.readKV('push_sub:ada'));
+    expect(row.last).toBeUndefined();
+    expect(row.gone).toBeUndefined(); // the row names the new subscription, which isn't retired
+    const send = vi.fn(async () => {});
+    expect(await run(send)).toMatchObject({ sent: 1 });
+    expect(send.mock.calls[0][0].endpoint).toBe(renewed.endpoint);
+  });
+
   it('sends once to a subscriber when two runs overlap', async () => {
     dueOn(studentState('ada'), '2026-12-16');
     let release;
