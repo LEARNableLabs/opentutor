@@ -236,6 +236,20 @@ describe('sendDueReminders', () => {
     expect(root.listKV(PUSH_INDEX)).toEqual([{ key: 'push_sub:ada', value: '{}' }]);
   });
 
+  it('still reminds a student whose row lost its subscription to an overlapping turn-off (#593)', async () => {
+    dueOn(studentState('ada'), '2026-12-16');
+    // Browser A's turn-off cleared the row just after browser B saved a new subscription.
+    await subscribe('ada', { subscription: { ...SUB, endpoint: `${SUB.endpoint}-b` }, timeZone: 'Europe/Rome' });
+    root.writeKV('push_sub:ada', '{}');
+    const get = await pushRequest({ state: studentState('ada'), root, userId: 'ada' }, { method: 'GET', env: ENV });
+    expect(get.body).toMatchObject({ subscribed: true });
+    const send = vi.fn(async () => {});
+    expect(await run(send)).toMatchObject({ sent: 1 });
+    expect(send.mock.calls[0][0].endpoint).toBe(`${SUB.endpoint}-b`);
+    expect(JSON.parse(root.readKV('push_sub:ada'))).toMatchObject({ sub: expect.any(String), last: '2026-12-16' });
+    expect(await run(send)).toMatchObject({ sent: 0 });
+  });
+
   it('keeps today\'s claim when reminders go off and on again during a run (#593)', async () => {
     // Turned off yesterday after a reminder, then a run reads that row and pauses.
     dueOn(studentState('ada'), '2026-12-15'); // due yesterday, still due today
