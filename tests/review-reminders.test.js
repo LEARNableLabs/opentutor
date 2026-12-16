@@ -27,6 +27,11 @@ afterEach(() => {
 });
 
 const studentState = (id) => root.forStudent(id);
+// A legacy student's status, as an operator disables and re-enables them.
+const setStatus = (id, status) => {
+  const students = JSON.parse(root.readKV('students'));
+  root.writeKV('students', JSON.stringify(students.map((x) => (x.id === id ? { ...x, status } : x))));
+};
 const subscribe = (id, body = { subscription: SUB, timeZone: 'Europe/Rome' }) =>
   pushRequest({ state: id == null ? root : studentState(id), root, userId: id }, { method: 'POST', body, env: ENV });
 // One concept due on the given day.
@@ -267,6 +272,25 @@ describe('sendDueReminders', () => {
     await stale;
     expect(await run(send)).toMatchObject({ sent: 0 }); // the claim survived
     expect(send).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the row of an account re-enabled and subscribed while its cleanup ran (#593)', async () => {
+    dueOn(studentState('ada'), '2026-12-16');
+    const send = vi.fn(async () => {});
+    expect(await run(send, { now: new Date('2026-12-16T09:00:00Z') })).toMatchObject({ sent: 1 });
+    const [{ value: before }] = root.listKV(PUSH_INDEX);
+    await setStatus('ada', 'disabled');
+    // The run deletes the disabled account's row; meanwhile the account is re-enabled and subscribes.
+    const deleteKV = root.deleteKV.bind(root);
+    const racing = Object.create(root, { deleteKV: { value: async (key) => {
+      await setStatus('ada', 'active');
+      await subscribe('ada');
+      return deleteKV(key);
+    } } });
+    expect(await sendDueReminders({ root: racing, getState: async (id) => studentState(id), send, now: NOON })).toMatchObject({ removed: 0 });
+    expect(JSON.parse(root.readKV('push_sub:ada'))).toEqual({ ...JSON.parse(before), sub: expect.any(String) }); // back, with today's claim
+    expect(await run(send)).toMatchObject({ sent: 0 });
+    expect(await run(send, { now: new Date('2026-12-17T12:00:00Z') })).toMatchObject({ sent: 1 });
   });
 
   it('never reminds someone who is not a student here, whatever their store still holds', async () => {
