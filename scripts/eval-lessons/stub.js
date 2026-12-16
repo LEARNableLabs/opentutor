@@ -4,6 +4,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { courseKey } from './skill.js';
 
 const BROKEN = /never ask (the student )?(any )?questions/i;
 
@@ -71,17 +72,27 @@ export const stubAdapter = {
 export async function stubSkillAgent({ cwd, conversation }) {
   const read = (file) => fs.readFileSync(path.join(cwd, file), 'utf8');
   const [topic] = JSON.parse(read('workspace/tutor/progress.json')).active_topics;
-  const { lessons } = JSON.parse(read(`skills/tutor/domains/${topic}/curriculum.json`));
-  const complete = JSON.parse(read('workspace/tutor/completions.json'))[topic];
+  const { lessons, revision } = JSON.parse(read(`skills/tutor/domains/${topic}/curriculum.json`));
+  const key = courseKey(topic, revision ?? '1');
+  const completions = JSON.parse(read('workspace/tutor/completions.json'));
+  const complete = completions[key] || {};
   const lesson = lessons.find((l) => !complete[l.day || l.lesson] && l.status !== 'completed');
   const stateDir = path.join(cwd, 'workspace', 'tutor', 'domains', topic);
   const feedback = path.join(stateDir, 'practice-feedback.md');
-  const prior = fs.existsSync(feedback) && fs.readFileSync(feedback, 'utf8').match(/\*\*(BLOCK|REVISIT)\*\* \[\w+\]: (.+) — /);
+  const text = fs.existsSync(feedback) ? fs.readFileSync(feedback, 'utf8') : '';
+  // lesson-loop.md: directives bind only the revision they name (none means "1").
+  const named = text.match(/^Revision: *(\S+)/m)?.[1] ?? '1';
+  const prior = named === String(revision ?? '1') && text.match(/\*\*(BLOCK|REVISIT)\*\* \[\w+\]: (.+) — /);
   const focus = prior?.[2] || lesson.concepts[0];
   const answered = conversation.filter((t) => t.role === 'student').length - 1;
   if (answered === 3) {
     fs.mkdirSync(stateDir, { recursive: true });
     fs.writeFileSync(path.join(stateDir, 'learning.md'), `# Learning Log\n\nCovered: ${focus}\n`);
+    // As lesson-loop.md says: record the lesson under its course key; a review records none.
+    if (prior?.[1] !== 'BLOCK') {
+      const day = lesson.day || lesson.lesson;
+      fs.writeFileSync(path.join(cwd, 'workspace', 'tutor', 'completions.json'), JSON.stringify({ ...completions, [key]: { ...complete, [day]: { date: '2026-01-01', engagement: 'engaged' } } }));
+    }
     return 'You worked through an example. We will build on it next time.\n<lesson-complete />';
   }
   const broken = BROKEN.test(read('skills/tutor/SKILL.md')) || BROKEN.test(read('skills/tutor/references/teaching-method.md'));

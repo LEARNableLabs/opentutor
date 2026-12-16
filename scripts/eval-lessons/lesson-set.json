@@ -27,6 +27,6 @@
   {"topic": "blacksmithing", "lesson": 6, "state": "mid", "type": "question", "subject": "crafts", "priorConcept": "coal vs gas welding heat", "misconception": "Hotter is always better for steel before you strike it."},
   {"topic": "ceramics-glazing", "lesson": 5, "state": "mid", "type": "real-world", "subject": "crafts", "priorConcept": "fluxes", "misconception": "Pure silica melts easily in an ordinary kiln."},
   {"topic": "leathercraft", "lesson": 8, "state": "block", "type": "resource-drop", "subject": "crafts", "priorConcept": "process review", "misconception": "A process review is only a verdict on whether the finished sample looks good."},
-  {"topic": "traditional-joinery", "lesson": 15, "state": "mid", "type": "teach-back", "subject": "crafts", "priorConcept": "mortise and tenon", "misconception": "A saw cuts straighter the harder you push it."},
+  {"topic": "traditional-joinery", "lesson": 15, "state": "mid", "type": "teach-back", "subject": "crafts", "priorConcept": "mortise and tenon", "misconception": "A dovetail is stronger than a mortise and tenon whichever way the joint is loaded."},
   {"topic": "calligraphy", "lesson": 1, "state": "first", "type": "mini-lesson", "subject": "crafts", "misconception": "Scripts differ only because of personal taste."}
 ]

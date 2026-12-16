@@ -283,6 +283,12 @@ describe('running the portable skill (#297)', () => {
       const out = tmpRoot('ot-eval-out-');
       const skillAgent = createSkillAgent(fakeClaude(`
         console.log('Tutor said ' + process.env.ANTHROPIC_API_KEY);
+        // As lesson-loop.md asks: record the lesson taught, or the harness won't score it (#338).
+        const fs = require('node:fs');
+        const file = 'workspace/tutor/completions.json';
+        const done = JSON.parse(fs.readFileSync(file, 'utf8'));
+        done['game-theory'] = { ...done['game-theory'], 1: { date: '2026-01-01', engagement: 'brief' } };
+        fs.writeFileSync(file, JSON.stringify(done));
         console.log('<lesson-complete />');
       `));
       const { runs } = await evaluate({ lessons: [entry('game-theory', 'first')], personas: ['minimal'], skillAgent, adapter, out });
@@ -293,6 +299,23 @@ describe('running the portable skill (#297)', () => {
       expect(result.transcript).toEqual([{ role: 'tutor', text: 'Tutor said [redacted]' }]);
       expect(JSON.stringify(adapter.calls)).toContain('Tutor said [redacted]');
       expect(JSON.stringify(adapter.calls).includes(key)).toBe(false);
+    });
+
+    it('does not score a skill lesson as one it did not teach (#338)', async ({ skip }) => {
+      if (!bwrapOk()) skip('Bubblewrap namespaces are unavailable');
+      const skillAgent = createSkillAgent(fakeClaude(`
+        const fs = require('node:fs');
+        const file = 'workspace/tutor/completions.json';
+        const done = JSON.parse(fs.readFileSync(file, 'utf8'));
+        done['game-theory'] = { 1: { date: '2026-01-01', engagement: 'brief' } }; // read the wrong key: lesson 1 again
+        fs.writeFileSync(file, JSON.stringify(done));
+        console.log('Let us begin.');
+        console.log('<lesson-complete />');
+      `));
+      const mid = entry('game-theory', 'mid');
+      const { runs } = await evaluate({ lessons: [mid], personas: ['minimal'], skillAgent, adapter: recording(), out: tmpRoot('ot-eval-out-') });
+      expect(runs.head[0].error).toBe(`The skill tutor did not record game-theory lesson ${mid.lesson}`);
+      expect(runs.head[0].scores).toBeUndefined();
     });
 
     it('keeps quoted JSON credentials out of failure reports', async ({ skip }) => {
@@ -414,6 +437,16 @@ describe('judging and reporting (#297)', () => {
     expect(summary.overall).toEqual({ n: 1, head: 2, base: 4, diff: -2 });
   });
 
+  it('does not pair a day whose lesson a rebuild changed, and says so (#338)', () => {
+    const run = (id, title, diagnose) => ({ id, lesson: id, title, persona: 'strong', ended: true, transcript: [], scores: { diagnose: { score: diagnose } } });
+    const head = [run('chem-L7-mid', 'Curved arrows, checked', 2), run('poetry-L5-mid', 'Metre', 5)];
+    const base = [run('chem-L7-mid', 'Alkene addition', 5), run('poetry-L5-mid', 'Metre', 4)];
+    expect(summarize(head, base).diagnose).toEqual({ n: 1, head: 5, base: 4, diff: 1 });
+    const report = buildReport({ runs: { head, base }, usage: { calls: 0, input: 0, output: 0 }, bound: { totalCalls: 0 } });
+    expect(report).toContain('## Not compared');
+    expect(report).toContain('- chem-L7-mid: base taught “Alkene addition”, head “Curved arrows, checked”');
+  });
+
   it('bounds lesson turns and fallback clues, with no planner call for a BLOCK review', () => {
     const lessons = [entry('game-theory', 'first'), SET.find((e) => e.state === 'block')];
     const bound = costBound(lessons, ['strong', 'minimal'], 2);
@@ -434,6 +467,20 @@ describe('npm run eval:lessons (#297)', () => {
     expect(result.stdout).toContain('14 tutor CLI invocations');
     expect(result.stdout).toContain('12 student (cheap), 2 judge (strong)');
     expect(fs.existsSync(out)).toBe(false);
+  });
+
+  it('starts a rebuilt course\'s skill case at its lesson, with its directive (#338)', () => {
+    vi.stubEnv('OPENTUTOR_EVAL_SKILL_COMMAND', 'invalid JSON');
+    const cases = ['organic-chemistry', 'traditional-joinery'].map((topic) => entry(topic, 'mid'));
+    const out = path.join(tmpRoot('ot-eval-cli-'), 'run');
+    const result = cli('--tree', 'skill', '--stub', '--lessons', cases.map(lessonId).join(','), '--personas', 'confused', '--out', out);
+    expect(result.status, result.stderr + result.stdout).toBe(0);
+    const { runs } = JSON.parse(fs.readFileSync(path.join(out, 'scores.json'), 'utf-8'));
+    for (const [i, run] of runs.head.entries()) {
+      expect(run.error).toBeUndefined(); // the stub recorded the case's own lesson, under <slug>@2
+      expect(run).toMatchObject({ ended: true });
+      expect(run.transcript[0].text).toContain(cases[i].priorConcept); // the REVISIT names revision 2
+    }
   });
 
   it('scores isolated first, mid-course and BLOCK skill cases offline on both refs (#297)', () => {

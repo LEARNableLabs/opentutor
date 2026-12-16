@@ -89,7 +89,11 @@ resource, Wikipedia or a YouTube search with a believable shape. It does not fet
 `eval/runs/<time>/` (gitignored; `--out` overrides):
 
 - `report.md`: per-dimension means overall and per student, the difference from the base,
-  the five worst transcripts, failed runs, and the calls and tokens used.
+  the five worst transcripts, failed runs, and the calls and tokens used. A case names a
+  day of a course, so when a rebuild put another lesson on that day the two sides taught
+  different lessons: such cases are listed under **Not compared** and left out of the base
+  and diff columns (#338). A skill-mode case is scored only if the tutor recorded the
+  lesson it names, under the course's revision key.
 - `scores.json`: the same numbers, with every transcript and reason.
 - `head/<lesson>--<student>.md` (and `base/…`): one readable transcript each.
 
