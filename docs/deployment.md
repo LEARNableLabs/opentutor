@@ -30,7 +30,9 @@ Import your GitHub fork into [Vercel](https://vercel.com), then configure:
 | `OPENTUTOR_ADMIN_PASSWORD` | Separate password for `/admin.html`, if provisioning students |
 | `OPENTUTOR_KEY_SECRET` | Independent secret for encrypting newly saved student provider keys |
 | `ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY`, or `OPENAI_API_KEY` | At least one LLM credential |
-| `CRON_SECRET` | Authorizes the daily keep-alive below. Any long random string; Production only |
+| `CRON_SECRET` | Authorizes the daily keep-alive and review reminders below. Any long random string; Production only |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Optional: browser review reminders (#593). Generate a pair once with `npx web-push generate-vapid-keys` |
+| `VAPID_SUBJECT` | Optional: a `mailto:` or `https:` contact for push services, sent with every reminder |
 
 Click Deploy. Open the deployment URL, enter the web password, and select a topic. `/admin.html` uses the separate admin password. Provisioned students sign in using their individual access tokens; see Student sign-in below.
 
@@ -41,6 +43,10 @@ Pushes to `main` deploy to production on their own. `scripts/deploy-vercel.js` d
 ### Keeping a free Supabase project awake
 
 A free-tier Supabase project pauses after about a week without activity. It can be restored from the dashboard for up to a year after that ([Supabase](https://supabase.com/docs/guides/platform/free-project-pausing)). A paused project's hostname stops resolving: sign-in, progress and lessons for signed-in students fail, while the landing page and catalog still look healthy. `vercel.json` schedules a daily cron at `/api/keepalive` (served by the catalog function), which makes one read and prunes expired model usage records. Supabase calls a few requests a day usually enough, not a guarantee, so this lowers the risk of a pause rather than ruling it out. It answers 503 until `CRON_SECRET` is set, and 401 to any request without `Authorization: Bearer $CRON_SECRET`, which Vercel sends with each cron call. Check it under the project's Settings → Cron Jobs. A paid Supabase plan does not pause. Keep the cron for pruning on days without model traffic.
+
+### Review reminders (#593)
+
+With `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` set, the learn page's Account panel offers **Remind me when ideas are ready to review**. Turning it on asks the browser for notification permission and saves its push subscription, with its time zone, in the student's own store. The unnamed store keeps an index row, `push_sub:<id>`, with the day the last reminder went out. A daily cron at `/api/reminders` (14:00 UTC, served by the catalog function, behind the same `CRON_SECRET` as keep-alive) sends each subscriber one notification on a day when a concept is due, counted on the student's own date. A subscription the browser has dropped (404 or 410) is removed, and so is the index row of an account that is gone or disabled. Subscription endpoints are accepted only on the browsers' push services, so the server never posts anywhere else. The standalone server runs the same job hourly and sends from 9:00 in each student's time zone. Keep the key pair once it's in use: a new public key invalidates every existing subscription. Email reminders wait for an email sender (#133).
 
 Do not configure a Telegram token or webhook secret in this Vercel project. The Telegram webhook endpoint and registration script have been removed (#120).
 

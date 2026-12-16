@@ -3,6 +3,7 @@ import {
   nativeFetch, observeBubbleColumns,
 } from './js/state.js';
 import { initAccount } from './js/account.js';
+import { loadReminders } from './js/reminders.js';
 import { initLesson } from './js/lesson.js';
 import { initCourses } from './js/courses.js';
 import { initChat } from './js/chat.js';
@@ -54,6 +55,7 @@ function showPanel(name, trigger) {
     ctx.loadTopics().catch(() => { $('#topic-error').textContent = 'Could not load courses. Please try again.'; });
     if ($('#learner').open) ctx.learnerCall();
   }
+  if (name === 'account') loadReminders(); // #593: the reminder switch shows only where push works
   if (name === 'chat') {
     ctx.showChatContext();
     if (!ctx.companionFor.chat && !$('#chat-input').value.trim()) ctx.companionFor.chat = 'chat-idle';

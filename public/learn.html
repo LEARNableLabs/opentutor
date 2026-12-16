@@ -334,6 +334,12 @@
               <small id="key-note">Your key is stored encrypted. You can replace or remove it at any time.</small>
             </form>
           </div>
+          <!-- #593: review reminders by browser notification; shown only when push is set up. -->
+          <div id="review-reminders" class="pref-field" hidden>
+            <label class="reminders-switch"><input id="reminders-toggle" type="checkbox" aria-describedby="reminders-note" /> Remind me when ideas are ready to review</label>
+            <small id="reminders-note" class="dim">At most one notification a day, on this browser. Turn it off here at any time.</small>
+            <p id="reminders-status" role="status"></p>
+          </div>
           <!-- #560: explicit teaching preferences saved in USER.md, separate from inferred observations. -->
           <details id="teaching-preferences">
             <summary>Saved teaching preferences</summary>

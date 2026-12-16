@@ -8,7 +8,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { modelCallCutoff } from '../../lib/core/model-calls.js';
 import { getState } from './init.js';
 
-function bearerMatches(header, secret) {
+export function bearerMatches(header, secret) {
   const got = Buffer.from(String(header || ''));
   const want = Buffer.from(`Bearer ${secret}`);
   return got.length === want.length && timingSafeEqual(got, want);

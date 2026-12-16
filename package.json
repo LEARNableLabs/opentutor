@@ -56,7 +56,8 @@
     "@vercel/queue": "0.6.0",
     "better-sqlite3": "^13.0.3",
     "node-cron": "4.2.1",
-    "pino": "^10.3.1"
+    "pino": "^10.3.1",
+    "web-push": "4.0.0"
   },
   "devDependencies": {
     "@vercel/nft": "1.10.0",

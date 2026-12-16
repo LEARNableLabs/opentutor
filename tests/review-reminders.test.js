@@ -1,0 +1,213 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { TutorStore } from '../lib/core/store.js';
+import { provisionStudent } from '../lib/core/students.js';
+import { registerConcepts } from '../lib/core/spaced-repetition.js';
+import { PUSH_INDEX, pushRequest, sendDueReminders, validSubscription } from '../lib/core/review-reminders.js';
+import { remindersHandler } from '../api/_lib/reminders.js';
+
+// #593: review reminders by Web Push.
+
+const ENV = { VAPID_PUBLIC_KEY: 'BPublicKeyForTests', VAPID_PRIVATE_KEY: 'private-key-for-tests' };
+const SUB = { endpoint: 'https://fcm.googleapis.com/fcm/send/abc123', keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) } };
+const NOON = new Date('2026-12-16T12:00:00Z');
+
+let dir, root;
+beforeEach(() => {
+  vi.stubEnv('OPENTUTOR_DATA_DIR', '');
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'opentutor-reminders-'));
+  root = new TutorStore(dir);
+});
+afterEach(() => {
+  root.close();
+  fs.rmSync(dir, { recursive: true, force: true });
+  vi.unstubAllEnvs();
+});
+
+const studentState = (id) => root.forStudent(id);
+const subscribe = (id, body = { subscription: SUB, timeZone: 'Europe/Rome' }) =>
+  pushRequest({ state: id == null ? root : studentState(id), root, userId: id }, { method: 'POST', body, env: ENV });
+// One concept due on the given day.
+const dueOn = (state, day) => state.updateProgress((p) => {
+  p.spaced_repetition = registerConcepts({}, 'game-theory', ['Nash equilibrium'], new Date('2026-12-01T12:00:00Z'));
+  Object.values(p.spaced_repetition)[0].next_review = day;
+});
+
+describe('validSubscription', () => {
+  it('accepts a push service subscription and nothing that points elsewhere', () => {
+    expect(validSubscription(SUB)).toEqual(SUB);
+    for (const endpoint of [
+      'http://fcm.googleapis.com/x', 'https://example.com/push', 'https://fcm.googleapis.com.evil.com/x',
+      'https://127.0.0.1/x', 'https://localhost/x', 'https://fcm.googleapis.com:8443/x', 'https://user@fcm.googleapis.com/x', 'not a url',
+    ]) expect(validSubscription({ ...SUB, endpoint }), endpoint).toBeNull();
+    expect(validSubscription({ ...SUB, endpoint: 'https://web.push.apple.com/abc' })).not.toBeNull();
+    expect(validSubscription({ endpoint: SUB.endpoint, keys: { p256dh: 'x', auth: SUB.keys.auth } })).toBeNull();
+    expect(validSubscription(null)).toBeNull();
+  });
+});
+
+describe('pushRequest', () => {
+  it('reports whether push is set up and whether this student is subscribed', async () => {
+    await provisionStudent(root, 'ada');
+    const get = (env) => pushRequest({ state: studentState('ada'), root, userId: 'ada' }, { method: 'GET', env });
+    expect((await get({})).body).toEqual({ configured: false, publicKey: null, subscribed: false });
+    expect((await get(ENV)).body).toEqual({ configured: true, publicKey: ENV.VAPID_PUBLIC_KEY, subscribed: false });
+    await subscribe('ada');
+    expect((await get(ENV)).body.subscribed).toBe(true);
+  });
+
+  it('refuses a subscription when push is not set up, or when it is not one', async () => {
+    const state = studentState('ada');
+    expect((await pushRequest({ state, root, userId: 'ada' }, { method: 'POST', body: { subscription: SUB }, env: {} })).status).toBe(503);
+    expect((await subscribe('ada', { subscription: { ...SUB, endpoint: 'https://example.com/x' } })).status).toBe(400);
+    expect(root.listKV(PUSH_INDEX)).toEqual([]);
+  });
+
+  it('keeps the subscription in the student\'s store and only an index row in the shared one', async () => {
+    expect((await subscribe('ada')).body).toEqual({ subscribed: true });
+    expect(JSON.parse(studentState('ada').readKV('push_subscription'))).toEqual({ subscription: SUB, timeZone: 'Europe/Rome' });
+    expect(root.listKV(PUSH_INDEX)).toEqual([{ key: 'push_sub:ada', value: '{}' }]);
+    expect(root.readKV('push_subscription')).toBeFalsy();
+
+    await pushRequest({ state: studentState('ada'), root, userId: 'ada' }, { method: 'DELETE', env: ENV });
+    expect(studentState('ada').readKV('push_subscription')).toBeFalsy();
+    expect(root.listKV(PUSH_INDEX)).toEqual([]);
+  });
+
+  it('drops a time zone the browser could not have sent', async () => {
+    await subscribe('ada', { subscription: SUB, timeZone: 'Not/AZone' });
+    expect(JSON.parse(studentState('ada').readKV('push_subscription'))).toEqual({ subscription: SUB });
+  });
+});
+
+describe('sendDueReminders', () => {
+  const run = (send, options = {}) => sendDueReminders({ root, getState: async (id) => studentState(id), send, now: NOON, ...options });
+
+  beforeEach(async () => {
+    await provisionStudent(root, 'ada');
+    await subscribe('ada');
+  });
+
+  it('sends one reminder on a day something is due, and no second one that day', async () => {
+    dueOn(studentState('ada'), '2026-12-16');
+    const send = vi.fn(async () => {});
+    expect(await run(send)).toMatchObject({ checked: 1, sent: 1 });
+    expect(send).toHaveBeenCalledWith(SUB, expect.any(String));
+    expect(JSON.parse(send.mock.calls[0][1])).toEqual({
+      title: 'Time for a quick review', body: '“Nash equilibrium” is ready for a quick review.', url: '/learn.html?topic=game-theory',
+    });
+    expect(await run(send)).toMatchObject({ sent: 0 });
+    expect(await run(send, { now: new Date('2026-12-17T12:00:00Z') })).toMatchObject({ sent: 1 });
+  });
+
+  it('sends nothing when nothing is due', async () => {
+    dueOn(studentState('ada'), '2026-12-20');
+    const send = vi.fn(async () => {});
+    expect(await run(send)).toMatchObject({ sent: 0, removed: 0 });
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('counts the day in the student\'s own time zone', async () => {
+    // 23:30 UTC on the 15th is already the 16th in Rome.
+    dueOn(studentState('ada'), '2026-12-16');
+    const send = vi.fn(async () => {});
+    expect(await run(send, { now: new Date('2026-12-15T23:30:00Z') })).toMatchObject({ sent: 1 });
+  });
+
+  it('waits for the student\'s morning when asked to', async () => {
+    dueOn(studentState('ada'), '2026-12-16');
+    const send = vi.fn(async () => {});
+    expect(await run(send, { now: new Date('2026-12-16T05:00:00Z'), fromHour: 9 })).toMatchObject({ sent: 0 }); // 06:00 in Rome
+    expect(await run(send, { now: new Date('2026-12-16T08:30:00Z'), fromHour: 9 })).toMatchObject({ sent: 1 }); // 09:30 in Rome
+  });
+
+  it('forgets a subscription the browser has dropped', async () => {
+    dueOn(studentState('ada'), '2026-12-16');
+    const gone = Object.assign(new Error('Gone'), { statusCode: 410 });
+    expect(await run(vi.fn(async () => { throw gone; }))).toMatchObject({ sent: 0, removed: 1 });
+    expect(root.listKV(PUSH_INDEX)).toEqual([]);
+  });
+
+  it('tries again next run after a failed send', async () => {
+    dueOn(studentState('ada'), '2026-12-16');
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await run(vi.fn(async () => { throw Object.assign(new Error('Server error'), { statusCode: 500 }); }))).toMatchObject({ sent: 0, failed: 1 });
+    expect(error.mock.calls.join(' ')).not.toContain('ada'); // no student id in the log
+    expect(await run(vi.fn(async () => {}))).toMatchObject({ sent: 1 });
+  });
+
+  it('drops the index row of a student who is gone or whose subscription is', async () => {
+    root.writeKV('push_sub:nobody', '{}');
+    studentState('ada').deleteKV('push_subscription');
+    const send = vi.fn(async () => {});
+    expect(await run(send)).toMatchObject({ checked: 2, removed: 2, sent: 0 });
+    expect(root.listKV(PUSH_INDEX)).toEqual([]);
+  });
+
+  it('never reminds someone who is not a student here, whatever their store still holds', async () => {
+    await subscribe('bob'); // never provisioned, or removed with their data left behind
+    dueOn(studentState('bob'), '2026-12-16');
+    dueOn(studentState('ada'), '2026-12-20');
+    const send = vi.fn(async () => {});
+    expect(await run(send)).toMatchObject({ checked: 2, removed: 1, sent: 0 });
+    expect(send).not.toHaveBeenCalled();
+    expect(root.listKV(PUSH_INDEX).map((r) => r.key)).toEqual(['push_sub:ada']);
+  });
+
+  it('reminds the owner of a single-user install', async () => {
+    await subscribe(null);
+    dueOn(root, '2026-12-16');
+    const send = vi.fn(async () => {});
+    expect(await run(send)).toMatchObject({ sent: 1 });
+    expect(root.listKV(PUSH_INDEX).map((r) => r.key)).toContain('push_sub:@owner');
+  });
+});
+
+describe('the reminders cron route', () => {
+  const call = async (handler, authorization) => {
+    const res = { statusCode: 0, headers: {}, setHeader(k, v) { this.headers[k] = v; }, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
+    await handler({ method: 'GET', headers: { authorization } }, res);
+    return res;
+  };
+
+  it('stays shut without CRON_SECRET or with the wrong one', async () => {
+    const handler = remindersHandler({ getStore: async () => root, sender: async () => vi.fn() });
+    expect((await call(handler, 'Bearer x')).statusCode).toBe(503);
+    vi.stubEnv('CRON_SECRET', 'right');
+    expect((await call(handler, 'Bearer wrong')).statusCode).toBe(401);
+  });
+
+  it('does nothing without VAPID keys, and sends with them', async () => {
+    vi.stubEnv('CRON_SECRET', 'right');
+    expect((await call(remindersHandler({ getStore: async () => root, sender: async () => null }), 'Bearer right')).body)
+      .toEqual({ ok: true, skipped: 'push is not configured' });
+    await provisionStudent(root, 'ada');
+    await subscribe('ada');
+    dueOn(studentState('ada'), '2000-01-01');
+    const send = vi.fn(async () => {});
+    const getStore = async (id) => (id == null ? root : studentState(id));
+    const res = await call(remindersHandler({ getStore, sender: async () => send }), 'Bearer right');
+    expect(res.body).toMatchObject({ ok: true, checked: 1, sent: 1 });
+  });
+});
+
+describe('webPushSender', () => {
+  it('builds an encrypted, VAPID-signed request for the subscription with the installed web-push', async () => {
+    const { generateVAPIDKeys, generateRequestDetails } = await import('web-push');
+    const { webPushSender } = await import('../lib/core/review-reminders.js');
+    const { createECDH, randomBytes } = await import('node:crypto');
+    const keys = generateVAPIDKeys();
+    const env = { VAPID_PUBLIC_KEY: keys.publicKey, VAPID_PRIVATE_KEY: keys.privateKey };
+    expect(await webPushSender({})).toBeNull();
+    const send = await webPushSender(env);
+    expect(typeof send).toBe('function');
+    // A real browser key pair, so the payload can be encrypted; nothing is sent here.
+    const ecdh = createECDH('prime256v1'); ecdh.generateKeys();
+    const subscription = { endpoint: SUB.endpoint, keys: { p256dh: ecdh.getPublicKey('base64url'), auth: randomBytes(16).toString('base64url') } };
+    const request = generateRequestDetails(subscription, '{"title":"t"}', { vapidDetails: { subject: 'mailto:x@example.com', ...keys } });
+    expect(request.headers['Content-Encoding']).toBe('aes128gcm');
+    expect(request.headers.Authorization).toMatch(/^vapid t=/);
+  });
+});

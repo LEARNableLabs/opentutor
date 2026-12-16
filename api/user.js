@@ -6,6 +6,7 @@ import { authenticateRequest, authFailure } from './_lib/auth.js';
 import { userView } from '../lib/core/welcome.js';
 import { learnerRequest } from '../lib/core/learner-record.js';
 import { preferencesRequest } from '../lib/core/onboarding-profile.js';
+import { pushRequest } from '../lib/core/review-reminders.js';
 
 export default readsJson(handler);
 
@@ -32,6 +33,13 @@ async function handler(req, res) {
     if ((req.query?.preferences ?? params.get('preferences')) != null) {
       const sent = req.method === 'POST' ? req.body : undefined;
       const { status, body } = await preferencesRequest(state, { method: req.method, body: sent });
+      return res.status(status).json(body);
+    }
+
+    // #593: review reminders by Web Push. The index row the daily job reads is in the unnamed store.
+    if ((req.query?.push ?? params.get('push')) != null) {
+      const sent = req.method === 'POST' ? req.body : undefined;
+      const { status, body } = await pushRequest({ state, root: await getState(), userId: auth.userId }, { method: req.method, body: sent });
       return res.status(status).json(body);
     }
 
