@@ -1,7 +1,7 @@
 # Traditional joinery: Japanese and Western wood joints. Resources
 
 ## Verification status (read first)
-This build had no network access to check links. Only one URL appears below, the Ramage DOI, which came from the research step. Everything else is listed by title and search terms, with no link. A resource moves into a lesson's `resources` array only after its URL has been checked.
+The original build had no network access to check links, so the sources below are listed by title and search terms; the only URL among them is the Ramage DOI, which came from the research step. A later pass found and checked links for Lessons 7-12: they are under **Lesson by lesson** and in those lessons' `resources` arrays, and every one of them was checked. Other lessons have no links yet. A resource moves into a lesson's `resources` array only after its URL has been checked.
 
 - Larsson et al., 'Tsugite: Interactive Design and Fabrication of Wood Joints' (UIST 2020): **pending verification**. No DOI is given here. L33 stays empty until the DOI resolves. If it never does, L33's notes say: 'No verified source for Tsugite in this build.'
 - Ise Jingu is **not** a UNESCO World Heritage site. The correct UNESCO source is the 2020 Intangible Cultural Heritage inscription, 'Traditional skills, techniques and knowledge for the conservation and transmission of wooden architecture in Japan'.

@@ -173,7 +173,7 @@ Found by web search; every link was checked.
 - 📑 [Novel Insights on Obligate Symbiont Lifestyle… Revealed by the Giant Tubeworm Genome](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8789280/) — This open-access paper reads the worm's own DNA to see what it gave up and what it kept once it handed all its feeding over to bacteria; the abstract and figures are enough even for a beginner.
 
 ### Lesson 21: How can there be a lake at the bottom of the ocean?
-- ▶ [Brine Pool: Hot Tub of Despair | Nautilus Live (EVNautilus)](https://www.youtube.com/watch/nGLtMWx28hs) — Scientists react live as their robot finds a salty lake on the seafloor, with a shoreline and dead animals preserved in it.
+- ▶ [Brine Pool: Hot Tub of Despair | Nautilus Live (EVNautilus)](https://www.youtube.com/watch?v=nGLtMWx28hs) — Scientists react live as their robot finds a salty lake on the seafloor, with a shoreline and dead animals preserved in it.
 - ▶ [Below the Surface of Brine Pool, ROV Hercules Splashes In (Nautilus Live)](https://nautiluslive.org/video/2015/06/01/below-surface-brine-pool-rov-hercules-splashes) — The brine is so dense that the ROV has to fight with its thrusters to sink into it, and the waves on its surface show you a 'lake underwater' really does behave like a lake.
 - 📄 [Scientists Uncover Tubeworm Longevity Secret (ScienceDaily)](https://www.sciencedaily.com/releases/2005/02/050223130039.htm) — Seep tubeworms can live 250 years, possibly by using their 'roots' to pass sulfate back down to the microbes below, which keeps their own sulfide supply going.
 
