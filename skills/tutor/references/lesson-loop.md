@@ -243,7 +243,8 @@ Computed from `learning.md` and the finished lessons.
   first, in the order of their lesson numbers in the revision they came from.
   Keep the first 10 of each.
 - **Confidently wrong:** concepts whose newest rating is 4 or 5 with a score below 0.4,
-  newest first.
+  newest first, leaving out any the course no longer teaches or grades (a rebuilt course
+  dropped it).
 
 ### The practice rules
 

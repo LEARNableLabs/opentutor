@@ -526,6 +526,15 @@ describe('retests in practice-feedback.md', () => {
     expect(parseRetested('## Retested\n- alpha — passed after 1 lessons on 2026-12-15T22:54:47.000Z\n')).toEqual({ alpha: { at: 1, passed: true, time: retested.alpha.time } });
   });
 
+  it('drops a confident error on a concept the rebuilt course no longer teaches', () => {
+    const log = '## Confidence ratings\n- 5/5 scored 0.1 on ["alpha"]\n';
+    const v1 = { lessons: [{ day: 1, concepts: ['alpha'], status: 'completed' }, { day: 2, concepts: ['beta'] }] };
+    const gammaOnly = { revision: '2', lessons: [{ day: 1, concepts: ['gamma'] }] };
+    expect(buildStudentModel(log, v1).confidentlyWrong).toEqual(['alpha']);
+    expect(buildStudentModel(log, gammaOnly).confidentlyWrong).toEqual([]);
+    expect(evaluatePractice(log, gammaOnly, '').directives.filter((d) => d.type === 'REVISIT')).toEqual([]);
+  });
+
   it('names the revision a retest was taken in, and reads it back', () => {
     const retested = withRetest({ beta: { at: 4, passed: false } }, { concept: 'alpha', passed: true }, v2);
     expect(retested).toEqual({ beta: { at: 4, passed: false }, alpha: { at: 1, passed: true, revision: '2' } });
