@@ -205,6 +205,12 @@ Goal was: Predict where two rival shops will open
   concept stays as `on []`. Then add this session's: the retrieval step's rating is about
   the retrieval concept, any other about the lesson's concepts (a review's, about its
   concept). Keep the newest 20. Leave the section out when there are none.
+- **Concept scores:** the file's last section, `## Concept scores`. Carry its rows forward
+  unchanged, every revision's. Then, unless a row for this lesson and revision is already
+  there, add one for the lesson just finished (not a review):
+  `- [<day>, [], "<revision>", <lessons finished before it>, <now, ms since 1970>]`. It says
+  when the lesson was finished, which orders it if a rebuilt course carries it over. (The
+  web server writes this section itself, with the lesson's concept scores in place of `[]`.)
 
 ### The student model
 
