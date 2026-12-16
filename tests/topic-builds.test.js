@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { setTimeout as citationDelay } from 'node:timers/promises';
 import { TutorStore } from '../lib/core/store.js';
-import { prepareTopicBuild, readTopicBuild, runTopicBuildStep, BuildBusyError } from '../lib/core/topic-builds.js';
+import { prepareTopicBuild, readTopicBuild, runTopicBuildStep, BuildBusyError, preserveStarterLessons } from '../lib/core/topic-builds.js';
 import { addTopic } from '../lib/core/topic-service.js';
 import { generateQuickStart } from '../lib/core/quick-start.js';
 import { DOMAIN_FILES_FORMAT } from '../lib/core/prompts.js';
@@ -470,5 +470,39 @@ it('preserves an in-flight starter lesson while replacing untouched starter less
   for (let i = 0; i < 4; i++) doc = await step(doc);
   expect(doc.status).toBe('ready');
   const curriculum = state.readCurriculum('knots');
-  expect(curriculum.lessons.map((l) => l.title)).toEqual(['Starter 2', 'Advanced knots']);
+  // #613: the in-flight lesson keeps number 2, the number its saved lesson points at.
+  expect(curriculum.lessons.map((l) => [l.day, l.title])).toEqual([[1, 'Advanced knots'], [2, 'Starter 2']]);
+});
+
+it('keeps frozen starter lessons at their numbers when the locked days have a gap (#613)', () => {
+  const starter = { topic: 'Knots', lessons: [1, 2, 3, 4, 5].map((day) => ({ day, lesson: day, title: `Starter ${day}` })) };
+  const full = { topic: 'Knots', lessons: ['A', 'B', 'C'].map((title) => ({ title })) };
+  const merged = preserveStarterLessons(starter, full, { lockedDays: new Set([1, 3]) });
+  expect(merged.lessons.map((l) => [l.day, l.lesson, l.title])).toEqual([
+    [1, 1, 'Starter 1'], [2, 2, 'A'], [3, 3, 'Starter 3'], [4, 4, 'B'], [5, 5, 'C'],
+  ]);
+  // A full build too short to reach a frozen lesson borrows the starter's unstarted ones.
+  const short = preserveStarterLessons(starter, { topic: 'Knots', lessons: [{ title: 'Starter 2' }] }, { lockedDays: new Set([4]) });
+  expect(short.lessons.map((l) => [l.day, l.title])).toEqual([[1, 'Starter 2'], [2, 'Starter 1'], [3, 'Starter 3'], [4, 'Starter 4']]);
+});
+
+it('keeps two full-build lessons that share a title, dropping only one that repeats a frozen lesson (#613)', () => {
+  const starter = { topic: 'Maths', lessons: [{ day: 1, lesson: 1, title: 'Counting' }, { day: 2, lesson: 2, title: 'Sums' }] };
+  const full = { topic: 'Maths', lessons: [
+    { title: 'Counting' },
+    { title: 'Practice', module: 'Addition', concepts: ['addition'] },
+    { title: 'Practice', module: 'Multiplication', concepts: ['multiplication'] },
+  ] };
+  const merged = preserveStarterLessons(starter, full, { lockedDays: new Set([1]) });
+  expect(merged.lessons.map((l) => [l.day, l.title, l.module])).toEqual([
+    [1, 'Counting', undefined], [2, 'Practice', 'Addition'], [3, 'Practice', 'Multiplication'],
+  ]);
+});
+
+it('never renumbers a frozen lesson, even when the starter repeats titles the full build has (#613)', () => {
+  const titles = ['Practice', 'Practice', 'Practice', 'Locked', 'Extra'];
+  const starter = { topic: 'Drills', lessons: titles.map((title, i) => ({ day: i + 1, lesson: i + 1, title })) };
+  const merged = preserveStarterLessons(starter, { topic: 'Drills', lessons: [{ title: 'Practice' }] }, { lockedDays: new Set([4]) });
+  expect(merged.lessons.map((l) => l.day)).toEqual([1, 2, 3, 4]);
+  expect(merged.lessons[3].title).toBe('Locked');
 });

@@ -77,7 +77,7 @@ Each lesson is a Socratic conversation with deliberate practice enforcement. Fol
 [lesson-loop.md](references/lesson-loop.md) for every lesson: it has the exact rules and
 file formats.
 
-- **Before every lesson**, read `practice-feedback.md` (its directives are binding), then `learning.md` (the student model).
+- **Before every lesson**, read `practice-feedback.md` (its directives are binding for the course revision they name; see [lesson-loop.md](references/lesson-loop.md)), then `learning.md` (the student model).
 - **During the lesson**, ask one question per message and wait for the answer.
 - **After every lesson**, rewrite `learning.md`, then apply the practice rules yourself and rewrite `practice-feedback.md`.
 
