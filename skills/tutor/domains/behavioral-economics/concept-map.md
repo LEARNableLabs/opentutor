@@ -21,7 +21,7 @@
 17. **Motivation crowding out** — external incentives can displace intrinsic or social motivation. Depends on: 15
 18. **Choice architecture: defaults and nudges** — how options are presented changes behavior without changing incentives. Depends on: 9, 12, 14
 19. **Nudge design, sludge and ethics** — Save More Tomorrow, frictions that harm, libertarian paternalism and its critics. Depends on: 8, 13, 18
-20. **Evidence quality** — lab versus field, effect sizes, publication bias, replication. Depends on: all earlier findings (applied throughout, formalized in lesson 31)
+20. **Evidence quality** — lab versus field, effect sizes, publication bias, replication. Applied to every finding throughout; formalized in lesson 31.
 21. **Behavioral finance** — disposition effect, myopic loss aversion, limits to arbitrage, bubbles. Depends on: 5, 8, 11
 22. **Behavioral industrial organization** — firms exploiting naive consumers through shrouded fees, teaser rates and subscription traps. Depends on: 10, 14, 18
 
