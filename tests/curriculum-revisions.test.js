@@ -423,6 +423,20 @@ describe('retests in practice-feedback.md', () => {
     expect(evaluatePractice(log, v2, '').directives.filter((d) => d.type === 'BLOCK')).not.toEqual([]);
   });
 
+  it('orders a source revision\'s lessons by its lesson numbers when it had inherited some', () => {
+    // Revision 2 inherited three completions, failed alpha on its day 1 (position 3), then skipped
+    // days 2-6. Revision 3 carries those six lessons unchanged.
+    const carry = Object.fromEntries([1, 2, 3, 4, 5, 6].map((day) => [day, day]));
+    const v3 = {
+      revision: '3', carryover: { from: '2', lessons: carry },
+      lessons: [...[1, 2, 3, 4, 5, 6].map((day) => ({ day, concepts: [day === 1 ? 'alpha' : 'beta'], status: 'completed', carriedFrom: { revision: '2', day } })),
+        { day: 7, concepts: ['gamma'] }],
+    };
+    const log = '## Concept scores\n- [1,[["alpha",0.2]],"2",3,100]\n';
+    expect(completedInOrder(v3, carriedScores(log, v3)).map((l) => l.day)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(evaluatePractice(log, v3, '').directives.filter((d) => d.type === 'BLOCK')).not.toEqual([]);
+  });
+
   it('carries from each revision a carryover lists, so a lesson survives two rebuilds', async () => {
     // Revision 1's lesson 1 was carried to revision 2's lesson 3, and is unchanged in revision 3.
     await finishLesson();

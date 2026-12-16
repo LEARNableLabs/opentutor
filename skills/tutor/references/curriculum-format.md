@@ -84,7 +84,7 @@ Link fixes, wording and typo fixes keep the revision.
   places it. Positions count lessons of one revision; times hold across all of them. A retest
   line can end with when its session began (`… in revision 2 on 2026-12-15T22:54:47.000Z`):
   when a retest and a score both say when, the later one wins, from any revision, and lessons
-  carried from several revisions keep their order within each, the revisions ordered by when
+  carried from several revisions keep their order within each (its lesson numbers), the revisions ordered by when
   their first scores were earned.
   The file's directives name their revision as well (`Revision: 2`); at the next lesson start
   under another revision they are worked out again for the course served.

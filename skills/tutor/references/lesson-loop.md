@@ -232,7 +232,8 @@ Computed from `learning.md` and the finished lessons.
   or its lesson number minus 1 in a row without one), and it is ignored for a
   concept the course no longer teaches. When the retest line ends `on <time>` and the
   lesson's score row records when it was earned, the later of the two wins instead. Carried
-  lessons keep their order within the revision they came from, scored or not; the revisions go
+  lessons keep their order within the revision they came from, scored or not, which is
+  the order of their lesson numbers there; the revisions go
   in the order their first scores were earned, those whose rows don't say when first.
   Keep the first 10 of each.
 - **Confidently wrong:** concepts whose newest rating is 4 or 5 with a score below 0.4,
