@@ -105,6 +105,14 @@ describe('revision helpers', () => {
     expect(lessons).toEqual(['pending', 'completed', 'completed']);
   });
 
+  it('marks a carried completion with the source whose record it took', () => {
+    const stored = { demo: { 4: { date: '2026-01-04' } }, 'demo@2': { 7: { date: '2026-02-07' } } };
+    const v3 = { revision: '3', carryover: [{ from: '1', lessons: { 3: 5, 4: 5 } }, { from: '2', lessons: { 7: 5 } }], lessons: [] };
+    expect(completionsFor((key) => stored[key], 'demo', v3)).toEqual({ 5: { date: '2026-01-04', carriedFrom: { revision: '1', day: 4 } } });
+    const fromTwo = { ...v3, carryover: [{ from: '1', lessons: { 3: 5 } }, { from: '2', lessons: { 7: 5 } }] };
+    expect(completionsFor((key) => stored[key], 'demo', fromTwo)).toEqual({ 5: { date: '2026-02-07', carriedFrom: { revision: '2', day: 7 } } });
+  });
+
   it('recognises exactly the keys completionKey writes', () => {
     for (const key of ['demo', 'demo@2', 'game-theory@2026.1']) expect(isCourseKey(key), key).toBe(true);
     for (const key of ['demo@1', 'demo@', 'demo@2@3', 'Demo', '@2', 'demo@../x', 7]) expect(isCourseKey(key), String(key)).toBe(false);
@@ -219,7 +227,7 @@ describe('a rebuilt course (TutorStore)', () => {
     const last = await lessonTurn(ctx, { topicSlug: 'demo', lessonId: body.lessonId, step: body.step, answer: 'Because alpha.' });
     expect(last.body.done).toBe(true);
     // One lesson of revision 1 was complete when this one started: the retest ranks after it.
-    expect(parseRetested(state.readDomainFile('demo', 'practice-feedback.md'))).toEqual({ alpha: { at: 1, passed: true } });
+    expect(parseRetested(state.readDomainFile('demo', 'practice-feedback.md'))).toEqual({ alpha: { at: 1, passed: true, time: expect.any(Number) } });
   });
 
   it('completes a lesson of the current revision under its own key', async () => {
@@ -269,10 +277,10 @@ describe('concept scores in learning.md', () => {
   });
 
   it('keeps every revision\'s rows, so a rolled-back course finds its own again', () => {
-    const old = log(carryConceptScores('', { lesson: { day: 1 }, session: graded('alpha', 0.2), grade: 'incorrect' }));
-    const both = log(carryConceptScores(old, { lesson: { day: 1 }, session: graded('gamma', 0.9), grade: 'correct', revision: '2' }));
-    expect(both).toContain('- [1,[["alpha",0.2]]]');
-    expect(both).toContain('- [1,[["gamma",0.9]],"2"]');
+    const old = log(carryConceptScores('', { lesson: { day: 1 }, session: graded('alpha', 0.2), grade: 'incorrect', now: 5 }));
+    const both = log(carryConceptScores(old, { lesson: { day: 1 }, session: graded('gamma', 0.9), grade: 'correct', revision: '2', now: 6 }));
+    expect(both).toContain('- [1,[["alpha",0.2]],"1",null,5]');
+    expect(both).toContain('- [1,[["gamma",0.9]],"2",null,6]');
     expect(parseConceptScores(both, v2).get(1)).toEqual(new Map([['gamma', 0.9]]));
     expect(parseConceptScores(both, v1).get(1)).toEqual(new Map([['alpha', 0.2]]));
   });
@@ -423,14 +431,51 @@ describe('retests in practice-feedback.md', () => {
     // Revision 2: a carried completion at day 3 came first, an alpha review passed (at 1), then
     // day 1 scored alpha 0.2 at position 1. Revision 3 carries that day 1.
     const graded = { isReview: false, assessments: [{ step: 'application', concept: 'alpha', score: 0.2 }], completedLessons: 1 };
-    const row = carryConceptScores('', { lesson: { day: 1 }, session: graded, grade: 'incorrect', revision: '2' });
-    expect(row).toContain('- [1,[["alpha",0.2]],"2",1]');
+    const row = carryConceptScores('', { lesson: { day: 1 }, session: graded, grade: 'incorrect', revision: '2', now: 9 });
+    expect(row).toContain('- [1,[["alpha",0.2]],"2",1,9]');
     const log = `${row.join('\n')}\n`;
     const v3 = { revision: '3', carryover: { from: '2', lessons: { 1: 1 } }, lessons: [{ day: 1, concepts: ['alpha'], status: 'completed' }, { day: 2, concepts: ['beta'] }] };
     const passed = { alpha: { at: 1, passed: true, revision: '2' } };
     expect(buildStudentModel(log, v3, '', passed).concepts.shaky).toEqual(['alpha']);
     // A row from before positions were kept falls back to the lesson number.
     expect(parseConceptScoreRows('## Concept scores\n- [1,[["alpha",0.2]],"2"]\n')[0].position).toBeUndefined();
+  });
+
+  it('orders scores carried from two revisions by when they were earned, not by their positions', () => {
+    // Revision 1 scored alpha 0.2 at position 4; revision 2, later, scored it 0.9 at position 1.
+    const log = '## Concept scores\n- [5,[["alpha",0.2]],"1",4,100]\n- [2,[["alpha",0.9]],"2",1,200]\n';
+    const v3 = { revision: '3', carryover: [{ from: '1', lessons: { 5: 1 } }, { from: '2', lessons: { 2: 2 } }],
+      lessons: [{ day: 1, concepts: ['alpha'], status: 'completed' }, { day: 2, concepts: ['alpha'], status: 'completed' }, { day: 3, concepts: ['beta'] }] };
+    expect(buildStudentModel(log, v3).concepts).toMatchObject({ solid: ['alpha'], shaky: [] });
+  });
+
+  it('lets a retest from one revision outrank an older score carried from another', () => {
+    // Revision 1 failed alpha; revision 2 passed a retest of it later; revision 3 carries revision 1's lesson.
+    const log = '## Concept scores\n- [1,[["alpha",0.2]],"1",0,100]\n';
+    const v3 = { revision: '3', carryover: { from: '1', lessons: { 1: 1 } }, lessons: [{ day: 1, concepts: ['alpha'], status: 'completed' }, { day: 2, concepts: ['beta'] }] };
+    const retested = { alpha: { at: 1, passed: true, revision: '2', time: 150 } };
+    expect(buildStudentModel(log, v3, '', retested).concepts).toMatchObject({ solid: ['alpha'], shaky: [] });
+    // Taken before that score was earned, it does not.
+    expect(buildStudentModel(log, v3, '', { alpha: { ...retested.alpha, time: 50 } }).concepts.shaky).toEqual(['alpha']);
+  });
+
+  it('keeps a retest older than the grade its own lesson earned, once both are carried', () => {
+    // Revision 2 day 1 opened with a missed retrieval of alpha, then graded alpha 0.9. Revision 3 carries that day.
+    const session = { isReview: false, startedAt: 100, completedLessons: 1, assessments: [{ step: 'application', concept: 'alpha', score: 0.9 }] };
+    const log = `${carryConceptScores('', { lesson: { day: 1 }, session, grade: 'correct', revision: '2', now: 200 }).join('\n')}\n`;
+    const v2 = { revision: '2', lessons: [{ day: 1, concepts: ['alpha'], status: 'completed' }, { day: 3, status: 'completed' }] };
+    const retested = withRetest({}, { concept: 'alpha', passed: false }, v2, { openedThisLesson: true, startedAt: session.startedAt });
+    expect(retested.alpha).toMatchObject({ time: 100, revision: '2' });
+    const v3 = { revision: '3', carryover: { from: '2', lessons: { 1: 2 } }, lessons: [{ day: 1, concepts: ['beta'] }, { day: 2, concepts: ['alpha'], status: 'completed' }] };
+    expect(buildStudentModel(log, v3, '', retested).concepts).toMatchObject({ solid: ['alpha'], shaky: [] });
+  });
+
+  it('writes when a retest was taken, and reads it back', () => {
+    const retested = { alpha: { at: 1, passed: true, revision: '2', time: Date.parse('2026-12-15T22:54:47.000Z') } };
+    const md = formatPracticeFeedback({ timestamp: 't', observations: [], directives: [], retested, model: { recentAccuracy: 0.5, trend: 'steady', difficulty: { level: 3, label: 'standard' }, engagement: 'steady', concepts: { shaky: [] } } }, 'Demo');
+    expect(md).toContain('- alpha — passed after 1 lessons in revision 2 on 2026-12-15T22:54:47.000Z');
+    expect(parseRetested(md)).toEqual(retested);
+    expect(parseRetested('## Retested\n- alpha — passed after 1 lessons on 2026-12-15T22:54:47.000Z\n')).toEqual({ alpha: { at: 1, passed: true, time: retested.alpha.time } });
   });
 
   it('names the revision a retest was taken in, and reads it back', () => {

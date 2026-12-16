@@ -73,14 +73,18 @@ Link fixes, wording and typo fixes keep the revision.
   `learning.md` follow the same rule: a row names its revision (`[day, scores, "2"]`; revision
   `"1"` rows have no third item), and only the current revision's rows feed the student model.
   A row may end with the lesson's position, how many lessons were finished before it
-  (`[day, scores, "2", 4]`).
+  (`[day, scores, "2", 4]`), and when its scores were earned, in milliseconds
+  (`[day, scores, "2", 4, 1797382983012]`; the position is `null` when unknown).
   A retest in `practice-feedback.md` names its revision too (`… after 3 lessons in revision 2`);
   one from an earlier revision ranks before every lesson earned in the new one, so their grades
   win, and counts only for a concept the new course still teaches. A score the `carryover`
   brings keeps its place among its own revision's retests (its position there, or its lesson
   number in an older row without one), and its
   lesson counts as finished before every lesson of the new revision, wherever the new course
-  places it.
+  places it. Positions count lessons of one revision; times hold across all of them. A retest
+  line can end with when its session began (`… in revision 2 on 2026-12-15T22:54:47.000Z`):
+  when a retest and a score both say when, the later one wins, from any revision, and lessons
+  carried from several revisions are ordered by when they were scored.
   The file's directives name their revision as well (`Revision: 2`); at the next lesson start
   under another revision they are worked out again for the course served.
 - `carryover` is optional. It maps an earlier revision's lesson number to the new number of

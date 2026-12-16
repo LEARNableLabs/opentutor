@@ -229,7 +229,10 @@ Computed from `learning.md` and the finished lessons.
   finished: passed is solid, missed is shaky. A retest line ending `in revision R` counts
   lessons of revision R of the course; under any other revision it overrides only scores the
   carryover brought from R, for lessons numbered N or lower there, and it is ignored for a
-  concept the course no longer teaches. Keep the first 10 of each.
+  concept the course no longer teaches. When the retest line ends `on <time>` and the
+  lesson's score row records when it was earned, the later of the two wins instead. Carried
+  lessons whose rows record when they were earned go in that order, after those that don't.
+  Keep the first 10 of each.
 - **Confidently wrong:** concepts whose newest rating is 4 or 5 with a score below 0.4,
   newest first.
 
@@ -238,7 +241,8 @@ Computed from `learning.md` and the finished lessons.
 First update the retest results. A review retests its concept and passes as above. A lesson
 that opened on a retrieval question retests that concept, passing on a retrieval score of
 0.7 or more; with no score, it shows nothing. Write the result as
-`- <concept> — passed after N lessons` (or `missed`), replacing any earlier line for it.
+`- <concept> — passed after N lessons` (or `missed`), replacing any earlier line for it;
+the server adds ` in revision R` and ` on <session start, ISO time>`.
 N is the number of finished lessons, minus 1 when the retest opened the lesson just
 finished. Keep all other lines.
 
