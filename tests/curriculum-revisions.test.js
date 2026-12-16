@@ -159,6 +159,35 @@ describe('a rebuilt course (TutorStore)', () => {
     expect(JSON.parse(state.readKV('web_lesson:demo'))).toMatchObject({ courseRevision: '2', lessonDay: 1 });
   });
 
+  it('does not let a new lesson replace one still saving its completion when the course moves on', async () => {
+    const { body: opened } = await lessonTurn(ctx, { topicSlug: 'demo' });
+    // A turn holding its lease, as one does while it saves the lesson's completion.
+    const saving = { ...JSON.parse(state.readKV('web_lesson:demo')), turnExpires: Date.now() + 60_000 };
+    state.writeKV('web_lesson:demo', JSON.stringify(saving));
+    ship(NEW);
+    await lessonTurn(ctx, { topicSlug: 'demo' });
+    expect(JSON.parse(state.readKV('web_lesson:demo'))).toMatchObject({ id: opened.lessonId, courseRevision: '1' });
+    // Once the lease is gone, the old lesson gives way to the new course.
+    state.writeKV('web_lesson:demo', JSON.stringify({ ...saving, turnExpires: Date.now() - 1 }));
+    expect((await lessonTurn(ctx, { topicSlug: 'demo' })).body.lesson.title).toBe('New lesson 1');
+  });
+
+  it('settles an accepted review whose receipt was lost, though the course moved on', async () => {
+    const { body: opened } = await lessonTurn(ctx, { topicSlug: 'demo' });
+    const saved = JSON.parse(state.readKV('web_lesson:demo'));
+    const session = {
+      ...saved, isReview: true, lesson: { ...saved.lesson, review: true },
+      history: [...(saved.history || []), { role: 'user', content: 'Because alpha.' }],
+    };
+    // The answer was accepted and its lease has run out before the receipt was published.
+    state.writeKV('web_lesson:demo', JSON.stringify({ ...session, reviewCompletion: { session }, turnExpires: null }));
+    ship(NEW);
+    const retried = await lessonTurn(ctx, { topicSlug: 'demo', lessonId: opened.lessonId, step: opened.step, answer: 'Because alpha.' });
+    expect(retried.status, JSON.stringify(retried.body)).toBe(200);
+    expect(retried.body).toMatchObject({ done: true, lessonId: opened.lessonId });
+    expect((await lessonTurn(ctx, { topicSlug: 'demo' })).body.lesson.title).toBe('New lesson 1');
+  });
+
   it('checks the course the student is served, not the shipped file a generated course shadows', async () => {
     const { body: opened } = await lessonTurn(ctx, { topicSlug: 'demo' });
     // A generated course of the same slug moves to revision 2; the shipped file stays at 1.

@@ -37,7 +37,11 @@ Never write any of them into the skill's own `domains/` folder: it is read-only 
    not. Other keys for the same slug belong to earlier revisions: keep them, never count
    them, except for lessons the curriculum's `carryover` maps (see
    [curriculum-format.md](curriculum-format.md#revisions)).
-2. **Read `practice-feedback.md` first.** Its directives are binding.
+2. **Read `practice-feedback.md` first.** Its directives are binding for the revision they
+   name: a `Revision: R` line under `Updated:` (none means `"1"`). When that is not the
+   course's revision, they count another course's lessons: ignore them, run
+   [the practice rules](#the-practice-rules) on the current `learning.md` for the course
+   served, keeping the file's retest lines, and follow the directives that gives.
 3. **Read `learning.md`** for the student model (see [The student model](#the-student-model)).
 
 A missing file means nothing has happened yet.
@@ -157,7 +161,8 @@ records nothing.
 3. **Record completion** in `completions.json` under the course key of the revision you
    taught from, with that grade (not for a review), and add the session to `progress.json`.
 4. **Rewrite `learning.md`** (below). Read the old one first for its ratings.
-5. **Run the practice rules** and rewrite `practice-feedback.md`.
+5. **Run the practice rules** and rewrite `practice-feedback.md`. When the course's revision
+   is not "1", put `Revision: R` on the line after `Updated:`.
 
 ### learning.md
 
