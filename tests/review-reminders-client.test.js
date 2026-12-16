@@ -289,3 +289,15 @@ it('after logout, a lookup that does not answer within a second does not keep th
   expect(b.fresh.unsubscribe).toHaveBeenCalled();
   expect(Date.now() - started).toBeLessThan(1900);
 });
+
+it('after logout, closes a reminder still on screen', async () => {
+  const b = browser({});
+  const { dropBrowserSubscription } = await import('../public/js/reminders.js');
+  const shown = { close: vi.fn() };
+  const registration = await navigator.serviceWorker.getRegistration();
+  registration.getNotifications = vi.fn(async () => [shown]);
+  await dropBrowserSubscription();
+  expect(registration.getNotifications).toHaveBeenCalledWith({ tag: 'review-reminder' });
+  expect(shown.close).toHaveBeenCalled();
+  expect(b.pushManager.getSubscription).toHaveBeenCalled();
+});

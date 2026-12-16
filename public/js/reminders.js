@@ -210,6 +210,10 @@ export async function forgetRemindersHere() {
 export async function dropBrowserSubscription() {
   try {
     if (!supported()) return;
+    // A reminder still on screen names the departing student's concept: it goes too.
+    const reg = await navigator.serviceWorker.getRegistration('/sw.js');
+    const shown = await reg?.getNotifications?.({ tag: 'review-reminder' }).catch(() => []) ?? [];
+    for (const notification of shown) notification.close();
     const local = await localSubscription();
     if (!local) return;
     // Someone who signed in on another tab since may already have saved this one: theirs stays.
