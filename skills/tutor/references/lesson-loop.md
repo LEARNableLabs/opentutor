@@ -228,7 +228,8 @@ Computed from `learning.md` and the finished lessons.
   retest in `## Retested` overrides, for its one concept, every lesson among the first N
   finished: passed is solid, missed is shaky. A retest line ending `in revision R` counts
   lessons of revision R of the course; under any other revision it overrides only scores the
-  carryover brought from R, for lessons numbered N or lower there, and it is ignored for a
+  carryover brought from R, for lessons that stood before position N there (the row's position,
+  or its lesson number minus 1 in a row without one), and it is ignored for a
   concept the course no longer teaches. When the retest line ends `on <time>` and the
   lesson's score row records when it was earned, the later of the two wins instead. Carried
   lessons keep their order within the revision they came from, scored or not; the revisions go
@@ -242,8 +243,11 @@ Computed from `learning.md` and the finished lessons.
 First update the retest results. A review retests its concept and passes as above. A lesson
 that opened on a retrieval question retests that concept, passing on a retrieval score of
 0.7 or more; with no score, it shows nothing. Write the result as
-`- <concept> — passed after N lessons` (or `missed`), replacing any earlier line for it;
-the server adds ` in revision R` and ` on <session start, ISO time>`.
+`- <concept> — passed after N lessons` (or `missed`), replacing any earlier line for it.
+When the course's revision is not "1", end the line with ` in revision R`, the revision the
+lesson was taught from; then ` on <time>`, when the session began (ISO, e.g.
+`2026-12-15T22:54:47.000Z`). Rewriting the file yourself, you write both; the web server
+writes them for its lessons.
 N is the number of finished lessons, minus 1 when the retest opened the lesson just
 finished. Keep all other lines.
 
