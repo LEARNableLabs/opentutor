@@ -204,7 +204,7 @@ async function lessonProgress(chatId, state) {
 
 async function cmdAdd(chatId, channel, skills, topic) {
   if (!topic) {
-    await channel.sendMessage(chatId, 'What would you like to learn? Name a topic, or say "not sure" and I\'ll pitch a few.');
+    await channel.sendMessage(chatId, 'What would you like to learn? Send /add and the topic, for example: /add how volcanoes work');
     return;
   }
 

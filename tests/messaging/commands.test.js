@@ -103,6 +103,12 @@ describe('handleCommand', () => {
     expect(sendIntro).toHaveBeenCalledTimes(1);
   });
 
+  it('/add with no topic says how to name one, since a bare reply is not collected (#623)', async () => {
+    await handleCommand('/add', 123, channel, new Map());
+    expect(channel.sendMessage).toHaveBeenCalledWith(123, expect.stringContaining('/add how volcanoes work'));
+    expect(generateAndRegisterTopic).not.toHaveBeenCalled();
+  });
+
   it('sends help text for /help', async () => {
     await handleCommand('/help', 123, channel, new Map());
     expect(channel.sendMessage).toHaveBeenCalledWith(
