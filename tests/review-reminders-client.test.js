@@ -252,8 +252,11 @@ it('after logout, keeps a subscription someone signed in on another tab has save
   const b = browser({ server: { endpoint: 'https://fcm.googleapis.com/fcm/send/fresh' } });
   const { dropBrowserSubscription } = await import('../public/js/reminders.js');
   await b.pushManager.subscribe({}); // the new student's, saved on the server
+  const theirs = { close: vi.fn() };
+  (await navigator.serviceWorker.getRegistration()).getNotifications = async () => [theirs];
   await dropBrowserSubscription();
   expect(b.fresh.unsubscribe).not.toHaveBeenCalled();
+  expect(theirs.close).not.toHaveBeenCalled(); // their reminder on screen stays too
 });
 
 it('an opt-in stalled on its status check leaves alone the subscription a retry saved after a failed sign-out', async () => {
@@ -300,4 +303,16 @@ it('after logout, closes a reminder still on screen', async () => {
   expect(registration.getNotifications).toHaveBeenCalledWith({ tag: 'review-reminder' });
   expect(shown.close).toHaveBeenCalled();
   expect(b.pushManager.getSubscription).toHaveBeenCalled();
+});
+
+it('after logout, unsubscribes before looking for reminders on screen', async () => {
+  const b = browser({});
+  const { dropBrowserSubscription } = await import('../public/js/reminders.js');
+  await b.pushManager.subscribe({});
+  const registration = await navigator.serviceWorker.getRegistration();
+  registration.getNotifications = vi.fn(() => new Promise(() => {})); // never answers
+  const dropping = dropBrowserSubscription();
+  await vi.waitFor(() => expect(b.fresh.unsubscribe).toHaveBeenCalled());
+  expect(registration.getNotifications).toHaveBeenCalled();
+  void dropping;
 });

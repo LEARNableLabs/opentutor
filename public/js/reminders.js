@@ -210,18 +210,21 @@ export async function forgetRemindersHere() {
 export async function dropBrowserSubscription() {
   try {
     if (!supported()) return;
-    // A reminder still on screen names the departing student's concept: it goes too.
+    const local = await localSubscription();
+    if (local) {
+      // Someone who signed in on another tab since may already have saved this one: theirs
+      // stays, and so do the reminders it shows. The lookup gets one second, well inside the
+      // sign-out's budget; without an answer, it goes.
+      const lookup = fetch('/api/user?push=1').then((res) => (res.ok ? res.json() : null)).catch(() => null);
+      const status = await Promise.race([lookup, new Promise((resolve) => setTimeout(() => resolve(null), 1000))]);
+      if (status?.endpoint && status.endpoint === local.endpoint) return;
+      await local.unsubscribe();
+    }
+    // Then a reminder still on screen, which names the departing student's concept. It comes
+    // after the unsubscribe, so a slow lookup here can't hold that up.
     const reg = await navigator.serviceWorker.getRegistration('/sw.js');
     const shown = await reg?.getNotifications?.({ tag: 'review-reminder' }).catch(() => []) ?? [];
     for (const notification of shown) notification.close();
-    const local = await localSubscription();
-    if (!local) return;
-    // Someone who signed in on another tab since may already have saved this one: theirs stays.
-    // The lookup gets one second, well inside the sign-out's budget; without an answer, it goes.
-    const lookup = fetch('/api/user?push=1').then((res) => (res.ok ? res.json() : null)).catch(() => null);
-    const status = await Promise.race([lookup, new Promise((resolve) => setTimeout(() => resolve(null), 1000))]);
-    if (status?.endpoint && status.endpoint === local.endpoint) return;
-    await local.unsubscribe();
   } catch {
     // Signing out goes ahead.
   }
