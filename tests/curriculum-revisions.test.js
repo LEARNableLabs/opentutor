@@ -533,6 +533,10 @@ describe('retests in practice-feedback.md', () => {
     expect(buildStudentModel(log, v1).confidentlyWrong).toEqual(['alpha']);
     expect(buildStudentModel(log, gammaOnly).confidentlyWrong).toEqual([]);
     expect(evaluatePractice(log, gammaOnly, '').directives.filter((d) => d.type === 'REVISIT')).toEqual([]);
+    // A rebuilt course whose lessons list no concepts teaches none of them either.
+    const bare = { revision: '2', lessons: [{ day: 1, concepts: [] }] };
+    expect(evaluatePractice(log, bare, '').directives.filter((d) => d.type === 'REVISIT')).toEqual([]);
+    expect(buildStudentModel(log, null).confidentlyWrong).toEqual(['alpha']);
   });
 
   it('names the revision a retest was taken in, and reads it back', () => {
