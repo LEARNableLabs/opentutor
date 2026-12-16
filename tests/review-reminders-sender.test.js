@@ -13,7 +13,7 @@ describe('webPushSender', () => {
     const subscription = { endpoint: 'https://fcm.googleapis.com/fcm/send/abc', keys: { p256dh: 'p', auth: 'a' } };
     await expect(send(subscription, '{"title":"t"}')).resolves.toEqual({ statusCode: 201 });
     expect(webpush.sendNotification).toHaveBeenCalledWith(subscription, '{"title":"t"}', {
-      vapidDetails: { subject: 'mailto:ops@example.com', publicKey: keys.publicKey, privateKey: keys.privateKey }, TTL: 43200,
+      vapidDetails: { subject: 'mailto:ops@example.com', publicKey: keys.publicKey, privateKey: keys.privateKey }, TTL: 43200, timeout: 10_000,
     });
   });
 });

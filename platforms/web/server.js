@@ -610,8 +610,11 @@ server.listen(PORT, HOST, () => {
 async function startReminders() {
   const send = await webPushSender().catch((err) => { console.error('[reminders]', err.message); return null; });
   if (!send) return;
-  const run = () => sendDueReminders({ root: state, getState: async (id) => state.forStudent(id), send, fromHour: 9 })
-    .catch((err) => console.error('[reminders] run failed:', err.message));
+  // One run at a time; the daily claim also holds if two ever overlap.
+  let running = null;
+  const run = () => (running ??= sendDueReminders({ root: state, getState: async (id) => state.forStudent(id), send, fromHour: 9 })
+    .catch((err) => console.error('[reminders] run failed:', err.message))
+    .finally(() => { running = null; }));
   setInterval(run, 60 * 60 * 1000).unref();
   setTimeout(run, 60 * 1000).unref();
   console.log('Review reminders: on (Web Push)');

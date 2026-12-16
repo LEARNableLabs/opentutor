@@ -52,10 +52,11 @@ describe('pushRequest', () => {
   it('reports whether push is set up and whether this student is subscribed', async () => {
     await provisionStudent(root, 'ada');
     const get = (env) => pushRequest({ state: studentState('ada'), root, userId: 'ada' }, { method: 'GET', env });
-    expect((await get({})).body).toEqual({ configured: false, publicKey: null, subscribed: false });
-    expect((await get(ENV)).body).toEqual({ configured: true, publicKey: ENV.VAPID_PUBLIC_KEY, subscribed: false });
+    expect((await get({})).body).toEqual({ configured: false, publicKey: null, subscribed: false, retired: false, endpoint: null });
+    expect((await get(ENV)).body).toEqual({ configured: true, publicKey: ENV.VAPID_PUBLIC_KEY, subscribed: false, retired: false, endpoint: null });
     await subscribe('ada');
-    expect((await get(ENV)).body.subscribed).toBe(true);
+    // The endpoint tells the browser holding it from another one, whose switch stays off.
+    expect((await get(ENV)).body).toMatchObject({ subscribed: true, retired: false, endpoint: SUB.endpoint });
   });
 
   it('refuses a subscription when push is not set up, or when it is not one', async () => {
@@ -68,12 +69,15 @@ describe('pushRequest', () => {
   it('keeps the subscription in the student\'s store and only an index row in the shared one', async () => {
     expect((await subscribe('ada')).body).toEqual({ subscribed: true });
     expect(JSON.parse(studentState('ada').readKV('push_subscription'))).toEqual({ subscription: SUB, timeZone: 'Europe/Rome' });
-    expect(root.listKV(PUSH_INDEX)).toEqual([{ key: 'push_sub:ada', value: '{}' }]);
+    const [row] = root.listKV(PUSH_INDEX);
+    expect(row.key).toBe('push_sub:ada');
+    expect(JSON.parse(row.value)).toEqual({ sub: expect.stringMatching(/^[\w-]{22}$/), tz: 'Europe/Rome' });
+    expect(row.value).not.toContain('fcm.googleapis.com'); // no endpoint in the shared store
     expect(root.readKV('push_subscription')).toBeFalsy();
 
     await pushRequest({ state: studentState('ada'), root, userId: 'ada' }, { method: 'DELETE', env: ENV });
     expect(studentState('ada').readKV('push_subscription')).toBeFalsy();
-    expect(root.listKV(PUSH_INDEX)).toEqual([]);
+    expect(JSON.parse(root.readKV('push_sub:ada'))).toEqual({ tz: 'Europe/Rome' }); // no subscription left to name
   });
 
   it('drops a time zone the browser could not have sent', async () => {
@@ -123,11 +127,53 @@ describe('sendDueReminders', () => {
     expect(await run(send, { now: new Date('2026-12-16T08:30:00Z'), fromHour: 9 })).toMatchObject({ sent: 1 }); // 09:30 in Rome
   });
 
-  it('forgets a subscription the browser has dropped', async () => {
+  const gone = () => Object.assign(new Error('Gone'), { statusCode: 410 });
+  const get = async () => (await pushRequest({ state: studentState('ada'), root, userId: 'ada' }, { method: 'GET', env: ENV })).body;
+
+  it('retires a subscription its push service dropped, shows it, and takes a new one', async () => {
     dueOn(studentState('ada'), '2026-12-16');
-    const gone = Object.assign(new Error('Gone'), { statusCode: 410 });
-    expect(await run(vi.fn(async () => { throw gone; }))).toMatchObject({ sent: 0, removed: 1 });
-    expect(root.listKV(PUSH_INDEX)).toEqual([]);
+    expect(await run(vi.fn(async () => { throw gone(); }))).toMatchObject({ sent: 0, retired: 1 });
+    expect(await get()).toMatchObject({ subscribed: false, retired: true, endpoint: null });
+    const send = vi.fn(async () => {});
+    expect(await run(send)).toMatchObject({ sent: 0 }); // nothing goes to a retired subscription
+    await subscribe('ada', { subscription: { ...SUB, endpoint: `${SUB.endpoint}-renewed` }, timeZone: 'Europe/Rome' });
+    expect(await get()).toMatchObject({ subscribed: true, retired: false });
+    expect(await run(send)).toMatchObject({ sent: 1 }); // the dropped send didn't use up the day
+  });
+
+  it('does not retire a subscription saved while an older one was being sent to', async () => {
+    dueOn(studentState('ada'), '2026-12-16');
+    const renewed = { ...SUB, endpoint: `${SUB.endpoint}-renewed` };
+    expect(await run(vi.fn(async () => {
+      await subscribe('ada', { subscription: renewed, timeZone: 'Europe/Rome' }); // another browser, mid-send
+      throw gone();
+    }))).toMatchObject({ retired: 1 });
+    expect(await get()).toMatchObject({ subscribed: true, retired: false, endpoint: renewed.endpoint });
+  });
+
+  it('sends once to a subscriber when two runs overlap', async () => {
+    dueOn(studentState('ada'), '2026-12-16');
+    let release;
+    const gate = new Promise((resolve) => { release = resolve; });
+    const send = vi.fn(async () => { await gate; });
+    const first = run(send);
+    const second = run(send);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    release();
+    const results = await Promise.all([first, second]);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(results.map((r) => r.sent).sort()).toEqual([0, 1]);
+  });
+
+  it('keeps the day\'s limit when reminders are turned off and on again', async () => {
+    dueOn(studentState('ada'), '2026-12-16');
+    const send = vi.fn(async () => {});
+    expect(await run(send)).toMatchObject({ sent: 1 });
+    await pushRequest({ state: studentState('ada'), root, userId: 'ada' }, { method: 'DELETE', env: ENV });
+    expect(await run(send)).toMatchObject({ removed: 0 }); // the row outlives the day it was used
+    await subscribe('ada');
+    expect(await run(send)).toMatchObject({ sent: 0 });
+    expect(await run(send, { now: new Date('2026-12-17T12:00:00Z') })).toMatchObject({ sent: 1 });
   });
 
   it('tries again next run after a failed send', async () => {
@@ -140,7 +186,7 @@ describe('sendDueReminders', () => {
 
   it('drops the index row of a student who is gone or whose subscription is', async () => {
     root.writeKV('push_sub:nobody', '{}');
-    studentState('ada').deleteKV('push_subscription');
+    await pushRequest({ state: studentState('ada'), root, userId: 'ada' }, { method: 'DELETE', env: ENV });
     const send = vi.fn(async () => {});
     expect(await run(send)).toMatchObject({ checked: 2, removed: 2, sent: 0 });
     expect(root.listKV(PUSH_INDEX)).toEqual([]);

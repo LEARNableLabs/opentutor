@@ -16,8 +16,15 @@ function show(text) {
   if (status) status.textContent = text;
 }
 
+// The push manager needs an active worker; on a first opt-in the new one may still be installing.
 async function registration() {
-  return navigator.serviceWorker.register('/sw.js');
+  await navigator.serviceWorker.register('/sw.js');
+  return navigator.serviceWorker.ready;
+}
+
+async function localSubscription() {
+  const reg = await navigator.serviceWorker.getRegistration('/sw.js');
+  return reg?.pushManager.getSubscription() ?? null;
 }
 
 async function load() {
@@ -30,7 +37,11 @@ async function load() {
   if (!data.configured) return;
   box.hidden = false;
   box.dataset.publicKey = data.publicKey;
-  toggle.checked = !!data.subscribed && Notification.permission === 'granted';
+  // On only in the browser that holds the saved subscription: reminders go to one browser.
+  const local = await localSubscription().catch(() => null);
+  toggle.checked = !!data.subscribed && Notification.permission === 'granted' && local?.endpoint === data.endpoint;
+  if (data.retired) show('Reminders stopped reaching this browser. Turn them on again to renew them.');
+  else if (data.subscribed && !toggle.checked) show('Reminders are on in another browser. Turning them on here moves them to this one.');
   if (Notification.permission === 'denied') {
     toggle.disabled = true;
     show('Notifications are blocked for this site. Allow them in your browser settings to get reminders.');
@@ -45,8 +56,14 @@ async function turnOn(toggle) {
     return;
   }
   const reg = await registration();
-  const subscription = await reg.pushManager.getSubscription()
-    || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes($('#review-reminders').dataset.publicKey) });
+  // A subscription the push service retired, or one made for other keys, is replaced.
+  const status = await fetch('/api/user?push=1').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  let subscription = await reg.pushManager.getSubscription();
+  if (subscription && status.retired) {
+    await subscription.unsubscribe().catch(() => {});
+    subscription = null;
+  }
+  subscription ||= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes($('#review-reminders').dataset.publicKey) });
   const res = await fetch('/api/user?push=1', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -62,8 +79,7 @@ async function turnOn(toggle) {
 }
 
 async function turnOff(toggle) {
-  const reg = await navigator.serviceWorker.getRegistration('/sw.js');
-  const subscription = await reg?.pushManager.getSubscription();
+  const subscription = await localSubscription();
   const res = await fetch('/api/user?push=1', { method: 'DELETE' });
   if (!res.ok) {
     toggle.checked = true;
