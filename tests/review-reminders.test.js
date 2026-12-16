@@ -249,6 +249,46 @@ describe('sendDueReminders', () => {
     expect(await run(vi.fn(async () => {}))).toMatchObject({ sent: 1 });
   });
 
+  it('signing out of one browser leaves the subscription another browser saved since (#593)', async () => {
+    const other = { ...SUB, endpoint: 'https://fcm.googleapis.com/fcm/send/other' };
+    const remove = (endpoint) => pushRequest({ state: studentState('ada'), root, userId: 'ada' }, { method: 'DELETE', endpoint, env: ENV });
+    await subscribe('ada', { subscription: other });
+    const saved = root.readKV('push_sub:ada');
+    expect((await remove(SUB.endpoint)).body).toEqual({ subscribed: true });
+    expect(JSON.parse(studentState('ada').readKV('push_subscription')).subscription.endpoint).toBe(other.endpoint);
+    expect(root.readKV('push_sub:ada')).toBe(saved);
+    expect(await run(vi.fn(async () => {}))).toMatchObject({ sent: 0 }); // nothing due yet
+    expect((await remove(other.endpoint)).body).toEqual({ subscribed: false });
+    expect(JSON.parse(root.readKV('push_sub:ada'))).toEqual({});
+    expect((await pushRequest({ state: studentState('ada'), root, userId: 'ada' }, { method: 'GET', env: ENV })).body.subscribed).toBe(false);
+  });
+
+  it('keeps the index row of a subscription saved between removing and updating the row (#593)', async () => {
+    const other = { ...SUB, endpoint: 'https://fcm.googleapis.com/fcm/send/other' };
+    const state = studentState('ada');
+    const cas = state.compareAndSetKV.bind(state);
+    state.compareAndSetKV = async (...args) => {
+      const done = await cas(...args);
+      await subscribe('ada', { subscription: other }); // another browser saves right after
+      return done;
+    };
+    await pushRequest({ state, root, userId: 'ada' }, { method: 'DELETE', endpoint: SUB.endpoint, env: ENV });
+    expect(JSON.parse(root.readKV('push_sub:ada')).sub).toBeTruthy();
+    dueOn(studentState('ada'), '2026-12-16');
+    const send = vi.fn(async () => {});
+    expect(await run(send)).toMatchObject({ sent: 1 });
+    expect(send.mock.calls[0][0].endpoint).toBe(other.endpoint);
+  });
+
+  it('a reprovisioned id starts without a removed student\'s reminders (#593)', async () => {
+    await decommissionStudent(root, 'ada');
+    // An opt-in still in flight saved after the wipe.
+    await subscribe('ada');
+    await provisionStudent(root, 'ada');
+    expect(root.readKV('push_sub:ada')).toBeFalsy();
+    expect(studentState('ada').readKV('push_subscription')).toBeFalsy();
+  });
+
   it('never deletes a row itself: decommissioning removes it, while the account cannot subscribe', async () => {
     root.writeKV('push_sub:nobody', '{}');
     await pushRequest({ state: studentState('ada'), root, userId: 'ada' }, { method: 'DELETE', env: ENV });

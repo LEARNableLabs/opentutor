@@ -39,7 +39,8 @@ async function handler(req, res) {
     // #593: review reminders by Web Push. The index row the daily job reads is in the unnamed store.
     if ((req.query?.push ?? params.get('push')) != null) {
       const sent = req.method === 'POST' ? req.body : undefined;
-      const { status, body } = await pushRequest({ state, root: await getState(), userId: auth.userId }, { method: req.method, body: sent });
+      const endpoint = req.query?.endpoint ?? params.get('endpoint') ?? undefined;
+      const { status, body } = await pushRequest({ state, root: await getState(), userId: auth.userId }, { method: req.method, body: sent, endpoint });
       return res.status(status).json(body);
     }
 

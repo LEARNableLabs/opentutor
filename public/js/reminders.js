@@ -22,6 +22,13 @@ async function registration() {
   return navigator.serviceWorker.ready;
 }
 
+// Removes this browser's subscription only: one another browser saved since stays.
+const removeHere = (endpoint) => fetch(`/api/user?push=1&endpoint=${encodeURIComponent(endpoint)}`, { method: 'DELETE' });
+
+// Sign-out stops a pending opt-in from saving this browser for the student who is leaving.
+let signingOut = false;
+let pending = null;
+
 async function localSubscription() {
   const reg = await navigator.serviceWorker.getRegistration('/sw.js');
   return reg?.pushManager.getSubscription() ?? null;
@@ -67,6 +74,11 @@ async function turnOn(toggle) {
     subscription = null;
   }
   subscription ||= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: wanted });
+  if (signingOut) {
+    toggle.checked = false;
+    await subscription.unsubscribe().catch(() => {});
+    return;
+  }
   const res = await fetch('/api/user?push=1', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -83,7 +95,7 @@ async function turnOn(toggle) {
 
 async function turnOff(toggle) {
   const subscription = await localSubscription();
-  const res = await fetch('/api/user?push=1', { method: 'DELETE' });
+  const res = await (subscription ? removeHere(subscription.endpoint) : fetch('/api/user?push=1', { method: 'DELETE' }));
   if (!res.ok) {
     toggle.checked = true;
     show('Could not turn off reminders. Please try again.');
@@ -97,11 +109,13 @@ $('#reminders-toggle')?.addEventListener('change', async (event) => {
   const toggle = event.currentTarget;
   toggle.disabled = true;
   try {
-    await (toggle.checked ? turnOn(toggle) : turnOff(toggle));
+    pending = toggle.checked ? turnOn(toggle) : turnOff(toggle);
+    await pending;
   } catch {
     toggle.checked = !toggle.checked;
     show('Something went wrong. Please try again.');
   } finally {
+    pending = null;
     toggle.disabled = Notification.permission === 'denied';
   }
 });
@@ -118,11 +132,11 @@ export function loadReminders() {
 export async function forgetRemindersHere() {
   try {
     if (!supported()) return;
+    signingOut = true;
+    await pending?.catch(() => {}); // an opt-in that saved before it saw the flag is removed below
     const local = await localSubscription();
     if (!local) return;
-    const res = await fetch('/api/user?push=1');
-    const data = res.ok ? await res.json() : {};
-    if (data.endpoint && data.endpoint === local.endpoint) await fetch('/api/user?push=1', { method: 'DELETE' });
+    await removeHere(local.endpoint);
     await local.unsubscribe();
   } catch {
     // Signing out goes ahead.

@@ -293,7 +293,8 @@ async function handleAPI(req, res, url, requestStartedAt) {
     if (url.pathname === '/api/user' && url.searchParams.has('push')) {
       const own = auth.userId == null ? rootState : rootState.forStudent(auth.userId, auth.account?.generation);
       const body = req.method === 'POST' ? await readJson(req, res) : undefined;
-      const answer = await pushRequest({ state: own, root: rootState, userId: auth.userId }, { method: req.method, body });
+      const endpoint = url.searchParams.get('endpoint') ?? undefined;
+      const answer = await pushRequest({ state: own, root: rootState, userId: auth.userId }, { method: req.method, body, endpoint });
       res.writeHead(answer.status);
       return res.end(JSON.stringify(answer.body));
     }

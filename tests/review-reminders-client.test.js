@@ -7,17 +7,19 @@ vi.mock('../public/js/state.js', () => ({ $: (sel) => document.querySelector(sel
 const KEY = 'BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM';
 const bytes = (b64) => Uint8Array.from(Buffer.from(b64, 'base64url'));
 
-function browser({ held, server = {} }) {
+function browser({ held, server = {}, hold }) {
   const calls = [];
   const local = held && { endpoint: held.endpoint, options: { applicationServerKey: held.key.buffer }, unsubscribe: vi.fn(async () => true), toJSON: () => ({ endpoint: held.endpoint }) };
   const fresh = { endpoint: 'https://fcm.googleapis.com/fcm/send/fresh', unsubscribe: vi.fn(async () => true), toJSON: () => ({ endpoint: 'https://fcm.googleapis.com/fcm/send/fresh' }) };
-  const pushManager = { getSubscription: vi.fn(async () => local || null), subscribe: vi.fn(async () => fresh) };
+  let current = local || null;
+  const pushManager = { getSubscription: vi.fn(async () => current), subscribe: vi.fn(async () => (current = fresh)) };
   const registration = { pushManager };
   const nodes = {};
   const node = (id) => (nodes[id] ||= { id, hidden: true, checked: false, disabled: false, textContent: '', dataset: {}, listeners: {}, addEventListener(type, fn) { this.listeners[type] = fn; } });
   vi.stubGlobal('document', { querySelector: (sel) => node(sel.slice(1)), getElementById: (id) => node(id), addEventListener() {} });
   const fetchStub = vi.fn(async (url, init = {}) => {
     calls.push({ url, method: init.method || 'GET', body: init.body });
+    if (init.method === 'POST' && hold) { await hold; calls.push({ url, method: 'POST saved' }); }
     return { ok: true, json: async () => ({ configured: true, publicKey: KEY, subscribed: !!server.endpoint, retired: false, endpoint: server.endpoint ?? null }) };
   });
   vi.stubGlobal('window', { PushManager: function PushManager() {}, Notification: {}, fetch: fetchStub, location: { search: '', hash: '' }, addEventListener() {} });
@@ -35,16 +37,27 @@ it('signing out turns reminders off when this browser holds them, and drops its 
   const b = browser({ held: { endpoint: 'https://fcm.googleapis.com/fcm/send/mine', key: bytes(KEY) }, server: { endpoint: 'https://fcm.googleapis.com/fcm/send/mine' } });
   const { forgetRemindersHere } = await import('../public/js/reminders.js');
   await forgetRemindersHere();
-  expect(b.calls.map((c) => c.method)).toEqual(['GET', 'DELETE']);
+  // The server removes it only if it is still this browser's, so another browser's stays.
+  expect(b.calls.map((c) => [c.method, c.url])).toEqual([['DELETE', `/api/user?push=1&endpoint=${encodeURIComponent(b.local.endpoint)}`]]);
   expect(b.local.unsubscribe).toHaveBeenCalled();
 });
 
-it('signing out leaves another browser\'s reminders on, and still drops this one\'s subscription', async () => {
-  const b = browser({ held: { endpoint: 'https://fcm.googleapis.com/fcm/send/old', key: bytes(KEY) }, server: { endpoint: 'https://fcm.googleapis.com/fcm/send/other' } });
-  const { forgetRemindersHere } = await import('../public/js/reminders.js');
-  await forgetRemindersHere();
-  expect(b.calls.map((c) => c.method)).toEqual(['GET']);
-  expect(b.local.unsubscribe).toHaveBeenCalled();
+it('signing out while an opt-in is pending saves nothing for the student who is leaving', async () => {
+  const b = browser({});
+  const { loadReminders, forgetRemindersHere } = await import('../public/js/reminders.js');
+  await loadReminders();
+  let answer;
+  b.pushManager.subscribe.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve; }));
+  const toggle = b.node('reminders-toggle');
+  toggle.checked = true;
+  const opting = toggle.listeners.change({ currentTarget: toggle });
+  await vi.waitFor(() => expect(answer).toBeDefined());
+  const leaving = forgetRemindersHere();
+  answer(b.fresh);
+  await Promise.all([opting, leaving]);
+  expect(b.calls.some((c) => c.method === 'POST')).toBe(false);
+  expect(b.fresh.unsubscribe).toHaveBeenCalled();
+  expect(toggle.checked).toBe(false);
 });
 
 it('replaces a subscription made for other keys when turning reminders on', async () => {
@@ -69,4 +82,22 @@ it('keeps a subscription made for the same keys', async () => {
   await toggle.listeners.change({ currentTarget: toggle });
   expect(b.local.unsubscribe).not.toHaveBeenCalled();
   expect(b.pushManager.subscribe).not.toHaveBeenCalled();
+});
+
+it('signing out while an opt-in is saving removes what it saved', async () => {
+  let release;
+  const b = browser({ hold: new Promise((resolve) => { release = resolve; }) });
+  const { loadReminders, forgetRemindersHere } = await import('../public/js/reminders.js');
+  await loadReminders();
+  const toggle = b.node('reminders-toggle');
+  toggle.checked = true;
+  const opting = toggle.listeners.change({ currentTarget: toggle });
+  await vi.waitFor(() => expect(b.calls.some((c) => c.method === 'POST')).toBe(true));
+  const leaving = forgetRemindersHere();
+  await new Promise((resolve) => setTimeout(resolve, 20)); // the save is still on its way
+  release();
+  await Promise.all([opting, leaving]);
+  expect(b.calls.map((c) => c.method).slice(-3)).toEqual(['POST', 'POST saved', 'DELETE']); // removed after it was saved
+  expect(b.calls.at(-1).url).toContain(encodeURIComponent(b.fresh.endpoint));
+  expect(b.fresh.unsubscribe).toHaveBeenCalled();
 });
