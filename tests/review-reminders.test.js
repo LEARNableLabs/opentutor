@@ -4,6 +4,7 @@ import os from 'os';
 import path from 'path';
 import { TutorStore } from '../lib/core/store.js';
 import { decommissionStudent, provisionStudent } from '../lib/core/students.js';
+import { authenticateStudent, issueStudentToken } from '../lib/core/student-auth.js';
 import { registerConcepts } from '../lib/core/spaced-repetition.js';
 import { PUSH_INDEX, pushRequest, sendDueReminders, validSubscription } from '../lib/core/review-reminders.js';
 import { remindersHandler } from '../api/_lib/reminders.js';
@@ -287,6 +288,24 @@ describe('sendDueReminders', () => {
     await provisionStudent(root, 'ada');
     expect(root.readKV('push_sub:ada')).toBeFalsy();
     expect(studentState('ada').readKV('push_subscription')).toBeFalsy();
+  });
+
+  it('takes back a legacy save that finished after its token was revoked and the id provisioned again (#593)', async () => {
+    const token = await issueStudentToken(root, 'ada');
+    const stillSignedIn = async () => (await authenticateStudent(root, token))?.id === 'ada';
+    // The request authenticated; its body is still arriving while the operator removes ada and
+    // provisions the id again.
+    await decommissionStudent(root, 'ada');
+    await provisionStudent(root, 'ada');
+    await issueStudentToken(root, 'ada');
+    const late = await pushRequest({ state: studentState('ada'), root, userId: 'ada' }, { method: 'POST', body: { subscription: SUB }, stillSignedIn, env: ENV });
+    expect(late.status).toBe(401);
+    expect((await pushRequest({ state: studentState('ada'), root, userId: 'ada' }, { method: 'GET', env: ENV })).body.subscribed).toBe(false);
+    expect(JSON.parse(root.readKV('push_sub:ada')).sub).toBeUndefined();
+    // While the token is good, the save stands.
+    const fresh = await issueStudentToken(root, 'ada');
+    const ok = await pushRequest({ state: studentState('ada'), root, userId: 'ada' }, { method: 'POST', body: { subscription: SUB }, stillSignedIn: async () => (await authenticateStudent(root, fresh))?.id === 'ada', env: ENV });
+    expect(ok.status).toBe(200);
   });
 
   it('never deletes a row itself: decommissioning removes it, while the account cannot subscribe', async () => {

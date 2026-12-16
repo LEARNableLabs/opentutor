@@ -136,8 +136,9 @@ export async function forgetRemindersHere() {
     await pending?.catch(() => {}); // an opt-in that saved before it saw the flag is removed below
     const local = await localSubscription();
     if (!local) return;
+    // This browser stops receiving first, so a failed or stalled request can't leave it subscribed.
+    await local.unsubscribe().catch(() => {});
     await removeHere(local.endpoint);
-    await local.unsubscribe();
   } catch {
     // Signing out goes ahead.
   }

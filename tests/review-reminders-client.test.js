@@ -19,6 +19,7 @@ function browser({ held, server = {}, hold }) {
   vi.stubGlobal('document', { querySelector: (sel) => node(sel.slice(1)), getElementById: (id) => node(id), addEventListener() {} });
   const fetchStub = vi.fn(async (url, init = {}) => {
     calls.push({ url, method: init.method || 'GET', body: init.body });
+    if (init.method === 'DELETE' && server.deleteFails) throw new TypeError('Failed to fetch');
     if (init.method === 'POST' && hold) { await hold; calls.push({ url, method: 'POST saved' }); }
     return { ok: true, json: async () => ({ configured: true, publicKey: KEY, subscribed: !!server.endpoint, retired: false, endpoint: server.endpoint ?? null }) };
   });
@@ -100,4 +101,12 @@ it('signing out while an opt-in is saving removes what it saved', async () => {
   expect(b.calls.map((c) => c.method).slice(-3)).toEqual(['POST', 'POST saved', 'DELETE']); // removed after it was saved
   expect(b.calls.at(-1).url).toContain(encodeURIComponent(b.fresh.endpoint));
   expect(b.fresh.unsubscribe).toHaveBeenCalled();
+});
+
+it('signing out drops this browser\'s subscription even when the server can\'t be reached', async () => {
+  const b = browser({ held: { endpoint: 'https://fcm.googleapis.com/fcm/send/mine', key: bytes(KEY) }, server: { deleteFails: true } });
+  const { forgetRemindersHere } = await import('../public/js/reminders.js');
+  await forgetRemindersHere();
+  expect(b.calls.map((c) => c.method)).toEqual(['DELETE']);
+  expect(b.local.unsubscribe).toHaveBeenCalled();
 });
