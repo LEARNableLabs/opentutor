@@ -21,6 +21,7 @@ function browser({ held, server = {}, hold }) {
   const fetchStub = vi.fn(async (url, init = {}) => {
     calls.push({ url, method: init.method || 'GET', body: init.body });
     if (init.method === 'DELETE' && server.deleteFails) throw new TypeError('Failed to fetch');
+    if (init.method === 'POST' && server.postFails) throw new TypeError('Failed to fetch');
     if (init.method === 'POST' && hold) { await hold; calls.push({ url, method: 'POST saved' }); }
     return { ok: true, json: async () => ({ configured: true, publicKey: KEY, subscribed: !!server.endpoint, retired: false, endpoint: server.endpoint ?? null }) };
   });
@@ -211,4 +212,46 @@ it('after logout, drops a subscription another tab made while this one signed ou
   await dropBrowserSubscription();
   expect(b.fresh.unsubscribe).toHaveBeenCalled();
   expect(await b.pushManager.getSubscription()).toBeNull();
+});
+
+it('a save whose answer never arrives leaves this browser unsubscribed', async () => {
+  const b = browser({ server: { postFails: true } });
+  const { loadReminders } = await import('../public/js/reminders.js');
+  await loadReminders();
+  const toggle = b.node('reminders-toggle');
+  toggle.checked = true;
+  await toggle.listeners.change({ currentTarget: toggle });
+  expect(b.fresh.unsubscribe).toHaveBeenCalled();
+  expect(toggle.checked).toBe(false);
+  expect(toggle.disabled).toBe(false);
+});
+
+it('an opt-in stuck before saving is cancelled by a failed sign-out, and the switch works again', async () => {
+  const b = browser({});
+  const { loadReminders, forgetRemindersHere, signOutFailed } = await import('../public/js/reminders.js');
+  await loadReminders();
+  let ready;
+  const registration = await navigator.serviceWorker.getRegistration();
+  navigator.serviceWorker.ready = new Promise((resolve) => { ready = () => resolve(registration); });
+  const toggle = b.node('reminders-toggle');
+  toggle.checked = true;
+  const stuck = toggle.listeners.change({ currentTarget: toggle });
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  expect(toggle.disabled).toBe(true);
+  const leaving = forgetRemindersHere(); // waits on the stuck opt-in; sign-out times out, logout fails
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  await signOutFailed();
+  expect(toggle.disabled).toBe(false); // the student can try again
+  ready();
+  await Promise.all([stuck, leaving]);
+  expect(b.pushManager.subscribe).not.toHaveBeenCalled();
+  expect(b.calls.some((c) => c.method === 'POST')).toBe(false);
+});
+
+it('after logout, keeps a subscription someone signed in on another tab has saved', async () => {
+  const b = browser({ server: { endpoint: 'https://fcm.googleapis.com/fcm/send/fresh' } });
+  const { dropBrowserSubscription } = await import('../public/js/reminders.js');
+  await b.pushManager.subscribe({}); // the new student's, saved on the server
+  await dropBrowserSubscription();
+  expect(b.fresh.unsubscribe).not.toHaveBeenCalled();
 });

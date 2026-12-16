@@ -64,6 +64,9 @@ async function load() {
 }
 
 async function turnOn(toggle) {
+  // A sign-out started since, even one that has failed, cancels this opt-in where it stands.
+  const attempt = signOutAttempt;
+  const cancelled = () => signingOut || attempt !== signOutAttempt;
   const permission = await Notification.requestPermission();
   if (permission !== 'granted') {
     toggle.checked = false;
@@ -71,6 +74,7 @@ async function turnOn(toggle) {
     return;
   }
   const reg = await registration();
+  if (cancelled()) { toggle.checked = false; return; }
   // A subscription the push service retired, one made for other keys, or one this student's
   // server record doesn't name (left by someone whose session ended here without signing out)
   // is replaced: a browser's subscription must not reach two students.
@@ -84,16 +88,23 @@ async function turnOn(toggle) {
     subscription = null;
   }
   subscription ||= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: wanted });
-  if (signingOut) {
+  if (cancelled()) {
     toggle.checked = false;
     await subscription.unsubscribe().catch(() => {});
     return;
   }
-  const res = await fetch('/api/user?push=1', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ subscription: subscription.toJSON(), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
-  });
+  let res;
+  try {
+    res = await fetch('/api/user?push=1', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ subscription: subscription.toJSON(), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
+    });
+  } catch (err) {
+    // The save may have landed with its answer lost: unsubscribed, it reaches no one either way.
+    await subscription.unsubscribe().catch(() => {});
+    throw err;
+  }
   if (!res.ok) {
     toggle.checked = false;
     await subscription.unsubscribe().catch(() => {}); // saved nowhere, so it reaches no one
@@ -129,15 +140,20 @@ async function turnOff(toggle) {
 $('#reminders-toggle')?.addEventListener('change', async (event) => {
   const toggle = event.currentTarget;
   loadGeneration++;
+  const attempt = signOutAttempt;
   toggle.disabled = true;
+  const mine = toggle.checked ? turnOn(toggle) : turnOff(toggle);
+  pending = mine;
   try {
-    pending = toggle.checked ? turnOn(toggle) : turnOff(toggle);
-    await pending;
+    await mine;
   } catch {
-    toggle.checked = !toggle.checked;
-    show('Something went wrong. Please try again.');
+    // A change outdated by a sign-out since leaves the switch to what came after.
+    if (attempt === signOutAttempt) {
+      toggle.checked = !toggle.checked;
+      show('Something went wrong. Please try again.');
+    }
   } finally {
-    pending = null;
+    if (pending === mine) pending = null;
     toggle.disabled = Notification.permission === 'denied';
   }
 });
@@ -148,8 +164,10 @@ export function loadReminders() {
 
 /** Logout failed and the student is still here: opt-ins work again, and the switch shows the truth. */
 export function signOutFailed() {
-  signOutAttempt++; // the failed attempt's cleanup, if still running, stops where it is
+  signOutAttempt++; // the failed attempt's cleanup, and any opt-in it caught, stop where they are
   signingOut = false;
+  const toggle = $('#reminders-toggle');
+  if (toggle && supported()) toggle.disabled = Notification.permission === 'denied'; // the student can try again
   return loadReminders();
 }
 
@@ -179,7 +197,8 @@ export async function forgetRemindersHere() {
 }
 
 /**
- * After logout: drop whatever push subscription this browser now holds. The flags above guard
+ * After logout: drop the push subscription this browser now holds, unless whoever is signed in
+ * now (on another tab) has saved it. The flags above guard
  * only this tab, and the subscription is shared by every tab, so one another tab made while this
  * one was signing out is dropped here. Its saved record then reaches no browser (#593).
  */
@@ -187,7 +206,12 @@ export async function dropBrowserSubscription() {
   try {
     if (!supported()) return;
     const local = await localSubscription();
-    await local?.unsubscribe();
+    if (!local) return;
+    // Someone who signed in on another tab since may already have saved this one: theirs stays.
+    const res = await fetch('/api/user?push=1').catch(() => null);
+    const status = res?.ok ? await res.json().catch(() => null) : null;
+    if (status?.endpoint && status.endpoint === local.endpoint) return;
+    await local.unsubscribe();
   } catch {
     // Signing out goes ahead.
   }
