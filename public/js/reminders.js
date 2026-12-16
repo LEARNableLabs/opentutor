@@ -131,6 +131,12 @@ export function loadReminders() {
  * must not get them. Turns them off if this browser holds them, and drops its push subscription.
  * Never throws: signing out must not depend on it.
  */
+/** Logout failed and the student is still here: opt-ins work again, and the switch shows the truth. */
+export function signOutFailed() {
+  signingOut = false;
+  return loadReminders();
+}
+
 export async function forgetRemindersHere() {
   try {
     if (!supported()) return;

@@ -8,7 +8,8 @@ const nativeFetch = vi.fn(async () => ({ ok: false }));
 vi.mock('../public/js/state.js', () => ({
   $: node, storage: { remove() {} }, clearDemoDraft() {}, clearLessonDrafts() {}, nativeFetch, postAccountAction: vi.fn(),
 }));
-vi.mock('../public/js/reminders.js', () => ({ forgetRemindersHere: () => new Promise(() => {}) }));
+const signOutFailed = vi.fn();
+vi.mock('../public/js/reminders.js', () => ({ forgetRemindersHere: () => new Promise(() => {}), signOutFailed }));
 
 afterEach(() => vi.useRealTimers());
 
@@ -24,5 +25,6 @@ it('signs out after five seconds when reminder cleanup stalls', async () => {
   await vi.advanceTimersByTimeAsync(200);
   await clicked;
   expect(nativeFetch).toHaveBeenCalledWith('/api/account', expect.objectContaining({ method: 'POST' }));
+  expect(signOutFailed).toHaveBeenCalled(); // the logout answered 500: still signed in
   vi.unstubAllGlobals();
 });

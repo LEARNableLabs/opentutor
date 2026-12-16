@@ -122,3 +122,16 @@ it('renews a subscription left on this browser by someone else, so one browser n
   expect(b.local.unsubscribe).toHaveBeenCalled();
   expect(JSON.parse(b.calls.find((c) => c.method === 'POST').body).subscription.endpoint).toBe(b.fresh.endpoint);
 });
+
+it('after a failed logout, reminders can be turned on again', async () => {
+  const b = browser({});
+  const { loadReminders, forgetRemindersHere, signOutFailed } = await import('../public/js/reminders.js');
+  await loadReminders();
+  await forgetRemindersHere();
+  await signOutFailed();
+  const toggle = b.node('reminders-toggle');
+  toggle.checked = true;
+  await toggle.listeners.change({ currentTarget: toggle });
+  expect(b.calls.some((c) => c.method === 'POST')).toBe(true);
+  expect(toggle.checked).toBe(true);
+});

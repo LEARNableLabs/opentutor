@@ -1,20 +1,19 @@
 import {
   $, storage, clearDemoDraft, clearLessonDrafts, nativeFetch, postAccountAction,
 } from './state.js';
-import { forgetRemindersHere } from './reminders.js';
+import { forgetRemindersHere, signOutFailed } from './reminders.js';
 
 export function initAccount(ctx) {
 $('#btn-signout').addEventListener('click', async () => {
   // The next person on this browser must not get this student's reminders (#593). A stalled
   // cleanup doesn't hold up signing out: after 5 seconds it goes ahead.
   await Promise.race([forgetRemindersHere(), new Promise((resolve) => setTimeout(resolve, 5000))]);
-  const res=await nativeFetch('/api/account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'logout'})});
-  if (res.ok) {
-    clearDemoDraft();
-    clearLessonDrafts();
-    storage.remove('opentutor-password');
-    window.location.assign('/');
-  }
+  const res=await nativeFetch('/api/account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'logout'})}).catch(() => null);
+  if (!res?.ok) return signOutFailed(); // still signed in: reminders can be turned on again
+  clearDemoDraft();
+  clearLessonDrafts();
+  storage.remove('opentutor-password');
+  window.location.assign('/');
 });
 ctx.exportButton = $('#btn-export-data');
 ctx.exportButton.addEventListener('click', async () => {

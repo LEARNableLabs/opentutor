@@ -301,11 +301,31 @@ describe('sendDueReminders', () => {
     const late = await pushRequest({ state: studentState('ada'), root, userId: 'ada' }, { method: 'POST', body: { subscription: SUB }, stillSignedIn, env: ENV });
     expect(late.status).toBe(401);
     expect((await pushRequest({ state: studentState('ada'), root, userId: 'ada' }, { method: 'GET', env: ENV })).body.subscribed).toBe(false);
-    expect(JSON.parse(root.readKV('push_sub:ada')).sub).toBeUndefined();
+    expect(root.readKV('push_sub:ada')).toBeFalsy();
     // While the token is good, the save stands.
     const fresh = await issueStudentToken(root, 'ada');
     const ok = await pushRequest({ state: studentState('ada'), root, userId: 'ada' }, { method: 'POST', body: { subscription: SUB }, stillSignedIn: async () => (await authenticateStudent(root, fresh))?.id === 'ada', env: ENV });
     expect(ok.status).toBe(200);
+  });
+
+  it('a legacy save whose token is revoked mid-save never becomes findable by the daily job (#593)', async () => {
+    const token = await issueStudentToken(root, 'ada');
+    let checks = 0;
+    // Good at the first check; the operator removes ada and provisions the id again before the second.
+    const stillSignedIn = async () => {
+      if (++checks === 2) { await decommissionStudent(root, 'ada'); await provisionStudent(root, 'ada'); }
+      return (await authenticateStudent(root, token))?.id === 'ada';
+    };
+    const index = vi.spyOn(root, 'compareAndSetKV');
+    const late = await pushRequest({ state: studentState('ada'), root, userId: 'ada' }, { method: 'POST', body: { subscription: SUB }, stillSignedIn, env: ENV });
+    expect(late.status).toBe(401);
+    expect(index.mock.calls.some(([k, , v]) => k === 'push_sub:ada' && JSON.parse(v).sub)).toBe(false); // never indexed
+    expect(studentState('ada').readKV('push_subscription')).toBeFalsy();
+    // Revoked before it starts: nothing is written at all.
+    const fresh = studentState('ada');
+    const write = vi.spyOn(fresh, 'writeKV');
+    expect((await pushRequest({ state: fresh, root, userId: 'ada' }, { method: 'POST', body: { subscription: SUB }, stillSignedIn: async () => false, env: ENV })).status).toBe(401);
+    expect(write).not.toHaveBeenCalled();
   });
 
   it('never deletes a row itself: decommissioning removes it, while the account cannot subscribe', async () => {
@@ -403,6 +423,20 @@ describe('the reminders cron route', () => {
     const getStore = async (id) => (id == null ? root : studentState(id));
     const res = await call(remindersHandler({ getStore, sender: async () => send }), 'Bearer right');
     expect(res.body).toMatchObject({ ok: true, checked: 1, sent: 1 });
+  });
+
+  it('counts its 40-second budget from the start of the request, setup included', async () => {
+    vi.stubEnv('CRON_SECRET', 'right');
+    await provisionStudent(root, 'ada');
+    await subscribe('ada');
+    dueOn(studentState('ada'), '2000-01-01');
+    let now = 1_000_000;
+    vi.spyOn(Date, 'now').mockImplementation(() => now);
+    const send = vi.fn(async () => {});
+    const getStore = async (id) => { if (id == null) now += 41_000; return id == null ? root : studentState(id); }; // a slow start
+    const res = await call(remindersHandler({ getStore, sender: async () => send }), 'Bearer right');
+    expect(res.body).toMatchObject({ ok: true, sent: 0 });
+    expect(send).not.toHaveBeenCalled();
   });
 });
 

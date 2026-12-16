@@ -4,12 +4,14 @@ import { getState } from './init.js';
 import { bearerMatches } from './keepalive.js';
 import { sendDueReminders, webPushSender } from '../../lib/core/review-reminders.js';
 
-// The catalog function may run 60 s (vercel.json); stop starting sends well before that, and
-// leave room for sends already started (each times out after 10 s).
+// The catalog function may run 60 s (vercel.json); stop claiming well before that, and leave
+// room for a claim already made and its send (which times out after 10 s). Counted from the
+// start of the request, setup included.
 const BUDGET_MS = 40_000;
 
 export function remindersHandler({ getStore = getState, sender = () => webPushSender() } = {}) {
   return async (req, res) => {
+    const started = Date.now();
     res.setHeader('Cache-Control', 'private, no-store');
     if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
     const secret = process.env.CRON_SECRET;
@@ -18,7 +20,7 @@ export function remindersHandler({ getStore = getState, sender = () => webPushSe
     const send = await sender();
     if (!send) return res.status(200).json({ ok: true, skipped: 'push is not configured' });
     try {
-      const result = await sendDueReminders({ root: await getStore(), getState: (id) => getStore(id), send, budgetMs: BUDGET_MS });
+      const result = await sendDueReminders({ root: await getStore(), getState: (id) => getStore(id), send, budgetMs: BUDGET_MS - (Date.now() - started) });
       return res.status(200).json({ ok: true, ...result });
     } catch (err) {
       console.error('[reminders] run failed:', err.message);
