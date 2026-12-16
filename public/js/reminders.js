@@ -63,13 +63,15 @@ async function turnOn(toggle) {
     return;
   }
   const reg = await registration();
-  // A subscription the push service retired, or one made for other keys, is replaced.
+  // A subscription the push service retired, one made for other keys, or one this student's
+  // server record doesn't name (left by someone whose session ended here without signing out)
+  // is replaced: a browser's subscription must not reach two students.
   const status = await fetch('/api/user?push=1').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
   let subscription = await reg.pushManager.getSubscription();
   const wanted = keyBytes($('#review-reminders').dataset.publicKey);
   const held = subscription?.options?.applicationServerKey;
   const sameKey = !!held && held.byteLength === wanted.length && new Uint8Array(held).every((b, i) => b === wanted[i]);
-  if (subscription && (status.retired || !sameKey)) {
+  if (subscription && (status.retired || !sameKey || status.endpoint !== subscription.endpoint)) {
     await subscription.unsubscribe().catch(() => {});
     subscription = null;
   }

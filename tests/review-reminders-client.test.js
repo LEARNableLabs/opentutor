@@ -74,8 +74,8 @@ it('replaces a subscription made for other keys when turning reminders on', asyn
   expect(JSON.parse(b.calls.find((c) => c.method === 'POST').body).subscription.endpoint).toBe(b.fresh.endpoint);
 });
 
-it('keeps a subscription made for the same keys', async () => {
-  const b = browser({ held: { endpoint: 'https://fcm.googleapis.com/fcm/send/same', key: bytes(KEY) } });
+it('keeps a subscription made for the same keys that this student already saved', async () => {
+  const b = browser({ held: { endpoint: 'https://fcm.googleapis.com/fcm/send/same', key: bytes(KEY) }, server: { endpoint: 'https://fcm.googleapis.com/fcm/send/same' } });
   const { loadReminders } = await import('../public/js/reminders.js');
   await loadReminders();
   const toggle = b.node('reminders-toggle');
@@ -110,4 +110,15 @@ it('signing out drops this browser\'s subscription even when the server can\'t b
   await forgetRemindersHere();
   expect(b.calls.map((c) => c.method)).toEqual(['DELETE']);
   expect(b.local.unsubscribe).toHaveBeenCalled();
+});
+
+it('renews a subscription left on this browser by someone else, so one browser never gets two students\' reminders', async () => {
+  const b = browser({ held: { endpoint: 'https://fcm.googleapis.com/fcm/send/alice', key: bytes(KEY) } });
+  const { loadReminders } = await import('../public/js/reminders.js');
+  await loadReminders();
+  const toggle = b.node('reminders-toggle');
+  toggle.checked = true;
+  await toggle.listeners.change({ currentTarget: toggle });
+  expect(b.local.unsubscribe).toHaveBeenCalled();
+  expect(JSON.parse(b.calls.find((c) => c.method === 'POST').body).subscription.endpoint).toBe(b.fresh.endpoint);
 });
