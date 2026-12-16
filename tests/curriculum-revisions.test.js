@@ -418,7 +418,8 @@ describe('retests in practice-feedback.md', () => {
       lessons: [...[1, 2, 3, 4, 5, 6].map((day) => ({ day, concepts: [day === 1 ? 'alpha' : 'beta'], status: 'completed', carriedFrom: { revision: '1', day } })),
         { day: 7, concepts: ['gamma'] }],
     };
-    const log = '## Concept scores\n- [1,[["alpha",0.2]],"1",0,100]\n';
+    // Skipped lessons write rows with no scores, saying when they were finished.
+    const log = `## Concept scores\n- [1,[["alpha",0.2]],"1",0,100]\n${[2, 3, 4, 5, 6].map((d) => `- [${d},[],"1",${d - 1},${100 + d}]`).join('\n')}\n`;
     expect(completedInOrder(v2, carriedScores(log, v2)).map((l) => l.day)).toEqual([1, 2, 3, 4, 5, 6]);
     expect(evaluatePractice(log, v2, '').directives.filter((d) => d.type === 'BLOCK')).not.toEqual([]);
   });
@@ -432,9 +433,29 @@ describe('retests in practice-feedback.md', () => {
       lessons: [...[1, 2, 3, 4, 5, 6].map((day) => ({ day, concepts: [day === 1 ? 'alpha' : 'beta'], status: 'completed', carriedFrom: { revision: '2', day } })),
         { day: 7, concepts: ['gamma'] }],
     };
-    const log = '## Concept scores\n- [1,[["alpha",0.2]],"2",3,100]\n';
+    const log = `## Concept scores\n- [1,[["alpha",0.2]],"2",3,100]\n${[2, 3, 4, 5, 6].map((d) => `- [${d},[],"2",${d + 2},${100 + d}]`).join('\n')}\n`;
     expect(completedInOrder(v3, carriedScores(log, v3)).map((l) => l.day)).toEqual([1, 2, 3, 4, 5, 6]);
     expect(evaluatePractice(log, v3, '').directives.filter((d) => d.type === 'BLOCK')).not.toEqual([]);
+  });
+
+  it('orders lessons carried from two revisions by when they were finished, scored or not', () => {
+    // Revision 1 failed alpha on day 1; revision 2 inherited it and skipped five lessons; revision 3 carries both.
+    const graded = { isReview: false, completedLessons: 0, assessments: [{ step: 'application', concept: 'alpha', score: 0.2 }] };
+    let log = `${carryConceptScores('', { lesson: { day: 1 }, session: graded, grade: 'incorrect', now: 100 }).join('\n')}\n`;
+    for (const d of [2, 3, 4, 5, 6]) {
+      log = `${carryConceptScores(log, { lesson: { day: d }, session: { isReview: false, completedLessons: d - 1, assessments: [] }, grade: 'skipped', revision: '2', now: 100 + d }).join('\n')}\n`;
+    }
+    expect(log).toContain('- [2,[],"2",1,102]');
+    const v3 = {
+      revision: '3', carryover: [{ from: '2', lessons: { 2: 2, 3: 3, 4: 4, 5: 5, 6: 6 } }, { from: '1', lessons: { 1: 1 } }],
+      lessons: [{ day: 1, concepts: ['alpha'], status: 'completed', carriedFrom: { revision: '1', day: 1 } },
+        ...[2, 3, 4, 5, 6].map((day) => ({ day, concepts: ['beta'], status: 'completed', carriedFrom: { revision: '2', day } })), { day: 7, concepts: ['gamma'] }],
+    };
+    expect(completedInOrder(v3, carriedScores(log, v3)).map((l) => l.day)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(evaluatePractice(log, v3, '').directives.filter((d) => d.type === 'BLOCK')).not.toEqual([]);
+    // A skipped redo never replaces a lesson's scores.
+    const redo = carryConceptScores(log, { lesson: { day: 1 }, session: { isReview: false, assessments: [] }, grade: 'skipped', now: 999 });
+    expect(redo).toContain('- [1,[["alpha",0.2]],"1",0,100]');
   });
 
   it('carries from each revision a carryover lists, so a lesson survives two rebuilds', async () => {

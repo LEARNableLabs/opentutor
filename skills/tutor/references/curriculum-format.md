@@ -73,8 +73,10 @@ Link fixes, wording and typo fixes keep the revision.
   `learning.md` follow the same rule: a row names its revision (`[day, scores, "2"]`; revision
   `"1"` rows have no third item), and only the current revision's rows feed the student model.
   A row may end with the lesson's position, how many lessons were finished before it
-  (`[day, scores, "2", 4]`), and when its scores were earned, in milliseconds
-  (`[day, scores, "2", 4, 1797382983012]`; the position is `null` when unknown).
+  (`[day, scores, "2", 4]`), and when the lesson was finished, in milliseconds
+  (`[day, scores, "2", 4, 1797382983012]`; the position is `null` when unknown). Every
+  finished lesson gets a row, with no scores (`[day, [], …]`) when it graded none, so it
+  says when it was finished; such a row never replaces one with scores.
   A retest in `practice-feedback.md` names its revision too (`… after 3 lessons in revision 2`);
   one from an earlier revision ranks before every lesson earned in the new one, so their grades
   win, and counts only for a concept the new course still teaches. A score the `carryover`
@@ -83,9 +85,9 @@ Link fixes, wording and typo fixes keep the revision.
   lesson counts as finished before every lesson of the new revision, wherever the new course
   places it. Positions count lessons of one revision; times hold across all of them. A retest
   line can end with when its session began (`… in revision 2 on 2026-12-15T22:54:47.000Z`):
-  when a retest and a score both say when, the later one wins, from any revision, and lessons
-  carried from several revisions keep their order within each (its lesson numbers), the revisions ordered by when
-  their first scores were earned.
+  when a retest and a score both say when, the later one wins, from any revision, and carried
+  lessons go in the order their rows say they were finished, from any revision; those whose
+  rows don't say come first, in their lesson numbers' order there.
   The file's directives name their revision as well (`Revision: 2`); at the next lesson start
   under another revision they are worked out again for the course served.
 - `carryover` is optional. It maps an earlier revision's lesson number to the new number of
