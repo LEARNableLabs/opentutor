@@ -96,6 +96,7 @@ it('signing out while an opt-in is saving removes what it saved', async () => {
   await vi.waitFor(() => expect(b.calls.some((c) => c.method === 'POST')).toBe(true));
   const leaving = forgetRemindersHere();
   await new Promise((resolve) => setTimeout(resolve, 20)); // the save is still on its way
+  expect(b.fresh.unsubscribe).toHaveBeenCalled(); // without waiting for it
   release();
   await Promise.all([opting, leaving]);
   expect(b.calls.map((c) => c.method).slice(-3)).toEqual(['POST', 'POST saved', 'DELETE']); // removed after it was saved
