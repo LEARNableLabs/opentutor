@@ -36,7 +36,7 @@ Using types and formal methods to prove program correctness. Curry-Howard corres
 
 ### Primary Textbooks
 - **Types and Programming Languages (TAPL)** by Benjamin C. Pierce — the canonical PLT textbook, comprehensive coverage of type systems
-- **Programming Language Foundations** by Robert Harper (CMU) — focuses on operational semantics and typed lambda calculi
+- **Practical Foundations for Programming Languages** by Robert Harper (CMU) — focuses on operational semantics and typed lambda calculi
 - **Practical Foundations for Programming Languages** by Robert Harper — rigorous treatment with emphasis on binding and scope
 - **Essentials of Programming Languages** by Friedman, Wand, Byrd — interpreter-based approach
 

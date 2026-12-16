@@ -4,17 +4,17 @@
 
 ### Foundational Textbooks
 
-- **Vicki Jackson & Mark Tushnet, *Comparative Constitutional Law*** (Foundation Press, 4th ed. 2022)
+- **Vicki C. Jackson, Mark Tushnet, Rosalind Dixon, and Madhav Khosla, *Comparative Constitutional Law*** (Oxford University Press, 4th ed., 2026)
   - Gold standard for intermediate students
   - Excellent case selection from multiple jurisdictions
   - Strong theoretical frameworks with practical applications
-  - https://www.westacademic.com/
+  - https://academic.oup.com/book/62591
 
-- **Tom Ginsburg & Rosalind Dixon, *Comparative Constitutional Law*** (Edward Elgar, 2nd ed. 2023)
-  - More recent scholarship, especially on constitutional change
+- **Tom Ginsburg & Rosalind Dixon (eds.), *Comparative Constitutional Law*** (Edward Elgar, 2011)
+  - Comparative scholarship on constitutional design and change
   - Global South coverage stronger than most texts
   - Research handbook format — good for deep dives
-  - https://www.elgaronline.com/
+  - https://www.e-elgar.com/shop/usd/comparative-constitutional-law-9781848445390.html
 
 - **Michel Rosenfeld & András Sajó (eds.), *The Oxford Handbook of Comparative Constitutional Law*** (Oxford, 2012)
   - Comprehensive reference work
@@ -76,7 +76,7 @@
   - Excellent for transformative constitutionalism lessons
   - Clear, accessible reasoning style
 
-- **Supreme Court of India** — https://main.sci.gov.in/
+- **Supreme Court of India**
   - Leading cases database
   - Important for basic structure doctrine, federalism, positive rights
   - SCC Online (requires access): https://www.scconline.com/
@@ -112,11 +112,11 @@
   - Use for US system baseline (Lessons 1, 11, 22)
 
 - **Harvard Law School: Comparative Constitutional Law** (Various)
-  - Harvard Law Library research guides: https://guides.library.harvard.edu/comparative_constitutional_law
+  - Harvard Law Library research guides
   - Not full courses but excellent resource lists
 
 - **Coursera: Constitutional Law (Penn Law)**
-  - https://www.coursera.org/learn/constitutional-law
+
   - Intermediate level, certificates available
   - Good supplementary structure
 
@@ -147,7 +147,7 @@
   - Visualizations of constitutional trends
   - For quantitatively-inclined students
 
-- **World Constitutions Illustrated (WCI)** — https://www.law.berkeley.edu/library/wci/
+- **World Constitutions Illustrated (WCI)**
   - HeinOnline database (requires institutional access)
   - Historical and current constitutions
   - Drafting histories and amendments
@@ -171,7 +171,7 @@
 
 - **Oral Arguments (Various Courts)**
   - US Supreme Court: https://www.oyez.org/
-  - UK Supreme Court hearings: https://www.supremecourt.uk/live/
+  - UK Supreme Court hearings
   - Live-streaming when in session
 
 ## Deep Dives (Advanced Readings)
@@ -220,7 +220,7 @@
   - Relevant to contemporary backsliding
   - Connects Lessons 19, 24, 26
 
-- **Rosalind Dixon & Tom Ginsburg, "The South African Constitutional Court and Socio-Economic Rights"** (2011)
+- **Rosalind Dixon & Tom Ginsburg, "The South African Constitutional Court and Socio-Economic Rights as 'Insurance Swaps'"** (2011, Constitutional Court Review)
   - Analysis of positive rights enforcement
   - Lesson 16, 20
 
@@ -238,17 +238,13 @@
   - Transformative constitutionalism
   - Lesson 20 deep dive
 
-- **Amal Sethi, *Transformative Equality: Making the Indian Constitution Work*** (2022)
-  - Recent scholarship on Indian constitutional law
-  - Affirmative action, basic structure doctrine
-
 ## Journals (Key Articles)
 
 - **International Journal of Constitutional Law (I-CON)** — https://academic.oup.com/icon
   - Leading comparative constitutional law journal
   - Search by topic for lesson-specific articles
 
-- **American Journal of Comparative Law** — https://www.amjcomplaw.org/
+- **American Journal of Comparative Law**
   - Comparative law generally, strong constitutional section
 
 - **European Constitutional Law Review** — https://www.cambridge.org/core/journals/european-constitutional-law-review
@@ -336,7 +332,7 @@
 - **Cornell LII (Legal Information Institute)** — https://www.law.cornell.edu/ — free US legal materials
 
 ### Writing & Analysis
-- **Purdue OWL (Legal Writing)** — https://owl.purdue.edu/owl/subject_specific_writing/pre_professional_writing/legal_writing/index.html
+- **Purdue OWL (Legal Writing)**
 - **Bluebook (legal citation)** — standard for US; some international use
 - **Oxford Standard for Citation of Legal Authorities (OSCOLA)** — UK/Commonwealth standard
 

@@ -34,7 +34,12 @@
       "concepts": ["stratus", "stratocumulus", "cumulus", "fog"],
       "difficulty": 2,
       "type": "mini-lesson",
-      "resources": ["https://cloudatlas.wmo.int/en/clouds-low-etage.html", "https://scijinks.gov/clouds/"],
+      "resources": [
+        "https://www.youtube.com/watch?v=r_S_bSENfXc",
+        "https://www.youtube.com/watch?v=g1kG_WzLb6g",
+        "https://weather.metoffice.gov.uk/learn-about/weather/types-of-weather/clouds/low-level-clouds",
+        "https://courses.ems.psu.edu/meteo101/node/1969"
+      ],
       "status": "pending"
     },
     {
@@ -44,7 +49,7 @@
       "concepts": ["altocumulus", "altostratus", "mid-level moisture"],
       "difficulty": 2,
       "type": "question",
-      "resources": ["https://cloudatlas.wmo.int/en/clouds-middle-etage.html", "https://www.metoffice.gov.uk/weather/learn-about/weather/types-of-weather/clouds"],
+      "resources": ["https://www.metoffice.gov.uk/weather/learn-about/weather/types-of-weather/clouds"],
       "status": "pending"
     },
     {
@@ -54,7 +59,7 @@
       "concepts": ["cirrus", "cirrostratus", "cirrocumulus", "ice crystals"],
       "difficulty": 2,
       "type": "mini-lesson",
-      "resources": ["https://cloudatlas.wmo.int/en/clouds-high-etage.html", "https://www.weather.gov/jetstream/cirrus"],
+      "resources": ["https://www.weather.gov/jetstream/cirrus"],
       "status": "pending"
     },
     {
@@ -64,7 +69,7 @@
       "concepts": ["cumulonimbus", "vertical development", "convection", "precipitation"],
       "difficulty": 3,
       "type": "real-world",
-      "resources": ["https://www.weather.gov/jetstream/cumulonimbus", "https://scijinks.gov/thunderstorms/"],
+      "resources": ["https://www.weather.gov/jetstream/cumulonimbus"],
       "status": "pending"
     },
     {
@@ -74,7 +79,12 @@
       "concepts": ["cloud genera review", "pattern recognition"],
       "difficulty": 1,
       "type": "review",
-      "resources": ["https://cloudatlas.wmo.int/en/observation-guidelines.html"],
+      "resources": [
+        "https://www.youtube.com/watch?v=FMagDRCpJ14",
+        "https://www.youtube.com/watch?v=4H2aQmdw4yQ",
+        "https://whatsthiscloud.com/flashcards",
+        "https://www.labxchange.org/library/items/lb:LabXchange:630a1b9e:lx_simulation:1"
+      ],
       "status": "pending"
     },
     {
@@ -94,7 +104,7 @@
       "concepts": ["anticyclones", "subsidence", "fair weather patterns"],
       "difficulty": 2,
       "type": "real-world",
-      "resources": ["https://www.weather.gov/jetstream/high", "https://www.metoffice.gov.uk/weather/learn-about/weather/atmosphere/pressure"],
+      "resources": ["https://www.weather.gov/jetstream/high"],
       "status": "pending"
     },
     {
@@ -104,7 +114,7 @@
       "concepts": ["cyclones", "convergence", "lifting mechanisms", "storminess"],
       "difficulty": 3,
       "type": "mini-lesson",
-      "resources": ["https://www.weather.gov/jetstream/cyclone", "https://scijinks.gov/low-pressure/"],
+      "resources": ["https://www.weather.gov/jetstream/cyclone"],
       "status": "pending"
     },
     {
@@ -114,7 +124,7 @@
       "concepts": ["cold fronts", "squall lines", "frontal lifting", "post-frontal clearing"],
       "difficulty": 3,
       "type": "mini-lesson",
-      "resources": ["https://www.weather.gov/jetstream/cfront", "https://www.metoffice.gov.uk/weather/learn-about/weather/types-of-weather/fronts"],
+      "resources": ["https://www.weather.gov/jetstream/cfront"],
       "status": "pending"
     },
     {
@@ -154,7 +164,7 @@
       "concepts": ["pressure tendency", "three-hour change", "trend interpretation"],
       "difficulty": 3,
       "type": "question",
-      "resources": ["https://www.weather.gov/source/zhu/ZHU_Training_Page/pressure_tendency/pressure_tendency.html", "https://aviationweather.gov/metar/data"],
+      "resources": ["https://aviationweather.gov/metar/data"],
       "status": "pending"
     },
     {
@@ -164,7 +174,7 @@
       "concepts": ["cloud progression", "warm front sequence", "cold front sequence", "timing estimates"],
       "difficulty": 3,
       "type": "mini-lesson",
-      "resources": ["https://www.weather.gov/jetstream/forecasting", "https://cloudatlas.wmo.int/en/forecasting-cloud-observations.html"],
+      "resources": ["https://www.weather.gov/jetstream/forecasting"],
       "status": "pending"
     },
     {
@@ -184,7 +194,7 @@
       "concepts": ["precipitation types", "thermal profiles", "melting layer", "surface temperature"],
       "difficulty": 4,
       "type": "mini-lesson",
-      "resources": ["https://www.weather.gov/jetstream/precip_types", "https://scijinks.gov/rain-snow-sleet/"],
+      "resources": ["https://www.weather.gov/jetstream/precip_types"],
       "status": "pending"
     },
     {
@@ -224,7 +234,7 @@
       "concepts": ["24-hour forecasting", "forecast limits", "uncertainty quantification"],
       "difficulty": 4,
       "type": "question",
-      "resources": ["https://www.weather.gov/jetstream/fcst", "https://www.metoffice.gov.uk/weather/guides/forecasts"],
+      "resources": ["https://www.weather.gov/jetstream/fcst"],
       "status": "pending"
     },
     {

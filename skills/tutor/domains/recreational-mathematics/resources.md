@@ -14,7 +14,7 @@
 - **The Unexpected Hanging and Other Mathematical Diversions** (1969) — Logic puzzles and paradoxes. Includes the title paradox, Newcomb's problem, and probability puzzles.
 
 ### Online Archives
-- **MAA Convergence** — https://www.maa.org/press/periodicals/convergence — Digital archive with commentary and modern perspectives
+- **MAA Convergence** — Digital archive with commentary and modern perspectives
 - **Scientific American archives** — https://www.scientificamerican.com/ — Original columns (subscription required)
 
 ## Video Lectures and Channels
@@ -23,7 +23,7 @@
 - **Numberphile** — https://www.youtube.com/user/numberphile — 50+ videos on Gardner-related topics (flexagons, Game of Life, Monty Hall, surreal numbers, etc.). Brady Haran's interview style makes experts accessible.
 - **3Blue1Brown** — https://www.youtube.com/c/3blue1brown — Visual mathematics in Gardner's spirit. See especially: probability paradoxes, topological invariants, Game of Life.
 - **Mathologer** — https://www.youtube.com/c/Mathologer — Recreational math with rigorous proofs. Excellent on paradoxes and visual geometry.
-- **Stand-up Maths** — https://www.youtube.com/c/standupmaths — Matt Parker's blend of comedy and mathematics. Strong on recreational problems and counterintuitive results.
+- **Stand-up Maths** — Matt Parker's blend of comedy and mathematics. Strong on recreational problems and counterintuitive results.
 
 ### Academic Lecture Series
 - **MIT OpenCourseWare — 18.S34 Mathematical Problem Solving (Putnam Seminar)** — https://ocw.mit.edu/ — Recreational approach to competition mathematics
@@ -54,7 +54,7 @@
 ## Code and Computational Resources
 
 ### GitHub Repositories
-- **Golly Patterns** — https://github.com/ceebo/golly — Community collection of Life patterns
+- **Golly Patterns** — Community collection of Life patterns
 - **Game of Life Implementations** — Multiple repos implementing Life in various languages. Good for understanding the simplicity of the rules.
 - **Flexagon Simulators** — https://github.com/loki3/flexagonator — TypeScript library for flexagon exploration
 
@@ -74,7 +74,7 @@
 - **Douglas Hofstadter — "Gödel, Escher, Bach"** (1979) — Deep dive into self-reference, formal systems, and strange loops
 
 ### Game Theory
-- **Elwyn Berlekamp, John Conway, Richard Guy — "Winning Ways for Your Mathematical Plays"** (1982, 4 volumes) — Comprehensive combinatorial game theory. Advanced but essential.
+- **Elwyn Berlekamp, John Conway, Richard Guy — "Winning Ways for Your Mathematical Plays"** (1982, 2 volumes) — Comprehensive combinatorial game theory. Advanced but essential.
 - **John Conway — "On Numbers and Games"** (1976) — Surreal numbers and game theory foundations
 - **Albert and Nowakowski — "Lessons in Play"** (2019) — Modern introduction to combinatorial game theory
 
@@ -112,7 +112,7 @@
 
 ### Gatherings
 - **Gathering 4 Gardner (G4G)** — https://gathering4gardner.org/ — Biennial conference celebrating Gardner's legacy. Invitation-only but proceedings are published.
-- **G4G Celebration** — https://www.gathering4gardner.org/g4g-celebration/ — Worldwide simultaneous celebration of Gardner's work (around October 21)
+- **G4G Celebration** — Worldwide simultaneous celebration of Gardner's work (around October 21)
 
 ### Online Communities
 - **Math StackExchange** — https://math.stackexchange.com/ — Tag: recreational-mathematics
@@ -154,7 +154,7 @@
 
 ### Start Here (accessible entry points)
 1. Watch Numberphile's "Hexaflexagons" video
-2. Make a physical hexaflexagon (templates available at https://www.cutoutfoldup.com/hexaflexagons.php)
+2. Make a physical hexaflexagon (templates available at )
 3. Read Gardner's "Hexaflexagons and Other Mathematical Diversions" (first collection)
 4. Explore Cut-the-Knot's interactive puzzles
 5. Play with Conway's Game of Life (https://playgameoflife.com/)

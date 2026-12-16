@@ -20,7 +20,7 @@
   - [Oxford University Press](https://global.oup.com/academic/product/the-quantum-theory-of-light-9780198501770)
 
 ### Supporting Texts
-- **Griffiths, _Introduction to Quantum Mechanics_ (3rd edition, 2018)** — Chapters on time-dependent perturbation theory and light-matter interaction. Prerequisite reference.
+- **Griffiths & Schroeter, _Introduction to Quantum Mechanics_ (3rd edition, 2018)** — Chapters on time-dependent perturbation theory and light-matter interaction. Prerequisite reference.
   - [Cambridge University Press](https://www.cambridge.org/highereducation/books/introduction-to-quantum-mechanics/990799CA07A83FC5312402AF6860311E)
   
 - **Feynman Lectures, Volume II** — Chapters 18-20 on electromagnetism and light. Beautiful physical intuition.
@@ -71,8 +71,8 @@
   [https://www.youtube.com/playlist?list=PLUl4u3cNGP62FPGcyFJkzhqq9c5cHCK32](https://www.youtube.com/playlist?list=PLUl4u3cNGP62FPGcyFJkzhqq9c5cHCK32)
 
 - **Quantum cryptography explained** (various)  
-  - BB84 protocol: [https://www.youtube.com/watch?v=LaOHRoGwVEw](https://www.youtube.com/watch?v=LaOHRoGwVEw)
-  - Qiskit tutorial: [https://www.youtube.com/watch?v=UVw1GA4l9wo](https://www.youtube.com/watch?v=UVw1GA4l9wo)
+  - BB84 protocol
+  - Qiskit tutorial
 
 ## Interactive Tools and Simulations
 
@@ -191,3 +191,19 @@
 - **Quantum biology** — photosynthesis uses quantum coherence (extension of lessons 19-21)
 - **Optical tweezers** — trap particles with light (2018 Nobel, extension of lessons 1-3)
 - **Astronomy and spectroscopy** — how we know star chemistry via gratings (lesson 11)
+
+## Lesson by lesson
+
+Every link was checked.
+
+### Lesson 4: Why do soap bubbles show rainbows?
+- ▶ [Why Red Bubbles Are Impossible \(Or Are They?\) – PBS](https://www.pbs.org/video/why-red-bubbles-are-impossible-or-are-they-xsrqsj) — It starts from a puzzle: why do bubbles show almost every color except a pure red? The answer comes from thin-film cancellation and phase shifts\.
+- 🕹 [Soap Bubbles – FSU Microscopy Primer](https://micro.magnet.fsu.edu/primer/java/interference/soapbubbles/index.html) — You drag a film-thickness slider and watch the reflected waves go in and out of phase, until the film goes black at the thinnest point\.
+- 📄 [Bubble Colors – Exploratorium](https://annex.exploratorium.edu/ronh/bubbles/bubble_colors.html) — It explains why a real bubble shows swirling bands, with a wedge-shaped, draining film that paints the colors\.
+- 📄 [Thin-film interference – Explain That Stuff](https://www.explainthatstuff.com/thin-film-interference.html) — A clear, friendly walk through the two reflections, the path difference, and why some colors vanish and others survive\.
+
+### Lesson 9: Why does light bend around corners?
+- ▶ [Light is Waves – Crash Course Physics \#39 \(PBS\)](https://www.pbs.org/video/light-is-waves-crash-course-physics-39-reswy6) — It shows Huygens' wavelets at an obstacle's edge and how connecting them bends the wavefront around the corner\.
+- 🕹 [Ripple Tank Simulation – Falstad](https://www.falstad.com/ripple/) — You can draw your own slits and walls, then watch each opening act as a new source and the waves spread behind it\.
+- 📄 [Huygens's Principle: Diffraction – OpenStax College Physics](https://openstax.org/books/college-physics-ap-courses/pages/27-2-huygenss-principle-diffraction) — It's an open-access explanation of why sound bends around doorways but light barely does, which comes down to wavelength compared with opening size\.
+- 📄 [Diffraction, shadows, beams and Huygens – UNSW Physclips](https://animations.physics.unsw.edu.au/jw/light/diffraction-shadows-beams-huygens.html) — It uses animations to show how Huygens' construction explains shadows, beams and edge diffraction\.

@@ -10,8 +10,13 @@ Create a project at [Supabase](https://supabase.com). In its SQL Editor, run eve
 2. `002_scope_rls_to_service_role.sql` — restrict policies to the service role.
 3. `003_partition_kv_by_student.sql` — partition runtime KV and memory by student.
 4. `004_runtime_state_off_disk.sql` — persist completion, domain files and generated curricula in Postgres.
+5. `005_compare_and_set_kv.sql` — let the service role save progress only if the stored value still matches.
+6. `006_model_calls.sql` — record model usage metadata in a service-role-only table.
+7. `007_learning_events.sql` — record server-side learning activity in a service-role-only table.
 
 Check that table policies grant access to `service_role`, not `public`. Copy the project URL and server-side secret key from Settings → API. Both `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_SECRET_KEY` are accepted. Never expose either key in browser code.
+
+Apply migration 007 before deploying #299 so account deletion can erase learning events. SQLite creates its table when the local server starts. The server records lesson and review outcomes, answer method and timing, topic activity, and web sessions. A lesson left idle for 30 minutes counts as abandoned and its next lesson request records the outcome. Aggregate reporting also counts idle attempts from students who never return. Session days use UTC. The admin page displays totals and return rates without exposing individual learning-event records. Event writes may be lost during a database outage while lessons and sign-in continue.
 
 ## Step 2 — Deploy the web app to Vercel
 
@@ -21,21 +26,31 @@ Import your GitHub fork into [Vercel](https://vercel.com), then configure:
 |---|---|
 | `SUPABASE_URL` | Supabase project URL |
 | `SUPABASE_SERVICE_ROLE_KEY` or `SUPABASE_SECRET_KEY` | Server-side database credential |
-| `OPENTUTOR_PASSWORD` | Shared web password; required on Vercel. Without it, a server with accounts enabled refuses anonymous requests |
+| `OPENTUTOR_PASSWORD` | Shared web password. Required on Vercel unless accounts are configured |
 | `OPENTUTOR_ADMIN_PASSWORD` | Separate password for `/admin.html`, if provisioning students |
+| `OPENTUTOR_KEY_SECRET` | Independent secret for encrypting newly saved student provider keys |
 | `ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY`, or `OPENAI_API_KEY` | At least one LLM credential |
+| `CRON_SECRET` | Authorizes the daily keep-alive below. Any long random string; Production only |
 
 Click Deploy. Open the deployment URL, enter the web password, and select a topic. `/admin.html` uses the separate admin password. Provisioned students sign in using their individual access tokens; see Student sign-in below.
+
+Set every row except `SUPABASE_URL` for **Production only**. The Vercel GitHub integration builds a preview of each pushed branch, and a preview holding the server-side database key runs that branch's code against the production database. Without these secrets a preview serves the public pages and refuses everything else, which is enough to check a branch (#346).
+
+Pushes to `main` deploy to production on their own. `scripts/deploy-vercel.js` deploys without a push, for a local tree or a redeploy.
+
+### Keeping a free Supabase project awake
+
+A free-tier Supabase project pauses after about a week without activity. It can be restored from the dashboard for up to a year after that ([Supabase](https://supabase.com/docs/guides/platform/free-project-pausing)). A paused project's hostname stops resolving: sign-in, progress and lessons for signed-in students fail, while the landing page and catalog still look healthy. `vercel.json` schedules a daily cron at `/api/keepalive` (served by the catalog function), which makes one read and prunes expired model usage records. Supabase calls a few requests a day usually enough, not a guarantee, so this lowers the risk of a pause rather than ruling it out. It answers 503 until `CRON_SECRET` is set, and 401 to any request without `Authorization: Bearer $CRON_SECRET`, which Vercel sends with each cron call. Check it under the project's Settings → Cron Jobs. A paid Supabase plan does not pause. Keep the cron for pruning on days without model traffic.
 
 Do not configure a Telegram token or webhook secret in this Vercel project. The Telegram webhook endpoint and registration script have been removed (#120).
 
 ### LLM selection
 
-Set `OPENTUTOR_LLM` to `claude-sdk`, `openrouter`, `openai`, `ollama`, or `cli` to override detection. Without it, keys are checked in this order: Anthropic, OpenRouter, OpenAI. Use a remote API backend on Vercel; `cli` and a local Ollama server require a suitable local environment.
+Set `OPENTUTOR_LLM` to `claude-sdk`, `openrouter`, `openai`, `ollama`, `cli`, or `gemini` to override detection. Without it, keys are checked in this order: Anthropic, OpenRouter, OpenAI. Gemini is never detected: set `OPENTUTOR_LLM=gemini` and `GEMINI_API_KEY`. Use a remote API backend on Vercel; `cli` and a local Ollama server require a suitable local environment.
 
-On OpenRouter, both roles default to `deepseek/deepseek-v4.1-flash` (#239). A lesson is four or five model calls (a plan, then three or four answers: the fourth is the retrieval check, asked only when a concept is due for review) at about $0.0009 each, measured on production, so about $0.0036 to $0.0045 a lesson. Set `OPENROUTER_STRONG_MODEL` / `OPENROUTER_CHEAP_MODEL` to change them, for example to `anthropic/claude-sonnet-5` / `anthropic/claude-haiku-4.5`, at roughly an order of magnitude more per lesson. `npm run web` prints the models it runs on.
+On OpenRouter, both roles default to `deepseek/deepseek-v4.1-flash-1017`, a dated snapshot (#538; both defaults live in `lib/adapters/openrouter-models.js`). Before #538 both roles ran `deepseek/deepseek-v4.1-flash` (#239), and a lesson is four or five model calls (a plan, then three or four answers: the fourth is the retrieval check, asked only when a concept is due for review) at about $0.0009 each, measured on production, so about $0.0036 to $0.0045 a lesson. Set `OPENROUTER_STRONG_MODEL` / `OPENROUTER_CHEAP_MODEL` to change them everywhere at once (lessons, pipeline, bot, cost report and simulations), for example to `anthropic/claude-sonnet-5` / `anthropic/claude-haiku-4.5`, at roughly an order of magnitude more per lesson. `npm run web` prints the models it runs on. A fixed-judge eval (#542: GPT-5.4 judge, n=12) scored Flash 1017 for both roles 3.70, Claude Sonnet 5 as strong with Flash 1017 as cheap 3.95 (accuracy 3.67 → 4.25, about 2¢ a lesson), Sonnet for both 3.83, and `thinkingmachines/inkling-2-mini` as cheap 2.91, with resource links in only 5 of 12 lessons.
 
-Production (checked 2026-09-30) runs on OpenRouter: `OPENTUTOR_LLM` and `OPENTUTOR_PIPELINE_LLM` are `openrouter`, and both model variables are set to `deepseek/deepseek-v4.1-flash` in Production, Preview and Development. Students' own keys use the same models.
+Production (checked 2026-09-30) runs on OpenRouter: `OPENTUTOR_LLM` and `OPENTUTOR_PIPELINE_LLM` are `openrouter`, and both model variables are set to `deepseek/deepseek-v4.1-flash` in Production, Preview and Development. Those explicit values override the #538 defaults: update or remove them in Vercel to move production. Students' own keys use the same models.
 
 `OPENTUTOR_PIPELINE_LLM` can select a separate generation backend. Custom topics use a durable two-phase build: five starter lessons first, then a queued planner, builder and critic. Existing curricula activate immediately without a generation call.
 
@@ -45,7 +60,16 @@ The deployment uses [Vercel Queues](https://vercel.com/docs/queues/quickstart) w
 
 `POST /api/add-topic` awaits queue acceptance before preparing starter lessons. It returns `200` with usable lessons, or `202` with a saved build to poll at `GET /api/topic-build?slug=...`. `GET /api/topic-build` lists the authenticated student's builds so the browser can recover after reload. A queue or storage scheduling error returns `503` and leaves the topic out of active progress until lessons exist.
 
-Generated web curricula, domain assets and stage checkpoints are saved together under student-scoped `generated_topic:<slug>` KV rows. No new migration beyond 001–004 is needed. Conditional updates fence duplicate deliveries and expired workers; retries resume the last saved stage. Each stage gets three attempts before the UI offers Retry. Five starter lesson identities stay stable when the full curriculum arrives, preserving completed and in-flight lessons. After three critique rounds, a curriculum can finish with outstanding review feedback, which the UI displays.
+Generated web curricula, domain assets and stage checkpoints are saved together under student-scoped `generated_topic:<slug>` KV rows. Conditional updates fence duplicate deliveries and expired workers; retries resume the last saved stage. Each stage gets three attempts before the UI offers Retry. Five starter lesson identities stay stable when the full curriculum arrives, preserving completed and in-flight lessons. After three critique rounds, a curriculum can finish with outstanding review feedback, which the UI displays.
+
+
+The admin Students page and `npm run cost` report up to 90 days of model usage.
+The command uses the same Supabase environment variables as Vercel, or the
+local SQLite database under `OPENTUTOR_DATA_DIR` when run for a local install.
+Update the USD token rates in `lib/core/cost-report.js`. The lesson average
+divides estimated plan and turn spend by actual completions in the recorded
+period. The trial summary pairs estimated spend with the current UTC day's
+claimed call slots and configured cap.
 
 ## Step 3 — Verify the deployment
 
@@ -56,11 +80,35 @@ Generated web curricula, domain assets and stage checkpoints are saved together 
 - A topic with no curriculum returns a missing-curriculum message, not a completion message.
 - The retired Telegram endpoint must not process updates.
 
-The 293 shipped curricula are read-only content included in the deployment. Runtime state belongs in Supabase. Pushes to `main` trigger Vercel deployments; run newly added database migrations before deploying code that needs them.
+The 300 shipped curricula are read-only content included in the deployment. Runtime state belongs in Supabase. Pushes to `main` trigger Vercel deployments; run newly added database migrations before deploying code that needs them.
+
+### Production smoke and rollback (#296)
+
+**Production smoke** in GitHub Actions runs after Vercel reports a successful Production deployment. It checks the deployed homepage, catalog against the shipped-course manifest, the learner page and its Content Security Policy, and JSON 401 refusals for the profile, progress, and chat routes. The chat request carries an empty body, which cannot run a model or record a chat signal. The browser journey in CI exercises the signed-in learner flow with a deterministic provider.
+
+Vercel protects the deployment-specific URL that GitHub receives. Enable Protection Bypass for Automation in the Vercel project's Deployment Protection settings and add its value as the GitHub Actions repository secret `VERCEL_AUTOMATION_BYPASS_SECRET`. The job sends it in a Vercel request header without authenticating to OpenTutor. Until the secret is set, the job checks the public production alias (`PRODUCTION_URL` repository variable, default `https://opentutor-gg.vercel.app`) instead, and says so in a notice; that alias may lag a deployment by a few seconds. [Vercel automation setup](https://vercel.com/docs/deployment-protection/methods-to-bypass-deployment-protection/protection-bypass-automation)
+
+1. If **Production smoke** fails, open the job log in Actions to find the route and failed assertion. Check the matching deployment and repeat the probe against the public production origin with `node scripts/web/deployment-smoke.js https://opentutor-gg.vercel.app`. If only the deployment URL fails with a protection challenge, check the bypass secret and rerun the job.
+2. If production is broken, open the project overview in Vercel. Select **Instant Rollback** on the Production Deployment tile, choose the previous known-good deployment, verify the domains and database compatibility, and confirm. Vercel rolls back routing and the build's configuration. Database migrations require a separate recovery decision. [Vercel Instant Rollback](https://vercel.com/docs/instant-rollback)
+3. Recheck the public production origin and use the restored revision’s catalog manifest for the count. Once a fixed deployment passes verification, use **Undo Rollback** to promote it and restore automatic production deployment.
+
+Before merging learner-facing changes, require the **browser-journey**, **test**, and **lint** CI checks and resolve CodeRabbit and Codex findings. Production smoke runs after deployment.
+
+### Real-model student personas (#296)
+
+Run **Student personas** from the Actions tab on `main` and choose a synthetic student. Each run evaluates one lesson through the same lesson handler as the web app. It allows up to 24 model requests total, with an input-size cap per request and output token caps of 2,048 for the tutor and 128 for the persona. Transcripts, including partial transcripts on failures, are retained for 14 days.
+
+The job skips when the repository secret `STUDENT_PERSONAS_OPENROUTER_API_KEY` is absent. Use a dedicated OpenRouter key with its own credit limit to bound dollar spend across dispatches. The workflow uses the key solely for the DeepSeek tutor and Claude persona.
+
+### Web voice input
+
+The lesson answer field and the chat field have a microphone button where the browser offers the Web Speech API (`SpeechRecognition` or `webkitSpeechRecognition`). It needs `https` or `localhost`, and is hidden otherwise. The words are written into the field for the student to check and send; nothing is sent automatically. There is nothing to configure, and OpenTutor's server receives only the text the student sends.
+
+Recognition belongs to the browser, and many browsers send the audio to a vendor's service: [MDN names Chrome](https://developer.mozilla.org/docs/Web/API/Web_Speech_API/Using_the_Web_Speech_API) as one that does. Safari uses the engine behind Siri and Dictation. Firefox does not offer the API by default, so it shows no button. Some Chromium-based browsers show the button but cannot reach a speech service; the student is told so and can type. Tell students this before offering the tutor where audio must not leave the device.
 
 ## Telegram on a separate host
 
-Use an always-on machine with Node 22 or newer:
+Use an always-on machine with Node 22.9 or newer:
 
 ```bash
 npm ci
@@ -69,6 +117,45 @@ TELEGRAM_MODE=polling npm run bot
 ```
 
 Set `TELEGRAM_CHAT_ID` for scheduled daily lessons. Keep this process running using your host's process manager. See `.env.example` for bot options.
+
+### Owner dev mode (#479, #510)
+
+On a Linux host with Bubblewrap, Git and the selected CLI on `PATH`, set `BOT_DEV_MODE=1`,
+set `TELEGRAM_CHAT_ID` to the owner's positive private chat ID, and choose `BOT_DEV_ENGINE=claude`
+or `BOT_DEV_ENGINE=codex`. Send `[dev]` in the private chat to enter and `[/dev]` to leave. Each run
+starts from a private snapshot of the source checkout's local `main`.
+
+`BOT_DEV_ANTHROPIC_API_KEY` (Claude) or `BOT_DEV_OPENAI_API_KEY` (Codex) takes precedence.
+With the selected key unset, sign in using `claude auth login` or `codex login` as the OS
+user that runs the bot. The bot looks for file-backed credentials in `~/.claude/.credentials.json`
+(or the directory named by `CLAUDE_CONFIG_DIR`), legacy auth in `~/.claude.json`, or
+`~/.codex/auth.json` (or the directory named by `CODEX_HOME`). Codex ChatGPT login also
+requires `openssl` on `PATH` and supports workspaces served by the default ChatGPT route.
+
+The sandbox's private home contains a read-only synthetic login so the CLI can select its
+authentication mode. The host broker applies the real credential to requests to the
+selected model provider and rejects GitHub publications containing known credentials.
+Refresh tokens, OS keyrings, the host home and the bot's repo `.env` stay outside the sandbox.
+Refresh an expired login in the host CLI before retrying.
+
+### Voice messages
+
+The bot transcribes Telegram voice messages and treats them as typed text in lessons, chat and onboarding. It shows the student what it heard, then replies to it; a student who was misheard types the correction as their next message. Voice does not run slash commands. Web voice input is separate and needs none of the settings below (see [Web voice input](#web-voice-input)).
+
+Set one key on the bot host:
+
+| Variable | Service | Default model (override) |
+|---|---|---|
+| `GROQ_API_KEY` | Groq Whisper, used first when both keys are set | `whisper-large-v3-turbo` (`GROQ_TRANSCRIBE_MODEL`) |
+| `OPENAI_API_KEY` | OpenAI Whisper, at `OPENAI_BASE_URL` if set | `whisper-1` (`OPENAI_TRANSCRIBE_MODEL`) |
+
+`WHISPER_BACKEND=groq|openai` forces one. Local Whisper is not supported. With no usable key, the bot tells each chat once (until it restarts) that voice isn't available.
+
+- OpenAI has announced that `whisper-1` shuts down on 26 February 2027. Set `OPENAI_TRANSCRIBE_MODEL` to its replacement before then, or use Groq.
+- `OPENAI_API_KEY` also selects the lesson backend when `OPENTUTOR_LLM` is unset and no Anthropic or OpenRouter key is present. Set `OPENTUTOR_LLM` if you add it only for voice.
+- Recordings go to the chosen service, which may charge for them. Messages are limited to 5 minutes and 5 MB, with the length measured from the audio itself, so only Ogg/Opus recordings (what Telegram apps record) are accepted; there is no daily cap, so set `TELEGRAM_CHAT_ID` to keep other chats from spending your quota.
+- The bot does not save audio or log audio or transcript text. The transcript is kept in the session history like a typed message.
+- Telegram Premium's voice-to-text is not used: the Bot API does not give bots a transcript.
 
 If this bot was previously registered with the retired webhook, unset `TELEGRAM_MODE` or set it to `polling` in the bot host environment, remove `TELEGRAM_WEBHOOK_URL`, and remove the registration before polling:
 
@@ -84,7 +171,7 @@ Follow the platform guides in `openclaw/`, `nanoclaw/`, `nemoclaw/`, or `hermes/
 
 ## Troubleshooting
 
-**Cannot sign in:** Verify `OPENTUTOR_PASSWORD` is set in the intended Vercel environment, then redeploy. Admin access requires its own password.
+**Shared password sign-in fails.** Verify `OPENTUTOR_PASSWORD` is set in the intended Vercel environment, then redeploy. Admin access requires its own password.
 
 **Progress does not save:** Check Supabase credentials and confirm every migration ran. Inspect function logs for database errors.
 
@@ -102,11 +189,15 @@ npm run web          # http://localhost:3000
 npm run web:test     # isolated runtime state
 ```
 
-`OPENTUTOR_PORT` and `OPENTUTOR_HOST` select the local listener. `OPENTUTOR_DATA_DIR` redirects local runtime state. Without `OPENTUTOR_PASSWORD`, the standalone server answers only direct connections from its own computer: a loopback address and `Host`, with no proxy forwarding headers. Anything else gets a 403 (#221). To serve a group, run `npm run host`: the first run writes a learner password and a different admin password to a private `.env`, later runs reuse them, and it starts the server with them. Put it behind a web server that adds HTTPS, such as Caddy or nginx.
+`npm run web` loads `.env` when it exists (#345, #470); a bare `node scripts/web/server.js` does not, so export the variables or add `--env-file-if-exists=.env`. Variables already set in the shell win over the file. `npm run bot` and `npm run host` read `.env` themselves.
+
+`OPENTUTOR_PORT` and `OPENTUTOR_HOST` select the local listener. `OPENTUTOR_DATA_DIR` redirects local runtime state. Without `OPENTUTOR_PASSWORD`, the standalone server answers only direct connections from its own computer: a loopback address and `Host`, with no proxy forwarding headers. Anything else gets a 403 (#221). To serve a group, run `npm run host`: the first run writes a learner password and a different admin password to a private `.env`, later runs reuse them, and it starts the server with them. Put it behind a web server that adds HTTPS, such as Caddy or nginx, and set `OPENTUTOR_PUBLIC_URL` in `.env` to the public address, such as `https://tutor.example.com`. nginx replaces the `Host` header by default, so also add `proxy_set_header Host $host;` (`$http_host` if the public address has a port). Without `OPENTUTOR_PUBLIC_URL`, browser sign-in works only if the proxy keeps `Host` and sends `X-Forwarded-Proto: https`, which Caddy does by default and nginx needs `proxy_set_header X-Forwarded-Proto $scheme;` for (#314).
 
 The standalone web server scans saved SQLite build rows and resumes after restart; it does not require Vercel Queues locally. An interrupted stage waits for its three-minute lease to expire before recovery. Keep the process running for builds to progress.
 
-Set `OPENTUTOR_LLM=cli` (default) to use Claude Code CLI with no API key.
+Set `OPENTUTOR_LLM=cli` to use Claude Code CLI with no API key. Without `OPENTUTOR_LLM`, the CLI is used only when no API key is found; see [LLM selection](#llm-selection).
+
+For repeatable test learners, a local email inbox and cleanup, see [test accounts](test-accounts.md).
 
 ## Student sign-in
 
@@ -122,7 +213,7 @@ The homepage (`/`) explains the learning flow and lists the shipped topic librar
 
 Email accounts use Supabase Auth through server-side `/api/account`. The server reuses `SUPABASE_URL` and the server-side Supabase key; neither the key nor session tokens are returned to browser JavaScript. Each request verifies the access token with Supabase before selecting an `acct-<auth UUID>` store. Signup does not create local student state until the email is confirmed. New account registry rows are inserted independently, so simultaneous signups cannot overwrite each other. Removing an account from the admin screen leaves a disabled registry record so old sessions and future sign-ins cannot restore access.
 
-Students who signed up can delete their own account from the learn page, after typing `DELETE` to confirm (#160). Their data goes first, leaving only that disabled record, without their name or email. Then their Supabase Auth user is deleted, so the address can sign up again as a new account, and they are signed out. If Supabase refuses to delete the Auth user, the data is still gone and the account stays disabled. The server logs `[account] auth user not deleted: <auth id>`, and you remove that user under Authentication → Users. If the data cannot be removed, the Auth user is kept and the log says `[account] delete failed: acct-<id>`. Finish the deletion with `DELETE /api/admin/students?id=acct-<id>`, then remove the Auth user.
+Students who signed up can delete their own account from the learn page, after typing `DELETE` to confirm (#160). Their learning data, including learning events, goes first, and the disabled registry record keeps neither name nor email. Model usage records expire separately after 90 days. Then their Supabase Auth user is deleted, so the address can sign up again as a new account, and they are signed out. If Supabase refuses to delete the Auth user, the data is still gone and the account stays disabled. The server logs `[account] auth user not deleted: <auth id>`, and you remove that user under Authentication → Users. If the data cannot be removed, the Auth user is kept and the log says `[account] delete failed: acct-<id>`. Finish the deletion with `DELETE /api/admin/students?id=acct-<id>`, then remove the Auth user.
 
 Before enabling public signup in production, configure the existing Supabase project:
 
@@ -131,17 +222,27 @@ Before enabling public signup in production, configure the existing Supabase pro
 3. Configure your email sender under Authentication → Email/SMTP. Supabase's default sender is restricted and is unsuitable for general public signup. Keep Supabase rate limits enabled.
 4. The email flows (confirmation, password reset, a real sender and a real-mailbox test) are tracked in #133.
 
-Access and refresh tokens use HttpOnly cookies, Secure on Vercel, with SameSite=Lax. Cookie-authenticated writes enforce same-origin requests. Password reset additionally requires a short-lived, signed recovery grant bound to the verified email-link flow, user and access token. Session responses and private API responses are not cacheable. Legacy token/shared-password access remains available through the explicit existing-access form; the default flow no longer stores credentials in localStorage or opens browser password prompts.
+Access and refresh tokens use HttpOnly cookies, with SameSite=Lax; they are Secure on Vercel, over TLS, when a proxy sends `X-Forwarded-Proto: https`, or when `OPENTUTOR_PUBLIC_URL` is https. Cookie-authenticated writes enforce same-origin requests. Password reset additionally requires a short-lived, signed recovery grant bound to the verified email-link flow, user and access token. Session responses and private API responses are not cacheable. Legacy token/shared-password access remains available through the explicit existing-access form; the default flow no longer stores credentials in localStorage or opens browser password prompts.
 
-`OPENTUTOR_PUBLIC_URL` optionally pins the origin used for redirects and origin checks. Set it per environment; a production URL must not be applied to unrelated preview hosts. Outside Vercel, set it on any server with accounts enabled: without it, confirmation and reset links are built from the request's `Host` header, which the client controls. With no Supabase configuration, public browsing still works and local installations retain the existing local workspace/token options.
+`OPENTUTOR_PUBLIC_URL` optionally pins the origin used for redirects and origin checks. Set it per environment; a production URL must not be applied to unrelated preview hosts. Outside Vercel, set it behind any proxy, including one in front of `npm run host`, and on any server with accounts enabled. Once set, browser sign-in works only from that address. Without it, confirmation and reset links are built from the request's `Host` header, which the client controls. With no Supabase configuration, public browsing still works and local installations retain the existing local workspace/token options.
+
+Apply migration 009 before enabling parent sharing (#300). Parents sign in on `/parent.html` with their own account. If email confirmation is enabled, add the exact `/parent.html` URL for each supported origin to the Supabase Auth redirect allowlist.
 
 ### Free trial and students' own OpenRouter keys
 
-Students who sign themselves up get 3 lessons on the deployment's model key, on the ready-made topics only. After that, and from the start for custom topics and free chat with OpenTutor, they connect their own OpenRouter account from the learn page, and every model call they make runs on their key. Onboarding is free for 12 messages. The owner and students created in the admin screen always use the deployment's key, without limits (#132).
+Students who sign themselves up get 3 lessons on ready-made topics, 12 onboarding messages, and 10 Ask turns on the deployment's model key by default. Ask has a separate allowance that lasts for the account (#462). Set `OPENTUTOR_TRIAL_CHAT_TURNS` to a nonnegative whole number to change it. Set it to `0` to disable free chat. Invalid values keep the default. For custom topics or to continue after an allowance runs out, students can connect OpenRouter or save their own provider key from the learner screen. Their model calls then run on their key. The owner and students created in the admin screen always use the deployment's key, without limits (#132).
 
-Signup needs no email confirmation, so the per-account allowance does not bound the total. All trial accounts together share a daily budget of **300 model calls** on the deployment's key (UTC days), about 60 five-call trial lessons (#180). At about $0.0009 per call, measured on production, that is about $8 a month at full use, inside a $10 monthly key limit. Set `OPENTUTOR_TRIAL_CALLS_PER_DAY` to a whole number to change it, or to `0` to switch the trial off; any other value keeps the default. Each call claims its slot before the model is called, in `openrouter-trial-day:` rows of the unnamed store, so the budget holds under concurrent requests, and each day's first call deletes earlier days' rows. A slot is not given back when a call fails, since it may still have been billed. Past the budget, trial calls answer 402 with the connect prompt: "Free lessons are used up for today. Connect your OpenRouter account to keep going, or come back tomorrow." Students with their own key, the owner and admin-created students are not counted.
+Signup needs no email confirmation, so the per-account allowance does not bound the total. All trial accounts together share a daily budget of **300 model calls** on the deployment's key (UTC days), including Ask and lessons (#180). At about $0.0009 per call, measured on production, that is about $8 a month at full use, inside a $10 monthly key limit. Set `OPENTUTOR_TRIAL_CALLS_PER_DAY` to a nonnegative whole number to change it, or to `0` to switch the trial off. Invalid values keep the default. Each call claims its slot before the model is called, in `openrouter-trial-day:` rows of the unnamed store, so the budget holds under concurrent requests, and each day's first call deletes earlier days' rows. A daily slot stays spent on provider failure because the call may have been billed. When the budget runs out, trial calls return 402 and Ask disables typing until the student connects a key or comes back after the UTC day resets. Students with their own key, the owner and admin-created students are not counted.
 
-The connection uses OpenRouter's OAuth PKCE flow and needs no setup on OpenRouter's side. Keys are stored encrypted (AES-256-GCM) under a key derived from `SUPABASE_SECRET_KEY` / `SUPABASE_SERVICE_ROLE_KEY`, so rotating that secret, or switching a deployment from `SUPABASE_SERVICE_ROLE_KEY` to `SUPABASE_SECRET_KEY`, disconnects every student until they reconnect. `OPENROUTER_BASE_URL` points both the connection and the OpenRouter adapter at a stand-in for testing; leave it unset in production.
+The connection uses OpenRouter's OAuth PKCE flow and needs no setup on OpenRouter's side. `OPENROUTER_BASE_URL` points both the connection and the OpenRouter adapter at a stand-in for testing. Leave it unset in production.
+
+For #468, generate a long random `OPENTUTOR_KEY_SECRET` (for example, with `openssl rand -hex 32`) and deploy it with the code that reads both seal versions. AES-256-GCM seals made with this setting use the new derivation. If the setting is empty, writes still use the original Supabase derivation. Existing seals continue to use the original effective value of `SUPABASE_SECRET_KEY` or `SUPABASE_SERVICE_ROLE_KEY`, in that order.
+
+Keep that Supabase value during the transition. Existing rows stay in place and switch derivations when a student reconnects OpenRouter or saves their key again. Before rotating the Supabase credential, have remaining students with legacy seals reconnect or plan for them to reconnect after rotation. Keep `OPENTUTOR_KEY_SECRET` stable across deployments and rollbacks to code that supports it. Removing or rotating it makes seals created with it unreadable until those students reconnect.
+
+### Rolling out the content security policy
+
+For the first hosted deploy of #468, send the expanded policy as `Content-Security-Policy-Report-Only` and keep the existing enforcing policy (frame ancestors, video frames, and preview connections). Apply the same header settings in `vercel.json` and `scripts/web/server.js`. Check every page with Chromium and capture `securitypolicyviolation` events while exercising the interactive features. When the hosted check is clear, switch the expanded policy to `Content-Security-Policy` and remove the old policy. KaTeX uses generated style attributes to position mathematics. The policy allows those attributes and restricts stylesheets and scripts to the site.
 
 ### The landing-page demo
 
@@ -151,4 +252,4 @@ The IP address is never stored: only a truncated HMAC of it, keyed with `SUPABAS
 
 ### Protecting deployment secrets
 
-Mark `SUPABASE_SECRET_KEY` (or `SUPABASE_SERVICE_ROLE_KEY`), `OPENROUTER_API_KEY` (or another provider key), `OPENTUTOR_PASSWORD`, and `OPENTUTOR_ADMIN_PASSWORD` as Sensitive in Production and Preview. Sensitive values can be replaced but cannot be revealed or downloaded; keep originals in your password manager. Vercel now calls these values Secrets and supports them in Development too. Use separate local development credentials; saved Secrets cannot be downloaded for local use. See [Vercel’s current Secret documentation](https://vercel.com/docs/environment-variables/sensitive-environment-variables). Model names and the Supabase URL are configuration values, not secrets.
+Mark `SUPABASE_SECRET_KEY` (or `SUPABASE_SERVICE_ROLE_KEY`), `OPENTUTOR_KEY_SECRET`, `OPENROUTER_API_KEY` (or another provider key), `OPENTUTOR_PASSWORD`, and `OPENTUTOR_ADMIN_PASSWORD` as Sensitive, in Production only (see above). Sensitive values can be replaced but cannot be revealed or downloaded; keep originals in your password manager. Vercel now calls these values Secrets and supports them in Development too. Use separate local development credentials; saved Secrets cannot be downloaded for local use. See [Vercel’s current Secret documentation](https://vercel.com/docs/environment-variables/sensitive-environment-variables). Model names and the Supabase URL are configuration values, not secrets.

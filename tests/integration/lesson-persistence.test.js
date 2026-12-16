@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import handler, { lessonTurn } from '../../api/lesson.js';
+import handler from '../../api/lesson.js';
+import { lessonTurn } from '../../lib/core/lesson-turn.js';
 
 let routeState;
 vi.mock('../../api/_lib/init.js', () => ({ getState: async () => routeState, getAdapter: () => adapter, getSkills: () => new Map() }));
@@ -34,6 +35,14 @@ function readOnlyStore() {
     writes: [],
     async readKV(k) { return kv.get(k) ?? null; },
     async writeKV(k, v) { kv.set(k, v); },          // kv is Postgres, still fine
+    async compareAndSetLesson(k, version, next) {
+      const raw = kv.get(k);
+      const current = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      const currentVersion = current == null ? undefined : current.turnVersion ?? null;
+      if (currentVersion !== version) return false;
+      kv.set(k, next);
+      return true;
+    },
     async insertKV(k, v) { if (!kv.has(k)) kv.set(k, v); },
     async deleteKV(k) { kv.delete(k); },
     async readUser() { return '# Student'; },
@@ -67,8 +76,7 @@ describe('a lesson that cannot be saved', () => {
     const state = readOnlyStore();
 
     let turn = await lessonTurn(ctx(state), { topicSlug: 'game-theory' });
-    const steps = turn.body.totalSteps;
-    for (let i = 0; i < steps; i++) {
+    for (let step = 0; step < turn.body.totalSteps; step++) {
       turn = await lessonTurn(ctx(state), { topicSlug: 'game-theory', answer: 'an answer' });
     }
 
@@ -106,21 +114,22 @@ describe('a lesson that saves normally', () => {
   });
 
   // #157 — SupabaseStore.readUser() now throws on a database error instead of returning ''.
-  it('finishes without the profile when it cannot be read, and logs every read that failed', async () => {
+  it('logs failed prompt profile reads and still saves practice feedback', async () => {
     const state = readOnlyStore();
     state.markLessonComplete = async () => {};
-    state.writeDomainFile = async () => {};
+    state.writeDomainFile = vi.fn(async () => {});
     state.readUser = async () => { throw new Error('relation "kv" does not exist'); };
 
     let turn = await lessonTurn(ctx(state), { topicSlug: 'game-theory' });
-    for (let i = 0; i < turn.body.totalSteps; i++) {
+    for (let step = 0; step < turn.body.totalSteps; step++) {
       turn = await lessonTurn(ctx(state), { topicSlug: 'game-theory', answer: 'an answer' });
     }
 
     expect(turn.body).toMatchObject({ done: true });
     expect(turn.body.warning).toBeUndefined();
     expect(warned).toHaveBeenCalledWith('[lesson] step failed: relation "kv" does not exist');
-    expect(warned).toHaveBeenCalledWith('[lesson] practice evaluation failed:', 'relation "kv" does not exist');
+    expect(warned).toHaveBeenCalledTimes(turn.body.totalSteps + 1); // The planner and each grade use the profile (#322).
+    expect(state.writeDomainFile).toHaveBeenCalledWith('game-theory', 'practice-feedback.md', expect.stringContaining('GOAL'));
   });
 });
 
@@ -170,8 +179,10 @@ describe('a database error when a lesson starts', () => {
   afterEach(() => vi.unstubAllEnvs());
 
   it.each([
-    ['getNextLesson', {}],
-    ['readCurriculum', { async getNextLesson() { return null; } }],
+    // #336: the lesson comes from the same read as its revision, so readCurriculum is the first read.
+    ['readCurriculum', {}],
+    // A store whose curriculum carries no status is asked for its next lesson instead.
+    ['getNextLesson', { async readCurriculum() { return { topic: 'Game theory', lessons: [{ lesson: 1, title: 'Players' }] }; } }],
   ])('%s failing gets the route\'s generic 500, not a missing curriculum', async (method, overrides) => {
     routeState = { ...readOnlyStore(), ...overrides, async [method]() { throw new Error('relation "lessons_completed" does not exist'); } };
     const res = { setHeader() {}, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; } };

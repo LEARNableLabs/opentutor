@@ -84,7 +84,7 @@
   https://web.ma.utexas.edu/users/perutz/PDF_files/AlgTop.pdf
   Lecture notes covering fundamental group and core homology
 
-- **Robert Ghrist - Homology: An Applied Perspective**
+- **Robert Ghrist - Homological Algebra and Data**
   https://www2.math.upenn.edu/~ghrist/preprints/HAD.pdf
   Applications perspective (sensor networks, data analysis)
 

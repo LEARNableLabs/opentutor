@@ -6,12 +6,22 @@ on:
   # every pull request, whatever it targets — a stacked PR gets checks too
   pull_request:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@v4
         with:
@@ -20,17 +30,62 @@ jobs:
 
       - run: npm ci
 
+      # #470: the fast offline suite, then the heavy one (git, npm pack, subprocess isolation;
+      # browser tests run when the runner has Chrome, which ubuntu-latest does).
       - name: Run tests
-        run: npx vitest run --reporter=verbose
+        run: npm test -- --reporter=verbose
+
+      - name: Run heavy tests
+        run: npm run test:heavy -- --reporter=verbose
 
       - name: Run simulations
         run: node tests/simulations/run.js --lessons=5
 
-  lint:
-    runs-on: ubuntu-latest
+  browser-journey:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    concurrency:
+      group: browser-journey-${{ github.ref }}
+      cancel-in-progress: true
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - run: npm ci
+
+      # #296: use the runner's Chrome so there is no browser download during CI.
+      - name: Run browser journey
+        run: |
+          google-chrome --version
+          npm run test:journey
+
+      - name: Upload failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-journey-failure
+          path: .test-data/journey/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
+
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@v4
         with:
@@ -44,13 +99,13 @@ jobs:
 
       - name: Syntax check core
         run: |
-          for f in lib/core/*.js lib/adapters/*.js; do
+          for f in lib/core/*.js lib/core/*/*.js lib/adapters/*.js; do
             node -c "$f" || exit 1
           done
 
-      - name: Syntax check bot
+      - name: Syntax check messaging platform
         run: |
-          for f in scripts/bot/*.js; do
+          for f in platforms/messaging/*.js platforms/web/*.js; do
             node -c "$f" || exit 1
           done
 

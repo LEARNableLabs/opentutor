@@ -30,16 +30,16 @@ it('passes the level and prerequisites through the public catalog', () => {
 
 let root;
 afterEach(() => root && fs.rmSync(root, { recursive: true, force: true }));
-function domain(curriculum) {
+function domain(curriculum, slug = 'knots') {
   root = fs.mkdtempSync(path.join(os.tmpdir(), 'ot-levels-'));
-  const dir = path.join(root, DOMAINS, 'knots');
+  const dir = path.join(root, DOMAINS, slug);
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'curriculum.json'), JSON.stringify({ topic: 'Knots', lessons: [{ lesson: 1, title: 'Loops' }], ...curriculum }));
   return root;
 }
 
 it('answers null and [] for a topic that has neither, so every entry has the same shape', () => {
-  const [entry] = publicCatalog(domain({}));
+  const [entry] = publicCatalog(domain({}, 'game-theory'));
   expect(entry).toMatchObject({ level: null, prerequisites: [] });
 });
 
@@ -76,6 +76,7 @@ it('replaces an empty prerequisites field instead of adding a second one', async
 });
 
 // Codex on #258: a new topic's first, quick build is what the Topics tab shows until the full one lands.
+const DOMAIN_REPLY = JSON.stringify({ resources: '# Resources', teacher: '# Teacher' });
 import { generateQuickStart } from '../lib/core/quick-start.js';
 const quick = (extra) => {
   const adapter = { generate: async () => ({ text: JSON.stringify({ taster: 't', roadmap: 'r', quickCurriculum: Array.from({ length: 5 }, (_, i) => ({ title: `L${i + 1}` })), ...extra }) }) };
@@ -120,7 +121,8 @@ it.each(['deterministic', 'agentic'])('a %s pipeline run keeps the quick build\'
     writeCurriculum: (_slug, c) => written.push(structuredClone(c)),
     writeDomainFile() {},
   };
-  const adapter = { generate: async () => ({ text: reply, model: 'fake' }) };
+  // The domain-files call needs an answer of its own: a build without resources or a teacher config fails.
+  const adapter = { generate: async (system) => ({ text: /Domain Files Builder/.test(system) ? DOMAIN_REPLY : reply, model: 'fake' }) };
   await new CurriculumPipeline({ adapter, state, skills: { get: () => '' }, mode }).run('Knots', 'knots', 'intermediate', 'sources').catch(() => {});
   expect(written.length).toBeGreaterThan(0);
   for (const c of written) expect(c).toMatchObject({ level: 'beginner', prerequisites: ['curiosity'] });
@@ -246,6 +248,7 @@ it('carries the latest valid level and prerequisites across builder revisions', 
     generate: async (system) => {
       if (/CurriculumBuilder Instructions/.test(system)) return { text: JSON.stringify({ curriculum: builds.shift() }) };
       if (/Critic/.test(system)) return { text: JSON.stringify({ status: critiques++ ? 'APPROVED' : 'REVISE', critique: 'again' }) };
+      if (/Domain Files Builder/.test(system)) return { text: DOMAIN_REPLY };
       return { text: '{}' };
     },
   };
@@ -253,4 +256,31 @@ it('carries the latest valid level and prerequisites across builder revisions', 
   const state = { readCurriculum: () => ({ level: 'beginner', prerequisites: ['curiosity'], lessons: [] }), writeCurriculum: (_s, c) => written.push(structuredClone(c)), writeDomainFile() {} };
   await new CurriculumPipeline({ adapter, state, skills: { get: () => '' } }).run('Knots', 'knots', 'intermediate', 'sources');
   expect(written.at(-1)).toMatchObject({ level: 'advanced', prerequisites: ['calculus'] });
+});
+
+it('derives discovery metadata from shipped data (#471)', () => {
+  const catalog = publicCatalog();
+  expect(catalog.find((t) => t.slug === 'behavioral-economics')).toMatchObject({
+    category: { name: 'Business & economics', description: expect.any(String) },
+    concepts: expect.arrayContaining(['bounded rationality']),
+    starter: false,
+  });
+  expect(catalog.find((t) => t.slug === 'cardiology')).toMatchObject({
+    category: { name: 'Health & medicine' }, level: 'advanced', starter: false,
+  });
+  expect(catalog.find((t) => t.slug === 'mars-terraforming').aliases).toContain('back of the envelope');
+  expect(catalog.find((t) => t.slug === 'historical-metrology').concepts).toContain('Fractions and ratios');
+});
+
+it('marks a course under eight lessons as a starter (#471)', () => {
+  const lessons = Array.from({ length: 5 }, (_, i) => ({ lesson: i + 1, title: `Lesson ${i + 1}` }));
+  expect(publicCatalog(domain({ lessons }, 'game-theory'))[0]).toMatchObject({ starter: true });
+});
+
+it('indexes descriptions and concepts that only appear in a concept map (#471)', () => {
+  const dir = domain({ description: 'A practical introduction to wagers.' }, 'game-theory');
+  fs.writeFileSync(path.join(dir, DOMAINS, 'game-theory', 'concept-map.md'), '- **Mixed strategies**');
+  expect(publicCatalog(dir)[0]).toMatchObject({
+    description: 'A practical introduction to wagers.', concepts: ['Mixed strategies'],
+  });
 });

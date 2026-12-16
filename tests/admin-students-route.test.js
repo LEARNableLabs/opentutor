@@ -3,6 +3,8 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { TutorState } from '../lib/core/state.js';
+import { TutorStore } from '../lib/core/store.js';
+import { accountId, accountKey, ensureAccount } from '../lib/core/accounts.js';
 
 // #80 — the provisioning route. It creates and destroys students, so the tests
 // that matter most are the ones about who is allowed to call it.
@@ -19,6 +21,9 @@ const handler = (await import('../api/admin/students.js')).default;
 
 const res = () => {
   const r = { statusCode: null, body: null };
+  const headers = new Map();
+  r.setHeader = (name, value) => headers.set(name, value);
+  r.getHeader = (name) => headers.get(name);
   r.status = (c) => { r.statusCode = c; return r; };
   r.json = (b) => { r.body = b; return r; };
   r.end = () => r;
@@ -35,9 +40,127 @@ beforeEach(() => {
   vi.stubEnv('OPENTUTOR_PASSWORD', 'student-secret');
 });
 afterEach(() => {
+  store.close?.();
   fs.rmSync(root, { recursive: true, force: true });
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
+});
+
+it('issues a secure browser session on Vercel and invalidates it on password rotation (#468)', async () => {
+  vi.stubEnv('VERCEL', '1');
+  const headers = { host: 'tutor.example', origin: 'https://tutor.example' };
+  const post = (action, body) => call({ method: 'POST', headers, query: { action }, body });
+  const login = await post('login', { password: 'admin-secret' });
+  expect(login.statusCode).toBe(200);
+  expect(login.body).toEqual({ ok: true });
+  const [issued] = login.getHeader('Set-Cookie');
+  expect(issued).toMatch(/^ot_admin=[^;]+; Path=\/api\/admin\/students; HttpOnly; SameSite=Strict; Secure$/);
+  const cookie = issued.split(';')[0];
+  const list = () => call({ method: 'GET', headers: { cookie } });
+  expect((await list()).statusCode).toBe(200);
+  const logout = await post('logout', {});
+  expect(logout.getHeader('Set-Cookie')).toEqual(['ot_admin=; Path=/api/admin/students; HttpOnly; SameSite=Strict; Max-Age=0; Secure']);
+  vi.stubEnv('OPENTUTOR_ADMIN_PASSWORD', 'rotated-admin-secret');
+  expect((await list()).statusCode).toBe(401);
+});
+
+describe('disabled accounts (#131)', () => {
+  const user = { id: '11111111-1111-4111-8111-111111111111', email: 'alice@example.test', user_metadata: { age_statement_accepted_at: '2026-01-01T00:00:00Z' } };
+  const id = accountId(user);
+  const change = (method, headers = ADMIN, query = { id }) => call({ method, headers, query });
+  const reenable = (headers = ADMIN) => change('PATCH', headers, { id, action: 'reenable' });
+
+  beforeEach(async () => {
+    store = new TutorStore(root);
+    await ensureAccount(store, user);
+    store.forStudent(id).writeKV('private', 'former state');
+  });
+
+  it('shows the tombstone to admins and restores only registry status', async () => {
+    const log = vi.spyOn(console, 'info').mockImplementation(() => {});
+    expect((await change('DELETE')).statusCode).toBe(200);
+    const disabled = { id, status: 'disabled', wipe: 'complete' };
+    expect((await call({ method: 'GET', headers: ADMIN })).body).toEqual({ students: [disabled] });
+    expect((await change('GET')).body).toEqual(disabled);
+    expect((await call({ method: 'GET', headers: {} })).statusCode).toBe(401);
+    expect((await reenable({})).statusCode).toBe(401);
+    expect((await reenable({ authorization: 'Bearer student-secret' })).statusCode).toBe(401);
+    expect(JSON.parse(store.readKV(accountKey(id)))).toEqual(disabled);
+
+    const active = { id, status: 'active' };
+    const restores = await Promise.all([reenable(), reenable()]);
+    expect(restores.map((res) => res.statusCode).sort()).toEqual([200, 409]);
+    expect(restores.find((res) => res.statusCode === 200).body).toEqual(active);
+    expect(JSON.parse(store.readKV(accountKey(id)))).toEqual({
+      ...active, provisioned_at: expect.any(String), workspace_generation: expect.any(String),
+    });
+    expect(store.forStudent(id).readKV('private')).toBeNull();
+    expect(log.mock.calls).toEqual([['[admin/students] re-enabled account', id]]);
+  });
+
+  it('refuses an older tombstone with no wipe marker, since it may be an owner deletion', async () => {
+    const legacy = JSON.stringify({ id, status: 'disabled' });
+    store.writeKV(accountKey(id), legacy);
+    expect(await reenable()).toMatchObject({ statusCode: 409 });
+    expect(store.readKV(accountKey(id))).toBe(legacy);
+  });
+
+  it('retries removal after writing the completion marker fails', async () => {
+    const writeKV = store.writeKV.bind(store);
+    vi.spyOn(store, 'writeKV').mockImplementation((key, value) => {
+      if (key === accountKey(id) && JSON.parse(value).wipe === 'complete') {
+        store.writeKV.mockRestore();
+        throw new Error('completion marker write failed');
+      }
+      return writeKV(key, value);
+    });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'info').mockImplementation(() => {});
+
+    expect((await change('DELETE')).statusCode).toBe(500);
+    expect((await reenable()).statusCode).toBe(409);
+    expect(store.forStudent(id).readKV('private')).toBe('former state');
+    expect((await change('DELETE')).statusCode).toBe(200);
+    expect((await reenable()).statusCode).toBe(200);
+    expect(store.forStudent(id).readKV('private')).toBeNull();
+  });
+
+  it('finishes an abandoned owner wipe without allowing restoration', async () => {
+    store.writeKV(accountKey(id), JSON.stringify({ id, status: 'disabled', selfDeleted: true, wipe: 'pending' }));
+    expect((await reenable()).statusCode).toBe(409);
+    expect((await change('DELETE')).statusCode).toBe(200);
+    expect(JSON.parse(store.readKV(accountKey(id)))).toEqual({ id, status: 'disabled', selfDeleted: true, wipe: 'complete' });
+    expect((await reenable()).statusCode).toBe(409);
+    expect(store.forStudent(id).readKV('private')).toBeNull();
+  });
+
+  it('keeps the account disabled until a retry completes and fences out the displaced wipe', async () => {
+    let releaseWipe;
+    let startWipe;
+    const wiping = new Promise((resolve) => { startWipe = resolve; });
+    const blocked = new Promise((resolve) => { releaseWipe = resolve; });
+    const finish = store.finishAccountWipe.bind(store);
+    vi.spyOn(store, 'finishAccountWipe').mockImplementationOnce(async (...args) => {
+      startWipe();
+      await blocked;
+      return finish(...args);
+    });
+    vi.spyOn(console, 'info').mockImplementation(() => {});
+    const removed = change('DELETE');
+    await wiping;
+    try {
+      expect((await reenable()).statusCode).toBe(409);
+      expect((await change('DELETE')).statusCode).toBe(200);
+      expect((await reenable()).statusCode).toBe(200);
+      store.forStudent(id).writeKV('private', 'new state');
+    } finally {
+      releaseWipe();
+      await removed;
+    }
+    expect((await removed).statusCode).toBe(409);
+    expect(JSON.parse(store.readKV(accountKey(id))).status).toBe('active');
+    expect(store.forStudent(id).readKV('private')).toBe('new state');
+  });
 });
 
 describe('who may provision', () => {
@@ -181,5 +304,21 @@ describe('what a failure tells the admin', () => {
 describe('unsupported methods', () => {
   it('405s rather than falling through', async () => {
     expect((await call({ method: 'PUT', headers: ADMIN })).statusCode).toBe(405);
+  });
+});
+
+
+it('serves aggregate model costs only to admins (#298)', async () => {
+  store.readModelCalls = vi.fn(async () => [{
+    called_at: new Date().toISOString(), purpose: 'demo', model: 'gpt-4o-mini',
+    payer: 'deployment', input_tokens: 1_000_000, output_tokens: 0,
+  }]);
+  const query = { view: 'cost' };
+  expect((await call({ method: 'GET', query, headers: { authorization: 'Bearer student-secret' } })).statusCode).toBe(401);
+  expect((await call({ method: 'POST', query, headers: ADMIN })).statusCode).toBe(405);
+  expect(store.readModelCalls).not.toHaveBeenCalled();
+  expect(await call({ method: 'GET', query, headers: ADMIN })).toMatchObject({
+    statusCode: 200,
+    body: { byPurpose: [{ label: 'demo', calls: 1, estimatedUsd: 0.15 }] },
   });
 });

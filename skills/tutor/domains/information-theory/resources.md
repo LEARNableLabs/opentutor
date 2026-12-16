@@ -50,8 +50,6 @@
 - **UMass COMPSCI 650: Applied Information Theory**
   - Application-focused course
   - Practical examples and implementations
-  - Course page: https://people.cs.umass.edu/~arya/courses/650/CS650-2016.html
-  - Resource list: https://www.umsl.edu/~siegelj/information_theory/resources.html
   - Best for: Applied perspective, computational implementations
 
 ## Supplementary Resources (for engagement)
@@ -178,7 +176,7 @@
 ## Additional Reading
 
 - **Shannon's original 1948 paper**: "A Mathematical Theory of Communication" — still readable and insightful
-- **Scientific American article** by Shannon (1949) — Accessible introduction for general audience
+- **"The Mathematics of Communication" by Warren Weaver**, Scientific American (July 1949) — Accessible introduction to Shannon's theory for a general audience
 - **The Information: A History, A Theory, A Flood** by James Gleick — Popular science book on information and Shannon's life
 
 ## Journal and Conference Resources

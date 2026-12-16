@@ -49,7 +49,7 @@
 - **MIT 8.231 Video Lectures** (if available through MIT OpenCourseWare)
 - **Stanford Physics 263/363** — Check Stanford Online for condensed matter courses
 - **ICTP Diploma Programme** — Condensed matter physics lectures
-  - https://www.youtube.com/user/ICTPtalks
+
   - Search for "condensed matter" — many excellent lecture series
 
 - **Perimeter Institute Recorded Seminar Archive (PIRSA)**
@@ -72,7 +72,6 @@
 - **DoITPoMS** (University of Cambridge) — Teaching and learning packages
   - https://www.doitpoms.ac.uk/
   - Crystallography: https://www.doitpoms.ac.uk/tlplib/crystallography3/
-  - Magnetism: https://www.doitpoms.ac.uk/tlplib/magnetism/
   - Semiconductors: https://www.doitpoms.ac.uk/tlplib/semiconductors/
   - Superconductivity: https://www.doitpoms.ac.uk/tlplib/superconductivity/
   - Excellent interactive modules with quizzes
@@ -202,3 +201,11 @@ Many universities post full lecture courses. Quality varies; cross-reference wit
   - APS March Meeting (largest condensed matter conference)
   - Gordon Conferences on Correlated Electron Systems, Superconductivity
   - Boulder School for Condensed Matter (summer school, excellent lectures)
+
+## Lesson by lesson
+
+Every link was checked.
+
+### Lesson 5: Can you predict a crystal's properties from its symmetry?
+- ▶ [Piezoelectricity - why hitting a crystal makes electricity](https://www.youtube.com/watch?v=xuUEg6jPMRE) — Steve Mould uses animations of quartz's lattice to show why squeezing a crystal with no inversion centre pushes charge apart, which is the physical reason symmetry controls the effect\.
+- 🕹 [DoITPoMS: The effects of crystal symmetry \(Tensors in Materials Science\)](https://doitpoms.ac.uk/tlplib/tensors/symmetry.php) — It shows how a crystal's point group forces tensor components to zero or to equal each other, so you can see Neumann's principle at work\.

@@ -6,7 +6,7 @@ import { chatTurn } from '../api/chat.js';
 async function turn(text, message = 'I want to really learn game theory') {
   let system = '';
   const adapter = { generate: vi.fn(async (s) => ((system = s), { text, model: 'm' })) };
-  const res = await chatTurn({ state: { readUser: async () => '' }, getAdapter: async () => adapter }, { message });
+  const res = await chatTurn({ state: { readUser: async () => '', readProgress: async () => ({ active_topics: [] }) }, getAdapter: async () => adapter }, { message });
   return { ...res, system };
 }
 
@@ -102,4 +102,9 @@ it.each(['before', 'after'])('keeps an offer when verified source metadata is %s
     expect(body.reply.replace(/\n{2,}/g, '\n')).toBe(`Strategic choices.\n> 📚 Sources: [Game theory](https://en.wikipedia.org/wiki/Game_theory)`);
     expect(check).toHaveBeenCalledTimes(1);
   } finally { check.mockRestore(); }
+});
+
+it.each(['Architecture++', 'Intro to Architecture++'])('keeps symbols in a proposed course name (#319): %s', async (named) => {
+  const { body } = await turn(`Sure.\n<COURSE>${named}</COURSE>`);
+  expect(body.course).toEqual({ topic: named, slug: null });
 });

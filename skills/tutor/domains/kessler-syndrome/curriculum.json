@@ -1,0 +1,663 @@
+{
+  "topic": "Kessler Syndrome and orbital debris",
+  "slug": "kessler-syndrome",
+  "created": "2026-12-02",
+  "student_level": "intermediate",
+  "exit_criteria": [
+    "Explain the Kessler cascade and the idea of critical density, and why a cascade unfolds over decades, not hours",
+    "Estimate collision energy from relative velocity and compare it with a TNT equivalent",
+    "Explain why altitude sets debris lifetime and use that to reason about orbital regimes",
+    "Compare the four destructive ASAT tests (Fengyun-1C, USA-193, Mission Shakti, Kosmos 1408) by altitude, debris outcome and debris lifetime",
+    "Interpret a conjunction assessment: miss distance, collision probability and a manoeuvre threshold",
+    "Summarise FCC 22-74's five-year disposal rule and the IADC Space Debris Mitigation Guidelines",
+    "Weigh prevention (mitigation compliance) against active removal using the supplied cost and modelling figures",
+    "Describe the current governance landscape: the Outer Space Treaty, the Liability Convention, A/RES/77/41 and space traffic management efforts"
+  ],
+  "lessons": [
+    {
+      "lesson": 1,
+      "module": "Orbits and the Debris Environment",
+      "title": "What is actually orbiting Earth right now?",
+      "concepts": [
+        "space debris",
+        "active vs defunct satellites",
+        "tracked vs untracked objects"
+      ],
+      "difficulty": 1,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=yS1ibDImAYU",
+        "https://leolabs.space/seeleo/",
+        "https://www.nhm.ac.uk/discover/what-is-space-junk-and-why-is-it-a-problem",
+        "https://en.wikipedia.org/wiki/Space_debris",
+        "https://orbitaldebris.jsc.nasa.gov/quarterly-news/"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 2,
+      "module": "Orbits and the Debris Environment",
+      "title": "Why doesn't a satellite just fall down?",
+      "concepts": [
+        "orbital velocity",
+        "free fall",
+        "about 7.8 km/s in low Earth orbit"
+      ],
+      "difficulty": 1,
+      "type": "question",
+      "resources": [
+        "https://www.youtube.com/watch?v=KrG4TZvqxHM",
+        "https://physics.weber.edu/schroeder/software/NewtonsCannon.html",
+        "https://theconversation.com/explainer-how-do-satellites-orbit-the-earth-28859",
+        "https://en.wikipedia.org/wiki/Low_Earth_orbit"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 3,
+      "module": "Orbits and the Debris Environment",
+      "title": "Why do satellites crowd into a few particular altitudes?",
+      "concepts": [
+        "LEO, MEO and GEO",
+        "orbital regimes",
+        "why useful orbits are shared orbits"
+      ],
+      "difficulty": 2,
+      "type": "mini-lesson",
+      "resources": [
+        "https://youtube.com/watch?pp=0gcJCa0JAYcqIYzv&v=DVHVc9Td580",
+        "https://www.esa.int/Our_Activities/Launchers/Types_of_orbits",
+        "https://theconversation.com/theres-a-parking-crisis-in-space-and-you-should-be-worried-about-it-83479",
+        "https://en.wikipedia.org/wiki/Low_Earth_orbit",
+        "https://en.wikipedia.org/wiki/Geostationary_orbit"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 4,
+      "module": "Orbits and the Debris Environment",
+      "title": "Why does debris at 400 km vanish in a few years, but debris at 800 km lingers for decades or longer?",
+      "concepts": [
+        "atmospheric drag",
+        "orbital decay lifetime by altitude",
+        "solar activity and atmospheric density"
+      ],
+      "difficulty": 2,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=9kIcEFyEPgA",
+        "https://www.weather.gov/news/111522-starlink",
+        "https://arxiv.org/pdf/2303.02099",
+        "https://en.wikipedia.org/wiki/Orbital_decay",
+        "https://www.esa.int/Space_Safety/Space_Debris/ESA_Space_Environment_Report_2024"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 5,
+      "module": "Orbits and the Debris Environment",
+      "title": "How many pieces of junk are up there, and how big are they?",
+      "concepts": [
+        "debris population by size class",
+        "catalogued objects vs statistical estimates",
+        "the 10 cm tracking limit"
+      ],
+      "difficulty": 2,
+      "type": "resource-drop",
+      "resources": [
+        "https://www.youtube.com/watch?v=FwcHMiFomKk",
+        "https://www.esa.int/Space_Safety/Space_Debris/ESA_Space_Environment_Report_2025",
+        "https://orbitaldebris.jsc.nasa.gov/faq/",
+        "https://www.esa.int/Space_Safety/Space_Debris/ESA_Space_Environment_Report_2024",
+        "https://orbitaldebris.jsc.nasa.gov/quarterly-news/"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 6,
+      "module": "Orbits and the Debris Environment",
+      "title": "How can a fleck of paint chip a Space Station window?",
+      "concepts": [
+        "relative velocity at impact",
+        "kinetic energy scales with v squared",
+        "TNT-equivalent estimation"
+      ],
+      "difficulty": 2,
+      "type": "question",
+      "resources": [
+        "https://youtube.com/watch?pp=ygUNI3NwYWNlZGFtYWdlMg%3D%3D&v=mXkfilo8cVU",
+        "https://esa.int/ESA_Multimedia/Images/2016/05/Impact_chip",
+        "https://www.esa.int/Space_Safety/Space_Debris/Hypervelocity_impacts_and_protecting_spacecraft",
+        "https://ntrs.nasa.gov/citations/19950019959",
+        "https://en.wikipedia.org/wiki/Space_debris"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 7,
+      "module": "How Debris Is Made",
+      "title": "Why would a rocket stage explode years after its mission ended?",
+      "concepts": [
+        "fragmentation events",
+        "residual propellant and batteries",
+        "mission-related objects"
+      ],
+      "difficulty": 2,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.space.com/atlas-v-rocket-debris-video.html",
+        "https://www.livescience.com/space/space-exploration/an-american-cold-war-era-spy-satellite-just-exploded-above-earth-and-nobody-knows-why",
+        "https://ntrs.nasa.gov/api/citations/20190033947/downloads/20190033947.pdf",
+        "https://orbitaldebris.jsc.nasa.gov/quarterly-news/",
+        "https://www.esa.int/Space_Safety/Space_Debris/ESA_Space_Environment_Report_2024"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 8,
+      "module": "How Debris Is Made",
+      "title": "What happens when a country shoots down its own satellite?",
+      "concepts": [
+        "destructive ASAT tests: Fengyun-1C, USA-193, Mission Shakti",
+        "stated purpose vs physical outcome",
+        "test altitude and debris lifetime"
+      ],
+      "difficulty": 3,
+      "type": "real-world",
+      "resources": [
+        "https://www.youtube.com/watch?v=UPysbtdYa6s",
+        "https://www.youtube.com/watch?v=4Eap5J0lQ9U",
+        "https://celestrak.org/events/asat.php",
+        "https://www.space.com/india-anti-satellite-weapon-test-debris.html",
+        "https://en.wikipedia.org/wiki/2007_Chinese_anti-satellite_missile_test"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 9,
+      "module": "How Debris Is Made",
+      "title": "What happened when two satellites hit each other in 2009?",
+      "concepts": [
+        "Iridium 33 and Cosmos 2251",
+        "accidental hypervelocity collision",
+        "catalogued fragment count"
+      ],
+      "difficulty": 3,
+      "type": "real-world",
+      "resources": [
+        "https://www.youtube.com/watch?v=u0NEnPOx6ic",
+        "https://www.youtube.com/shorts/dsgIad8cNxg",
+        "https://celestrak.org/publications/AAS/09-368/",
+        "https://apod.nasa.gov/rjn/apod/ap090218.html",
+        "https://en.wikipedia.org/wiki/2009_satellite_collision"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 10,
+      "module": "How Debris Is Made",
+      "title": "Review: which debris events will still matter in 50 years?",
+      "concepts": [
+        "altitude and lifetime (review)",
+        "comparing Fengyun-1C, USA-193 and Mission Shakti",
+        "explosions vs collisions vs intentional destruction"
+      ],
+      "difficulty": 2,
+      "type": "review",
+      "resources": [
+        "https://www.youtube.com/watch?v=mQT5aMa_7iI",
+        "https://science.thewire.in/aerospace/how-much-of-space-debris-from-indias-asat-test-is-still-in-orbit/",
+        "https://en.wikipedia.org/wiki/2007_Chinese_anti-satellite_missile_test",
+        "https://en.wikipedia.org/wiki/Space_debris"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 11,
+      "module": "The Cascade",
+      "title": "What makes a feedback loop run away?",
+      "concepts": [
+        "reinforcing feedback loops",
+        "source and sink terms",
+        "exponential vs linear growth"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?rel=0&start=0&v=Kas0tIxDvrg",
+        "https://climateinteractive.org/the-climate-leader/reinforcing-feedback",
+        "https://courses.ems.psu.edu/eme807/node/753",
+        "https://en.wikipedia.org/wiki/Kessler_syndrome"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 12,
+      "module": "The Cascade",
+      "title": "Is there a tipping point for low Earth orbit?",
+      "concepts": [
+        "critical density",
+        "collisions vs drag removal",
+        "Kessler and Cour-Palais 1978"
+      ],
+      "difficulty": 3,
+      "type": "question",
+      "resources": [
+        "https://www.youtube.com/watch?v=yS1ibDImAYU",
+        "https://spectrum.ieee.org/kessler-syndrome-space-debris",
+        "https://aquarid.physics.uwo.ca/kessler/Kessler%20Syndrome-AAS%20Paper.pdf",
+        "https://ntrs.nasa.gov/citations/19780057167",
+        "https://www.esa.int/Space_Safety/Space_Debris/ESA_Space_Environment_Report_2024"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 13,
+      "module": "The Cascade",
+      "title": "Can you explain the Kessler cascade to someone who has never heard of it?",
+      "concepts": [
+        "cascade explained in plain language",
+        "why the cascade is slow (decades)",
+        "common myths from film and media"
+      ],
+      "difficulty": 3,
+      "type": "teach-back",
+      "resources": [
+        "https://www.youtube.com/watch?v=yS1ibDImAYU",
+        "https://aerospaceamerica.aiaa.org/features/understanding-the-misunderstood-kessler-syndrome/",
+        "https://spectrum.ieee.org/hollywood-space-disaster-gravity-uses-kessler-syndrome-for-scares",
+        "https://www.esa.int/ESA_Multimedia/Videos/2022/01/Collision_in_space",
+        "https://en.wikipedia.org/wiki/Kessler_syndrome"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 14,
+      "module": "The Cascade",
+      "title": "How many pieces does one collision make?",
+      "concepts": [
+        "catastrophic vs non-catastrophic collisions",
+        "fragment size distribution",
+        "Iridium-Cosmos as a calibration case"
+      ],
+      "difficulty": 4,
+      "type": "question",
+      "resources": [
+        "https://www.youtube.com/watch?v=u0NEnPOx6ic",
+        "https://www.youtube.com/watch?v=BlEt8Z8_tGw",
+        "https://www.celestrak.org/events/collision/",
+        "https://scienceandglobalsecurity.org/archive/sgs18tingwang.pdf",
+        "https://en.wikipedia.org/wiki/2009_satellite_collision"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 15,
+      "module": "The Cascade",
+      "title": "How do scientists forecast debris 200 years into the future?",
+      "concepts": [
+        "evolutionary debris models (LEGEND)",
+        "Monte Carlo runs and scenario assumptions",
+        "the no-new-launches scenario"
+      ],
+      "difficulty": 4,
+      "type": "mini-lesson",
+      "resources": [
+        "https://orbitaldebris.jsc.nasa.gov/modeling/legend.html",
+        "https://vesta.astro.amu.edu.pl/Staff/Iwona/Science-2006-Liou-340-1.pdf",
+        "https://www.youtube.com/watch?v=1iohmRHkKEc",
+        "https://www.esa.int/Space_Safety/Space_Debris/ESA_Space_Environment_Report_2024"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 16,
+      "module": "The Cascade",
+      "title": "Has the cascade already started?",
+      "concepts": [
+        "current projections for LEO",
+        "self-sustaining growth in crowded altitude bands",
+        "reading uncertainty in model outputs"
+      ],
+      "difficulty": 3,
+      "type": "resource-drop",
+      "resources": [
+        "https://www.youtube.com/watch?v=MmVW8f31vI8",
+        "https://www.esa.int/Space_Safety/Space_Debris/ESA_Space_Environment_Report_2025",
+        "https://spectrum.ieee.org/kessler-syndrome-space-debris",
+        "https://www.arxiv.org/pdf/2202.07442",
+        "https://www.esa.int/Space_Safety/Space_Debris/ESA_Space_Environment_Report_2024"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 17,
+      "module": "Operating in a Crowded Sky",
+      "title": "How do you track a 10 cm object moving at 7 km/s?",
+      "concepts": [
+        "space surveillance radar and optical tracking",
+        "the public satellite catalogue",
+        "orbit uncertainty"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=Q9X0Df_61d4",
+        "https://www.youtube.com/watch?v=FwcHMiFomKk",
+        "https://ajmas.github.io/StuffInSpace",
+        "https://celestrak.org/NORAD/documentation/tle-fmt.php",
+        "https://en.wikipedia.org/wiki/United_States_Space_Surveillance_Network"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 18,
+      "module": "Operating in a Crowded Sky",
+      "title": "Should this satellite dodge, or stay put?",
+      "concepts": [
+        "conjunction assessment",
+        "collision probability and manoeuvre thresholds",
+        "Iridium-Cosmos counterfactual"
+      ],
+      "difficulty": 4,
+      "type": "question",
+      "resources": [
+        "https://www.esa.int/ESA_Multimedia/Videos/2021/04/Dodging_debris_to_keep_satellites_safe",
+        "https://www.nasa.gov/cara/close-approach-risk-assessment",
+        "https://www.agi.com/getmedia/ae99817a-8218-4c21-85d7-bcde2583b20f/Analysis-of-the-Iridium-33-Cosmos-2251-Collision.pdf?ext=.pdf)",
+        "https://arxiv.org/pdf/1706.08565",
+        "https://www.space-track.org/"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 19,
+      "module": "Operating in a Crowded Sky",
+      "title": "Why did the 2021 Kosmos 1408 test send astronauts into their escape capsules?",
+      "concepts": [
+        "Kosmos 1408 test",
+        "compare altitude and debris lifetime across the four destructive ASAT tests",
+        "risk to crewed stations"
+      ],
+      "difficulty": 4,
+      "type": "real-world",
+      "resources": [
+        "https://www.youtube.com/watch?v=4GiTn-5wnCQ",
+        "https://www.npr.org/2021/11/16/1056115953/russia-missile-satellite-astronaut-space-station-junk",
+        "https://www.space.com/iss-danger-russia-anti-satellite-missile-test",
+        "https://en.wikipedia.org/wiki/Kosmos_1408",
+        "https://orbitaldebris.jsc.nasa.gov/quarterly-news/"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 20,
+      "module": "Operating in a Crowded Sky",
+      "title": "Do megaconstellations make a cascade more likely, or less?",
+      "concepts": [
+        "megaconstellations",
+        "automated collision avoidance",
+        "low-altitude deployment as built-in disposal"
+      ],
+      "difficulty": 3,
+      "type": "real-world",
+      "resources": [
+        "https://www.youtube.com/watch?v=zo7KwotTzuw",
+        "https://spectrum.ieee.org/kessler-syndrome-space-debris",
+        "https://bigthink.com/starts-with-a-bang/earths-orbit-is-getting-crowded-heres-how-we-avoid-a-disaster/",
+        "https://earthsky.org/human-world/1-to-2-starlink-satellites-falling-back-to-earth-each-day/",
+        "https://en.wikipedia.org/wiki/Satellite_constellation"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 21,
+      "module": "Operating in a Crowded Sky",
+      "title": "Where do satellites go to die in geostationary orbit?",
+      "concepts": [
+        "no drag in GEO",
+        "graveyard orbits",
+        "limited orbital slots as a shared resource"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=ruf_mfjOt9k",
+        "https://www.eumetsat.int/features/where-old-satellites-go-die",
+        "https://nesdis.noaa.gov/content/zombie-satellitesshould-we-fear-graveyard-orbit-un-dead-satellites",
+        "https://www.space.com/space-debris-fcc-first-fine-dish-deorbit-satellite",
+        "https://en.wikipedia.org/wiki/Graveyard_orbit"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 22,
+      "module": "Operating in a Crowded Sky",
+      "title": "Review: rank these four ASAT tests and two constellations by long-term harm",
+      "concepts": [
+        "four-test comparison (review)",
+        "conjunction assessment (review)",
+        "LEO vs GEO disposal (review)"
+      ],
+      "difficulty": 3,
+      "type": "review",
+      "resources": [
+        "https://www.youtube.com/watch?v=2Kwdc8VjotA",
+        "https://keeptrack.space/top-10/10-anti-satellite-tests",
+        "https://ntrs.nasa.gov/citations/20240004032",
+        "https://leolabs.space/?p=3874",
+        "https://en.wikipedia.org/wiki/Anti-satellite_weapon"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 23,
+      "module": "Mitigation, Remediation and Economics",
+      "title": "What are the rules for a satellite's retirement?",
+      "concepts": [
+        "FCC 22-74 five-year post-mission disposal rule",
+        "IADC Space Debris Mitigation Guidelines",
+        "the older 25-year guideline"
+      ],
+      "difficulty": 3,
+      "type": "resource-drop",
+      "resources": [
+        "https://www.youtube.com/watch?v=jxD0LI2pIPA",
+        "https://techcrunch.com/2022/09/29/fcc-rules-satellites-must-deorbit-within-5-years-of-ending-mission",
+        "https://docs.fcc.gov/public/attachments/FCC-22-74A1_Rcd.pdf",
+        "https://www.unoosa.org/documents/pdf/spacelaw/sd/IADC.pdf",
+        "https://docs.fcc.gov/public/attachments/FCC-22-74A1.pdf"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 24,
+      "module": "Mitigation, Remediation and Economics",
+      "title": "How do you stop a dead rocket stage from exploding?",
+      "concepts": [
+        "passivation",
+        "venting propellant and discharging batteries",
+        "why passivation targets the main explosion source"
+      ],
+      "difficulty": 3,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.esa.int/Space_Safety/Rocket_break-up_provides_rare_chance_to_test_debris_formation",
+        "https://blogs.esa.int/cleanspace/2017/07/21/sma-valves-to-prevent-in-orbit-explosions/",
+        "https://orbitaldebris.jsc.nasa.gov/quarterly-news/pdfs/ODQNv29i3.pdf",
+        "https://www.iadc-home.org/",
+        "https://orbitaldebris.jsc.nasa.gov/quarterly-news/"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 25,
+      "module": "Mitigation, Remediation and Economics",
+      "title": "Can a satellite be designed to burn up completely?",
+      "concepts": [
+        "design for demise",
+        "re-entry ground casualty risk",
+        "controlled vs uncontrolled re-entry"
+      ],
+      "difficulty": 3,
+      "type": "real-world",
+      "resources": [
+        "https://www.esa.int/ESA_Multimedia/Videos/2019/06/Melting_a_piece_of_a_satellite",
+        "https://www.esa.int/Safety_Security/Clean_Space/Look_out_below_Design_for_Demise_study_aims_to_cut_satellite_reentry_risk",
+        "https://orbitaldebris.jsc.nasa.gov/reentry/",
+        "https://www.esa.int/Space_Safety/Space_Debris/ESA_Space_Environment_Report_2024",
+        "https://www.iadc-home.org/"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 26,
+      "module": "Mitigation, Remediation and Economics",
+      "title": "How do you catch a tumbling piece of junk, and what does it cost?",
+      "concepts": [
+        "active debris removal technologies (nets, harpoons, arms, docking plates)",
+        "capturing non-cooperative targets",
+        "mission cost of active debris removal"
+      ],
+      "difficulty": 4,
+      "type": "mini-lesson",
+      "resources": [
+        "https://www.youtube.com/watch?v=dtJ6KWPnPxo",
+        "https://www.youtube.com/watch?v=5wX_fmJ2P14",
+        "https://www.space.com/41897-satellite-fires-net-to-catch-space-junk.html",
+        "https://conference.sdo.esoc.esa.int/proceedings/sdc9/paper/317/SDC9-paper317.pdf",
+        "https://doi.org/10.1016/j.actaastro.2012.11.009"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 27,
+      "module": "Mitigation, Remediation and Economics",
+      "title": "How many objects would we need to remove each year to stabilise LEO?",
+      "concepts": [
+        "removal rate needed to stabilise LEO (about 5 large objects per year in ODPO modelling)",
+        "target selection by mass and altitude",
+        "cost per object removed vs cost of mitigation compliance"
+      ],
+      "difficulty": 4,
+      "type": "question",
+      "resources": [
+        "https://www.youtube.com/watch?v=auReiuXzYEg",
+        "https://ntrs.nasa.gov/api/citations/20110011986/downloads/20110011986.pdf",
+        "https://ui.adsabs.harvard.edu/abs/2021AcAau.181..282M/abstract",
+        "https://eprints.soton.ac.uk/361825/1/White_and_Lewis_2014_ASR_DOI10%25201016_j%2520asr_2014_01_021%2520%25282%2529.pdf",
+        "https://orbitaldebris.jsc.nasa.gov/modeling/legend.html"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 28,
+      "module": "Mitigation, Remediation and Economics",
+      "title": "Review: per dollar, is prevention or cleanup the better bet?",
+      "concepts": [
+        "mitigation vs remediation (review)",
+        "order-of-magnitude cost comparison",
+        "combining modelling and cost figures"
+      ],
+      "difficulty": 4,
+      "type": "review",
+      "resources": [
+        "https://www.youtube.com/watch?v=3RTJIEriiBs",
+        "https://www.nasa.gov/wp-content/uploads/2023/03/otps_-_cost_and_benefit_analysis_of_orbital_debris_remediation_-_final.pdf",
+        "https://ntrs.nasa.gov/citations/20240004875",
+        "https://fas.org/publication/how-do-you-clean-up-170-million-pieces-of-space-junk/",
+        "https://doi.org/10.1016/j.actaastro.2012.11.009"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 29,
+      "module": "Governance and Futures",
+      "title": "If your debris hits my satellite, who pays?",
+      "concepts": [
+        "Outer Space Treaty",
+        "Liability Convention (fault-based liability in space)",
+        "state responsibility for private operators"
+      ],
+      "difficulty": 3,
+      "type": "question",
+      "resources": [
+        "https://www.youtube.com/watch?v=dxHHocNTf1I",
+        "https://en.wikipedia.org/wiki/Space_Liability_Convention",
+        "https://lawjournal.mcgill.ca/?p=15061",
+        "https://www.unoosa.org/oosa/en/ourwork/spacelaw/nationalspacelaw/bi-multi-lateral-agreements/can_ussr_001.html",
+        "https://en.wikipedia.org/wiki/Outer_Space_Treaty"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 30,
+      "module": "Governance and Futures",
+      "title": "Can countries agree to stop blowing up satellites?",
+      "concepts": [
+        "destructive direct-ascent ASAT test moratoria",
+        "UN General Assembly resolution A/RES/77/41",
+        "non-binding commitments vs treaties"
+      ],
+      "difficulty": 4,
+      "type": "question",
+      "resources": [
+        "https://www.youtube.com/watch?v=01f6MzPOgdw",
+        "https://www.youtube.com/watch?v=yGhaTTsw9y8",
+        "https://digitallibrary.un.org/record/3997622/files/A_RES_77_41-EN.pdf",
+        "https://undocs.org/A/RES/77/41",
+        "https://swfound.org/"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 31,
+      "module": "Governance and Futures",
+      "title": "Who directs traffic in orbit?",
+      "concepts": [
+        "space traffic management",
+        "data sharing between operators",
+        "Space Sustainability Rating"
+      ],
+      "difficulty": 4,
+      "type": "real-world",
+      "resources": [
+        "https://www.youtube.com/watch?v=Ta8KBJ4BTNg",
+        "https://www.esa.int/Safety_Security/Space_Debris/Space_sustainability_rating_to_shine_light_on_debris_problem",
+        "https://space.commerce.gov/traffic-coordination-system-for-space-tracss",
+        "https://en.wikipedia.org/wiki/Space_traffic_management",
+        "https://spacesustainabilityrating.org/"
+      ],
+      "status": "pending"
+    },
+    {
+      "lesson": 32,
+      "module": "Governance and Futures",
+      "title": "Capstone: you advise a space agency. What should it do about LEO in the next decade?",
+      "concepts": [
+        "synthesis: physics, cascade, tracking, mitigation, removal, governance",
+        "defending a policy with numbers",
+        "acknowledging uncertainty"
+      ],
+      "difficulty": 5,
+      "type": "review",
+      "resources": [
+        "https://www.youtube.com/watch?v=LkeTk-Fi_c8",
+        "https://www.nasa.gov/wp-content/uploads/2023/03/otps_-_cost_and_benefit_analysis_of_orbital_debris_remediation_-_final.pdf",
+        "https://www.esa.int/Space_Safety/Space_Debris/ESA_Space_Environment_Report_2025",
+        "https://www.esa.int/Space_Safety/Space_Debris/ESA_Space_Environment_Report_2024",
+        "https://orbitaldebris.jsc.nasa.gov/modeling/legend.html"
+      ],
+      "status": "pending"
+    }
+  ],
+  "level": "intermediate",
+  "prerequisites": [
+    "High-school physics: velocity, kinetic energy (KE = 1/2 mv^2), gravity",
+    "Algebra and scientific notation",
+    "Orders-of-magnitude estimation",
+    "Basic exponential growth and the idea of a feedback loop"
+  ],
+  "requestedTopic": "Kessler Syndrome and orbital debris",
+  "preliminary": false
+}

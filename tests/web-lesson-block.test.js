@@ -4,7 +4,7 @@ import os from 'os';
 import path from 'path';
 import { TutorStore } from '../lib/core/store.js';
 import { evaluatePractice, formatPracticeFeedback, parseDirectives, parseRetested } from '../lib/core/deliberate-practice.js';
-import { lessonTurn } from '../api/lesson.js';
+import { lessonTurn } from '../lib/core/lesson-turn.js';
 
 // #149 — the bot holds a student back while a BLOCK is open; the web only steered the next
 // lesson's plan and moved on. Six lessons are done here, and the first one's concept, alpha,
@@ -23,6 +23,13 @@ describe.each([
 ])('an open BLOCK on %s', (_name, wrap) => {
   let root, store, adapter, score, ctx;
 
+  // #512: A BLOCK needs a scored miss on the concept itself.
+  const seedBlock = (concepts = ['alpha']) => {
+    const learning = `## Concept scores\n- ${JSON.stringify([1, concepts.map((concept) => [concept, 0.1])])}`;
+    store.writeDomainFile('demo', 'learning.md', learning);
+    store.writeDomainFile('demo', 'practice-feedback.md', formatPracticeFeedback(evaluatePractice(learning, store.readCurriculum('demo'), ''), 'Demo'));
+  };
+
   beforeEach(() => {
     vi.stubEnv('OPENTUTOR_DATA_DIR', '');
     root = fs.mkdtempSync(path.join(os.tmpdir(), 'ot-block-'));
@@ -34,11 +41,12 @@ describe.each([
     }));
     store = new TutorStore(root);
     for (let day = 1; day <= 6; day++) store.markLessonComplete('demo', day, day === 1 ? 'incorrect' : 'correct');
-    store.writeDomainFile('demo', 'practice-feedback.md', formatPracticeFeedback(evaluatePractice('', store.readCurriculum('demo'), ''), 'Demo'));
+    seedBlock();
     score = 0.9; // one score for every step, a list consumed step by step, or null for no assessment
     adapter = { generate: vi.fn(async (system) => {
       if (!system.includes('## Current Step:')) return { text: JSON.stringify(PLAN) };
-      const s = Array.isArray(score) ? score.shift() : score;
+      // Keep each fixture score for its first attempt, then demonstrate the retry with help.
+      const s = system.includes('score is below 0.7') ? 0.9 : Array.isArray(score) ? score.shift() : score;
       return { text: s == null ? 'Noted.' : `<assessment>{"score":${s}}</assessment>\nNoted.` };
     }) };
     ctx = { state: wrap(store), getAdapter: vi.fn(async () => adapter), skills: new Map() };
@@ -52,9 +60,11 @@ describe.each([
 
   const start = () => lessonTurn(ctx, { topicSlug: 'demo' });
   async function finish(answer = (i) => `answer ${i}`) {
-    for (let i = 0; i < 6; i++) {
-      const turn = await lessonTurn(ctx, { topicSlug: 'demo', answer: answer(i) });
+    let { body } = await start();
+    for (let i = 0; i < 12; i++) {
+      const turn = await lessonTurn(ctx, { topicSlug: 'demo', answer: answer(i), lessonId: body.lessonId, step: body.step, revision: body.revision });
       if (turn.body.done) return turn;
+      body = turn.body;
     }
     throw new Error('the lesson never finished');
   }
@@ -90,7 +100,7 @@ describe.each([
     expect(blocks()).toEqual([]);
     // #227: the retest settles its concept alone; the lesson's own grade and date stay as they were.
     expect(store.readCurriculum('demo').lessons[0]).toEqual(before);
-    expect(parseRetested(store.readDomainFile('demo', 'practice-feedback.md'))).toEqual({ alpha: { at: 6, passed: true } });
+    expect(parseRetested(store.readDomainFile('demo', 'practice-feedback.md'))).toEqual({ alpha: { at: 6, passed: true, time: expect.any(Number) } });
     expect(store.readProgress().history).toHaveLength(6);
     const next = (await start()).body;
     expect(next.lesson).toEqual({ day: 7, title: 'L7', module: 'Basics', concepts: ['c7'] });
@@ -130,7 +140,7 @@ describe.each([
   });
 
   // Review of #238: a retest that opened a lesson ranks before that lesson. When the concept is one
-  // of the lesson's own and the rest of the lesson goes badly, the lesson's grade is the newer word.
+  // of the lesson's own and the rest of the lesson goes badly, its concept score is the newer word.
   it('lets the rest of a lesson outrank the retest that opened it', async () => {
     const file = path.join(root, 'skills', 'tutor', 'domains', 'demo', 'curriculum.json');
     const curriculum = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -138,6 +148,7 @@ describe.each([
     fs.writeFileSync(file, JSON.stringify(curriculum));
     score = 0.1;
     for (let i = 0; i < 2; i++) { await start(); await finish(); } // two reviews, both missed
+    adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({ ...PLAN, diagnostic: 'Explain alpha.' }) });
     score = [0.9, 0.1, 0.1, 0.1]; // the retest right, the rest of lesson 7 wrong
     expect((await start()).body.lesson.day).toBe(7);
     await finish();
@@ -150,7 +161,7 @@ describe.each([
     const curriculum = JSON.parse(fs.readFileSync(file, 'utf8'));
     curriculum.lessons[0].concepts = ['alpha', 'beta'];
     fs.writeFileSync(file, JSON.stringify(curriculum));
-    store.writeDomainFile('demo', 'practice-feedback.md', formatPracticeFeedback(evaluatePractice('', store.readCurriculum('demo'), ''), 'Demo'));
+    seedBlock(['alpha', 'beta']);
     score = 0.9;
     expect((await start()).body.lesson.title).toBe('Review: alpha');
     await finish(); // alpha passes; beta is blocked next
@@ -166,7 +177,7 @@ describe.each([
     const curriculum = JSON.parse(fs.readFileSync(file, 'utf8'));
     curriculum.lessons[0].concepts = ['alpha', 'beta'];
     fs.writeFileSync(file, JSON.stringify(curriculum));
-    store.writeDomainFile('demo', 'practice-feedback.md', formatPracticeFeedback(evaluatePractice('', store.readCurriculum('demo'), ''), 'Demo'));
+    seedBlock(['alpha', 'beta']);
     expect(blocks()).toEqual(['alpha']);
     await start();
     await finish();
@@ -208,7 +219,7 @@ describe.each([
 
   it('reviews an open BLOCK after the last lesson too, before saying all lessons are done', async () => {
     for (const day of [7, 8]) store.markLessonComplete('demo', day, 'correct');
-    store.writeDomainFile('demo', 'practice-feedback.md', formatPracticeFeedback(evaluatePractice('', store.readCurriculum('demo'), ''), 'Demo'));
+    seedBlock();
     expect(blocks()).toEqual(['alpha']);
     score = 0.1;
     const starts = [];
@@ -240,8 +251,8 @@ describe.each([
     score = 0.1;
     let failing = key;
     const state = ctx.state;
-    ctx.state = new Proxy(state, { get: (target, name) => (name === 'writeKV'
-      ? (k, value) => { if (k === failing) { failing = null; throw new Error('write failed'); } return target.writeKV(k, value); }
+    ctx.state = new Proxy(state, { get: (target, name) => (name === 'compareAndSetLesson'
+      ? (k, version, value) => { if (k === failing) { failing = null; throw new Error('write failed'); } return target.compareAndSetLesson(k, version, value); }
       : target[name]) });
     const seen = [];
     for (let i = 0; i < 6 && seen.at(-1) !== 'day 7'; i++) {
@@ -260,6 +271,7 @@ describe.each([
     await finish();
     const [a, b] = await Promise.all([start(), start()]);
     expect(b.body.reply).toBe(a.body.reply);
+    expect(b.body.lessonId).toBe(a.body.lessonId);
     expect(JSON.parse(store.readKV('web_lesson:demo')).reviews.count).toBe(2);
     await finish();
     expect((await start()).body.lesson).toMatchObject({ day: 7, title: 'L7' });
@@ -269,7 +281,7 @@ describe.each([
     score = 0.1;
     await start();
     await finish();
-    expect(JSON.parse(store.readKV('web_lesson:demo'))).toEqual({ reviews: { concept: 'alpha', day: 7, count: 1 } });
+    expect(JSON.parse(store.readKV('web_lesson:demo'))).toMatchObject({ reviews: { concept: 'alpha', day: 7, count: 1 } });
     expect((await lessonTurn(ctx, { topicSlug: 'demo', answer: 'stray' })).status).toBe(400);
     expect(JSON.parse(store.readKV('web_lesson:demo')).reviews.count).toBe(1);
     expect((await start()).body.lesson).toMatchObject({ review: true });
@@ -278,5 +290,40 @@ describe.each([
   it('does not count reviews left from an earlier lesson', async () => {
     store.writeKV('web_lesson:demo', JSON.stringify({ reviews: { concept: 'alpha', day: 6, count: 2 } }));
     expect((await start()).body.lesson).toMatchObject({ title: 'Review: alpha', review: true });
+  });
+
+  it('applies BUMP and VARY directives to lesson difficulty and format (#592)', async () => {
+    store.writeDomainFile('demo', 'practice-feedback.md', [
+      '## Directives',
+      '',
+      '- **BUMP** [high]: difficulty to 4 — Student coasting at 95%',
+      '- **VARY** [medium]: real-world — Last 4 lessons all used mini-lesson',
+    ].join('\n'));
+    let capturedSystem = '';
+    const customCtx = {
+      ...ctx,
+      getAdapter: async () => ({
+        generate: async (system) => {
+          capturedSystem = system;
+          return {
+            text: JSON.stringify({
+              goal: 'Apply L7 in a real case',
+              scenario: 'A city transit agency faces a sudden fare hike — what happens?',
+              application: 'How would you redesign the pass structure?',
+              diagnostic: 'Fallback diagnostic',
+              followUp: 'Fallback followUp',
+            }),
+          };
+        },
+      }),
+    };
+    const res = await lessonTurn(customCtx, { topicSlug: 'demo' });
+    expect(res.status).toBe(200);
+    expect(capturedSystem).toContain('"difficulty":4');
+    expect(capturedSystem).toContain('"type":"real-world"');
+    expect(capturedSystem).toContain('BUMP: difficulty to 4');
+    expect(capturedSystem).toContain('VARY: real-world');
+    expect(res.body.reply).toContain('city transit agency');
+    expect(JSON.parse(store.readKV('web_lesson:demo')).steps).toEqual(['scenario', 'application']);
   });
 });

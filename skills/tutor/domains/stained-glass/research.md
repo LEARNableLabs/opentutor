@@ -20,9 +20,7 @@ Line quality, color theory for translucent materials, structural integrity, ligh
 ## Key Educational Sources
 
 ### Textbooks & Manuals
-- Randy Wardell & Judy Huffman, "The Complete Book of Stained Glass" (comprehensive coverage of both methods)
 - Anita & Seymour Isenberg, "How to Work in Stained Glass" (classic reference)
-- Michael Johnston, "Advanced Stained Glass Techniques" (intermediate/advanced)
 
 ### Online Courses & Video Series
 - Delphi Glass tutorials (both lead and copper foil methods)

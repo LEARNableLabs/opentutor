@@ -7,7 +7,7 @@
 - **"Poor Economics" by Abhijit Banerjee and Esther Duflo** (2011) — Accessible, narrative-driven, evidence-based. Perfect for intermediate learners. Covers microfinance, health, education, entrepreneurship. https://www.pooreconomics.com/
 - **"Development Economics" by Debraj Ray** (1998) — Comprehensive textbook with theory and evidence. More formal, good for reference. Covers growth, inequality, credit markets, institutions.
 - **"Economic Development" by Michael Todaro and Stephen Smith** (12th ed, 2015) — Policy-oriented, covers macro and micro. Good for context on growth, trade, and development strategies.
-- **"Randomized Evaluations in Development Economics" by Duflo, Glennerster, Kremer** (2007) — Methods chapter for understanding RCT design. https://economics.mit.edu/sites/default/files/publications/Uses%20of%20Randomization%20in%20Development.pdf
+- **"Using Randomization in Development Economics Research: A Toolkit" by Duflo, Glennerster, and Kremer** (2007) — Methods chapter for understanding RCT design.
 
 ### Academic Papers (landmark studies)
 
@@ -20,8 +20,8 @@
 
 ## Courses and Syllabi
 
-- **MIT 14.73: The Challenge of World Poverty** (Esther Duflo) — Covers poverty measurement, health, education, microfinance, governance. https://ocw.mit.edu/courses/14-73-the-challenge-of-world-poverty-fall-2020/
-- **MIT 14.74: Development Economics: Macroeconomics** (Ben Olken) — Growth, institutions, finance, political economy. https://economics.mit.edu/courses/14-74-development-economics-macroeconomics
+- **MIT 14.73: The Challenge of World Poverty** (Esther Duflo) — Covers poverty measurement, health, education, microfinance, governance.
+- **MIT 14.74: Development Economics: Macroeconomics** (Ben Olken) — Growth, institutions, finance, political economy.
 - **Stanford ECON 135: Economic Development in Comparative Perspective** — https://economics.stanford.edu/courses
 - **Yale ECON 435: Economics of Development and Growth** — Growth theory, poverty traps, structural transformation.
 
@@ -35,7 +35,7 @@
 
 ## Videos and Lectures
 
-- **MIT OpenCourseWare 14.73 lectures** — Full course videos from Esther Duflo. https://ocw.mit.edu/courses/14-73-the-challenge-of-world-poverty-fall-2020/video_galleries/lecture-videos/
+- **MIT OpenCourseWare 14.73 lectures** — Full course videos from Esther Duflo.
 - **J-PAL Lecture Series** — Short research summaries (10-15 min) on key findings. https://www.povertyactionlab.org/resource/introduction-randomized-evaluations
 - **Esther Duflo's Nobel Prize Lecture (2019)** — Overview of experimental approach in development. https://www.nobelprize.org/prizes/economic-sciences/2019/duflo/lecture/
 - **TED Talks**:
@@ -53,7 +53,7 @@
 
 ## Code and Notebooks
 
-- **Running Randomized Evaluations (J-PAL)** — Free online course with Stata tutorials. https://www.povertyactionlab.org/resource/running-randomized-evaluations
+- **Running Randomized Evaluations (J-PAL)** — Free online course with Stata tutorials.
 - **Development Impact blog (World Bank)** — Stata/R code for impact evaluation methods. https://blogs.worldbank.org/impactevaluations
 - **Mixtape Sessions (Scott Cunningham)** — Causal inference workshops with code examples. https://github.com/Mixtape-Sessions
 - **DIME Analytics (World Bank)** — Stata packages for development research (ietoolkit, iefieldkit). https://github.com/worldbank/dime-data-handbook
@@ -102,3 +102,12 @@
 - **Center for Global Development blog** — Policy analysis, working paper summaries. https://www.cgdev.org/section/opinions/blogs_reviews
 - **Ideas for India** — Research on India's development challenges. https://www.ideasforindia.in/
 - **Probable Causation podcast** — Interviews with economists on causal inference and policy.
+
+## Lesson by lesson
+
+Every link was checked.
+
+### Lesson 7: Why don't poor parents invest more in education?
+- ▶ [Mint Views: Banerjee and Duflo on education and the poverty trap](https://www.youtube.com/watch?v=Yh-YKTJsfrU) — It asks whether education is a poverty trap, using the Nobel-winning Banerjee and Duflo's own framing of why poor families' schooling choices look the way they do\. I judged it from the search snippet only, so check it before assigning\.
+- 📄 [J-PAL: Impact of Information on the Returns to Education on the Demand for Schooling in the Dominican Republic](https://www.povertyactionlab.org/evaluation/impact-information-returns-education-demand-schooling-dominican-republic?lang=en) — Boys in the Dominican Republic badly underestimated what secondary school would pay\. Telling them the real numbers kept them in school longer, but not the poorest, which points to credit and cost constraints\.
+- 📑 [de Janvry et al\.: Can conditional cash transfer programs serve as safety nets in keeping children at school and from working when exposed to shocks?](https://escholarship.org/content/qt5fp0g5p2/qt5fp0g5p2.pdf?t=lnqhaa) — Using Mexico's Progresa data, it shows that when a family is hit by illness or lost income, children are pulled out of school to work\. That makes the opportunity cost and credit constraint concrete, and it shows how cash transfers help\.

@@ -4,15 +4,15 @@
 
 ### Textbooks
 - **Brubakk AO & Neuman TS. "Bennett and Elliott's Physiology and Medicine of Diving" (5th ed., 2003)** — The definitive reference on diving physiology. Chapters 2-4 cover respiratory and cardiovascular responses. Dense but authoritative. Good for intermediate students willing to work through technical material.
-- **Lindholm P & Pollock N. "The Science of Breath-Hold Diving and Surfacing" (2016)** — Freediving-specific physiology text. More accessible than Bennett & Elliott. Covers mammalian dive reflex, blood shift, training adaptations, and safety. Best match for this curriculum's level.
-- **West JB. "Respiratory Physiology: The Essentials" (10th ed., 2020)** — General respiratory background. Chapters on gas exchange, control of breathing, and blood gas transport provide foundations for lessons 7-11. Clear diagrams and accessible writing.
+- **Lindholm P, Pollock NW & Lundgren CEG (eds). "Breath-hold diving" (Divers Alert Network, 2006)** — Proceedings of the UHMS/DAN breath-hold diving workshop; freediving-specific physiology and safety, more focused than Bennett & Elliott.
+- **West JB & Luks AM. "West's Respiratory Physiology: The Essentials" (10th ed., 2016)** — General respiratory background. Chapters on gas exchange, control of breathing, and blood gas transport provide foundations for lessons 7-11. Clear diagrams and accessible writing.
 
 ### Academic Papers (key references)
 - **Ferretti G. "Extreme human breath-hold diving." European Journal of Applied Physiology (2001)** — Review of physiological limits in competitive freediving. Data on elite divers' adaptations.
   https://pubmed.ncbi.nlm.nih.gov/11316498/
 
-- **Schagatay E. "Predicting performance in competitive apnoea diving." Undersea & Hyperbaric Medicine (2009)** — Identifies physiological predictors of freediving performance (splenic volume, dive reflex strength).
-  https://pubmed.ncbi.nlm.nih.gov/19092328/
+- **Schagatay E. "Predicting performance in competitive apnoea diving. Part I: static apnoea." Diving and Hyperbaric Medicine (2009)** — Identifies physiological predictors of freediving performance (splenic volume, dive reflex strength).
+  https://pubmed.ncbi.nlm.nih.gov/22753202/
 
 - **Lindholm P & Lundgren C. "The physiology and pathophysiology of human breath-hold diving." Journal of Applied Physiology (2009)** — Comprehensive review covering all major topics in this curriculum.
   https://pubmed.ncbi.nlm.nih.gov/19211945/
@@ -130,3 +130,17 @@
 
 - **Molchanovs Education** — Founded by Natalia Molchanova (greatest freediver in history), excellent physiology education
   https://www.molchanovs.com/
+
+## Lesson by lesson
+
+Every link was checked.
+
+### Lesson 25: How quickly do dive adaptations reverse when you stop training?
+- 📑 [Physiology, pathophysiology and \(mal\)adaptations to chronic apnoeic training: a state-of-the-art review](https://pubmed.ncbi.nlm.nih.gov/33791844/) — It shows what repeated breath-holding changes in the body and admits how little is known about long-term effects, which is a good starting point for asking what happens when training stops\.
+- 📄 [Adaptations we experience in freediving \(Part 1\) – DAN](https://www.dansa.org/blog/2022/10/15/adaptations-we-experience-in-freediving-part-1) — This readable overview of the adaptations a diver builds up shows what a student would be losing in a layoff\.
+- 📑 [Spleen volume and apnea performance in elite divers \(Frontiers in Physiology, 2012\)](https://frontiersin.org/articles/10.3389/fphys.2012.00173/full) — The top-scoring divers had spleens roughly twice the size of the lowest scorers \(about 538 mL against 270 mL\), so the spleen is one adaptation a student might expect to lose with detraining\.
+
+### Lesson 27: What medical conditions are absolute contraindications for freediving?
+- 📄 [PADI Freediver Medical History questionnaire](https://www.padi.com/sites/default/files/documents/padi-courses/10613_freedivermedicalhistory_v100.pdf) — This is the real screening form freediving students fill in, and it shows which answers \(such as heart disease or a known PFO\) require a physician's sign-off before you dive\.
+- 📄 [Specific Medical Contraindications to Diving \(MSD Manual\)](https://www.msdmanuals.com/professional/multimedia/table/specific-medical-contraindications-to-diving) — A one-page clinical table that separates conditions that rule you out from those that call for a case-by-case judgment\.
+- 📄 [UHMS Recreational Diving Medical Guidance \(2023\)](https://www.uhms.org/images/Recreational-Diving-Medical-Screening-System/forms/Diving_Medical_Guidance_EN_English_V2023.pdf) — It shows how diving doctors turn a "yes" on the questionnaire into a fit-to-dive decision\.

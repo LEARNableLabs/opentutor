@@ -1,5 +1,5 @@
 // Legacy credentials and verified account sessions share the same scoped-store boundary.
-import { accessToken, refreshToken, cookies, sameOrigin, createAccountClient, verifyAccountRequest, accountsConfigured } from '../../lib/core/accounts.js';
+import { accessToken, refreshToken, observerAccessToken, observerRefreshToken, cookies, sameOrigin, createAccountClient, verifyAccountRequest, accountsConfigured } from '../../lib/core/accounts.js';
 import { timingSafeEqual } from 'crypto';
 import { authenticateStudent } from '../../lib/core/student-auth.js';
 
@@ -61,12 +61,12 @@ export function checkAuth(req) {
   const password = process.env.OPENTUTOR_PASSWORD;
 
   if (!password) {
+    // Accounts-only deployments also need to send signed-out learners to login (#321).
+    if (accountsConfigured()) return { ok: false, reason: 'Please sign in.' };
     // Vercel sets VERCEL=1 on every deployment.
     if (process.env.VERCEL) {
       return { ok: false, misconfigured: true, reason: 'OPENTUTOR_PASSWORD is not set on this deployment. Set it in the project\'s environment variables and redeploy.' };
     }
-    // With accounts on, the install is public: only a verified session or credential gets in.
-    if (accountsConfigured()) return { ok: false, reason: 'Please sign in.' };
     // Without a password the server is one person's, on their own computer (#221).
     if (!fromThisComputer(req)) {
       return { ok: false, forbidden: true, reason: 'This OpenTutor has no password, so it only answers the computer it runs on. Set OPENTUTOR_PASSWORD (or start it with `npm run host`) to use it from anywhere else.' };
@@ -88,17 +88,19 @@ export function authFailure(result) {
 }
 
 /** Resolve a credential before choosing the student's store. Never trust a body/header userId. */
-export async function authenticateRequest(req, getRootStore) {
+export async function authenticateRequest(req, getRootStore, clientFactory = createAccountClient) {
   const accountCookie=accessToken(req)||refreshToken(req), legacyCookie=cookies(req).ot_legacy;
   if((accountCookie||legacyCookie) && !['GET','HEAD'].includes(req.method||'GET') && !sameOrigin(req))return {ok:false,forbidden:true,reason:'Request origin is not allowed.'};
   // Account cookies take precedence over stale legacy headers; invalid account
   // sessions never fall back to unnamed/root access.
   if(accountCookie) {
     try {
-      const account=await verifyAccountRequest(req,await getRootStore(),createAccountClient(req,{setHeader(){},getHeader(){}}));
+      const account=await verifyAccountRequest(req,await getRootStore(),clientFactory(req,{setHeader(){},getHeader(){}}));
       return account?{ok:true,userId:account.id,account}:{ok:false,reason:'Please sign in again.'};
     } catch {return {ok:false,misconfigured:true,reason:'Sign-in is temporarily unavailable.'};}
   }
+  // #300: An observer session cannot select a legacy or unnamed workspace.
+  if (observerAccessToken(req) || observerRefreshToken(req)) return { ok: false, reason: 'Please sign in as a student.' };
   if(legacyCookie)req={...req,headers:{...req.headers,authorization:`Bearer ${legacyCookie}`}};
   const token = presentedSecret(req);
   if (typeof token === 'string' && process.env.OPENTUTOR_PASSWORD && sameSecret(token, process.env.OPENTUTOR_PASSWORD)) {

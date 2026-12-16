@@ -3,6 +3,7 @@
   "functions": {
     "api/build-topic.js": {
       "maxDuration": 300,
+      "excludeFiles": "{node_modules/better-sqlite3/**,skills/tutor/domains/**}",
       "experimentalTriggers": [
         {
           "type": "queue/v2beta",
@@ -10,15 +11,31 @@
         }
       ]
     },
-    "api/catalog.js": {
+    "api/lesson.js": {
       "maxDuration": 60,
+      "excludeFiles": "{node_modules/better-sqlite3/**,skills/tutor/domains/**}",
+      "includeFiles": "skills/tutor/domains/*/{curriculum.json,teacher.md,teaching-notes.md,concept-map.md,resources.md}"
+    },
+    "api/{catalog,topics}.js": {
+      "maxDuration": 60,
+      "excludeFiles": "{node_modules/better-sqlite3/**,skills/tutor/domains/**}",
+      "includeFiles": "skills/tutor/domains/*/{curriculum.json,concept-map.md}"
+    },
+    "api/{account,add-topic,admin/students,chat,onboard,progress,user}.js": {
+      "maxDuration": 60,
+      "excludeFiles": "{node_modules/better-sqlite3/**,skills/tutor/domains/**}",
       "includeFiles": "skills/tutor/domains/*/curriculum.json"
     },
     "api/**/*.js": {
-      "maxDuration": 60
+      "maxDuration": 60,
+      "excludeFiles": "{node_modules/better-sqlite3/**,skills/tutor/domains/**}"
     }
   },
   "rewrites": [
+    {
+      "source": "/api/parent",
+      "destination": "/api/account?via=parent"
+    },
     {
       "source": "/api/openrouter",
       "destination": "/api/account?via=openrouter"
@@ -28,8 +45,18 @@
       "destination": "/api/catalog?via=demo"
     },
     {
+      "source": "/api/keepalive",
+      "destination": "/api/catalog?via=keepalive"
+    },
+    {
       "source": "/api/:path*",
       "destination": "/api/:path*"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/keepalive",
+      "schedule": "17 9 * * *"
     }
   ],
   "regions": [
@@ -41,7 +68,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "frame-ancestors 'none'"
+          "value": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: https://upload.wikimedia.org; media-src 'self' https://fal.media https://*.fal.media; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self' https://en.wikipedia.org https://export.arxiv.org; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
         },
         {
           "key": "X-Frame-Options",
@@ -57,5 +84,11 @@
         }
       ]
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "main": true,
+      "*": false
+    }
+  }
 }

@@ -61,7 +61,7 @@
 
 ### Textbooks
 - **"The Essential Physics of Medical Imaging" by Bushberg et al.** — Gold standard textbook, comprehensive coverage from basic physics through all modalities
-- **"Physics of Radiology" by Hendee & Ritenour** — Strong physics foundation
+- **"Medical Imaging Physics" by Hendee & Ritenour** — Strong physics foundation
 - **"MRI: The Basics" by Ray Hashemi** — Accessible MRI introduction
 
 ### Online Courses & Lectures

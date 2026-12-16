@@ -1,0 +1,71 @@
+name: Student personas
+
+on:
+  workflow_dispatch:
+    inputs:
+      student:
+        description: Synthetic student to evaluate
+        type: choice
+        default: alex
+        options:
+          - alex
+          - priya
+          - marcus
+          - sofia
+          - yuki
+
+permissions:
+  contents: read
+
+concurrency:
+  group: student-personas
+  cancel-in-progress: false
+
+jobs:
+  evaluate:
+    # Only code from main may use the dedicated paid key (#296).
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check for evaluation key
+        id: key
+        env:
+          KEY: ${{ secrets.STUDENT_PERSONAS_OPENROUTER_API_KEY }}
+        run: |
+          if [[ -z "$KEY" ]]; then
+            echo "Skipped: STUDENT_PERSONAS_OPENROUTER_API_KEY is not configured." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.key.outputs.available == 'true'
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - if: steps.key.outputs.available == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - if: steps.key.outputs.available == 'true'
+        run: npm ci
+
+      - name: Run one real-model lesson
+        id: persona
+        if: steps.key.outputs.available == 'true'
+        timeout-minutes: 12
+        env:
+          STUDENT: ${{ inputs.student }}
+          STUDENT_PERSONAS_OPENROUTER_API_KEY: ${{ secrets.STUDENT_PERSONAS_OPENROUTER_API_KEY }}
+        run: node tests/simulations/live-student.mjs --student="$STUDENT" > "$RUNNER_TEMP/persona.txt" 2>&1
+
+      - name: Upload transcript
+        if: ${{ !cancelled() && steps.persona.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: student-persona
+          path: ${{ runner.temp }}/persona.txt
+          retention-days: 14

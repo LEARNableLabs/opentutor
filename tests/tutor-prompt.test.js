@@ -7,6 +7,17 @@ it('reminds the tutor at the end that a closing reply asks nothing', () => {
   expect(system.trim().split('\n').at(-1)).toMatch(/must not end with a question/);
 });
 
+// #353: the Sources rule referred back to a question even on a turn with no answer box.
+it('gives the final web reply its own closing instructions', () => {
+  const final = buildSocraticResponsePrompt({}, 'x', 'application', '', { final: true, markdown: true }).system;
+  const continuing = buildSocraticResponsePrompt({}, 'x', 'followUp', '', { markdown: true }).system;
+  expect(final).not.toContain('A Sources footer may follow the prompt');
+  expect(final).toContain('Summarize what the learner demonstrated');
+  expect(final).toContain('Explicitly close the exercise');
+  expect(final).toContain('Preview the next lesson in a declarative sentence');
+  expect(continuing).toContain('A Sources footer may follow the prompt');
+});
+
 // #225: a course name from a student's own topic is data, not instructions: one line, fenced as
 // data like the profile, never part of the tutor's own instructions (review of #231).
 it('fences a course name as data, on one line', () => {

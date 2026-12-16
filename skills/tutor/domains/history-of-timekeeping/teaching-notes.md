@@ -10,7 +10,7 @@ The topic spans 5,000 years but the conceptual core is just three ideas: (1) reg
 
 1. **"Accuracy just improved gradually over time"**
    - **Why they think this**: Linear progress narrative is simpler than punctuated equilibrium.
-   - **How to correct**: Show the discontinuous jumps. Pendulum clocks improved accuracy by 1000× overnight (1656). Atomic clocks improved by another 1000× in a decade (1955-1965). Plot accuracy on a log scale to show the step-function improvements.
+   - **How to correct**: Show the discontinuous jumps. Pendulum clocks improved accuracy about 60× overnight (1656-57): from roughly 15 minutes/day to roughly 15 seconds/day (Wikipedia, Pendulum clock and Christiaan Huygens). Atomic clocks then kept the pattern going: NIST's caesium standards went from an accuracy of 10⁻¹¹ (first clock, 1959) to 10⁻¹⁵ (last, 1998), about 10,000× over four decades (Wikipedia, Atomic clock). Plot accuracy on a log scale to show the step-function improvements.
 
 2. **"Old clockmakers were just clever craftsmen, not scientists"**
    - **Why they think this**: History often separates "science" from "technology."

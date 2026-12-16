@@ -12,15 +12,14 @@
 ## Key Sources Found
 
 ### Academic Resources
-- **"The Sourdough Microflome" (Minervini et al., 2014)** — comprehensive review of microbial diversity in sourdough ecosystems
+- **"Ecological parameters influencing microbial diversity and stability of traditional sourdough" (Minervini et al., 2014)** — comprehensive review of microbial diversity in sourdough ecosystems
 - **MIT OpenCourseWare: Food Fermentation Microbiology** — covers LAB (lactic acid bacteria) biochemistry and fermentation kinetics
 - **UC Davis Food Science lectures** — applications of sourdough in artisan baking, includes microbiology fundamentals
 - **PubMed/Google Scholar** — extensive literature on LAB species, yeast metabolism, and starter ecology
 
 ### Textbooks
 - **"Handbook on Sourdough Biotechnology"** (Gobbetti & Gänzle, 2013) — definitive academic text covering microbiology, biochemistry, and technology
-- **"The Art and Science of Sourdough"** (Suas, 2021) — bridges scientific understanding with practical application
-- **"Bread Science"** (Corriher, 1997) — includes chapters on fermentation chemistry
+- **"Bread Science: The Chemistry and Craft of Making Bread"** (Emily Buehler) — covers bread ingredients and fermentation
 
 ### Video Resources
 - **YouTube: "The Sourdough Journey" series by The Bread Code** — visual demonstrations with scientific explanations

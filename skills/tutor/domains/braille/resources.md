@@ -111,13 +111,13 @@
   - Source code for open-source Braille translation
   - Good for: lesson 18 (translation algorithms)
 
-- **Braille ASCII** — http://brailleauthority.org/bana/banabrascii.html
+- **Braille ASCII**
   - Text representation of Braille for email and digital communication
   - Good for: lesson 10 (computer Braille)
 
 ### Physical Materials
 
-- **APH Braille Bug Alphabet Card** — https://www.aph.org/braille-bug-alphabet-card
+- **APH Braille Bug Alphabet Card**
   - Printable tactile Braille samples
   - Good for: hands-on exploration (lessons 5-7)
 
@@ -201,17 +201,9 @@
   - Comprehensive clinical and educational reference
   - Good for: literacy pedagogy (lessons 11-15)
 
-- **"Exceptional Teaching: A Comprehensive Guide for Including Students with Disabilities"** by Jim Ysseldyke et al.
-  - Inclusive education strategies, Braille instruction chapter
-  - Good for: teaching methods (lesson 15)
-
-- **"The Tactile Graphics Guidebook"** by Elizabeth Aldrich
+- **"Tactile Graphics Guidebook"** by John L. Barth (American Printing House for the Blind, 1982)
   - Practical guide to designing raised-line images
   - Good for: lesson 21 (tactile graphics)
-
-- **"What Do Blind People See?"** by Judy Greenfeld
-  - Accessible introduction to blindness, perception, Braille
-  - Good for: conceptual foundations
 
 ### Articles and White Papers
 
@@ -241,6 +233,6 @@
   - Assistive technology magazine, product reviews, how-tos
   - Good for: technology lessons (16-20)
 
-- **Paths to Technology** — http://www.pathstotechnology.org
+- **Paths to Technology**
   - Ed-tech blog for teachers of students with visual impairments
   - Good for: classroom integration, technology (16-20)

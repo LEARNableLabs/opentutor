@@ -8,7 +8,7 @@
 
 - **Andrew Ilachinski, "Cellular Automata: A Discrete Universe"** (2001) — thorough textbook covering theory, applications, and implementation. Best technical introduction for intermediate learners.
 
-- **Elwyn Berlekamp, John H. Conway, Richard K. Guy, "Winning Ways for Your Mathematical Games, Vol. 2"** (1982) — includes Conway's own analysis of Game of Life. Classic source.
+- **Elwyn Berlekamp, John H. Conway, Richard K. Guy, "Winning Ways for Your Mathematical Plays, Vol. 2"** (1982) — includes Conway's own analysis of Game of Life. Classic source.
 
 - **Paul Rendell, "Turing Machine Universality of the Game of Life"** (2016) — detailed construction of a Turing machine in Life. For computational theory deep dive.
 
@@ -78,15 +78,15 @@
 
 - **Game of Life implementations** — GitHub collection of implementations in every language: [https://github.com/topics/conways-game-of-life](https://github.com/topics/conways-game-of-life)
 
-- **Golly source code** — C++ reference implementation, very efficient: [https://github.com/GollyGang/golly](https://github.com/GollyGang/golly)
+- **Golly source code** — C++ reference implementation, very efficient
 
-- **p5.js Game of Life** — JavaScript/canvas implementation for web: [https://github.com/CodingTrain/website/tree/main/Tutorials/P5JS/GameOfLife](https://github.com/CodingTrain/website/tree/main/Tutorials/P5JS/GameOfLife)
+- **p5.js Game of Life** — JavaScript/canvas implementation for web
 
 - **Lenia** — continuous cellular automata (beautiful extension): [https://github.com/Chakazul/Lenia](https://github.com/Chakazul/Lenia)
 
 ### Collections
 
-- **Awesome Cellular Automata** — curated list of CA resources: [https://github.com/CellularAutomaton/awesome-cellular-automata](https://github.com/CellularAutomaton/awesome-cellular-automata)
+- **Awesome Cellular Automata** — curated list of CA resources
 
 - **LifeWiki Scripts** — Python scripts for pattern analysis: [https://conwaylife.com/wiki/Category:Scripts](https://conwaylife.com/wiki/Category:Scripts)
 

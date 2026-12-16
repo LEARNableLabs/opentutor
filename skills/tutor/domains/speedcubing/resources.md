@@ -17,7 +17,7 @@
 - **[J Perm (YouTube)](https://www.youtube.com/c/JPerm)** — Best tutorial channel. Clear explanations, example solves, "why you're slow" series identifies common mistakes. 2M+ subscribers, updated regularly.
 - **[CubeHead (YouTube)](https://www.youtube.com/c/CubeHead)** — Example solves with reconstruction, walk-throughs of competition solves, technique analysis.
 - **[BrodytheCuber (YouTube)](https://www.youtube.com/c/BrodytheCuber)** — Advanced technique breakdowns, slow-motion solve analysis, finger trick close-ups.
-- **[Tingman (YouTube)](https://www.youtube.com/c/Tingman)** — Speedcubing vlogs, competition coverage, behind-the-scenes WCA events. Good for competition culture context.
+- **Tingman (YouTube)** — Speedcubing vlogs, competition coverage, behind-the-scenes WCA events. Good for competition culture context.
 - **[CubeSkills (YouTube)](https://www.youtube.com/c/CubeSkills)** — Feliks Zemdegs' channel. Tutorial excerpts, example solves, Q&A sessions.
 
 ### Interactive Tools
@@ -26,12 +26,12 @@
 - **[Twisty Timer (mobile)](https://play.google.com/store/apps/details?id=com.aricneto.twistytimer)** — Android timer app with solve tracking, scramble types, PLL/OLL trainers.
 - **[ChaoTimer (mobile)](https://apps.apple.com/us/app/chaotimer/id1286617573)** — iOS timer app, clean interface, statistics tracking.
 - **[VisualCube](http://cube.rider.biz/visualcube.php)** — API for generating cube state images. Used in algorithm sheets and tutorials. Useful for creating custom study materials.
-- **[AnimCubeJS](https://cubing.github.io/AnimCube/)** — Embeddable 3D cube animations for visualizing algorithms. Good for building custom practice tools.
+- **AnimCubeJS** — Embeddable 3D cube animations for visualizing algorithms. Good for building custom practice tools.
 
 ### Algorithm Trainers
 - **[AlgTrainer (speedcubedb.com)](https://speedcubedb.com/a/3x3/)** — Drills for OLL/PLL recognition and execution. Shows cube state, you select algorithm. Tracks speed and accuracy.
 - **[BestAlgorithm.com](https://bestsiteever.ru/oll/)** — OLL/PLL trainers with statistics. Focuses on recognition speed.
-- **[Kuebiko Cube Algorithms](https://kuebiko-cubing.github.io/)** — Clean algorithm reference with subsets, variants, popularity data.
+- **Kuebiko Cube Algorithms** — Clean algorithm reference with subsets, variants, popularity data.
 
 ### Code & Repositories
 - **[Cubing.js](https://js.cubing.net/cubing/)** — JavaScript library for cube visualizations, simulations, algorithm parsing. For students interested in building tools.

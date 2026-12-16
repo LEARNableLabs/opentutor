@@ -2,9 +2,10 @@
 /**
  * Deploy to Vercel through the REST API.
  *
- * Exists so deploying needs nothing installed globally — Node and a token are
- * enough. If the Vercel GitHub integration is ever installed on the team, that
- * supersedes this: pushes deploy themselves and PRs get their own preview URLs.
+ * The Vercel GitHub integration is connected (#346): every push to main deploys
+ * to production on its own, and each pushed branch gets a preview. This script is
+ * for deploying without a push — a local tree, or a redeploy — and needs nothing
+ * installed globally, only Node and a token.
  *
  *   VERCEL_TOKEN=... node scripts/deploy-vercel.js [--prod]
  *

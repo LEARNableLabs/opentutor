@@ -1,0 +1,974 @@
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import fs from 'node:fs';
+import http from 'node:http';
+import { chromium } from 'playwright-core';
+import { findChromium } from './helpers/chromium.js';
+
+const executablePath = findChromium() ?? (fs.existsSync(chromium.executablePath()) ? chromium.executablePath() : undefined);
+const types = { html: 'text/html', js: 'text/javascript', css: 'text/css' };
+const slug = 'game-theory';
+const course = { slug, topic: 'Game Theory', completed: 0, total: 29, next: { day: 1, title: 'Games' } };
+const question = (reply, step, totalSteps, extra) => ({
+  reply, step, totalSteps, lesson: { module: 'Basics', day: 1, title: 'Games' }, lessonId: 'L1', ...extra,
+});
+
+describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)', () => {
+  let server, browser, page, origin;
+  beforeAll(async () => {
+    server = http.createServer((req, res) => {
+      // A same-origin blank page, to empty the storage between tests.
+      if (req.url === '/__blank') return res.setHeader('content-type', 'text/html').end('<!doctype html>');
+      const pathname = new URL(req.url, 'http://localhost').pathname.replace(/^\/$/, '/index.html');
+      const file = new URL(`../public${pathname}`, import.meta.url);
+      try {
+        const content = fs.readFileSync(file);
+        res.setHeader('content-type', types[pathname.split('.').at(-1)] ?? 'application/octet-stream');
+        res.end(content);
+      } catch {
+        res.writeHead(404).end();
+      }
+    });
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    origin = `http://127.0.0.1:${server.address().port}`;
+    browser = await chromium.launch({ executablePath, args: ['--no-sandbox'] });
+    // One page for the file: opening a renderer costs about half a second on a CI runner, and
+    // the 390 px tests were timing out at 5 s on it (#469). Each test gets a clean page instead.
+    page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    page.on('dialog', (dialog) => dialog.dismiss());
+    page.setDefaultTimeout(5000);
+    await page.addInitScript(() => {
+      if (!document.cookie.includes('test-speech=1')) return;
+      window.SpeechRecognition = class {
+        start() { this.onstart(); window.recognition = this; }
+        abort() {}
+      };
+    });
+  }, 30_000);
+  afterEach(async () => {
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await page.emulateMedia({ colorScheme: null, reducedMotion: null });
+    await page.context().clearCookies();
+    await page.goto(`${origin}/__blank`);
+    await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+  });
+  afterAll(async () => {
+    await page?.close();
+    await browser?.close();
+    await new Promise((resolve) => server?.close(resolve));
+  });
+
+  async function open({ fresh = false, selected = !fresh, path = '/learn.html', routes = {}, speech = false } = {}) {
+    let active = selected;
+    if (speech) await page.context().addCookies([{ name: 'test-speech', value: '1', url: origin }]);
+    const defaults = {
+      '/api/account': { available: true, user: path.includes('login') ? null : { id: 'acct-a', name: 'Aisha' } },
+      '/api/progress': () => ({ active_topics: active ? [slug] : [] }),
+      '/api/topics': [course],
+      '/api/catalog': [course],
+      '/api/topic-build': [],
+      '/api/user': () => ({ hasProfile: !fresh, onboarded: active, welcome: { name: 'Aisha', courses: active ? [course] : [] } }),
+      '/api/openrouter': { connected: false, trialLessons: 3, trialLessonsLeft: 3, chat: { remaining: 10 } },
+      '/api/add-topic': () => {
+        active = true;
+        return { slug, status: 'existing', lessonCount: 29 };
+      },
+      '/api/lesson': question('First question?', 0, 3, { done: false }),
+    };
+    await page.route('**/api/**', async (route) => {
+      const pathname = new URL(route.request().url()).pathname;
+      const response = routes[pathname] ?? defaults[pathname] ?? {};
+      const body = typeof response === 'function' ? await response(route.request()) : response;
+      if (body && typeof body === 'object' && '__status' in body) {
+        await route.fulfill({ status: body.__status, json: body.body ?? {} });
+      } else {
+        await route.fulfill({ json: body });
+      }
+    });
+    await page.goto(origin + path, { waitUntil: 'domcontentloaded' });
+  }
+
+  async function shown(selector) {
+    const element = page.locator(selector);
+    await element.waitFor({ timeout: 3000 });
+    return element;
+  }
+  const startButton = () => page.locator('#welcome-courses .primary');
+  async function start() {
+    await startButton().click({ timeout: 3000 });
+    await shown('#lesson-input');
+  }
+  async function submit(selector, text) {
+    await page.locator(selector).fill(text);
+    await page.locator(selector).press('Enter');
+  }
+  const focused = () => page.evaluate(() => document.activeElement.id || document.activeElement.tagName);
+
+  it('shows the current step visual as an accessible data image and clears it on advance (#533)', async () => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle r="5"/></svg>';
+    const alt = 'A circle illustrates the idea.';
+    let requested;
+    await open({ routes: {
+      '/api/lesson': (request) => {
+        const body = request.postDataJSON();
+        if (body.visual) {
+          requested = body;
+          return { svg, alt };
+        }
+        return body.answer ? question('Second question?', 1, 3) : question('First question?', 0, 3);
+      },
+    } });
+    await start();
+    await page.click('#lesson-more-summary');
+    await page.getByRole('button', { name: 'Show me', exact: true }).click();
+    const image = page.getByRole('img', { name: alt });
+    await image.waitFor();
+    expect(requested).toEqual({ topicSlug: slug, lessonId: 'L1', step: 0, visual: true });
+    expect(await image.getAttribute('src')).toBe('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg));
+    expect(await image.evaluate(async (element) => { await element.decode(); return element.naturalWidth; })).toBeGreaterThan(0);
+    await submit('#lesson-input', 'An answer');
+    await page.getByText('Second question?', { exact: true }).waitFor();
+    expect(await image.count()).toBe(0);
+  });
+
+  it.each([
+    ['image', 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aWuoAAAAASUVORK5CYII='],
+    ['video', 'https://v3b.fal.media/files/alpha.mp4'],
+  ])('renders a generated %s with a text alternative (#54)', async (kind, src) => {
+    const alt = 'Alpha grows from left to right.';
+    await page.route(/^https:\/\/(?:[^/]+\.)?fal\.media\//, (route) => route.abort());
+    await open({ routes: {
+      '/api/lesson': (request) => request.postDataJSON().visual
+        ? { [kind]: src, alt } : question('First question?', 0, 3),
+    } });
+    await start();
+    await page.click('#lesson-more-summary');
+    await page.getByRole('button', { name: 'Show me', exact: true }).click();
+    const media = await shown(`#lesson-generated-visual ${kind === 'image' ? 'img' : 'video'}`);
+    expect(await media.getAttribute('src')).toBe(src);
+    if (kind === 'image') {
+      expect(await media.getAttribute('alt')).toBe(alt);
+      expect(await media.evaluate(async (element) => { await element.decode(); return element.naturalWidth; })).toBeGreaterThan(0);
+    } else {
+      expect(await media.evaluate(({ muted, loop, playsInline, controls }) => [muted, loop, playsInline, controls]))
+        .toEqual([true, true, true, true]);
+      const caption = await media.getAttribute('aria-describedby');
+      expect(await page.locator(`#${caption}`).textContent()).toBe(alt);
+    }
+  });
+
+  it('shows the weekly lesson estimate and suggested limit before connecting (#515)', async () => {
+    await open();
+    await page.getByRole('button', { name: 'Account', exact: true }).click();
+    await page.getByRole('button', { name: 'Manage key' }).click();
+    const form = await shown('#connect-banner');
+    expect.soft(await form.innerText()).toContain('seven daily lessons cost about $0.03');
+    expect(await form.innerText()).toContain('$1 credit limit');
+  });
+
+  it.each([
+    [0.42, 'OpenRouter key saved. $0.42 remaining on your key’s credit limit.'],
+    [0, 'OpenRouter key saved. $0.00 remaining on your key’s credit limit.'],
+    [null, 'OpenRouter key saved'],
+  ])('shows the reported OpenRouter balance of %s under Account (#515)', async (limitRemaining, expected) => {
+    await open({ routes: {
+      '/api/openrouter': { connected: true, provider: 'openrouter', limitRemaining, chat: { remaining: null } },
+    } });
+    await page.getByRole('button', { name: 'Account', exact: true }).click();
+    expect(await (await shown('#key-status')).innerText()).toBe(expected);
+  });
+
+  it('keeps focus while onboarding and announces the tutor reply (#469)', async () => {
+    const pending = Promise.withResolvers();
+    try {
+      await open({ fresh: true, routes: { '/api/onboard': () => pending.promise } });
+      await page.getByRole('button', { name: 'School', exact: true }).click();
+      expect.soft(await focused()).toBe('onboarding-input');
+      pending.resolve({ reply: 'Which course?', options: ['Game Theory'] });
+      await page.getByRole('button', { name: 'Game Theory', exact: true }).waitFor();
+      expect(await focused()).toBe('onboarding-input');
+      const log = page.getByRole('log', { name: 'Onboarding conversation' });
+      expect(await log.textContent()).toContain('Which course?');
+      // #517: both speakers need to be distinguishable in the live log.
+      expect(await log.ariaSnapshot()).toContain('Tutor: Hi, Aisha! What brings you here? You: School Tutor: Which course?');
+    } finally {
+      pending.resolve({ reply: 'Which course?' });
+    }
+  });
+
+  it('keeps Ask focus when the final allowed reply arrives (#469)', async () => {
+    let remaining = 1;
+    const pending = Promise.withResolvers();
+    try {
+      await open({ routes: {
+        '/api/openrouter': () => ({ chat: remaining ? { remaining } : { reason: 'chat_limit' } }),
+        '/api/chat': () => pending.promise,
+      } });
+      await page.click('#btn-ask');
+      await page.getByRole('textbox', { name: 'Your message' }).fill('A question');
+      await page.locator('#chat-input-area').getByRole('button', { name: 'Send' }).click();
+      expect.soft(await focused()).toBe('chat-input');
+      remaining = 0;
+      pending.resolve({ reply: 'Here is the explanation.' });
+      const action = await shown('#btn-chat-key');
+      expect.soft(await focused()).toBe('btn-chat-key');
+      expect(await action.textContent()).toBe('Add a provider key');
+      const log = page.getByRole('log', { name: 'Conversation' });
+      expect(await log.textContent()).toContain('Here is the explanation.');
+      expect(await page.locator('#chat-status[role="status"]').textContent()).toMatch(/run out/);
+      expect(await log.ariaSnapshot()).toContain('You: A question Tutor: Here is the explanation.'); // #517
+    } finally {
+      pending.resolve({ reply: 'Here is the explanation.' });
+    }
+  });
+
+  it('reports just the selected reply and confirms when it is sent (#514)', async () => {
+    const submitted = [];
+    await open({ routes: {
+      '/api/chat': (req) => {
+        if (new URL(req.url()).searchParams.get('action') === 'report') {
+          submitted.push(req.postDataJSON());
+          return { ok: true };
+        }
+        return { reply: 'A real tutor reply.' };
+      },
+    } });
+    await page.click('#btn-ask');
+    await submit('#chat-input', 'My private question');
+    await page.getByRole('button', { name: 'Report this reply', exact: true }).click({ timeout: 3000 });
+    await page.getByText('Report sent privately.', { exact: true }).waitFor();
+    expect(submitted).toEqual([{ reply: 'A real tutor reply.' }]);
+  });
+
+  it('ties invalid signup input to a persistent field error (#469)', async () => {
+    await open({ path: '/login.html?mode=signup' });
+    await page.getByRole('textbox', { name: 'Email address' }).fill('bad-address');
+    await page.getByLabel('Password', { exact: true }).fill('too short');
+    await page.getByRole('button', { name: 'Create account' }).click();
+    expect.soft(await focused()).toBe('email');
+    expect.soft(await page.locator('#email').getAttribute('aria-invalid')).toBe('true');
+    expect.soft(await page.locator('#email').getAttribute('aria-describedby')).toBe('email-error');
+    expect.soft(await page.locator('#password').getAttribute('aria-describedby')).toContain('password-error');
+    expect(await page.locator('#email-error').textContent({ timeout: 1000 })).toMatch(/email/i);
+    expect(await page.locator('#password-error').textContent()).toMatch(/12 characters/);
+    await page.locator('#email').fill('learner@example.test');
+    expect(await page.locator('#email').getAttribute('aria-invalid')).toBeNull();
+    expect(await page.locator('#email-error').textContent()).toBe('');
+  });
+
+  it('focuses the demo reply, then the first newly shown catalog result (#469)', async () => {
+    const topics = Array.from({ length: 30 }, (_, index) => ({ ...course, preview: [], slug: `sample-${index}`, topic: `Course ${index + 1}` }));
+    await open({ path: '/', routes: { '/api/demo': { reply: 'Think about both players.' }, '/api/catalog': topics } });
+    await page.getByRole('textbox', { name: 'Your answer' }).fill('My strategy');
+    await page.locator('#demo-form').getByRole('button', { name: 'Send' }).click();
+    const log = page.getByRole('log', { name: 'Demo conversation' });
+    const reply = log.getByText('Think about both players.', { exact: true });
+    await reply.waitFor();
+    expect.soft(await reply.evaluate((el) => el === document.activeElement)).toBe(true);
+    expect(await log.getAttribute('aria-live')).toBe('polite');
+    const more = page.getByRole('button', { name: 'Show more' });
+    const firstHidden = await page.locator('#catalog-list > details').count();
+    await more.click();
+    const firstNew = page.locator('#catalog-list summary').nth(firstHidden);
+    expect.soft(await firstNew.evaluate((el) => el === document.activeElement)).toBe(true);
+    expect(await page.locator('#catalog-status[role="status"]').textContent()).toBe('30 of 30 courses');
+  });
+
+  const catalog = Array.from({ length: 55 }, (_, index) => ({
+    ...course, preview: [], slug: `sample-${index}`, topic: `Course ${index + 1}`,
+    level: index === 0 ? 'beginner' : 'intermediate',
+  }));
+
+  it.each([catalog[0], catalog[30]])('opens and scrolls to $slug from a course link (#519)', async (topic) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open({ path: `/?course=${topic.slug}`, routes: { '/api/catalog': catalog } });
+    await page.getByText('55 courses', { exact: false }).filter({ hasText: / of 55 courses/ }).waitFor();
+    const card = page.locator('.catalog-card').filter({
+      has: page.getByRole('heading', { name: topic.topic, exact: true }),
+    });
+    expect(await card.count()).toBe(1);
+    expect.soft(await card.getAttribute('open')).not.toBeNull();
+    const box = await card.locator('summary').boundingBox();
+    expect.soft(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize().height);
+    if (topic === catalog[30]) {
+      await page.getByRole('button', { name: 'Show more' }).click();
+      expect(await page.locator('.catalog-card').count()).toBe(catalog.length);
+      expect(await card.getAttribute('open')).not.toBeNull();
+    }
+  });
+
+  it('ignores unknown course slugs and keeps the normal catalog (#519)', async () => {
+    await open({ path: '/?course=%5Bunknown', routes: { '/api/catalog': catalog } });
+    await page.getByText('25 of 55 courses', { exact: true }).waitFor();
+    expect(await page.locator('.catalog-card[open]').count()).toBe(0);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+  });
+
+  it('copies a clean course URL using the keyboard (#519)', async () => {
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
+    try {
+      await open({ path: '/?campaign=example#topics', routes: { '/api/catalog': catalog } });
+      const card = page.locator('#catalog-first .catalog-card').first();
+      await card.locator('summary').focus();
+      await page.keyboard.press('Enter');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Tab');
+      const copy = card.getByRole('button', { name: 'Copy link', exact: true });
+      expect(await copy.count()).toBe(1);
+      expect(await copy.evaluate((el) => el === document.activeElement)).toBe(true);
+      await page.keyboard.press('Enter');
+      const feedback = card.getByRole('status');
+      await feedback.getByText('Link copied.', { exact: true }).waitFor();
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(origin + '/?course=sample-0');
+
+      await page.evaluate(() => {
+        navigator.clipboard.writeText = () => Promise.reject(new DOMException('Denied', 'NotAllowedError'));
+      });
+      await page.keyboard.press('Space');
+      await feedback.getByText(/Could not copy/).waitFor();
+      expect(await feedback.textContent()).toContain(origin + '/?course=sample-0');
+    } finally {
+      await page.context().clearPermissions();
+    }
+  });
+
+  it('returns dictation to the named input with keyboard guidance (#469)', async () => {
+    await open({ speech: true });
+    await start();
+    await page.getByRole('button', { name: 'Dictate your answer' }).click();
+    await page.evaluate(() => {
+      window.recognition.onresult({ results: [[{ transcript: 'A spoken answer' }]] });
+      window.recognition.onend();
+    });
+    expect.soft(await focused()).toBe('lesson-input');
+    expect(await page.getByRole('textbox', { name: 'Your answer' }).inputValue()).toBe('A spoken answer');
+    expect(await page.locator('#lesson-voice-status[role="status"]').textContent()).toMatch(/press Enter/i);
+  });
+
+  it.each(['light', 'dark'])('meets text contrast in the %s theme during lesson preparation and signup (#469)', async (scheme) => {
+    const ratio = (selector) => page.locator(selector).evaluate((el) => {
+      const channels = (color) => color.match(/[\d.]+/g).map(Number);
+      const luminance = (rgb) => rgb.slice(0, 3).map((channel) => {
+        const value = channel / 255;
+        return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+      }).reduce((sum, value, i) => sum + value * [0.2126, 0.7152, 0.0722][i], 0);
+      const foreground = channels(getComputedStyle(el).color);
+      let background;
+      for (let node = el; node; node = node.parentElement) {
+        const color = channels(getComputedStyle(node).backgroundColor);
+        if (color[3] !== 0) { background = color; break; }
+      }
+      const [lighter, darker] = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
+      return (lighter + 0.05) / (darker + 0.05);
+    });
+    const pending = Promise.withResolvers();
+    try {
+      await open({ routes: { '/api/lesson': () => pending.promise } });
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+      await startButton().click();
+      await shown('#lesson-loading');
+      expect(await page.locator('html').evaluate((el) => getComputedStyle(el).colorScheme)).toBe('light dark');
+      expect(await ratio('#lesson-loading-detail')).toBeGreaterThanOrEqual(4.5);
+      pending.resolve(question('First question?', 0, 1));
+      await shown('#lesson-input');
+      expect(await ratio('#lesson-prompt .lesson-msg')).toBeGreaterThanOrEqual(4.5);
+      expect(await ratio('#btn-lesson-answer')).toBeGreaterThanOrEqual(4.5);
+      await page.route('**/api/account', (route) => route.fulfill({ json: { available: true, user: null } }));
+      await page.goto(origin + '/login.html?mode=signup');
+      await page.getByRole('button', { name: 'Create account' }).click();
+      await shown('#email-error');
+      expect(await ratio('#email-error')).toBeGreaterThanOrEqual(4.5);
+      expect(await ratio('#auth-submit')).toBeGreaterThanOrEqual(4.5);
+    } finally {
+      pending.resolve(question('First question?', 0, 1));
+    }
+  });
+
+  it('uses the signup name in the first onboarding question', async () => {
+    await open({ fresh: true });
+    await shown('#onboarding-overlay');
+    expect(await page.textContent('#onboarding-chat')).toMatch(/Hi, Aisha!.*[Ww]hat brings you here/);
+  });
+
+  it('welcomes a new account arriving with a selected course', async () => {
+    await open({ fresh: true, selected: true });
+    await shown('#welcome');
+    expect(await page.textContent('#empty-title')).toBe('Welcome, Aisha.');
+  });
+
+  it('titles the signup tab for account creation', async () => {
+    await open({ path: '/login.html?mode=signup' });
+    expect(await page.title()).toBe('OpenTutor — Create your account');
+  });
+
+  it('keeps the step label stable when a retry or deeper question changes the plan', async () => {
+    await open({ routes: { '/api/lesson': (request) => {
+      const { answer } = request.postDataJSON();
+      if (answer === 'go deeper') return question('Deeper question?', 1, 4, { revision: 'deeper' });
+      if (answer === 'Try this') return question('Try again with this clue.', 1, 4, { revision: 'retry' });
+      if (answer) return question('Second question?', 1, 2);
+      return question('First question?', 0, 3);
+    } } });
+    await start();
+    expect(await focused()).toBe('lesson-prompt');
+    const first = await page.textContent('#lesson-progress');
+    await submit('#lesson-input', 'My answer');
+    await page.getByText('Second question?', { exact: true }).waitFor();
+    expect(await focused()).toBe('lesson-prompt');
+    const second = await page.textContent('#lesson-progress');
+    await page.click('#lesson-more-summary');
+    await page.click('#btn-lesson-deeper');
+    await page.getByText('Deeper question?', { exact: true }).waitFor();
+    expect(await focused()).toBe('lesson-prompt');
+    const deeper = await page.textContent('#lesson-progress');
+    await submit('#lesson-input', 'Try this');
+    await page.getByText('Try again with this clue.', { exact: true }).waitFor();
+    expect(await focused()).toBe('lesson-prompt');
+    const retry = await page.textContent('#lesson-progress');
+    expect([first, second, deeper, retry]).toEqual(['Step 1', 'Step 2', 'Step 2', 'Step 2']);
+  });
+
+  it('describes Go deeper while the turn is pending', async () => {
+    const pending = Promise.withResolvers();
+    try {
+      await open({ routes: { '/api/lesson': (request) => request.postDataJSON().answer
+        ? pending.promise : question('First question?', 0, 3) } });
+      await start();
+      await page.click('#lesson-more-summary');
+      await page.click('#btn-lesson-deeper');
+      expect.soft(await focused()).toBe('lesson-status');
+      expect.soft(await page.textContent('#lesson-status')).toBe('Opening a deeper question…');
+      expect(await page.textContent('#companion-says')).toMatch(/deeper/i);
+    } finally {
+      pending.resolve(question('Deeper question?', 0, 4));
+    }
+  });
+
+  it('keeps the recovery instructions and action together after a failed lesson answer (#469)', async () => {
+    const recovery = Promise.withResolvers();
+    try {
+      await open();
+      await page.route('**/api/lesson', (route) => {
+        const body = route.request().postDataJSON();
+        if (body.recover) return recovery.promise.then((data) => route.fulfill({ json: data }));
+        if (body.answer) return route.fulfill({ status: 503, json: { error: 'Try again when connected.' } });
+        return route.fallback();
+      });
+      await start();
+      await submit('#lesson-input', 'My answer');
+      const action = page.getByRole('button', { name: 'Check answer' });
+      await action.waitFor();
+      expect.soft(await focused()).toBe('btn-lesson-recover');
+      expect(await action.getAttribute('aria-describedby')).toBe('lesson-status');
+      await action.click();
+      expect.soft(await focused()).toBe('lesson-status');
+      expect(await page.locator('#lesson-status[role="status"]').textContent()).toBe('Checking saved lesson…');
+      recovery.resolve({ recovery: 'ready' });
+      await page.waitForFunction(() => document.querySelector('#lesson-status').textContent.includes('send it again'));
+      expect(await focused()).toBe('lesson-input');
+      expect(await page.locator('#lesson-input').inputValue()).toBe('My answer');
+    } finally {
+      recovery.resolve({ recovery: 'ready' });
+    }
+  });
+
+  it('exposes the interrupted tutor preview described by the recovery status (#517)', async () => {
+    await open();
+    await page.route('**/api/lesson', (route) => {
+      const { answer, recover } = route.request().postDataJSON();
+      if (recover) return route.fulfill({ json: { recovery: 'ready' } });
+      if (!answer) return route.fallback();
+      return route.fulfill({
+        contentType: 'text/event-stream',
+        body: 'event: token\ndata: "Here is the start of the reply."\n\n',
+      });
+    });
+    await start();
+    await submit('#lesson-input', 'My answer');
+    const recovery = page.getByRole('button', { name: 'Check answer' });
+    await recovery.waitFor();
+    expect(await page.locator('#lesson-status').textContent()).toContain('The preview below is incomplete.');
+    const preview = page.locator('#lesson-preview');
+    expect(await preview.isVisible()).toBe(true);
+    expect.soft(await preview.ariaSnapshot()).toContain('Here is the start of the reply.');
+    await recovery.click();
+    await preview.waitFor({ state: 'hidden' });
+    expect(await preview.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('identifies the speakers in the lesson prompt and expanded history (#517)', async () => {
+    await open({ routes: { '/api/lesson': (request) => request.postDataJSON().answer
+      ? question('Second question?', 1, 3)
+      : question('First question?', 0, 3) } });
+    await start();
+    expect.soft(await page.locator('#lesson-prompt').ariaSnapshot()).toContain('Tutor: First question?');
+    await submit('#lesson-input', 'My answer');
+    await page.getByText('Second question?', { exact: true }).waitFor();
+    await page.locator('#lesson-history summary').click();
+    expect(await page.locator('#lesson-conversation').ariaSnapshot()).toContain('Tutor: First question? You: My answer');
+  });
+
+  it('leaves an all-skip lesson without a completion celebration', async () => {
+    await open({ routes: { '/api/lesson': (request) => request.postDataJSON().answer
+      ? question('All questions were skipped.', 1, 1, { done: true, skipped: true })
+      : question('First question?', 0, 1) } });
+    await start();
+    await page.click('#lesson-more-summary');
+    await page.click('#btn-lesson-skip');
+    await page.getByText('All questions were skipped.', { exact: true }).waitFor();
+    expect(await focused()).toBe('lesson-prompt');
+    expect(await page.locator('#lesson-prompt').getAttribute('aria-atomic')).toBe('true');
+    expect(await page.locator('.lesson-celebration').count()).toBe(0);
+    expect(await page.locator('#stats-line').isVisible()).toBe(false);
+  });
+
+  it('stops announcing the whole closing reply when the streak arrives late (#497)', async () => {
+    await open({ routes: {
+      '/api/lesson': (request) => request.postDataJSON().answer
+        ? question('Well done.', 1, 1, { done: true })
+        : question('First question?', 0, 1),
+      '/api/progress': () => ({ active_topics: [slug], streak: 3 }),
+    } });
+    await start();
+    await submit('#lesson-input', 'My answer');
+    await page.getByText('3 days in a row', { exact: false }).waitFor();
+    expect(await page.locator('#lesson-prompt').getAttribute('aria-atomic')).toBe('false');
+  });
+
+  it('puts the previous question away when Go deeper replaces it', async () => {
+    await open({ routes: { '/api/lesson': (request) => {
+      const { answer } = request.postDataJSON();
+      if (answer === 'go deeper') return question('Deeper question?', 1, 4);
+      if (answer) return question('Second question?', 1, 3);
+      return question('First question?', 0, 3);
+    } } });
+    await start();
+    await submit('#lesson-input', 'My answer');
+    await page.getByText('Second question?', { exact: true }).waitFor();
+    await page.click('#lesson-history summary');
+    await page.click('#lesson-more-summary');
+    await page.click('#btn-lesson-deeper');
+    await page.getByText('Deeper question?', { exact: true }).waitFor();
+    expect(await page.locator('#lesson-history').evaluate((el) => el.open)).toBe(false);
+    expect(await page.getByText('Second question?', { exact: true }).isVisible()).toBe(false);
+  });
+
+  it('explains when free lessons are used and how to start more after zero', async () => {
+    let left = 1;
+    await open({ routes: {
+      '/api/openrouter': () => ({ connected: false, trialLessons: 3, trialLessonsLeft: left, chat: { remaining: 10 } }),
+      '/api/lesson': () => { left = 0; return question('First question?', 0, 3); },
+    } });
+    await page.click('#btn-account');
+    await shown('#key-status');
+    expect.soft(await page.textContent('#key-status')).toMatch(/1 of 3 free lessons left.*preparing a new lesson.*before you answer/i);
+    await page.click('#close-account');
+    await start();
+    await page.waitForFunction(() => document.querySelector('#key-notice-text').textContent.includes('run out'));
+    expect(await page.textContent('#key-notice-text')).toMatch(/Connect OpenRouter or add a provider key.*next lesson/i);
+  });
+
+  it('gives a time expectation while the real lesson request is pending', async () => {
+    const pending = Promise.withResolvers();
+    try {
+      await open({ routes: { '/api/lesson': () => pending.promise } });
+      await page.clock.install();
+      await startButton().click({ timeout: 3000 });
+      await shown('#lesson-loading');
+      const message = await page.locator('#lesson-loading').innerText();
+      expect.soft(await focused()).toBe('lesson-loading');
+      expect(message).toMatch(/Preparing your lesson.*can take a few seconds/s);
+      await page.clock.runFor(5000);
+      expect(await page.locator('#lesson-loading-detail[role="status"]').textContent()).toMatch(/Still planning/);
+    } finally {
+      pending.resolve(question('First question?', 0, 3));
+    }
+  });
+
+  it('updates the Learn guidance when the learner picks a course', async () => {
+    await open({ fresh: true });
+    await (await shown('#btn-onboard-browse')).click();
+    await page.locator('.topic-card[data-slug="game-theory"]').click();
+    await shown('#selected-course');
+    expect(await page.textContent('#empty-title')).toBe('Ready for your first lesson?');
+    expect(await page.locator('#empty-hint').isVisible()).toBe(false);
+  });
+
+  it('waits for the learner to close the tour before opening the first lesson', async () => {
+    const inertAtStart = [];
+    await open({ fresh: true, routes: {
+      '/api/onboard': { reply: 'Good choice. Your first lesson is ready.', confirmedTopic: slug },
+      '/api/lesson': async () => {
+        inertAtStart.push(await page.locator('#app').evaluate((el) => el.inert));
+        return question('First question?', 0, 3);
+      },
+    } });
+    await shown('#onboarding-overlay');
+    await submit('#onboarding-input', 'Game Theory');
+    await shown('#onboarding-tour');
+    const tourText = await page.textContent('#onboarding-chat');
+    await page.click('#btn-tour-start');
+    await shown('#lesson-input');
+    expect.soft(inertAtStart).toEqual([false]);
+    expect(tourText).not.toMatch(/first lesson is ready/i);
+  });
+
+  it('confirms account deletion in the page before sending the delete request', async () => {
+    const deletions = [];
+    await open({ routes: {
+      '/api/account': (request) => {
+        if (request.method() === 'GET') return { user: { id: 'acct-a' } };
+        deletions.push(request.postDataJSON());
+        return {};
+      },
+    } });
+    await page.click('#btn-account');
+    await page.click('#btn-delete-account');
+    const dialog = page.locator('#delete-account-confirmation');
+    expect(await dialog.isVisible()).toBe(true);
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    expect(await dialog.isVisible()).toBe(false);
+    expect(deletions).toEqual([]);
+    await page.click('#btn-delete-account');
+    await dialog.getByLabel('Type DELETE to confirm').fill('DELETE');
+    const request = page.waitForRequest((req) => req.method() === 'POST' && req.url().endsWith('/api/account'));
+    await dialog.getByRole('button', { name: 'Delete my account' }).click();
+    await request;
+    await page.waitForURL('**/?deleted=1');
+    expect(deletions).toEqual([{ action: 'delete', confirm: 'DELETE' }]);
+  });
+
+  it('styles Share progress like the adjacent Account controls', async () => {
+    await open();
+    await page.click('#btn-account');
+    const share = await shown('#parent-sharing-link');
+    const style = (selector) => page.locator(selector).evaluate((el) => {
+      const css = getComputedStyle(el);
+      return [css.color, css.backgroundColor, css.borderRadius, css.paddingInline];
+    });
+    expect(await share.evaluate((el) => getComputedStyle(el).textDecorationLine)).toBe('none');
+    expect(await style('#parent-sharing-link')).toEqual(await style('#btn-signout'));
+  });
+
+  it('explains what the optional confidence rating is used for', async () => {
+    await open({ routes: { '/api/lesson': question('Apply this.', 2, 3, { askConfidence: true }) } });
+    await start();
+    await shown('#confidence');
+    expect(await page.textContent('#confidence')).toMatch(/compare.*confidence.*how well you answered/i);
+  });
+
+  it('never flashes first-lesson copy while saved progress is still loading (#562)', async () => {
+    const cases = [
+      {
+        name: 'fresh account',
+        progress: { active_topics: [], topics: [], history: [], streak: 0 },
+        user: { hasProfile: false, onboarded: false, welcome: { name: 'Ada', courses: [] } },
+        check: async () => {
+          await shown('#onboarding-overlay');
+        },
+      },
+      {
+        name: 'unfinished lesson',
+        progress: { active_topics: [slug], topics: [{ slug, completed: 0, total: 5, scheduledReviews: 0 }], history: [], streak: 0 },
+        user: {
+          hasProfile: true,
+          onboarded: true,
+          welcome: {
+            name: 'Ada',
+            courses: [{ slug, topic: 'Game Theory', completed: 0, total: 5, inFlight: { day: 1, step: 1, title: 'Cooperation' } }],
+          },
+        },
+        check: async () => {
+          await shown('#welcome-courses .primary');
+          expect(await page.textContent('#welcome-courses .primary')).toBe('▶ Continue');
+          expect(await page.textContent('#welcome-courses')).toContain('step 2 in lesson 1');
+          expect(await page.textContent('#btn-next')).toBe('Continue lesson');
+        },
+      },
+      {
+        name: 'completed lesson',
+        progress: { active_topics: [slug], topics: [{ slug, completed: 1, total: 5, scheduledReviews: 0 }], history: [{ topic: slug, day: 1 }], streak: 1 },
+        user: {
+          hasProfile: true,
+          onboarded: true,
+          welcome: {
+            name: 'Ada',
+            courses: [{ slug, topic: 'Game Theory', completed: 1, total: 5, next: { day: 2, title: 'Equilibrium' } }],
+          },
+        },
+        check: async () => {
+          await shown('#welcome-courses .primary');
+          expect(await page.textContent('#welcome-courses .primary')).toBe('▶ Next lesson');
+          expect(await page.textContent('#btn-next')).toBe('Next lesson');
+        },
+      },
+      {
+        name: 'unfinished lesson plus due review',
+        progress: { active_topics: [slug], topics: [{ slug, completed: 1, total: 5, scheduledReviews: 2 }], history: [{ topic: slug, day: 1 }], streak: 1 },
+        user: {
+          hasProfile: true,
+          onboarded: true,
+          welcome: {
+            name: 'Ada',
+            courses: [{ slug, topic: 'Game Theory', completed: 1, total: 5, inFlight: { day: 2, step: 1, title: 'Equilibrium' } }],
+          },
+        },
+        check: async () => {
+          await shown('#welcome-courses .primary');
+          expect(await page.textContent('#welcome-courses .primary')).toBe('▶ Continue');
+          expect(await page.locator('#btn-review').isVisible()).toBe(true);
+          expect(await page.locator('#btn-review').isDisabled()).toBe(true);
+          expect(await page.getAttribute('#btn-review', 'title')).toMatch(/Continue your lesson/i);
+        },
+      },
+    ];
+
+    for (const c of cases) {
+      let releaseUser;
+      const userGate = new Promise((resolve) => { releaseUser = resolve; });
+      let userRequested;
+      const gotUserReq = new Promise((resolve) => { userRequested = resolve; });
+      await open({
+        routes: {
+          '/api/progress': c.progress,
+          '/api/user': async () => {
+            userRequested();
+            await userGate;
+            return c.user;
+          },
+        },
+      });
+      await gotUserReq;
+      // While /api/user is in flight, no first-lesson copy or premature Next/Review actions appear.
+      expect(await page.textContent('#empty-title'), c.name).toBe('Loading your progress…');
+      expect(await page.locator('#btn-next').isVisible(), c.name).toBe(false);
+      expect(await page.locator('#btn-review').isVisible(), c.name).toBe(false);
+      releaseUser();
+      await c.check();
+    }
+  });
+
+  it('reveals Next immediately on explicit course switch and avoids first-lesson copy if /api/user fails (#562)', async () => {
+    const second = { slug: 'bayesian-thinking', topic: 'Bayesian Thinking', completed: 0, total: 10, next: { day: 1, title: 'Priors' } };
+    let releaseUser;
+    const userGate = new Promise((resolve) => { releaseUser = resolve; });
+    await open({
+      routes: {
+        '/api/progress': { active_topics: [slug, second.slug], topics: [{ slug, completed: 0, total: 5 }, { slug: second.slug, completed: 0, total: 10 }], history: [], streak: 0 },
+        '/api/topics': [course, second],
+        '/api/user': async () => {
+          await userGate;
+          return { __status: 500, body: { error: 'unavailable' } };
+        },
+      },
+    });
+    await page.locator('#active-topic option[value="bayesian-thinking"]').waitFor({ state: 'attached' });
+    expect(await page.textContent('#empty-title')).toBe('Loading your progress…');
+    expect(await page.locator('#btn-next').isVisible()).toBe(false);
+
+    // Explicit course selection while /api/user is pending should immediately reveal Next.
+    await page.getByRole('button', { name: 'Courses', exact: true }).click();
+    await page.locator('#active-topic').selectOption(second.slug);
+    await shown('#btn-next');
+    expect(await page.locator('#btn-next').isVisible()).toBe(true);
+    releaseUser();
+
+    // Fresh load where /api/user fails must show neutral copy, never first-lesson copy.
+    await open({
+      routes: {
+        '/api/progress': { active_topics: [slug], topics: [{ slug, completed: 0, total: 5 }], history: [], streak: 0 },
+        '/api/user': { __status: 500, body: { error: 'unavailable' } },
+      },
+    });
+    await shown('#btn-next');
+    expect(await page.textContent('#empty-title')).toBe('Ready to learn?');
+  });
+
+  it('supports Surprise me, level pills, and collapsible Quiet Studio sidebar (Phase 3)', async () => {
+    const courses = [
+      { slug: 'game-theory', topic: 'Game Theory', level: 'intermediate', completed: 2, total: 10 },
+      { slug: 'bread-chemistry', topic: 'Bread Chemistry', level: 'beginner', completed: 0, total: 12 },
+      { slug: 'kessler-syndrome', topic: 'Kessler Syndrome', level: 'advanced', completed: 0, total: 8 },
+    ];
+    await page.setViewportSize({ width: 1200, height: 800 });
+    try {
+      await open({
+        routes: {
+          '/api/progress': { active_topics: ['game-theory'], topics: [{ slug: 'game-theory', completed: 2, total: 10 }], history: [], streak: 2 },
+          '/api/topics': courses,
+        },
+      });
+      await page.locator('#sidebar-courses .sidebar-course-btn').first().waitFor();
+      expect(await page.locator('#sidebar-courses .sidebar-course-btn').textContent()).toContain('Game Theory');
+      await page.locator('#btn-sidebar-toggle').click();
+      expect(await page.locator('#app').evaluate((el) => el.classList.contains('sidebar-collapsed'))).toBe(true);
+      await page.locator('#btn-sidebar-toggle').click();
+      expect(await page.locator('#app').evaluate((el) => el.classList.contains('sidebar-collapsed'))).toBe(false);
+
+      await page.getByRole('button', { name: 'Courses', exact: true }).click();
+      await page.locator('#topic-level-filter button[data-level="beginner"]').click();
+      expect(await page.locator('#topic-list').textContent()).toContain('Bread Chemistry');
+      expect(await page.locator('#topic-list').textContent()).not.toContain('Kessler Syndrome');
+
+      await page.locator('#btn-surprise-course').click();
+      expect(await page.locator('#topic-results-status').textContent()).toMatch(/Shuffled for curiosity/i);
+    } finally {
+      await page.setViewportSize({ width: 390, height: 844 });
+    }
+  });
+
+  it('keeps answering primary, Hint visible, and groups Show me / Skip / Go deeper under an accessible More menu on mobile (#561)', async () => {
+    await open({ routes: {
+      '/api/lesson': (request) => request.postDataJSON().answer
+        ? question('Nice reasoning.', 1, 2, { done: true })
+        : question('What makes cooperation stick?', 0, 2, { askConfidence: true }),
+    } });
+    await start();
+
+    // Primary order: answer input & Send appear before optional confidence, Hint, and More.
+    const order = await page.evaluate(() => {
+      const ids = ['lesson-input', 'btn-lesson-answer', 'confidence', 'btn-lesson-hint', 'lesson-more'];
+      const rects = ids.map((id) => document.getElementById(id).getBoundingClientRect().top);
+      return rects;
+    });
+    expect(order[0]).toBeLessThanOrEqual(order[1] + 5);
+    expect(order[1]).toBeLessThan(order[2]);
+    expect(order[2]).toBeLessThan(order[3]);
+
+    // Hint is immediately visible; More starts closed hiding Show me / Skip / Go deeper.
+    expect(await page.locator('#btn-lesson-hint').isVisible()).toBe(true);
+    expect(await page.locator('#lesson-more').evaluate((el) => el.open)).toBe(false);
+    expect(await page.locator('#btn-lesson-visual').isVisible()).toBe(false);
+    expect(await page.locator('#btn-lesson-skip').isVisible()).toBe(false);
+    expect(await page.locator('#btn-lesson-deeper').isVisible()).toBe(false);
+
+    // Keyboard users can open More, see all 3 actions, dismiss with Escape, and answer.
+    await page.locator('#lesson-more-summary').focus();
+    await page.keyboard.press('Enter');
+    expect(await page.locator('#lesson-more').evaluate((el) => el.open)).toBe(true);
+    expect(await page.locator('#btn-lesson-visual').isVisible()).toBe(true);
+    expect(await page.locator('#btn-lesson-skip').isVisible()).toBe(true);
+    expect(await page.locator('#btn-lesson-deeper').isVisible()).toBe(true);
+    await page.keyboard.press('Escape');
+    expect(await page.locator('#lesson-more').evaluate((el) => el.open)).toBe(false);
+    expect(await focused()).toBe('lesson-more-summary');
+
+    await submit('#lesson-input', 'Repeated interaction builds trust');
+    await page.getByText('Nice reasoning.', { exact: true }).waitFor();
+  });
+
+  it('shows Main Tutor thread, Workstreams sidebar, and active thread header on desktop and mobile (Chat Step 1)', async () => {
+    const courses = [
+      { slug: 'game-theory', topic: 'Game Theory', level: 'intermediate', completed: 2, total: 10 },
+      { slug: 'bread-chemistry', topic: 'Bread Chemistry', level: 'beginner', completed: 0, total: 12 },
+    ];
+    await page.setViewportSize({ width: 1200, height: 800 });
+    try {
+      await open({
+        routes: {
+          '/api/progress': { active_topics: ['game-theory', 'bread-chemistry'], topics: [{ slug: 'game-theory', completed: 2, total: 10 }, { slug: 'bread-chemistry', completed: 0, total: 12 }], history: [], streak: 2 },
+          '/api/topics': courses,
+          '/api/lesson': () => question('First bread question?', 0, 3),
+        },
+      });
+      await page.locator('#sidebar-courses .sidebar-course-btn').first().waitFor();
+      expect(await page.locator('#btn-ask').textContent()).toContain('✦ Tutor');
+      expect(await page.locator('#sidebar-courses .sidebar-courses-label').textContent()).toBe('Workstreams');
+      expect(await page.locator('#btn-new-workstream').isVisible()).toBe(true);
+      expect(await page.locator('#thread-header').isVisible()).toBe(true);
+      expect(await page.locator('#thread-title').textContent()).toBe('Game Theory');
+
+      // Open Main Tutor thread, then switch directly to Bread Chemistry workstream.
+      await page.click('#btn-ask');
+      expect(await page.locator('#chat-title').textContent()).toBe('✦ Tutor');
+      await page.locator('#sidebar-courses .sidebar-course-btn[data-slug="bread-chemistry"]').click();
+      await page.getByText('First bread question?', { exact: true }).waitFor();
+      expect(await page.locator('#thread-title').textContent()).toBe('Bread Chemistry');
+      expect(await page.locator('#view-chat').evaluate((el) => el.open)).toBe(false);
+    } finally {
+      await page.setViewportSize({ width: 390, height: 844 });
+    }
+
+    // Verify compact mobile header and thread header at 390px.
+    expect(await page.locator('#btn-ask').isVisible()).toBe(true);
+    expect(await page.locator('.sidebar-tutor-sub').isVisible()).toBe(false);
+    expect(await page.locator('#thread-header').isVisible()).toBe(true);
+    expect(await page.locator('#btn-thread-tutor').isVisible()).toBe(false);
+  });
+
+  it('orders earlier turns chronologically above the current prompt with a sticky composer on desktop (Chat Step 2)', async () => {
+    await page.setViewportSize({ width: 1200, height: 800 });
+    try {
+      await open({ routes: {
+        '/api/lesson': (request) => request.postDataJSON().answer
+          ? question('Second question?', 1, 3)
+          : question('First question?', 0, 3),
+      } });
+      await start();
+      await submit('#lesson-input', 'My first answer');
+      await page.getByText('Second question?', { exact: true }).waitFor();
+
+      const layout = await page.evaluate(() => {
+        const historyTop = document.getElementById('lesson-history').getBoundingClientRect().top;
+        const promptTop = document.getElementById('lesson-prompt').getBoundingClientRect().top;
+        const inputTop = document.getElementById('lesson-input-area').getBoundingClientRect().top;
+        const position = getComputedStyle(document.getElementById('lesson-input-area')).position;
+        return { historyTop, promptTop, inputTop, position };
+      });
+      expect(layout.historyTop).toBeLessThan(layout.promptTop);
+      expect(layout.promptTop).toBeLessThan(layout.inputTop);
+      expect(layout.position).toBe('sticky');
+    } finally {
+      await page.setViewportSize({ width: 390, height: 844 });
+    }
+  });
+
+  it('persists Main Tutor chat in the same tab and offers one-tap workstream cards (Chat Step 3)', async () => {
+    const routes = {
+      '/api/progress': { active_topics: ['game-theory'], topics: [{ slug: 'game-theory', completed: 2, total: 10, due: 0 }], history: [], streak: 2 },
+      '/api/chat': () => ({ reply: 'Try starting with Nash equilibrium today.' }),
+      '/api/lesson': () => question('Ready for Nash equilibrium?', 0, 3),
+    };
+    await open({ routes });
+    await page.click('#btn-ask');
+    expect(await page.locator('.chat-workstream-card[data-slug="game-theory"]').textContent()).toContain('Open Game Theory');
+    await submit('#chat-input', 'What should I study today?');
+    await page.getByText('Try starting with Nash equilibrium today.', { exact: true }).waitFor();
+
+    // Reloading in the same tab restores #chat and the Main Tutor history without another /api/chat call.
+    await page.reload();
+    await page.getByText('Try starting with Nash equilibrium today.', { exact: true }).waitFor();
+
+    // Clicking the workstream action card jumps straight into the Game Theory lesson.
+    await page.locator('.chat-workstream-card[data-slug="game-theory"]').click();
+    await page.getByText('Ready for Nash equilibrium?', { exact: true }).waitFor();
+    expect(await page.locator('#view-chat').evaluate((el) => el.open)).toBe(false);
+  });
+
+  it('provides a mobile slide-over Threads drawer to switch between Main Tutor and workstreams (Chat Step 4)', async () => {
+    await open({
+      routes: {
+        '/api/progress': { active_topics: ['game-theory', 'bread-chemistry'], topics: [{ slug: 'game-theory', completed: 2, total: 10 }, { slug: 'bread-chemistry', completed: 1, total: 12 }], history: [], streak: 2 },
+        '/api/lesson': () => question('Why does gluten form?', 0, 3),
+      },
+    });
+    await page.locator('#btn-mobile-threads').waitFor();
+    expect(await page.locator('#btn-mobile-threads').isVisible()).toBe(true);
+
+    // Open mobile Threads drawer, verify Tutor + workstreams, dismiss with Escape.
+    await page.click('#btn-mobile-threads');
+    expect(await page.locator('#view-threads').evaluate((el) => el.open)).toBe(true);
+    expect(await page.locator('#btn-drawer-tutor').isVisible()).toBe(true);
+    expect(await page.locator('#drawer-courses .sidebar-course-btn[data-slug="bread-chemistry"]').isVisible()).toBe(true);
+    await page.keyboard.press('Escape');
+    expect(await page.locator('#view-threads').evaluate((el) => el.open)).toBe(false);
+    expect(await focused()).toBe('btn-mobile-threads');
+
+    // Reopen drawer and switch directly to Bread Chemistry workstream.
+    await page.click('#btn-mobile-threads');
+    await page.locator('#drawer-courses .sidebar-course-btn[data-slug="bread-chemistry"]').click();
+    await page.getByText('Why does gluten form?', { exact: true }).waitFor();
+    expect(await page.locator('#view-threads').evaluate((el) => el.open)).toBe(false);
+    expect(await page.locator('#thread-title').textContent()).toBe('Bread Chemistry');
+  });
+});

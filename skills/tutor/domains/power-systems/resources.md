@@ -5,12 +5,12 @@
 ### Textbooks
 
 - **Power System Analysis and Design** by Glover, Sarma, and Overbye — The industry standard textbook. Clear explanations, abundant examples, covers fundamentals through modern grid topics. Ideal for intermediate learners. Includes software (PowerWorld).
-  - https://www.cengage.com/c/power-system-analysis-and-design-6e-glover
+
 
 - **Power System Analysis** by Grainger and Stevenson — Classic reference, more rigorous mathematical treatment. Good for students wanting deeper theory.
   - https://www.mheducation.com/
 
-- **Electric Energy Systems: Analysis and Operation** by Olle Elgerd — Excellent pedagogical approach, strong on physical intuition. Slightly dated (1982) but fundamentals remain relevant.
+- **Electric Energy Systems Theory: An Introduction** by Olle Elgerd — Excellent pedagogical approach, strong on physical intuition. Slightly dated (1982) but fundamentals remain relevant.
 
 - **Power System Stability and Control** by Kundur — The definitive reference on stability. Advanced, but essential for lessons 22-25.
   - https://www.mheducation.com/
@@ -27,7 +27,7 @@
   - https://explorecourses.stanford.edu/
 
 - **Coursera: Sustainable Energy** (University of Washington) — Broader than power systems alone, but good context for energy transition.
-  - https://www.coursera.org/specializations/sustainable-energy
+
 
 ## Supplementary (for engagement)
 
@@ -40,7 +40,7 @@
   - https://www.youtube.com/c/PracticalEngineeringChannel
 
 - **3Blue1Brown** — For phasor visualization, watch the Euler's formula and Fourier series videos. Not power systems specific, but essential math background.
-  - https://www.3blue1brown.com/lessons/eulers-formula
+
 
 - **Khan Academy: Electrical Engineering** — Review AC circuits, phasors, and complex numbers if needed.
   - https://www.khanacademy.org/science/electrical-engineering
@@ -48,7 +48,7 @@
 ### Interactive Tools and Software
 
 - **PowerWorld Simulator** — Industry-standard power flow and stability simulator. Free educational version available. Start here.
-  - https://www.powerworld.com/products/simulator/educational-resources
+
 
 - **GridLAB-D** — Open-source distribution system simulator. Great for DER and microgrid modeling.
   - https://www.gridlabd.org/
@@ -89,7 +89,7 @@
   - https://www.ieee-pes.org/
 
 - **NREL (National Renewable Energy Laboratory)** — Renewable integration studies, grid modernization research.
-  - https://www.nrel.gov/grid/
+
 
 - **EPRI (Electric Power Research Institute)** — Industry research, whitepapers, software tools.
   - https://www.epri.com/

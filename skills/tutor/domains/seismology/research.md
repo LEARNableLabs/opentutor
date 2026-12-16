@@ -1,90 +1,70 @@
-# Seismology — Research Summary
+# Research: Seismology — earthquake science
 
-## Major Subtopics
+This is the raw output of the automated research pass, regrouped (revision 4) so that the evidence used to design the course is kept apart from unrelated search hits. Entries used in the course are unchanged; unrelated entries are shortened to title, authors and link, with a note on why they were not used.
 
-### 1. Seismic Waves and Wave Propagation
-- Body waves (P-waves, S-waves) and surface waves (Love, Rayleigh)
-- Wave equation and elastic wave theory
-- Attenuation, dispersion, and anelasticity
-- Reflection and refraction at interfaces
+## Wikipedia Overview
 
-### 2. Earth Structure and Seismic Tomography
-- Layered structure: crust, mantle, outer core, inner core
-- Velocity models (PREM, AK135)
-- Travel-time curves and ray tracing
-- Seismic tomography and imaging
+**Seismology**
+Seismology is the scientific study of earthquakes and the generation and propagation of elastic waves through planetary bodies. It also includes studies of the environmental effects of earthquakes such as tsunamis; other seismic sources such as volcanoes, plate tectonics, glaciers, rivers, oceanic microseisms, and the atmosphere; and artificial processes such as explosions.
 
-### 3. Earthquake Source Mechanisms
-- Elastic rebound theory
-- Fault mechanics and stress
-- Moment tensor and focal mechanisms
-- Magnitude scales (Richter, moment magnitude)
-- Earthquake statistics and Gutenberg-Richter law
+Source: https://en.wikipedia.org/wiki/Seismology
 
-### 4. Earthquake Hazards and Risk
-- Ground motion prediction
-- Seismic hazard assessment
-- Liquefaction and site effects
-- Early warning systems
+---
 
-### 5. Instrumentation and Data Analysis
-- Seismometers and accelerometers
-- Network design and data acquisition
-- Signal processing and filtering
-- Phase picking and event location
+## Key Papers (arxiv) used in course design
 
-## Key Educational Sources
+- **Seismology of Giant Planets** (2014) — Patrick Gaulme, Benoit Mosser, Francois-Xavier Schmider et al. Used in L51.
+  Seismology applied to giant planets could drastically change our understanding of their deep interiors, as it has happened with the Earth, the Sun, and many main-sequence and evolved stars. The study of giant planets' composition is important for understanding both the mechanisms enabling their form
+  http://arxiv.org/abs/1411.1740v3
+- **The theoretical and practical foundations of strong earthquake predictability** (2021) — Oleg Elshin, Andrew A. Tronin. The claim evaluated in L39 and scored in L41.
+  This paper provides theoretical and practical arguments regarding the possibility of predicting strong and major earthquakes worldwide. Many strong and major earthquakes can be predicted at least two to five months in advance, based on identifying stressed areas that begin to behave abnormally befor
+  http://arxiv.org/abs/2104.09458v1
 
-### Textbooks
-- **"Introduction to Seismology" by Peter Shearer** — comprehensive, accessible at intermediate level, excellent for fundamentals and wave theory
-- **"Quantitative Seismology" by Aki and Richards** — advanced but foundational for understanding wave propagation
-- **"Modern Global Seismology" by Lay and Wallace** — comprehensive coverage of Earth structure
+## Search hits not used (unrelated to seismology, or earthquake-related but outside the course)
 
-### Online Courses
-- **MIT OpenCourseWare: Introduction to Seismology** — lecture notes, problem sets, and reading materials
-- **IRIS Education Resources** — interactive tools, animations, tutorials for wave propagation and earthquake concepts
-- **Coursera: Earthquakes (UBC)** — accessible introduction with practical applications
+The arXiv keyword search returned these. They played no part in designing the course and must not be cited in it.
 
-### Interactive Tools and Data
-- **IRIS Earthquake Browser** (https://ds.iris.edu/ieb/) — explore real earthquake data
-- **USGS Earthquake Catalog** (https://earthquake.usgs.gov/earthquakes/search/) — current and historical earthquake data
-- **IRIS Station Book** — global seismic network visualization
-- **SeisSound** — audio representations of seismic waves
-- **JAmaSeis** — educational seismology software
+- **Pulsar Science with the SKA Observatory** (2025) — Bhal Chandra Joshi, Aris Karastergiou, Marta Burgay et al. Astronomy.
+  http://arxiv.org/abs/2512.16152v1
+- **Large Synoptic Survey Telescope: Dark Energy Science Collaboration** (2012) — LSST Dark Energy Science Collaboration. Astronomy.
+  http://arxiv.org/abs/1211.0310v1
+- **GREX-PLUS Science Book** (2023) — GREX-PLUS Science Team, Akio K. Inoue et al. Astronomy mission.
+  http://arxiv.org/abs/2304.08104v2
+- **Science with the X-ray Imaging and Spectroscopy Mission (XRISM)** (2020) — XRISM Science Team. Astronomy mission.
+  http://arxiv.org/abs/2003.04962v1
+- **Lynx2030 Science Analysis Group: Final Report** (2026) — Lynx2030 Science Analysis Group, Simon R. Bandler, Laura W. Brenneman et al. Astronomy mission.
+  http://arxiv.org/abs/2609.00033v1
+- **Earthquake theorem for cluster algebras of finite type** (2022) — Takeru Asaka, Tsukasa Ishibashi, Shunsuke Kano. Pure mathematics: "earthquake" here is Thurston's earthquake map, not seismology.
+  http://arxiv.org/abs/2206.15226v5
+- **Microwave Engineering of Tunable Spin Interactions with Superconducting Qubits** (2025) — Kui Zhao, Ziting Wang, Yu Liu et al. Quantum computing.
+  http://arxiv.org/abs/2505.16286v2
+- **Developing and Testing the Automated Post-Event Earthquake Loss Estimation and Visualisation (APE-ELEV) Technique** (2013) — Anthony Astoul, Christopher Filliter, Eric Mason et al. Earthquake loss estimation; related to risk but not used.
+  http://arxiv.org/abs/1308.1846v1
 
-### Visualization Resources
-- **IRIS Animations** (https://www.iris.edu/hq/inclass/animations) — wave propagation, Earth structure, fault motion
-- **UNAVCO GPS visualizations** — crustal deformation and plate tectonics
-- **Seismic Waves JavaScript visualizations** — interactive wave demonstrations
+---
 
-## Available Resources by Topic
+## Related Academic Topics (OpenAlex)
 
-### Wave Propagation
-- IRIS wave propagation animations
-- Interactive tools showing P-wave and S-wave differences
-- Travel-time curve calculators
-- Seismogram interpretation guides
+- **Seismology and Earthquake Studies** — This cluster of papers focuses on the application of machine learning and deep learning techniques to improve the accuracy and timeliness of earthquake early warning systems. It covers topics such as seismic signal classification, real-time seismology, convolutional neural networks for seismic phase picking, and the integration of citizen science in earthquake monitoring. (22642 works) Informed L19–L20.
+  Keywords: earthquake early warning, earthquake detection, seismic network, seismic discrimination, seismic event classification
 
-### Earth Structure
-- PREM model documentation
-- Cross-sections of Earth's interior
-- Receiver function tutorials
-- Seismic tomography visualizations
+---
 
-### Earthquake Mechanics
-- Focal mechanism beach ball tutorials
-- Moment tensor calculators
-- Fault slip animations
-- Stress and strain visualizations
+## Highly Cited Works (OpenAlex)
 
-### Hazards and Applications
-- USGS ShakeMap examples
-- Liquefaction case studies
-- Early warning system demonstrations
-- Seismic hazard maps
+Used in the course: Newman 2005 (L37, L43), Aki & Richards (derivations), Hanks & Kanamori 1979 (L24, L27), DeMets et al. 1990 (L30). Not used: Huang et al. 1998 (empirical mode decomposition, a general signal-processing method).
 
-## Research Gaps Identified
-
-- Need for more interactive tools bridging basic wave concepts to actual seismogram interpretation
-- Limited resources connecting mathematical formalism to physical intuition at intermediate level
-- Opportunity to integrate real-time data analysis into learning progression
+- **The empirical mode decomposition and the Hilbert spectrum for nonlinear and non-stationary time series analysis** — 1998 — 25538 citations
+  Norden Eh Huang, Zhengwei Shen, Steven R. Long
+  https://doi.org/10.1098/rspa.1998.0193
+- **Power laws, Pareto distributions and Zipf's law** — 2005 — 6922 citations
+  Mark E. J. Newman
+  https://doi.org/10.1080/00107510500052444
+- **Quantitative seismology : theory and methods** — 1980 — 4880 citations
+  Keiiti Aki, Paul G. Richards
+- **A moment magnitude scale** — 1979 — 4603 citations
+  Thomas C. Hanks, Hiroo Kanamori
+  https://doi.org/10.1029/jb084ib05p02348
+- **Current plate motions** — 1990 — 4287 citations
+  Charles DeMets, Richard G. Gordon, Donald Francis Argus
+  https://doi.org/10.1111/j.1365-246x.1990.tb06579.x

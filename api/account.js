@@ -1,8 +1,12 @@
+import { createHash } from 'node:crypto';
 import { getState } from './_lib/init.js';
 import { readsJson } from './_lib/body.js';
-import { authenticateRequest } from './_lib/auth.js';
+import { authenticateRequest, authFailure } from './_lib/auth.js';
 import { openrouterHandler } from './_lib/openrouter.js';
+import { parentHandler } from './_lib/parent.js';
 import {
+  accountGeneration,
+  accountId,
   accountsConfigured,
   createAccountClient,
   accessToken,
@@ -20,6 +24,34 @@ import {
   canReset,
 } from '../lib/core/accounts.js';
 import { decommissionStudent } from '../lib/core/students.js';
+import { claimSlot } from '../lib/core/llm-access.js';
+import { recordWebSession } from '../lib/core/learning-events.js';
+import { studentExport } from '../lib/core/student-export.js';
+
+const LEGACY_ATTEMPTS = 5;
+const LEGACY_WINDOW_MS = 15 * 60_000;
+const LEGACY_IP_PREFIX = 'legacy:ip:';
+
+async function claimLegacyAttempt(store, req) {
+  // Vercel supplies the client IP. Standalone clients can set forwarding headers themselves (#131).
+  const forwarded = process.env.VERCEL && String(req.headers?.['x-forwarded-for'] || '').split(',')[0].trim();
+  const ip = forwarded || req.socket?.remoteAddress || '';
+  const start = Math.floor(Date.now() / LEGACY_WINDOW_MS) * LEGACY_WINDOW_MS;
+  const window = new Date(start).toISOString();
+  const address = createHash('sha256').update(`${window}:${ip}`).digest('hex');
+  const prefix = `${LEGACY_IP_PREFIX}${window}:${address}:`;
+  const slot = await claimSlot(store, prefix, LEGACY_ATTEMPTS);
+  if (slot === `${prefix}1`) {
+    // Keep the previous window so a sweep leaves claims in flight at the boundary alone.
+    const previous = new Date(start - LEGACY_WINDOW_MS).toISOString();
+    try {
+      await store.deleteKVBefore(LEGACY_IP_PREFIX, previous);
+    } catch {
+      console.error('[account] could not clear expired legacy attempts');
+    }
+  }
+  return slot;
+}
 
 export function accountHandler({ getStore = getState, clientFactory = createAccountClient } = {}) {
   return async (req, res) => {
@@ -33,18 +65,23 @@ export function accountHandler({ getStore = getState, clientFactory = createAcco
         action = body.action;
       if (req.method === 'GET') {
         const hasCredential = accessToken(req) || refreshToken(req) || cookies(req).ot_legacy;
-        if (!hasCredential)
+        if (!hasCredential) {
+          const local = !process.env.VERCEL && !process.env.OPENTUTOR_PASSWORD && !accountsConfigured();
+          if (local && (await authenticateRequest(req, getStore)).ok) {
+            await recordWebSession(getStore, null);
+          }
           return res
             .status(200)
             .json({
               user: null,
               available: accountsConfigured(),
-              local:
-                !process.env.VERCEL && !process.env.OPENTUTOR_PASSWORD && !accountsConfigured(),
+              local,
             });
+        }
         const auth = await authenticateRequest(req, getStore);
         // An outage is not a sign-out: the browser must not send a valid session to the login page.
         if (auth.misconfigured) return res.status(503).json({ error: auth.reason });
+        if (auth.ok) await recordWebSession(getStore, auth.userId, { generation: auth.account?.generation });
         return res
           .status(200)
           .json({
@@ -73,6 +110,11 @@ export function accountHandler({ getStore = getState, clientFactory = createAcco
       if (action === 'legacy') {
         if (typeof body.credential !== 'string' || !body.credential)
           return res.status(400).json({ error: 'Enter your access token or instance password.' });
+        // Claim before checking either credential so every submission spends the same budget (#131).
+        if (!(await claimLegacyAttempt(await getStore(), req)))
+          return res.status(429).json({
+            error: 'Too many sign-in attempts right now. Please wait a few minutes and try again.',
+          });
         const auth = await authenticateRequest(
           {
             ...req,
@@ -84,7 +126,37 @@ export function accountHandler({ getStore = getState, clientFactory = createAcco
           return res.status(401).json({ error: 'That access credential is not valid.' });
         clearSession(req, res);
         setCookie(req, res, 'ot_legacy', body.credential, 60 * 60 * 24 * 7);
+        await recordWebSession(getStore, auth.userId, { signedIn: true });
         return res.status(200).json({ ok: true });
+      }
+      if (action === 'export') {
+        const auth = await authenticateRequest(req, getStore, clientFactory);
+        if (!auth.ok) {
+          const { status, body: error } = authFailure(auth);
+          return res.status(status).json(error);
+        }
+        if (auth.userId == null)
+          return res.status(403).json({ error: 'Please sign in as a student to download your data.' });
+        let data;
+        try {
+          const state = (await getStore()).forStudent(auth.userId, auth.account?.generation);
+          data = await studentExport(state);
+        } catch {
+          console.error('[account] Could not read student export.');
+          return res.status(500).json({ error: 'Your data could not be downloaded. Please try again.' });
+        }
+        // #520: An operator can revoke a token and reuse its student id during an export.
+        if (!auth.account) {
+          const current = await authenticateRequest(req, getStore, clientFactory);
+          if (!current.ok) {
+            const { status, body: error } = authFailure(current);
+            return res.status(status).json(error);
+          }
+          if (current.userId !== auth.userId)
+            return res.status(401).json({ error: 'Please sign in again.' });
+        }
+        const student = { id: auth.userId, name: auth.account?.name, email: auth.account?.email };
+        return res.status(200).json({ student, ...data });
       }
       if (!accountsConfigured())
         return res
@@ -104,11 +176,40 @@ export function accountHandler({ getStore = getState, clientFactory = createAcco
         }
         if (error || data.user?.id !== user.id)
           return res.status(401).json({ error: 'Could not verify the account.' });
-        const student = await ensureAccount(await getStore(), data.user);
+        let identity = data.user;
+        let student;
+        try {
+          student = await ensureAccount(await getStore(), identity);
+        } catch (err) {
+          if (err.code !== 'AGE_STATEMENT_REQUIRED') throw err;
+          // #493: an identity made before the statement existed (or whose provisioning failed) can
+          // accept it here, once its credentials have been verified. Never for a parent identity,
+          // and only on the caller's explicit statement; the time is the server's.
+          // Parents made before the marker existed are known by their observer record (#300).
+          const store = await getStore();
+          if (identity.user_metadata?.signup_role === 'parent'
+            || await store.readParentObserver?.(`obs-${accountId(identity).slice(5)}`))
+            return res.status(403).json({
+              code: 'parent_account',
+              error: 'This is a parent account. Sign in on the parent page (/parent.html) instead.',
+            });
+          if (body.ageStatement !== true)
+            return res.status(403).json({
+              code: 'age_statement_required',
+              error: 'Please confirm the age statement to finish creating your student account.',
+            });
+          const acceptedAt = new Date().toISOString();
+          const metadata = { ...identity.user_metadata, age_statement_accepted_at: acceptedAt };
+          const updated = await client.auth.admin.updateUserById(identity.id, { user_metadata: metadata });
+          if (updated?.error) throw new Error('Could not record the age statement.');
+          identity = { ...identity, user_metadata: metadata };
+          student = await ensureAccount(await getStore(), identity);
+        }
         setCookie(req, res, 'ot_legacy', '', 0);
         setSession(req, res, session);
         if (recovery) grantRecovery(req, res, data.user, session);
         else setCookie(req, res, 'ot_recovery', '', 0);
+        await recordWebSession(getStore, student.id, { signedIn: action !== 'refresh', generation: accountGeneration(student) });
         return res
           .status(200)
           .json({ user: { id: student.id, name: student.name, email: data.user.email }, recovery });
@@ -183,7 +284,8 @@ export function accountHandler({ getStore = getState, clientFactory = createAcco
         // Data first: it disables the account, then wipes it. If that fails the Auth user
         // stays, so nothing points at data we could not remove.
         try {
-          await decommissionStudent(root, account.id);
+          // #131: An administrator may restore their own removals while owner-requested deletion is permanent.
+          await decommissionStudent(root, account.id, { selfDelete: true });
         } catch (err) {
           console.error('[account] delete failed:', account.id, err?.message);
           return res.status(500).json({ error: 'Your account could not be deleted. Please try again.' });
@@ -225,6 +327,12 @@ export function accountHandler({ getStore = getState, clientFactory = createAcco
             message: 'If an account exists for that email, a password reset link is on its way.',
           });
       }
+      // #467: signup needs the self-declared age statement; we keep only that it was accepted, and when.
+      // Checked before any account is created, and it says nothing about whether the email is known.
+      if (action === 'signup' && body.ageStatement !== true)
+        return res.status(400).json({
+          error: 'To create an account, confirm that you are 13 or older and, if you are under 18, that a parent or guardian has given permission.',
+        });
       if (
         typeof body.password !== 'string' ||
         body.password.length > 128 ||
@@ -248,6 +356,7 @@ export function accountHandler({ getStore = getState, clientFactory = createAcco
                   name: String(body.name || '')
                     .trim()
                     .slice(0, 80),
+                  age_statement_accepted_at: new Date().toISOString(), // #467
                 },
                 emailRedirectTo: `${originFor(req)}/login.html`,
               },
@@ -278,6 +387,10 @@ export function accountHandler({ getStore = getState, clientFactory = createAcco
       return await finish(result.data.session, result.data.user);
     } catch (err) {
       console.error('[account]', err.message);
+      if (err.code === 'AGE_STATEMENT_REQUIRED')
+        return res.status(403).json({
+          error: 'To use a student account, sign up for one and confirm the age statement.',
+        });
       return res
         .status(/disabled/.test(err.message) ? 403 : 503)
         .json({
@@ -288,8 +401,12 @@ export function accountHandler({ getStore = getState, clientFactory = createAcco
     }
   };
 }
-// One function serves /api/account and /api/openrouter: the Hobby plan allows 12 functions
-// per deployment, and vercel.json rewrites /api/openrouter here with ?via=openrouter.
+// #300: Share the account function so the Hobby deployment stays within 12 functions.
 const account = accountHandler();
 const openrouter = openrouterHandler();
-export default readsJson((req, res) => (req.query?.via === 'openrouter' ? openrouter : account)(req, res));
+const parent = parentHandler({ getStore: getState });
+export default readsJson((req, res) => {
+  if (req.query?.via === 'openrouter') return openrouter(req, res);
+  if (req.query?.via === 'parent') return parent(req, res);
+  return account(req, res);
+});

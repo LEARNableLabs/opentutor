@@ -6,7 +6,7 @@
 - **Neuroplasticity** by Moheb Costandi (MIT Press Essential Knowledge, 2016) — Accessible 200-page introduction covering history, mechanisms, and applications. Perfect for intermediate students who want a readable overview before diving into technical literature.
 - **The Brain That Changes Itself** by Norman Doidge (2007) — Popular science classic. Use for motivation and case studies, but supplement with rigorous sources for mechanisms. Good for lessons 1-2 (foundations).
 - **Principles of Neural Science** (6th ed.) by Kandel, Schwartz, Jessell, Siegelbaum, Hudspeth — Chapters 53-55 on learning, memory, and synaptic plasticity. Gold standard for LTP mechanisms (lesson 7). Available in most university libraries.
-- **Stroke Recovery and Rehabilitation** (2nd ed.) edited by Joel Stein et al. (2020) — Clinical textbook covering evidence-based rehabilitation. Essential for lessons 12-23.
+- **Stroke Recovery and Rehabilitation** (2nd ed.) edited by Joel Stein et al. (2014) — Clinical textbook covering evidence-based rehabilitation. Essential for lessons 12-23.
 
 ### University Courses (Open Access)
 - **MIT 9.01 Introduction to Neuroscience** (OpenCourseWare) — https://ocw.mit.edu/courses/9-01-introduction-to-neuroscience-fall-2007/ — Lectures 19-21 cover learning, memory, and plasticity. Video lectures, notes, and exams available.
@@ -15,7 +15,7 @@
 - **Coursera: Understanding the Brain** (University of Chicago) — https://www.coursera.org/learn/neurobiology — Includes modules on neuroplasticity and neural development.
 
 ### Review Articles (Open Access)
-- **Nature Reviews Neuroscience** — https://www.nature.com/subjects/neuroplasticity — Curated collection of reviews on plasticity mechanisms, clinical applications, and emerging technologies.
+- **Nature Reviews Neuroscience** — Curated collection of reviews on plasticity mechanisms, clinical applications, and emerging technologies.
 - **Kolb et al. (2016) "Brain plasticity in the developing brain"** — https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5854417/ — Comprehensive review of developmental and adult plasticity. Good for lesson 4 (critical periods) and lesson 25 (pediatric).
 - **Cramer et al. (2011) "Harnessing neuroplasticity for clinical applications"** — https://pubmed.ncbi.nlm.nih.gov/21228773/ — Translational review linking mechanisms to rehabilitation. Excellent for lessons 12-23.
 - **Malenka & Bear (2004) "LTP and LTD: an embarrassment of riches"** — https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3753797/ — Classic review of LTP/LTD mechanisms. Dense but authoritative for lesson 7.
@@ -35,7 +35,7 @@
 - **Nature Video: "The brain that changes itself"** — https://www.youtube.com/watch?v=ELpfYCZa87g — Documentary-style explainer on neuroplasticity mechanisms.
 
 ### Interactive Tools
-- **3D Brain (Cold Spring Harbor Laboratory)** — https://www.3dbraincsh.org/ — Interactive 3D brain model with information on structures and functions. Use to orient students on brain anatomy.
+- **3D Brain (Cold Spring Harbor Laboratory)** — Interactive 3D brain model with information on structures and functions. Use to orient students on brain anatomy.
 - **Backyard Brains: Virtual Neurophysiology Lab** — https://backyardbrains.com/ — Simulations of action potentials, synaptic transmission, and plasticity. Hands-on learning for lesson 6-7.
 - **The Brain Atlas** — https://www.brainfacts.org/3d-brain — Interactive atlas from the Society for Neuroscience. Good for stroke lesion mapping (lesson 12).
 - **PubMed Central (PMC)** — https://www.ncbi.nlm.nih.gov/pmc/ — Open-access repository of biomedical literature. Teach students to search for and read primary research.

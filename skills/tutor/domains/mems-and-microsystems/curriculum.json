@@ -64,7 +64,10 @@
       "difficulty": 3,
       "type": "real-world",
       "resources": [
-        "https://ocw.mit.edu/courses/6-777j-design-and-fabrication-of-microelectromechanical-devices-spring-2007/resources/lecture-2/"
+        "https://www.youtube.com/watch?v=rA6T83FKuE8",
+        "https://www.youtube.com/watch?v=tM2_UFH1xcU",
+        "https://www.gwern.net/doc/science/1977-purcell.pdf",
+        "https://arxiv.org/html/2410.20648v1"
       ],
       "status": "pending"
     },
@@ -79,9 +82,7 @@
       ],
       "difficulty": 2,
       "type": "mini-lesson",
-      "resources": [
-        "https://www.nist.gov/publications/thermal-properties-mems-materials"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -129,9 +130,7 @@
       ],
       "difficulty": 3,
       "type": "teach-back",
-      "resources": [
-        "https://www.youtube.com/watch?v=F239v99cTM4"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -162,9 +161,7 @@
       ],
       "difficulty": 4,
       "type": "mini-lesson",
-      "resources": [
-        "https://www.youtube.com/watch?v=aW7ao8MvN9I"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -276,9 +273,7 @@
       ],
       "difficulty": 1,
       "type": "review",
-      "resources": [
-        "https://www.ece.rice.edu/~mhp2/publications/sensors_actuators_review.pdf"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -293,7 +288,9 @@
       "difficulty": 4,
       "type": "question",
       "resources": [
-        "https://ocw.mit.edu/courses/6-777j-design-and-fabrication-of-microelectromechanical-devices-spring-2007/resources/lecture-7/"
+        "https://arxiv.org/pdf/1603.02060",
+        "https://link.springer.com/doi/10.1186/s43067-020-00022-7",
+        "https://arxiv.org/pdf/2606.06796"
       ],
       "status": "pending"
     },
@@ -308,9 +305,7 @@
       ],
       "difficulty": 3,
       "type": "teach-back",
-      "resources": [
-        "https://www.comsol.com/model/electrostatic-comb-drive-72"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -342,10 +337,7 @@
       ],
       "difficulty": 3,
       "type": "real-world",
-      "resources": [
-        "https://www.ti.com/dlp-chip/getting-started.html",
-        "https://www.youtube.com/watch?v=7V4IjHWHfNI"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -361,8 +353,7 @@
       "difficulty": 5,
       "type": "mini-lesson",
       "resources": [
-        "https://www.analog.com/media/en/technical-documentation/app-notes/AN-1018.pdf",
-        "https://www.youtube.com/watch?v=0oEZpRvGYzg"
+        "https://www.analog.com/media/en/technical-documentation/app-notes/AN-1018.pdf"
       ],
       "status": "pending"
     },
@@ -393,9 +384,7 @@
       ],
       "difficulty": 2,
       "type": "review",
-      "resources": [
-        "https://www.bosch-sensortec.com/media/boschsensortec/downloads/application_notes_1/bst-mma150-an004.pdf"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -446,7 +435,6 @@
       "difficulty": 3,
       "type": "teach-back",
       "resources": [
-        "https://www.sandia.gov/mems/research-areas/reliability/",
         "https://ieeexplore.ieee.org/document/942846"
       ],
       "status": "pending"

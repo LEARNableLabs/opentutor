@@ -20,11 +20,11 @@ import { fileURLToPath } from 'url';
 import { execFileSync } from 'child_process';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const OUT = path.join(REPO, 'claude-web', 'opentutor.skill');
+const OUT = path.join(REPO, 'platforms', 'claude-web', 'opentutor.skill');
 const EPOCH = '202601010000.00';   // any fixed date; only reproducibility matters
 
 const CONTENTS = {
-  'opentutor/SKILL.md': 'claude-web/SKILL.md',
+  'opentutor/SKILL.md': 'platforms/claude-web/SKILL.md',
   'opentutor/references/teaching-method.md': 'skills/tutor/references/teaching-method.md',
   'opentutor/references/lesson-delivery.md': 'skills/tutor/references/lesson-delivery.md',
   'opentutor/references/curriculum-format.md': 'skills/tutor/references/curriculum-format.md',

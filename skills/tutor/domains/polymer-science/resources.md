@@ -240,3 +240,23 @@
 ### Musical Instrument Polymers
 - **Acoustic properties** of polymer-based instruments vs traditional materials  
   https://asa.scitation.org/journal/jasa
+
+## Lesson by lesson
+
+Every link was checked.
+
+### Lesson 4: What happens when free radicals meet monomers?
+- ▶ [Radical polymerization mechanism](https://www.youtube.com/watch?v=_8EkUZQRgbE) — It walks through initiation, propagation and termination in order, so you can watch a chain start, grow and stop\. I only saw the title and description, so check it before assigning it\.
+- ▶ [Radical polymerization: relating monomer and polymer structure](https://www.youtube.com/watch?v=5gkcSgtiNqs) — This lecture explains why the radical adds to a particular end of the monomer\. That choice sets the structure of the polymer you get\.
+- 📄 [Lesson 4: Free Radical Polymerization \(Part I\) – Penn State MATSE 202](https://courses.ems.psu.edu/matse202/book/export/html/524) — This open university lesson shows each stage of the radical chain with diagrams, including termination by combination and by disproportionation\.
+- 📄 [Radical polymerization – Wikipedia](https://en.wikipedia.org/wiki/Radical_polymerization) — It's a quick reference\. It also covers chain transfer, which destroys one radical and creates another, so the chain keeps going in a new place\.
+
+### Lesson 6: How do nylon and polyester actually form?
+- ▶ [Ep4 Step-growth polymerization, Carothers equation, molecular weight – UCSD NANO 134 \(Darren Lipomi\)](https://www.youtube.com/watch?v=fp2ISQD-8V4) — A university lecture that derives the Carothers equation\. It shows why step-growth polymers only reach high molecular weight very near full conversion\.
+- 📄 [Carothers equation – Wikipedia](https://en.wikipedia.org/wiki/Carothers_equation) — It gives Xn = 1/\(1−p\) and the modified form for unbalanced stoichiometry\. The equation was named for Wallace Carothers, who invented nylon\.
+- 📄 [Step Growth and Chain Growth – LibreTexts \(Schaller\)](https://chem.libretexts.org/Bookshelves/Organic_Chemistry/Polymer_Chemistry_%28Schaller%29/02%3A_Synthetic_Methods_in_Polymer_Chemistry/2.03%3A_Step_Growth_and_Chain_Growth) — This open textbook chapter covers step-growth chemistry and the stoichiometry limits on chain length\.
+
+### Lesson 7: Can you explain the key differences between chain-growth and step-growth polymerization?
+- ▶ [Lecture 2: Step Growth vs\. Chain Growth Polymerization Processes](https://www.youtube.com/watch?v=rNud5zePF_I) — A lecture that puts the two mechanisms side by side, which is the comparison this review lesson asks for\. I only saw the title and description\.
+- ▶ [Step-growth and Chain-growth Polymerizations](https://www.youtube.com/watch?v=vhw61pmRhio) — It covers both mechanisms and their kinetics in one video, so it works as a single review\.
+- 📄 [Step-growth vs\. chain-growth – NC State Advances in Polymer Science](https://ncstate.pressbooks.pub/advancesinpolymerscience/?p=1045) — An open chapter with a side-by-side comparison\. It points out that the names "chain" and "step" can mislead, and it links to practice problems\.

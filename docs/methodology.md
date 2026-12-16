@@ -35,9 +35,11 @@ answer before continuing.
 | **Follow-up** | Connects today to a concept from a different module | Interleaving: mixing topics beats blocking them, even though it feels worse |
 | **Application** | A real scenario where you explain *why* | Self-explanation is one of the most reliable effects in the literature |
 
-Then a confidence rating, 1–5, which feeds the next lesson.
+The tutor may ask "How confident are you, 1–5?" in passing, and the AI agent
+skill asks for one as a step. No surface records the rating yet: it isn't stored
+or used to adapt the next lesson.
 
-The length adapts: roughly 1 minute when you're accurate and moving fast, 3–5
+On Telegram, the length adapts: roughly 1 minute when you're accurate and moving fast, 3–5
 normally, 8–10 when you're struggling or ask to go deeper. It also branches
 mid-lesson — say "go deeper" and it expands, nail the diagnostic and it contracts.
 You can say "skip" at any point and it moves on without friction. Autonomy
@@ -93,19 +95,29 @@ Two mechanisms, and they don't run everywhere:
 
 ## Where the curriculum comes from
 
-Not from the model's memory. Each topic is researched across eight sources —
-arxiv, Semantic Scholar, OpenAlex, Wikipedia, university syllabi, YouTube, GitHub,
-and Wikipedia's concept graph — and the sources are cited in the lessons. A draft
-is then reviewed by a separate Critic agent and rewritten until it passes, up to
-three rounds.
+For a newly generated topic, the pipeline queries eight public sources — arXiv,
+Semantic Scholar, OpenAlex, Wikipedia, university syllabi, YouTube, GitHub, and
+Wikipedia's concept graph — and passes the available results to the builder.
+Some sources can fail or return no results, so research coverage varies. A
+separate Critic agent reviews the draft. The pipeline allows up to three
+build/review rounds: the initial draft and at most two revisions. Reaching that
+limit can still leave a course unapproved.
 
-A curriculum invented from a model's priors is exactly the failure this is built
-to avoid: fluent, plausible, and wrong in ways a beginner cannot detect.
+The 293 shipped courses are an existing AI-generated catalog. They have not all
+been rebuilt or approved by this pipeline, and their resource lists contain
+invented or dead links. Their presence in the catalog does not establish that
+their citations or claims were verified. A link resolving successfully does not
+show that it cites the right work or supports the lesson's claim.
+
+Research and automated critique help identify errors, but neither guarantees
+accuracy. These courses have not received a systematic subject-expert review.
 
 ## What it deliberately doesn't do
 
-- **No streaks or points.** Extrinsic rewards reliably crowd out the intrinsic
-  motivation that makes someone keep learning once the app is gone.
+- **No points, badges or leaderboards.** Extrinsic rewards reliably crowd out the
+  intrinsic motivation that makes someone keep learning once the app is gone. The
+  web shows a day streak (#292), but a broken one is never shown as lost: it simply
+  disappears until the next lesson starts a new one.
 - **No "you're doing great!" when you aren't.** Feedback that isn't calibrated is
   noise, and students learn to discount it.
 - **No lecture mode.** If you want an explanation without being asked anything
@@ -120,7 +132,8 @@ to avoid: fluent, plausible, and wrong in ways a beginner cannot detect.
 - **Difficulty adaptation is coarse** — a 1–5 scale moved by recent accuracy,
   not a per-concept mastery model.
 - **The confidence rating is self-reported**, and self-assessment is exactly what
-  novices are worst at. It's used as a weak signal, not a control input.
+  novices are worst at. It never changes a score: it shows the student how well
+  the two match, and puts a confident error first in line for review (#210).
 - **No long-term retention data.** Nothing here has been measured against a
   control group. The methods have evidence behind them; this particular
   implementation of them does not yet.

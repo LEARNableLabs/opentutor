@@ -50,7 +50,6 @@
 
 ### Books & Texts
 - *Good Flag, Bad Flag* (NAVA, 2006) — foundational design principles pamphlet
-- *The Art of the Flag* by Whitney Smith — comprehensive history and theory
 - *Flags Through the Ages and Across the World* by Smith — visual encyclopedia
 - *A Flag Worth Dying For* by Tim Marshall — geopolitics and symbolism
 

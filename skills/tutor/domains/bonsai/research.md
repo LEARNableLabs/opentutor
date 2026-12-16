@@ -46,7 +46,7 @@
 ### Books & Textbooks
 - **"Bonsai Techniques I & II"** by John Naka — comprehensive technical guide
 - **"The Art of Bonsai"** by Yuji Yoshimura & Giovanni M. Halford — classical aesthetics
-- **"Modern Bonsai Practice"** by Larry W. Jackel — science-based approach
+- **"Modern Bonsai Practice: 501 Principles of Good Bonsai Horticulture"** by Larry W. Morton — science-based approach
 - **"Bonsai: The Art of Growing and Keeping Miniature Trees"** by Peter Chan — practical intermediate guide
 
 ### Online Educational Platforms

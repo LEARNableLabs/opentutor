@@ -40,7 +40,7 @@
 
 ### Textbooks
 - **Physics of Glaciers** by Cuffey & Paterson — comprehensive standard text
-- **The Physics of Glaciers** by Hooke (4th ed.) — accessible introduction
+- **Principles of Glacier Mechanics** by Hooke (3rd ed.) — accessible introduction
 - **Glaciers and Glaciation** by Benn & Evans — field-oriented approach
 
 ### Online Courses

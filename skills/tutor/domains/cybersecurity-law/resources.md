@@ -5,7 +5,7 @@
 ### Textbooks and Treatises
 
 - **Cybersecurity Law (2nd ed, 2020)** by Jeff Kosseff — Comprehensive, accessible overview for technical and legal audiences. Covers CFAA, breach notification, privacy, surveillance. Excellent for intermediate students.
-  - Publisher: Wiley (https://www.wiley.com/en-us/Cybersecurity+Law%2C+2nd+Edition-p-9781119517207)
+  - Publisher: Wiley
 
 - **Information Privacy Law (7th ed, 2021)** by Daniel Solove & Paul Schwartz — Standard privacy law casebook. Detailed but readable. Strong on constitutional foundations and comparative approaches.
   - Publisher: Wolters Kluwer
@@ -13,7 +13,7 @@
 - **Computer Crime Law (5th ed, 2022)** (West Academic) — Authoritative treatise on CFAA, wire fraud, identity theft. Written for practitioners but accessible.
 
 - **Prosecuting Computer Crimes Manual** (DOJ) — Free government resource. Practical guidance on federal computer crime statutes.
-  - https://www.justice.gov/criminal-ccips/prosecuting-computer-crimes
+
 
 ### University Courses and Open Materials
 
@@ -77,10 +77,10 @@
   - YouTube, EFF Deeplinks blog
 
 - **Lawfare Podcast** — National security law, surveillance, cybercrime. Episodes on FISA, encryption, attribution.
-  - https://www.lawfaremedia.com/
+
 
 - **Privacy, Security, & OSINT Show** (IntelTechniques) — Practical privacy from investigator perspective
-  - https://inteltechniques.com/podcast.html
+
 
 - **DEF CON and Black Hat Talks** — Security conference presentations, many touch on legal issues (vulnerability disclosure, DMCA, CFAA)
   - YouTube channels: DEF CON Conference, Black Hat
@@ -91,7 +91,7 @@
   - https://cyberlaw.stanford.edu/
 
 - **GDPR Compliance Checker** (IAPP) — Self-assessment tools
-  - https://iapp.org/resources/article/gdpr-readiness-assessment/
+
 
 - **Privacy Simulator** (Future of Privacy Forum) — Scenario-based privacy decision-making
   - https://fpf.org/
@@ -149,7 +149,7 @@
 ### Blogs and News Sources
 
 - **Lawfare Blog** — National security law, deep legal analysis
-  - https://www.lawfaremedia.com/
+
 
 - **Krebs on Security** — Brian Krebs, investigative security journalism (breaches, cybercrime)
   - https://krebsonsecurity.com/
@@ -235,3 +235,12 @@
 - **Homomorphic encryption** — compute on encrypted data (GDPR by design?)
 - **Blockchain and smart contracts** — GDPR right to erasure vs immutability
 - Reading: Dwork & Roth, "The Algorithmic Foundations of Differential Privacy"
+
+## Lesson by lesson
+
+Every link was checked.
+
+### Lesson 16: How does FISA allow warrantless surveillance of Americans?
+- ▶ [3\.3 - The Foreign Intelligence Surveillance Act: Section 702](https://www.youtube.com/watch?v=yQp63LVbUGQ) — This is a law-professor walkthrough \(the search snippet credits Bobby Chesney of UT Law\) of how Section 702 began, how it changed over time, and which disputes remain, so it works as the foundation for the lesson\. I haven't watched it or checked its length\.
+- ▶ [Inside the FBI Podcast: Making Sense of FISA Section 702](https://www.youtube.com/watch?v=cAzi_bRSCq0) — It gives the government's side, with an FBI deputy director explaining what 702 is and isn't\. That lets students compare it with the critics' account\.
+- 📄 [Section 702 of the Foreign Intelligence Surveillance Act \(Brennan Center\)](https://www.brennancenter.org/our-work/research-reports/section-702-foreign-intelligence-surveillance-act) — It argues that targeting only foreigners still sweeps in Americans' communications, and it covers the deferential FISA Court and the 2019 Second Circuit concerns\.

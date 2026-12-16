@@ -1,7 +1,9 @@
 import { it, expect, vi } from 'vitest';
 import os from 'node:os';
+import { isDeepStrictEqual } from 'node:util';
 import { createClient } from '@supabase/supabase-js';
 import { SupabaseStore } from '../lib/core/supabase-store.js';
+import { completeLesson } from '../lib/core/lesson-completion.js';
 
 // #157 — readUser() and readProgress() took a database error for "no row yet",
 // and writeUser() and writeProgress() never looked at theirs. #170 — the same
@@ -10,15 +12,24 @@ import { SupabaseStore } from '../lib/core/supabase-store.js';
 // gets a 406 when there is no row, `.maybeSingle()` does not.
 
 // Each table's primary key: an upsert replaces the row with the same key.
-const KEYS = { kv: ['user_id', 'key'], lessons_completed: ['user_id', 'slug', 'day'], domain_files: ['user_id', 'slug', 'filename'], curricula: ['user_id', 'slug'] };
+const KEYS = {
+  kv: ['user_id', 'key'],
+  lessons_completed: ['user_id', 'slug', 'day'],
+  domain_files: ['user_id', 'slug', 'filename'],
+  curricula: ['user_id', 'slug'],
+  // #491: completion reads chat signals here. An empty table is a successful GET.
+  learning_events: ['user_id', 'id'],
+};
 
 /**
  * The store's tables. A request whose method, or "method table", is in `failing`
  * gets a database error back.
  */
-function postgrest({ failing = [] } = {}) {
+function postgrest({ failing = [], overlapProgress = false } = {}) {
   const tables = Object.fromEntries(Object.keys(KEYS).map((t) => [t, []]));
   const methods = [];
+  const progressReads = Promise.withResolvers();
+  let reads = 0;
   const fetch = async (url, init) => {
     const { pathname, searchParams } = new URL(url);
     const table = pathname.split('/').pop();
@@ -26,15 +37,40 @@ function postgrest({ failing = [] } = {}) {
     if (failing.includes(init.method) || failing.includes(`${init.method} ${table}`)) {
       return Response.json({ code: '42P01', message: `relation "${table}" does not exist`, details: null, hint: null }, { status: 404 });
     }
+    if (pathname.endsWith('/rpc/compare_and_set_kv')) {
+      const { p_user_id, p_key, p_expected, p_value } = JSON.parse(init.body);
+      const i = tables.kv.findIndex(({ user_id, key }) => user_id === p_user_id && key === p_key);
+      if (!isDeepStrictEqual(i < 0 ? null : tables.kv[i].value, p_expected)) return Response.json(false);
+      const row = { user_id: p_user_id, key: p_key, value: p_value };
+      if (i < 0) tables.kv.push(row); else tables.kv[i] = row;
+      return Response.json(true);
+    }
     const rows = tables[table];
     if (init.method === 'POST') {
       const row = JSON.parse(init.body);
       const i = rows.findIndex((r) => KEYS[table].every((k) => String(r[k]) === String(row[k])));
-      if (i < 0) rows.push(row); else rows[i] = row;
+      if (i < 0) rows.push(row);
+      else if (!new Headers(init.headers).get('Prefer')?.includes('resolution=ignore-duplicates')) rows[i] = row;
       return new Response(null, { status: 201 });
     }
-    // Every filter the store sends here is an equality, `column=eq.value`.
-    const found = rows.filter((r) => [...searchParams].every(([k, v]) => !v.startsWith('eq.') || String(r[k]) === v.slice(3)));
+    // The store filters on equality, `column=eq.value`, and on a list, `column=in.(a,b)` (#336).
+    const filtered = rows.filter((r) => [...searchParams].every(([k, v]) => {
+      const value = k === 'value->>turnVersion' ? r.value?.turnVersion : r[k];
+      if (v.startsWith('in.(')) return v.slice(4, -1).split(',').map((x) => x.replace(/^"|"$/g, '')).includes(String(value));
+      return !v.startsWith('eq.') || String(value) === v.slice(3);
+    }));
+    // A paged read (`.range()`) sends offset and limit, as PostgREST pages.
+    const offset = Number(searchParams.get('offset') ?? 0);
+    const limit = searchParams.has('limit') ? Number(searchParams.get('limit')) : Infinity;
+    const found = init.method === 'GET' ? filtered.slice(offset, offset + limit) : filtered;
+    if (init.method === 'PATCH') {
+      for (const row of found) Object.assign(row, JSON.parse(init.body));
+      return Response.json(found);
+    }
+    if (overlapProgress && table === 'kv' && searchParams.get('key') === 'eq.progress' && reads < 2) {
+      if (++reads === 2) progressReads.resolve();
+      await progressReads.promise;
+    }
     // `.single()` asks for exactly one object, and PostgREST refuses when there is none.
     const single = new Headers(init.headers).get('Accept')?.includes('vnd.pgrst.object');
     if (single && found.length !== 1) {
@@ -74,6 +110,24 @@ it('never writes progress over a read that failed', async () => {
   expect(change).not.toHaveBeenCalled();
   expect(methods).toEqual(['GET']);
   expect(rows[0].value).toEqual({ active_topics: ['knots'], history: [] });
+});
+
+it.each([false, true])('keeps concurrent topic reviews in the same progress row (seeded: %s)', async (seeded) => {
+  const { store } = postgrest({ overlapProgress: true });
+  if (seeded) await store.writeProgress({ active_topics: ['knots'], history: [] });
+  await Promise.all(['knots', 'algebra'].map((topicSlug) => completeLesson({
+    state: store,
+    topicSlug,
+    lesson: { day: 1, title: 'Review' },
+    session: { isReview: true, reviewConcept: 'basics', steps: ['diagnostic'], assessments: [{ step: 'diagnostic', score: 0.9 }] },
+  })));
+  const progress = await store.readProgress();
+  expect(progress.spaced_repetition).toMatchObject({
+    'knots::basics': { reps: 1 },
+    'algebra::basics': { reps: 1 },
+  });
+  expect(progress.active_topics).toEqual(seeded ? ['knots'] : []);
+  expect((await store.readKV('learner_record')).observations.map(({ topic }) => topic).sort()).toEqual(['algebra', 'knots']);
 });
 
 // ── #170: lesson state ─────────────────────────────────────

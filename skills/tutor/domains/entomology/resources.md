@@ -32,12 +32,12 @@
 
 - **Iowa State University Extension Entomology**
   - Practical resources on IPM, pollinators, and pest identification.
-  - https://hortnews.extension.iastate.edu/taxonomy/term/164
+
 
 - **Ask A Biologist (Arizona State University)**
   - Accessible articles, activities, and visuals for learners at all levels.
   - Especially good for insect anatomy, life cycles, and ecology.
-  - https://askabiologist.asu.edu/explore/insects
+
 
 - **Featured Creatures (University of Florida)**
   - Detailed species profiles: biology, identification, management.
@@ -201,7 +201,7 @@
 - **Kaufman Field Guide to Insects of North America** by Eric R. Eaton, Kenn Kaufman
   - Accessible, photo-based guide. Great for beginners.
 
-- **Peterson Field Guide to Insects of North America** by Donald J. Borror, Richard E. White
+- **A Field Guide to the Insects of America North of Mexico** by Donald J. Borror and Richard E. White (Peterson Field Guide)
   - Illustrated guide, more comprehensive than Kaufman.
 
 - **National Audubon Society Field Guide to Insects and Spiders**

@@ -51,9 +51,7 @@
       "concepts": ["polarization", "Jones vectors", "linear and circular polarization"],
       "difficulty": 3,
       "type": "mini-lesson",
-      "resources": [
-        "https://www.animations.physics.unsw.edu.au/jw/light/polarisation.html"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -64,8 +62,10 @@
       "difficulty": 2,
       "type": "real-world",
       "resources": [
-        "https://ocw.mit.edu/courses/8-03sc-physics-iii-vibrations-and-waves-fall-2016/resources/interference-of-electromagnetic-waves/",
-        "https://www.youtube.com/watch?v=6vFMo-kP7-c"
+        "https://www.pbs.org/video/why-red-bubbles-are-impossible-or-are-they-xsrqsj",
+        "https://micro.magnet.fsu.edu/primer/java/interference/soapbubbles/index.html",
+        "https://annex.exploratorium.edu/ronh/bubbles/bubble_colors.html",
+        "https://www.explainthatstuff.com/thin-film-interference.html"
       ],
       "status": "pending"
     },
@@ -124,7 +124,10 @@
       "difficulty": 3,
       "type": "question",
       "resources": [
-        "https://ocw.mit.edu/courses/8-03sc-physics-iii-vibrations-and-waves-fall-2016/resources/diffraction/"
+        "https://www.pbs.org/video/light-is-waves-crash-course-physics-39-reswy6",
+        "https://www.falstad.com/ripple/",
+        "https://openstax.org/books/college-physics-ap-courses/pages/27-2-huygenss-principle-diffraction",
+        "https://animations.physics.unsw.edu.au/jw/light/diffraction-shadows-beams-huygens.html"
       ],
       "status": "pending"
     },
@@ -219,10 +222,7 @@
       "concepts": ["shot noise", "photon counting", "quantum fluctuations"],
       "difficulty": 3,
       "type": "resource-drop",
-      "resources": [
-        "https://www.youtube.com/watch?v=qFBP8lYGSIg",
-        "https://qutip.org/docs/latest/guide/guide-states.html"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -243,8 +243,7 @@
       "difficulty": 4,
       "type": "mini-lesson",
       "resources": [
-        "https://ocw.mit.edu/courses/8-421-atomic-and-optical-physics-i-spring-2014/",
-        "https://www.youtube.com/watch?v=ZqkL_ZLQ7W0"
+        "https://ocw.mit.edu/courses/8-421-atomic-and-optical-physics-i-spring-2014/"
       ],
       "status": "pending"
     },
@@ -306,7 +305,6 @@
       "difficulty": 3,
       "type": "real-world",
       "resources": [
-        "https://www.youtube.com/watch?v=LaOHRoGwVEw",
         "https://qiskit.org/textbook/ch-algorithms/quantum-key-distribution.html"
       ],
       "status": "pending"

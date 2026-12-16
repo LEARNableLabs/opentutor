@@ -5,7 +5,7 @@
 
 ### Textbooks
 
-- **Guyton & Hall, *Textbook of Medical Physiology* (14th ed., 2020)**
+- **_Guyton and Hall Textbook of Medical Physiology_ by John E. Hall and Michael E. Hall (14th ed., 2020)**
   - Chapters 9-13 cover cardiac mechanics, hemodynamics, and regulation
   - Quantitative but accessible, excellent for intermediate learners
   - Gold standard medical physiology text
@@ -17,16 +17,16 @@
   - ~200 pages, focused entirely on cardiovascular system
   - [McGraw Hill](https://www.mhprofessional.com/cardiovascular-physiology-ninth-edition-9781259922879-usa)
 
-- **Berne & Levy, *Physiology* (7th ed., 2017)**
+- **_Berne & Levy Physiology_ edited by Bruce M. Koeppen and Bruce A. Stanton (7th ed., 2017)**
   - Chapters 12-18 cover cardiovascular system
   - More detailed than Guyton, includes cellular mechanisms
-  - [Elsevier](https://www.elsevier.com/books/berne-and-levy-physiology/koeppen/978-0-323-39394-2)
+  - Elsevier
 
 - **Nichols & O'Rourke, *McDonald's Blood Flow in Arteries* (6th ed., 2011)**
   - Definitive hemodynamics reference
   - Advanced treatment of wave propagation, impedance, compliance
   - For deep dives into vascular mechanics
-  - [CRC Press](https://www.routledge.com/McDonalds-Blood-Flow-in-Arteries-Sixth-Edition-Theoretical-Experimental/Nichols-ORourke-Vlachopoulos/p/book/9780340985014)
+  - CRC Press
 
 ### Online Courses & Textbooks
 
@@ -45,7 +45,7 @@
 - **PhysioNet — Teaching Resources**
   - Real physiological datasets (ECGs, hemodynamic waveforms)
   - Signal processing tutorials
-  - [https://physionet.org/about/teaching-resources/](https://physionet.org/about/teaching-resources/)
+
 
 ## Supplementary Resources (for engagement)
 
@@ -70,7 +70,6 @@
 
 - **Stanford Medcast — Cardiovascular Physiology Lectures**
   - University-level lectures, more formal but comprehensive
-  - [https://www.youtube.com/stanfordmedcast](https://www.youtube.com/user/stanfordmedcast)
 
 ### Interactive Tools & Simulations
 
