@@ -106,6 +106,50 @@ describe('sendDueReminders', () => {
     expect(await run(send, { now: new Date('2026-12-17T12:00:00Z') })).toMatchObject({ sent: 1 });
   });
 
+  const classOf = async (ids) => {
+    for (const id of ids) {
+      if (id !== 'ada') await provisionStudent(root, id);
+      await subscribe(id, { subscription: { ...SUB, endpoint: `${SUB.endpoint}-${id}` }, timeZone: 'Europe/Rome' });
+      dueOn(studentState(id), '2026-12-16');
+    }
+  };
+  const hangsFor = (slow) => vi.fn((subscription) => (subscription.endpoint.endsWith(slow)
+    ? new Promise(() => {}) // a push service that never answers
+    : Promise.resolve()));
+
+  it('keeps reminding others while a push service hangs', async () => {
+    await classOf(['ada', 'bob', 'cy', 'dee']);
+    const send = hangsFor('-ada');
+    const job = run(send, { concurrency: 2 });
+    await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(4));
+    expect(send.mock.calls.map(([sub]) => sub.endpoint.split('-').pop()).sort()).toEqual(['ada', 'bob', 'cy', 'dee']);
+    void job;
+  });
+
+  it('starts no one after its time budget and leaves them for the next run', async () => {
+    await classOf(['ada', 'bob', 'cy']);
+    let t = 0;
+    const send = vi.fn(async () => { t += 1000; });
+    expect(await run(send, { concurrency: 1, budgetMs: 1500, clock: () => t })).toMatchObject({ sent: 2, deferred: 1 });
+    expect(await run(send, { concurrency: 1, budgetMs: 1500, clock: () => t })).toMatchObject({ sent: 1, deferred: 0 });
+  });
+
+  it('starts from a different student each day', async () => {
+    await classOf(['ada', 'bob', 'cy']);
+    const first = async (now) => {
+      const send = vi.fn(async () => {});
+      await run(send, { concurrency: 1, now });
+      return send.mock.calls[0][0].endpoint.split('-').pop();
+    };
+    const days = ['2026-12-16', '2026-12-17', '2026-12-18'].map((d) => new Date(`${d}T12:00:00Z`));
+    const firsts = [];
+    for (const day of days) {
+      for (const id of ['ada', 'bob', 'cy']) dueOn(studentState(id), day.toISOString().slice(0, 10));
+      firsts.push(await first(day));
+    }
+    expect(new Set(firsts).size).toBe(3);
+  });
+
   it('sends nothing when nothing is due', async () => {
     dueOn(studentState('ada'), '2026-12-20');
     const send = vi.fn(async () => {});

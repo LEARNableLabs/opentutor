@@ -4,6 +4,10 @@ import { getState } from './init.js';
 import { bearerMatches } from './keepalive.js';
 import { sendDueReminders, webPushSender } from '../../lib/core/review-reminders.js';
 
+// The catalog function may run 60 s (vercel.json); stop starting sends well before that, and
+// leave room for sends already started (each times out after 10 s).
+const BUDGET_MS = 40_000;
+
 export function remindersHandler({ getStore = getState, sender = () => webPushSender() } = {}) {
   return async (req, res) => {
     res.setHeader('Cache-Control', 'private, no-store');
@@ -14,7 +18,7 @@ export function remindersHandler({ getStore = getState, sender = () => webPushSe
     const send = await sender();
     if (!send) return res.status(200).json({ ok: true, skipped: 'push is not configured' });
     try {
-      const result = await sendDueReminders({ root: await getStore(), getState: (id) => getStore(id), send });
+      const result = await sendDueReminders({ root: await getStore(), getState: (id) => getStore(id), send, budgetMs: BUDGET_MS });
       return res.status(200).json({ ok: true, ...result });
     } catch (err) {
       console.error('[reminders] run failed:', err.message);
