@@ -223,6 +223,12 @@ export class TelegramChannel extends BaseChannel {
     return this._call('setMyCommands', { commands });
   }
 
+  /** What Telegram shows in an empty chat with the bot (up to 512 characters) and on its profile (120). */
+  async setDescriptions({ description, shortDescription }) {
+    await this._call('setMyDescription', { description });
+    await this._call('setMyShortDescription', { short_description: shortDescription });
+  }
+
   async editMessageButtons(chatId, messageId, buttons = []) {
     return this._call('editMessageReplyMarkup', {
       chat_id: chatId,

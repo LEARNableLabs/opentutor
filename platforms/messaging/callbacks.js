@@ -21,6 +21,13 @@ export async function handleCallback(callbackQuery, channel, skills) {
   log.info({ callback: data, user_id: chatId }, 'callback received');
   await channel.answerCallback(cbId);
 
+  // The intro card's buttons (#623), each the same as typing its command.
+  if (data.startsWith('go:')) {
+    if (!usesSharedLessons(chatId) || callbackQuery.from?.id !== chatId) return;
+    const { handleIntroButton } = await import('./intro.js');
+    return handleIntroButton(data.slice(3), chatId, channel, skills);
+  }
+
   if (usesSharedLessons(chatId)) {
     if (callbackQuery.from?.id !== chatId) return;
     if (data.startsWith('sl:')) {

@@ -14,6 +14,8 @@ vi.mock('../../platforms/messaging/config.js', () => ({ PATHS, TELEGRAM: {} }));
 vi.mock('../../platforms/messaging/channels/telegram.js', () => ({
   TelegramChannel: class {
     registerCommands() {}
+    async setDescriptions() {}
+    async sendMessage() {}
     start() { startTelegram(); }
   },
 }));

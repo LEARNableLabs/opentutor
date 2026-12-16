@@ -35,6 +35,8 @@ vi.mock('../../platforms/messaging/onboarding.js', () => ({
   startOnboarding: vi.fn(),
 }));
 
+vi.mock('../../platforms/messaging/intro.js', () => ({ sendIntro: vi.fn() }));
+
 vi.mock('../../platforms/messaging/logger.js', () => ({
   log: {
     info: vi.fn(),
@@ -66,6 +68,8 @@ import { deliverNextLesson } from '../../platforms/messaging/lesson.js';
 import { startScheduler } from '../../platforms/messaging/scheduler.js';
 import { generateAndRegisterTopic } from '../../platforms/messaging/curriculum.js';
 import { getRepetitionSummary } from '../../platforms/messaging/spaced-repetition.js';
+import { sendIntro } from '../../platforms/messaging/intro.js';
+import { startOnboarding } from '../../platforms/messaging/onboarding.js';
 
 describe('isCommand', () => {
   it('returns true for slash commands', () => {
@@ -86,6 +90,17 @@ describe('handleCommand', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     channel = { sendMessage: vi.fn(), sendTyping: vi.fn() };
+  });
+
+  it('/start gives a returning student the intro card, and a new one onboarding (#623)', async () => {
+    readProgress.mockReturnValue({ active_topics: ['math'] });
+    await handleCommand('/start', 123, channel, new Map());
+    expect(sendIntro).toHaveBeenCalledWith(123, channel);
+    expect(startOnboarding).not.toHaveBeenCalled();
+    readProgress.mockReturnValue({ active_topics: [] });
+    await handleCommand('/start', 123, channel, new Map());
+    expect(startOnboarding).toHaveBeenCalled();
+    expect(sendIntro).toHaveBeenCalledTimes(1);
   });
 
   it('sends help text for /help', async () => {

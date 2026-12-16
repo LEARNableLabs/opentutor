@@ -118,6 +118,8 @@ TELEGRAM_MODE=polling npm run bot
 
 Set `TELEGRAM_CHAT_ID` for scheduled daily lessons. Keep this process running using your host's process manager. See `.env.example` for bot options.
 
+When the bot starts it sets its Telegram description and short description, and sends the owner's private chat an intro card: who the tutor is, the open lesson or the next one, reviews due, and buttons to carry on (#623). A new version always sends it; the same version at most once every six hours, so a restart loop can't flood the chat. It never goes to a group or a scoped student. A returning student's `/start` shows the same card, built from saved state with no model call.
+
 ### Owner dev mode (#479, #510)
 
 On a Linux host with Bubblewrap, Git and the selected CLI on `PATH`, set `BOT_DEV_MODE=1`,

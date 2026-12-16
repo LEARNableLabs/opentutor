@@ -146,6 +146,12 @@ export function answerSharedLesson(text, chatId, channel, options) {
   return inLessonChat(chatId, () => answer(text, chatId, channel, options));
 }
 
+/** The lesson this private chat has open, if any: its topic and current question (#623). */
+export async function openLesson(chatId) {
+  const { topicSlug, active } = await activeQuestion(await getSharedLessonState(chatId));
+  return active ? { topicSlug, view: active } : null;
+}
+
 async function activeQuestion(state) {
   const topicSlug = await state?.readKV(ACTIVE_TOPIC);
   const active = validTopicSlug(topicSlug) && await readActiveLessonView(state, topicSlug);
