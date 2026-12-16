@@ -71,13 +71,13 @@ describe('pushRequest', () => {
     expect(JSON.parse(studentState('ada').readKV('push_subscription'))).toEqual({ subscription: SUB, timeZone: 'Europe/Rome' });
     const [row] = root.listKV(PUSH_INDEX);
     expect(row.key).toBe('push_sub:ada');
-    expect(JSON.parse(row.value)).toEqual({ sub: expect.stringMatching(/^[\w-]{22}$/), tz: 'Europe/Rome' });
+    expect(JSON.parse(row.value)).toEqual({ sub: expect.stringMatching(/^[\w-]{22}$/) }); // no endpoint, no time zone
     expect(row.value).not.toContain('fcm.googleapis.com'); // no endpoint in the shared store
     expect(root.readKV('push_subscription')).toBeFalsy();
 
     await pushRequest({ state: studentState('ada'), root, userId: 'ada' }, { method: 'DELETE', env: ENV });
     expect(studentState('ada').readKV('push_subscription')).toBeFalsy();
-    expect(JSON.parse(root.readKV('push_sub:ada'))).toEqual({ tz: 'Europe/Rome' }); // no subscription left to name
+    expect(JSON.parse(root.readKV('push_sub:ada'))).toEqual({}); // no subscription left to name
   });
 
   it('drops a time zone the browser could not have sent', async () => {
@@ -228,12 +228,31 @@ describe('sendDueReminders', () => {
     expect(await run(vi.fn(async () => {}))).toMatchObject({ sent: 1 });
   });
 
-  it('drops the index row of a student who is gone or whose subscription is', async () => {
+  it('drops the index row of a student who is gone, and keeps a turned-off one', async () => {
     root.writeKV('push_sub:nobody', '{}');
     await pushRequest({ state: studentState('ada'), root, userId: 'ada' }, { method: 'DELETE', env: ENV });
     const send = vi.fn(async () => {});
-    expect(await run(send)).toMatchObject({ checked: 2, removed: 2, sent: 0 });
-    expect(root.listKV(PUSH_INDEX)).toEqual([]);
+    expect(await run(send)).toMatchObject({ checked: 2, removed: 1, sent: 0 });
+    expect(root.listKV(PUSH_INDEX)).toEqual([{ key: 'push_sub:ada', value: '{}' }]);
+  });
+
+  it('keeps today\'s claim when reminders go off and on again during a run (#593)', async () => {
+    // Turned off yesterday after a reminder, then a run reads that row and pauses.
+    dueOn(studentState('ada'), '2026-12-15'); // due yesterday, still due today
+    const send = vi.fn(async () => {});
+    expect(await run(send, { now: new Date('2026-12-15T12:00:00Z') })).toMatchObject({ sent: 1 });
+    await pushRequest({ state: studentState('ada'), root, userId: 'ada' }, { method: 'DELETE', env: ENV });
+    const listKV = root.listKV.bind(root);
+    let resume;
+    const paused = new Promise((r) => { resume = r; });
+    const slow = Object.create(root, { listKV: { value: async (p) => { const rows = listKV(p); await paused; return rows; } } });
+    const stale = sendDueReminders({ root: slow, getState: async (id) => studentState(id), send, now: NOON });
+    await subscribe('ada'); // on again, and another run sends today's reminder
+    expect(await run(send)).toMatchObject({ sent: 1 });
+    resume();
+    await stale;
+    expect(await run(send)).toMatchObject({ sent: 0 }); // the claim survived
+    expect(send).toHaveBeenCalledTimes(2);
   });
 
   it('never reminds someone who is not a student here, whatever their store still holds', async () => {
