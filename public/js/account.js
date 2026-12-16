@@ -1,9 +1,11 @@
 import {
   $, storage, clearDemoDraft, clearLessonDrafts, nativeFetch, postAccountAction,
 } from './state.js';
+import { forgetRemindersHere } from './reminders.js';
 
 export function initAccount(ctx) {
 $('#btn-signout').addEventListener('click', async () => {
+  await forgetRemindersHere(); // the next person on this browser must not get this student's reminders (#593)
   const res=await nativeFetch('/api/account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'logout'})});
   if (res.ok) {
     clearDemoDraft();

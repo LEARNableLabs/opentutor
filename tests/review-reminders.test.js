@@ -3,7 +3,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { TutorStore } from '../lib/core/store.js';
-import { provisionStudent } from '../lib/core/students.js';
+import { decommissionStudent, provisionStudent } from '../lib/core/students.js';
 import { registerConcepts } from '../lib/core/spaced-repetition.js';
 import { PUSH_INDEX, pushRequest, sendDueReminders, validSubscription } from '../lib/core/review-reminders.js';
 import { remindersHandler } from '../api/_lib/reminders.js';
@@ -158,7 +158,7 @@ describe('sendDueReminders', () => {
   it('sends nothing when nothing is due', async () => {
     dueOn(studentState('ada'), '2026-12-20');
     const send = vi.fn(async () => {});
-    expect(await run(send)).toMatchObject({ sent: 0, removed: 0 });
+    expect(await run(send)).toMatchObject({ sent: 0 });
     expect(send).not.toHaveBeenCalled();
   });
 
@@ -219,7 +219,8 @@ describe('sendDueReminders', () => {
     const send = vi.fn(async () => {});
     expect(await run(send)).toMatchObject({ sent: 1 });
     await pushRequest({ state: studentState('ada'), root, userId: 'ada' }, { method: 'DELETE', env: ENV });
-    expect(await run(send)).toMatchObject({ removed: 0 }); // the row outlives the day it was used
+    expect(await run(send)).toMatchObject({ sent: 0 });
+    expect(JSON.parse(root.readKV('push_sub:ada'))).toEqual({ last: '2026-12-16' }); // the row keeps the day
     await subscribe('ada');
     expect(await run(send)).toMatchObject({ sent: 0 });
     expect(await run(send, { now: new Date('2026-12-17T12:00:00Z') })).toMatchObject({ sent: 1 });
@@ -233,26 +234,15 @@ describe('sendDueReminders', () => {
     expect(await run(vi.fn(async () => {}))).toMatchObject({ sent: 1 });
   });
 
-  it('drops the index row of a student who is gone, and keeps a turned-off one', async () => {
+  it('never deletes a row itself: decommissioning removes it, while the account cannot subscribe', async () => {
     root.writeKV('push_sub:nobody', '{}');
     await pushRequest({ state: studentState('ada'), root, userId: 'ada' }, { method: 'DELETE', env: ENV });
     const send = vi.fn(async () => {});
-    expect(await run(send)).toMatchObject({ checked: 2, removed: 1, sent: 0 });
-    expect(root.listKV(PUSH_INDEX)).toEqual([{ key: 'push_sub:ada', value: '{}' }]);
-  });
-
-  it('still reminds a student whose row lost its subscription to an overlapping turn-off (#593)', async () => {
-    dueOn(studentState('ada'), '2026-12-16');
-    // Browser A's turn-off cleared the row just after browser B saved a new subscription.
-    await subscribe('ada', { subscription: { ...SUB, endpoint: `${SUB.endpoint}-b` }, timeZone: 'Europe/Rome' });
-    root.writeKV('push_sub:ada', '{}');
-    const get = await pushRequest({ state: studentState('ada'), root, userId: 'ada' }, { method: 'GET', env: ENV });
-    expect(get.body).toMatchObject({ subscribed: true });
-    const send = vi.fn(async () => {});
-    expect(await run(send)).toMatchObject({ sent: 1 });
-    expect(send.mock.calls[0][0].endpoint).toBe(`${SUB.endpoint}-b`);
-    expect(JSON.parse(root.readKV('push_sub:ada'))).toMatchObject({ sub: expect.any(String), last: '2026-12-16' });
-    expect(await run(send)).toMatchObject({ sent: 0 });
+    expect(await run(send)).toMatchObject({ checked: 2, sent: 0 });
+    expect(root.listKV(PUSH_INDEX).map((r) => r.key)).toEqual(['push_sub:ada', 'push_sub:nobody']);
+    await subscribe('ada');
+    await decommissionStudent(root, 'ada');
+    expect(root.readKV('push_sub:ada')).toBeFalsy();
   });
 
   it('keeps today\'s claim when reminders go off and on again during a run (#593)', async () => {
@@ -274,23 +264,26 @@ describe('sendDueReminders', () => {
     expect(send).toHaveBeenCalledTimes(2);
   });
 
-  it('keeps the row of an account re-enabled and subscribed while its cleanup ran (#593)', async () => {
+  it('skips a disabled student, and reminds them again once re-enabled (#593)', async () => {
     dueOn(studentState('ada'), '2026-12-16');
     const send = vi.fn(async () => {});
-    expect(await run(send, { now: new Date('2026-12-16T09:00:00Z') })).toMatchObject({ sent: 1 });
-    const [{ value: before }] = root.listKV(PUSH_INDEX);
+    const before = root.readKV('push_sub:ada');
     await setStatus('ada', 'disabled');
-    // The run deletes the disabled account's row; meanwhile the account is re-enabled and subscribes.
-    const deleteKV = root.deleteKV.bind(root);
-    const racing = Object.create(root, { deleteKV: { value: async (key) => {
-      await setStatus('ada', 'active');
-      await subscribe('ada');
-      return deleteKV(key);
-    } } });
-    expect(await sendDueReminders({ root: racing, getState: async (id) => studentState(id), send, now: NOON })).toMatchObject({ removed: 0 });
-    expect(JSON.parse(root.readKV('push_sub:ada'))).toEqual({ ...JSON.parse(before), sub: expect.any(String) }); // back, with today's claim
     expect(await run(send)).toMatchObject({ sent: 0 });
-    expect(await run(send, { now: new Date('2026-12-17T12:00:00Z') })).toMatchObject({ sent: 1 });
+    expect(root.readKV('push_sub:ada')).toBe(before); // untouched: no delete to race a re-enable
+    await setStatus('ada', 'active');
+    expect(await run(send)).toMatchObject({ sent: 1 });
+  });
+
+  it('claims no one once its time budget is spent, even a student it had started on', async () => {
+    dueOn(studentState('ada'), '2026-12-16');
+    let t = 0;
+    const slowRoot = Object.create(root, { readKV: { value: (key) => { t += 600; return root.readKV(key); } } });
+    const send = vi.fn(async () => {});
+    const result = await sendDueReminders({ root: slowRoot, getState: async (id) => studentState(id), send, now: NOON, budgetMs: 500, clock: () => t });
+    expect(result).toMatchObject({ sent: 0, deferred: 1 });
+    expect(JSON.parse(root.readKV('push_sub:ada')).last).toBeUndefined(); // the day is still free
+    expect(await run(send)).toMatchObject({ sent: 1 });
   });
 
   it('never reminds someone who is not a student here, whatever their store still holds', async () => {
@@ -298,9 +291,8 @@ describe('sendDueReminders', () => {
     dueOn(studentState('bob'), '2026-12-16');
     dueOn(studentState('ada'), '2026-12-20');
     const send = vi.fn(async () => {});
-    expect(await run(send)).toMatchObject({ checked: 2, removed: 1, sent: 0 });
-    expect(send).not.toHaveBeenCalled();
-    expect(root.listKV(PUSH_INDEX).map((r) => r.key)).toEqual(['push_sub:ada']);
+    expect(await run(send)).toMatchObject({ checked: 2, sent: 0 });
+    expect(send).toHaveBeenCalledTimes(0); // bob's row stays, inert, until an operator removes bob
   });
 
   it('reminds the owner of a single-user install', async () => {

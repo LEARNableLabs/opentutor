@@ -59,11 +59,14 @@ async function turnOn(toggle) {
   // A subscription the push service retired, or one made for other keys, is replaced.
   const status = await fetch('/api/user?push=1').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
   let subscription = await reg.pushManager.getSubscription();
-  if (subscription && status.retired) {
+  const wanted = keyBytes($('#review-reminders').dataset.publicKey);
+  const held = subscription?.options?.applicationServerKey;
+  const sameKey = !!held && held.byteLength === wanted.length && new Uint8Array(held).every((b, i) => b === wanted[i]);
+  if (subscription && (status.retired || !sameKey)) {
     await subscription.unsubscribe().catch(() => {});
     subscription = null;
   }
-  subscription ||= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes($('#review-reminders').dataset.publicKey) });
+  subscription ||= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: wanted });
   const res = await fetch('/api/user?push=1', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -105,4 +108,23 @@ $('#reminders-toggle')?.addEventListener('change', async (event) => {
 
 export function loadReminders() {
   return load().catch(() => {});
+}
+
+/**
+ * On sign-out: reminders are for whoever is signed in on this browser, so the next person here
+ * must not get them. Turns them off if this browser holds them, and drops its push subscription.
+ * Never throws: signing out must not depend on it.
+ */
+export async function forgetRemindersHere() {
+  try {
+    if (!supported()) return;
+    const local = await localSubscription();
+    if (!local) return;
+    const res = await fetch('/api/user?push=1');
+    const data = res.ok ? await res.json() : {};
+    if (data.endpoint && data.endpoint === local.endpoint) await fetch('/api/user?push=1', { method: 'DELETE' });
+    await local.unsubscribe();
+  } catch {
+    // Signing out goes ahead.
+  }
 }
