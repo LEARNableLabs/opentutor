@@ -250,6 +250,15 @@ describe('sendDueReminders', () => {
     expect(await run(vi.fn(async () => {}))).toMatchObject({ sent: 1 });
   });
 
+  it('keeps the day claimed when a send gets no answer, since it may have been delivered (#593)', async () => {
+    dueOn(studentState('ada'), '2026-12-16');
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await run(vi.fn(async () => { throw new Error('socket hang up'); }))).toMatchObject({ sent: 0, failed: 1 });
+    const send = vi.fn(async () => {});
+    expect(await run(send)).toMatchObject({ sent: 0 });
+    expect(await run(send, { now: new Date('2026-12-17T12:00:00Z') })).toMatchObject({ sent: 1 }); // tomorrow as usual
+  });
+
   it('signing out of one browser leaves the subscription another browser saved since (#593)', async () => {
     const other = { ...SUB, endpoint: 'https://fcm.googleapis.com/fcm/send/other' };
     const remove = (endpoint) => pushRequest({ state: studentState('ada'), root, userId: 'ada' }, { method: 'DELETE', endpoint, env: ENV });

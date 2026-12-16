@@ -255,3 +255,37 @@ it('after logout, keeps a subscription someone signed in on another tab has save
   await dropBrowserSubscription();
   expect(b.fresh.unsubscribe).not.toHaveBeenCalled();
 });
+
+it('an opt-in stalled on its status check leaves alone the subscription a retry saved after a failed sign-out', async () => {
+  const b = browser({});
+  const { loadReminders, forgetRemindersHere, signOutFailed } = await import('../public/js/reminders.js');
+  await loadReminders();
+  let answer;
+  const slow = new Promise((resolve) => { answer = resolve; });
+  fetch.mockImplementationOnce(async () => { await slow; return { ok: true, json: async () => ({ configured: true, publicKey: KEY, subscribed: false, retired: false, endpoint: null }) }; });
+  const toggle = b.node('reminders-toggle');
+  toggle.checked = true;
+  const first = toggle.listeners.change({ currentTarget: toggle }); // stalls on its status check
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  const leaving = forgetRemindersHere();
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  await signOutFailed();
+  toggle.checked = true;
+  await toggle.listeners.change({ currentTarget: toggle }); // the retry saves a subscription
+  expect(b.calls.filter((c) => c.method === 'POST')).toHaveLength(1);
+  answer(); // the first one's old status arrives
+  await Promise.all([first, leaving]);
+  expect(b.fresh.unsubscribe).not.toHaveBeenCalled();
+  expect(toggle.checked).toBe(true);
+});
+
+it('after logout, a lookup that does not answer within a second does not keep the subscription', async () => {
+  const b = browser({});
+  const { dropBrowserSubscription } = await import('../public/js/reminders.js');
+  await b.pushManager.subscribe({});
+  fetch.mockImplementationOnce(() => new Promise(() => {}));
+  const started = Date.now();
+  await dropBrowserSubscription();
+  expect(b.fresh.unsubscribe).toHaveBeenCalled();
+  expect(Date.now() - started).toBeLessThan(1900);
+});

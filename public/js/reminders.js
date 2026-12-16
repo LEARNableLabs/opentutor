@@ -67,6 +67,9 @@ async function turnOn(toggle) {
   // A sign-out started since, even one that has failed, cancels this opt-in where it stands.
   const attempt = signOutAttempt;
   const cancelled = () => signingOut || attempt !== signOutAttempt;
+  // While the sign-out is still going, this opt-in is undone. Once it has failed, a retry may
+  // own the switch and the browser's subscription, so they are left as they are.
+  const stop = () => { if (signingOut) toggle.checked = false; };
   const permission = await Notification.requestPermission();
   if (permission !== 'granted') {
     toggle.checked = false;
@@ -74,12 +77,15 @@ async function turnOn(toggle) {
     return;
   }
   const reg = await registration();
-  if (cancelled()) { toggle.checked = false; return; }
+  if (cancelled()) return stop();
   // A subscription the push service retired, one made for other keys, or one this student's
   // server record doesn't name (left by someone whose session ended here without signing out)
   // is replaced: a browser's subscription must not reach two students.
   const status = await fetch('/api/user?push=1').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
   let subscription = await reg.pushManager.getSubscription();
+  // Checked again before touching the browser's subscription: a retry made after a failed
+  // sign-out may own it by now.
+  if (cancelled()) return stop();
   const wanted = keyBytes($('#review-reminders').dataset.publicKey);
   const held = subscription?.options?.applicationServerKey;
   const sameKey = !!held && held.byteLength === wanted.length && new Uint8Array(held).every((b, i) => b === wanted[i]);
@@ -89,9 +95,8 @@ async function turnOn(toggle) {
   }
   subscription ||= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: wanted });
   if (cancelled()) {
-    toggle.checked = false;
-    await subscription.unsubscribe().catch(() => {});
-    return;
+    if (signingOut) await subscription.unsubscribe().catch(() => {});
+    return stop();
   }
   let res;
   try {
@@ -208,8 +213,9 @@ export async function dropBrowserSubscription() {
     const local = await localSubscription();
     if (!local) return;
     // Someone who signed in on another tab since may already have saved this one: theirs stays.
-    const res = await fetch('/api/user?push=1').catch(() => null);
-    const status = res?.ok ? await res.json().catch(() => null) : null;
+    // The lookup gets one second, well inside the sign-out's budget; without an answer, it goes.
+    const lookup = fetch('/api/user?push=1').then((res) => (res.ok ? res.json() : null)).catch(() => null);
+    const status = await Promise.race([lookup, new Promise((resolve) => setTimeout(() => resolve(null), 1000))]);
     if (status?.endpoint && status.endpoint === local.endpoint) return;
     await local.unsubscribe();
   } catch {
