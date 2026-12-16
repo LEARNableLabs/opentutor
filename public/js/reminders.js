@@ -28,6 +28,11 @@ const removeHere = (endpoint) => fetch(`/api/user?push=1&endpoint=${encodeURICom
 // Sign-out stops a pending opt-in from saving this browser for the student who is leaving.
 let signingOut = false;
 let pending = null;
+// Each sign-out attempt, and each switch change, outdates the work started before it: a cleanup
+// from a sign-out that failed, or a load that started before the student flipped the switch,
+// must not act on what came after.
+let signOutAttempt = 0;
+let loadGeneration = 0;
 
 async function localSubscription() {
   const reg = await navigator.serviceWorker.getRegistration('/sw.js');
@@ -38,6 +43,7 @@ async function load() {
   const box = $('#review-reminders');
   const toggle = $('#reminders-toggle');
   if (!box || !toggle || !supported()) return;
+  const generation = ++loadGeneration;
   const res = await fetch('/api/user?push=1');
   if (!res.ok) return;
   const data = await res.json();
@@ -46,6 +52,7 @@ async function load() {
   box.dataset.publicKey = data.publicKey;
   // On only in the browser that holds the saved subscription: reminders go to one browser.
   const local = await localSubscription().catch(() => null);
+  if (generation !== loadGeneration) return; // the switch changed since: this answer is old
   toggle.checked = !!data.subscribed && Notification.permission === 'granted' && local?.endpoint === data.endpoint;
   if (data.retired) show('Reminders stopped reaching this browser. Turn them on again to renew them.');
   else if (data.subscribed && !toggle.checked) show('Reminders are on in another browser. Turning them on here moves them to this one.');
@@ -109,6 +116,7 @@ async function turnOff(toggle) {
 
 $('#reminders-toggle')?.addEventListener('change', async (event) => {
   const toggle = event.currentTarget;
+  loadGeneration++;
   toggle.disabled = true;
   try {
     pending = toggle.checked ? turnOn(toggle) : turnOff(toggle);
@@ -126,29 +134,33 @@ export function loadReminders() {
   return load().catch(() => {});
 }
 
+/** Logout failed and the student is still here: opt-ins work again, and the switch shows the truth. */
+export function signOutFailed() {
+  signOutAttempt++; // the failed attempt's cleanup, if still running, stops where it is
+  signingOut = false;
+  return loadReminders();
+}
+
 /**
  * On sign-out: reminders are for whoever is signed in on this browser, so the next person here
  * must not get them. Turns them off if this browser holds them, and drops its push subscription.
  * Never throws: signing out must not depend on it.
  */
-/** Logout failed and the student is still here: opt-ins work again, and the switch shows the truth. */
-export function signOutFailed() {
-  signingOut = false;
-  return loadReminders();
-}
 
 export async function forgetRemindersHere() {
   try {
     if (!supported()) return;
+    const attempt = ++signOutAttempt;
     signingOut = true;
     // This browser stops receiving first, before waiting on anything, so a failed or stalled
     // request can't leave it subscribed. An opt-in that subscribes after this sees the flag
     // and unsubscribes itself.
     const local = await localSubscription().catch(() => null);
+    if (attempt !== signOutAttempt) return;
     await local?.unsubscribe().catch(() => {});
     // An opt-in already saving finishes first, so the removal below finds what it saved.
     await pending?.catch(() => {});
-    if (local) await removeHere(local.endpoint);
+    if (local && attempt === signOutAttempt) await removeHere(local.endpoint);
   } catch {
     // Signing out goes ahead.
   }

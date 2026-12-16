@@ -328,6 +328,31 @@ describe('sendDueReminders', () => {
     expect(write).not.toHaveBeenCalled();
   });
 
+  it('sends nothing to a subscription the index row does not name (#593)', async () => {
+    // ada opted in; then a late write the index never accepted (a revoked legacy token's save)
+    // overwrote the store with another browser's subscription.
+    await subscribe('ada');
+    const stray = { ...SUB, endpoint: 'https://fcm.googleapis.com/fcm/send/stray' };
+    studentState('ada').writeKV('push_subscription', JSON.stringify({ subscription: stray }));
+    dueOn(studentState('ada'), '2026-12-16');
+    const send = vi.fn(async () => {});
+    expect(await run(send)).toMatchObject({ sent: 0 });
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('a save landing inside an unconditional turn-off still ends up indexed and reminded (#593)', async () => {
+    await subscribe('ada');
+    const other = { ...SUB, endpoint: 'https://fcm.googleapis.com/fcm/send/other' };
+    const state = studentState('ada');
+    const del = state.deleteKV.bind(state);
+    state.deleteKV = async (k) => { await del(k); await subscribe('ada', { subscription: other }); };
+    await pushRequest({ state, root, userId: 'ada' }, { method: 'DELETE', env: ENV });
+    dueOn(studentState('ada'), '2026-12-16');
+    const send = vi.fn(async () => {});
+    expect(await run(send)).toMatchObject({ sent: 1 });
+    expect(send.mock.calls[0][0].endpoint).toBe(other.endpoint);
+  });
+
   it('never deletes a row itself: decommissioning removes it, while the account cannot subscribe', async () => {
     root.writeKV('push_sub:nobody', '{}');
     await pushRequest({ state: studentState('ada'), root, userId: 'ada' }, { method: 'DELETE', env: ENV });

@@ -135,3 +135,40 @@ it('after a failed logout, reminders can be turned on again', async () => {
   expect(b.calls.some((c) => c.method === 'POST')).toBe(true);
   expect(toggle.checked).toBe(true);
 });
+
+it('a stalled cleanup from a failed sign-out leaves a later opt-in alone', async () => {
+  const b = browser({ held: { endpoint: 'https://fcm.googleapis.com/fcm/send/old', key: bytes(KEY) } });
+  const { loadReminders, forgetRemindersHere, signOutFailed } = await import('../public/js/reminders.js');
+  await loadReminders();
+  const real = navigator.serviceWorker.getRegistration;
+  let resume;
+  navigator.serviceWorker.getRegistration = () => {
+    navigator.serviceWorker.getRegistration = real; // only this first call stalls
+    return new Promise((resolve) => { resume = () => resolve(real()); });
+  };
+  const stale = forgetRemindersHere(); // stalls; the sign-out times out and logout fails
+  await signOutFailed();
+  const toggle = b.node('reminders-toggle');
+  toggle.checked = true;
+  await toggle.listeners.change({ currentTarget: toggle }); // replaces the old subscription
+  resume();
+  await stale;
+  expect(b.fresh.unsubscribe).not.toHaveBeenCalled();
+  expect(b.calls.some((c) => c.method === 'DELETE')).toBe(false);
+});
+
+it('a slow load does not uncheck a switch the student turned on meanwhile', async () => {
+  const b = browser({});
+  const { loadReminders } = await import('../public/js/reminders.js');
+  await loadReminders();
+  const toggle = b.node('reminders-toggle');
+  let answer;
+  const slow = new Promise((resolve) => { answer = resolve; });
+  fetch.mockImplementationOnce(async () => { await slow; return { ok: true, json: async () => ({ configured: true, publicKey: KEY, subscribed: false, retired: false, endpoint: null }) }; });
+  const loading = loadReminders();
+  toggle.checked = true;
+  await toggle.listeners.change({ currentTarget: toggle });
+  answer();
+  await loading;
+  expect(toggle.checked).toBe(true);
+});
