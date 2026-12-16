@@ -169,7 +169,7 @@ async function switchQuickly(page) {
     ]), 200);
     await switchCourse(page, economics);
     await page.locator('#btn-next').click();
-    await lesson(page, /Bounded rationality/);
+    await lesson(page, /perfectly rational shopper/);
     const late = page.waitForResponse((response) => response.url().endsWith('/api/lesson')
       && response.request().postDataJSON()?.topicSlug === radio);
     newerRendered.resolve();
@@ -178,7 +178,7 @@ async function switchQuickly(page) {
     // Let Chrome deliver the completed stream to the app before checking the rendered choice.
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
     assert.equal(await page.locator('#active-topic').inputValue(), economics);
-    assert.match(await page.locator('#lesson-meta').innerText(), /Bounded rationality/);
+    assert.match(await page.locator('#lesson-meta').innerText(), /perfectly rational shopper/);
   } finally {
     newerRendered.resolve();
     await page.unroute(lessonRoute, handle);
