@@ -24,15 +24,20 @@ export function transcriptMarkdown(c) {
 
 /**
  * Per-dimension means over `cases`. Against a base, both columns use only the lessons both sides
- * scored on that dimension, so a case that failed on one side cannot move the difference.
+ * scored on that dimension, so a case that failed on one side cannot move the difference. A case
+ * id names a day of a course; when a rebuild put another lesson on that day, the two sides taught
+ * different lessons and are not paired (#338).
  */
+export const sameLesson = (c, b) => !c?.title || !b?.title || c.title === b.title;
+
 export function summarize(head, base) {
-  const other = new Map((base || []).map((c) => [c.id, c]));
+  const other = new Map((base || []).filter(Boolean).map((c) => [c.id, c]));
   return Object.fromEntries([...DIMENSIONS, 'overall'].map((d) => {
     const value = (c) => (!c?.scores ? null : d === 'overall' ? caseMean(c) : c.scores[d]?.score ?? null);
     // "overall" averages the dimensions both sides scored, for the same reason.
     const pair = (c) => {
-      const b = other.get(c.id);
+      const found = other.get(c.id);
+      const b = sameLesson(c, found) ? found : null;
       if (d !== 'overall' || !c.scores || !b?.scores) return [value(c), value(b)];
       const shared = DIMENSIONS.filter((k) => c.scores[k] && b.scores[k]);
       return [mean(shared.map((k) => c.scores[k].score)), mean(shared.map((k) => b.scores[k].score))];
@@ -58,6 +63,10 @@ export function buildReport({ runs, usage, bound, notes = [], inComment = false,
   const worst = head.filter((c) => c.scores).sort((a, b) => caseMean(a) - caseMean(b)).slice(0, 5);
   const failed = Object.entries(runs).flatMap(([name, cases]) => cases.filter((c) => c.error)
     .map((c) => `- ${name}/${c.id}${inComment ? '' : `: ${c.error.replace(/\s+/g, ' ')}`}`));
+  const unpaired = base ? [...new Set(head.filter((c) => {
+    const b = base.find((x) => x?.id === c.id);
+    return b && !sameLesson(c, b);
+  }).map((c) => `- ${c.lesson}: base taught “${base.find((x) => x?.id === c.id).title}”, head “${c.title}”`))] : [];
   const ended = Object.entries(runs).map(([name, cases]) => `${name} ${cases.filter((c) => c.ended).length}/${cases.length}`).join(', ');
   return [
     '# Lesson eval',
@@ -65,6 +74,7 @@ export function buildReport({ runs, usage, bound, notes = [], inComment = false,
     `Scores run from 1 to 5, higher is better; n is the number of lesson runs behind a row. A report, not a pass/fail gate.`,
     '## All students', table(summarize(head, base), !!base),
     ...personas.flatMap((p) => [`## ${p}`, table(summarize(head.filter((c) => c.persona === p), base), !!base)]),
+    ...(unpaired.length ? ['## Not compared', 'These cases taught a different lesson on each side, so they are left out of the base and diff columns.', unpaired.join('\n')] : []),
     '## Worst transcripts (head)',
     worst.map((c) => `- ${inComment ? `head/${c.id}.md` : `[${c.id}](head/${c.id}.md)`} ${show(caseMean(c))}`).join('\n') || 'None scored.',
     `## Failed runs (${failed.length})`, failed.join('\n') || 'None.',

@@ -5,6 +5,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { lessonLinks } from '../../lib/core/links.js';
 
+/** The completions key of a course revision: the slug for "1", <slug>@<revision> otherwise (#336). */
+export const courseKey = (slug, revision = '1') => (String(revision) === '1' ? slug : `${slug}@${revision}`);
+
 export const MAX_AGENT_TURNS = 16;
 const DONE = '<lesson-complete />';
 const INSTRUCTIONS = [
@@ -166,14 +169,34 @@ function seedWorkspace(dir, source, entry) {
   if (day(next || {}) !== entry.lesson) throw new Error(`${entry.topic} has no lesson ${entry.lesson} to start at`);
   const date = new Date().toISOString().slice(0, 10);
   const completed = Object.fromEntries(prior.map((lesson) => [day(lesson), { date, engagement: 'correct' }]));
-  fs.writeFileSync(path.join(tutor, 'completions.json'), JSON.stringify({ [entry.topic]: completed }));
+  // #336: a rebuilt course counts its lessons under <slug>@<revision>, and its directives name it.
+  const revision = curriculum.revision == null ? '1' : String(curriculum.revision);
+  fs.writeFileSync(path.join(tutor, 'completions.json'), JSON.stringify({ [courseKey(entry.topic, revision)]: completed }));
   if (entry.state !== 'first') {
     const directive = entry.state === 'block' ? '**BLOCK** [critical]' : '**REVISIT** [high]';
     const state = path.join(tutor, 'domains', entry.topic);
     fs.mkdirSync(state, { recursive: true });
-    fs.writeFileSync(path.join(state, 'practice-feedback.md'), `# Practice Feedback\n\n## Directives\n- ${directive}: ${entry.priorConcept} — set up by the lesson eval\n`);
+    const header = `Updated: ${date}\n${revision === '1' ? '' : `Revision: ${revision}\n`}`;
+    fs.writeFileSync(path.join(state, 'practice-feedback.md'), `# Practice Feedback\n${header}\n## Directives\n- ${directive}: ${entry.priorConcept} — set up by the lesson eval\n`);
   }
-  return next;
+  return { ...next, courseKey: courseKey(entry.topic, revision) };
+}
+
+/**
+ * A lesson is scored as the one the case names only if the tutor recorded that one: a tutor that
+ * read the wrong course key would start, and end, another lesson (#338). A review records none.
+ */
+function checkLessonRecorded(dir, entry, key, review) {
+  const file = path.join(dir, 'workspace', 'tutor', 'completions.json');
+  const course = (fs.existsSync(file) && JSON.parse(fs.readFileSync(file, 'utf8'))[key]) || {};
+  const after = Object.keys(course).map(Number).filter((n) => n >= entry.lesson);
+  if (review) {
+    if (after.length) throw new Error(`The skill tutor recorded lesson ${after.join(', ')} during a review of ${entry.topic}`);
+    return;
+  }
+  if (!after.includes(entry.lesson)) {
+    throw new Error(`The skill tutor did not record ${entry.topic} lesson ${entry.lesson}${after.length ? ` (it recorded ${after.join(', ')})` : ''}`);
+  }
 }
 
 export async function teachSkill({ tree, entry, dir, result, agent, reply, maxTurns }) {
@@ -195,6 +218,7 @@ export async function teachSkill({ tree, entry, dir, result, agent, reply, maxTu
     result.transcript.push({ role: 'tutor', text });
     if (ended) {
       result.ended = true;
+      checkLessonRecorded(dir, entry, lesson.courseKey, review);
       return;
     }
     if (turn < maxTurns) result.transcript.push({ role: 'student', text: await reply() });

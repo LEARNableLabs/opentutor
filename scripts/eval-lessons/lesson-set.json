@@ -11,7 +11,7 @@
   {"topic": "thermodynamics", "lesson": 5, "state": "mid", "type": "question", "subject": "science", "priorConcept": "Maxwell relations", "misconception": "With a good enough refrigerator you can cool something to exactly absolute zero."},
   {"topic": "evolutionary-biology", "lesson": 18, "state": "mid", "type": "real-world", "subject": "science", "priorConcept": "phylogenetic trees", "misconception": "The most parsimonious tree is guaranteed to be the true one."},
   {"topic": "neuroscience", "lesson": 5, "state": "block", "type": "teach-back", "subject": "science", "priorConcept": "glial cells", "misconception": "Glial cells are only passive glue that holds neurons in place."},
-  {"topic": "organic-chemistry", "lesson": 5, "state": "mid", "type": "review", "subject": "science", "priorConcept": "nucleophilicity", "misconception": "Curved arrows show atoms moving from one place to another."},
+  {"topic": "organic-chemistry", "lesson": 7, "state": "mid", "type": "review", "subject": "science", "priorConcept": "curved-arrow notation", "misconception": "Curved arrows show atoms moving from one place to another."},
   {"topic": "plate-tectonics", "lesson": 10, "state": "mid", "type": "resource-drop", "subject": "science", "priorConcept": "force balance", "misconception": "Most of the heat leaving the Earth's surface comes straight from the molten core."},
   {"topic": "epidemiology", "lesson": 4, "state": "block", "type": "real-world", "subject": "science", "priorConcept": "prevalence", "misconception": "Prevalence counts only the new cases that appear during a period."},
   {"topic": "immunology", "lesson": 5, "state": "mid", "type": "mini-lesson", "subject": "science", "priorConcept": "lymphoid organs", "misconception": "Skin is only a wall; it does nothing active against microbes."},
@@ -27,6 +27,6 @@
   {"topic": "blacksmithing", "lesson": 6, "state": "mid", "type": "question", "subject": "crafts", "priorConcept": "coal vs gas welding heat", "misconception": "Hotter is always better for steel before you strike it."},
   {"topic": "ceramics-glazing", "lesson": 5, "state": "mid", "type": "real-world", "subject": "crafts", "priorConcept": "fluxes", "misconception": "Pure silica melts easily in an ordinary kiln."},
   {"topic": "leathercraft", "lesson": 8, "state": "block", "type": "resource-drop", "subject": "crafts", "priorConcept": "process review", "misconception": "A process review is only a verdict on whether the finished sample looks good."},
-  {"topic": "traditional-joinery", "lesson": 6, "state": "mid", "type": "teach-back", "subject": "crafts", "priorConcept": "mortise and tenon", "misconception": "A saw cuts straighter the harder you push it."},
+  {"topic": "traditional-joinery", "lesson": 15, "state": "mid", "type": "teach-back", "subject": "crafts", "priorConcept": "mortise and tenon", "misconception": "A dovetail is stronger than a mortise and tenon whichever way the joint is loaded."},
   {"topic": "calligraphy", "lesson": 1, "state": "first", "type": "mini-lesson", "subject": "crafts", "misconception": "Scripts differ only because of personal taste."}
 ]
