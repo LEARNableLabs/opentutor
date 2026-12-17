@@ -23,10 +23,29 @@ it('names the voice once, with the wit, its limits and the engagement rules', ()
   expect(VOICE).not.toMatch(/\?"\)/); // no question-shaped example to copy
 });
 
+it('grounds wit in shared experience and gives learner comfort priority', () => {
+  expect(VOICE).toContain('with a counterexample');
+  expect(VOICE).toContain('source and exact wording');
+  expect(VOICE).toContain('prior exchanges show both a familiar harmless habit and that the learner welcomes banter');
+  expect(VOICE).toContain('Never invent shared history');
+  expect(VOICE).toContain('plain, kind help immediately');
+});
+
+it('opens a first lesson with the subject and leaves room for just the planned question', () => {
+  const { system } = buildLessonPlanPrompt(new Map(), PLAN, { firstLessonOfCourse: true, firstTimeEver: true });
+  expect(system).toContain('concrete surprise from the subject');
+  expect(system).toContain('without asking a second question');
+  expect(system).not.toContain('a knowledgeable friend who teaches by asking good questions');
+});
+
 it.each(['skills/tutor/SKILL.md', 'platforms/claude-web/SKILL.md', 'workspace/SOUL.md', 'platforms/agents/claws/hermes/SOUL.md', 'platforms/agents/claws/openclaw/SOUL.md'])(
   'the portable skill %s carries the wit and both of its limits',
   (file) => {
     const text = fs.readFileSync(file, 'utf8');
+    // These files ship independently. Keep the four voice rules in sync with the app.
+    const rules = VOICE.split('\n').filter(line => /^- (Have a point|Show where|Let wit|Follow the learner)/.test(line));
+    expect(rules).toHaveLength(4);
+    for (const rule of rules) expect(text).toContain(rule);
     expect(text).toMatch(/playful analogy/);
     expect(text).toMatch(/capable adult/);
     expect(text).toMatch(/dry or playful/);
