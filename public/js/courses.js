@@ -217,7 +217,8 @@ async function addTopic() {
 
 // Build progress survives a page reload: changing the active topic reads its saved job.
 let buildTimer;
-$('#active-topic').addEventListener('change', () => {
+// Also used for a link to one of the student's own courses (#593).
+ctx.activeTopicChanged = () => {
   ctx.newChoice();
   ctx.showLessonAction();
   watchTopicBuild($('#active-topic').value);
@@ -227,7 +228,8 @@ $('#active-topic').addEventListener('change', () => {
     if ($('#btn-next').classList.contains('hidden')) ctx.focusLessonPrompt();
     else $('#btn-next').focus();
   }
-});
+};
+$('#active-topic').addEventListener('change', ctx.activeTopicChanged);
 $('#btn-retry-build').addEventListener('click', async () => {
   if (!ctx.watchedBuild) return;
   const slug = ctx.watchedBuild;

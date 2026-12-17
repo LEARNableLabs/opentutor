@@ -76,7 +76,12 @@ it('is scheduled daily in vercel.json, with its rewrite ahead of the generic one
   expect(rewrites[at]?.destination).toBe('/api/catalog?via=keepalive');
   expect(at).toBeLessThan(rewrites.findIndex((r) => r.source === '/api/:path*'));
   // Hobby allows at most one run a day per cron; a free project pauses after 7 idle days.
-  expect(crons).toEqual([{ path: '/api/keepalive', schedule: expect.stringMatching(/^\d+ \d+ \* \* \*$/) }]);
+  // #593: review reminders run from their own daily cron, rewritten to the same function.
+  const daily = expect.stringMatching(/^\d+ \d+ \* \* \*$/);
+  expect(crons).toEqual([{ path: '/api/keepalive', schedule: daily }, { path: '/api/reminders', schedule: daily }]);
+  const reminders = rewrites.findIndex((r) => r.source === '/api/reminders');
+  expect(rewrites[reminders]?.destination).toBe('/api/catalog?via=reminders');
+  expect(reminders).toBeLessThan(rewrites.findIndex((r) => r.source === '/api/:path*'));
 });
 
 it('declares, as its minimum, the major CI tests', () => {

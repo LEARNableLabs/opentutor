@@ -35,6 +35,7 @@ import { authenticateRequest, authFailure } from '../../api/_lib/auth.js';
 import { userView } from '../../lib/core/welcome.js';
 import { learnerRequest } from '../../lib/core/learner-record.js';
 import { preferencesRequest } from '../../lib/core/onboarding-profile.js';
+import { pushRequest, sendDueReminders, webPushSender } from '../../lib/core/review-reminders.js';
 import { dailyGreeting } from '../../lib/core/greeting.js';
 import { checkAdmin, adminFailure, adminSessionAction, handleAdminSession } from '../../api/_lib/admin-auth.js';
 import { listStudents, findStudent, provisionStudent, decommissionStudent, reenableAccount } from '../../lib/core/students.js';
@@ -287,8 +288,21 @@ async function handleAPI(req, res, url, requestStartedAt) {
 
   try {
     const rootState = state;
+    // GET, POST, DELETE /api/user?push=1 — review reminders (#593), as the Vercel route answers it.
+    // Here, where the unnamed store that keeps the daily job's index is still in reach.
+    if (url.pathname === '/api/user' && url.searchParams.has('push')) {
+      const own = auth.userId == null ? rootState : rootState.forStudent(auth.userId, auth.account?.generation);
+      const body = req.method === 'POST' ? await readJson(req, res) : undefined;
+      const endpoint = url.searchParams.get('endpoint') ?? undefined;
+      // Legacy tokens only: an account's writes are already fenced by its workspace generation.
+      const stillSignedIn = auth.userId && !auth.account ? async () => (await authenticateRequest(req, () => state)).userId === auth.userId : undefined;
+      const answer = await pushRequest({ state: own, root: rootState, userId: auth.userId }, { method: req.method, body, endpoint, stillSignedIn });
+      res.writeHead(answer.status);
+      return res.end(JSON.stringify(answer.body));
+    }
     return await handleStudentAPI(req, res, url, auth.userId == null ? rootState : rootState.forStudent(auth.userId, auth.account?.generation), auth.account, requestStartedAt);
   } catch (err) {
+    if (err instanceof RequestError) return fail(res, err.status, err.message);
     console.error('[api]', err.message);
     return fail(res, 500, 'The tutor is unavailable right now. Please try again.');
   }
@@ -591,7 +605,23 @@ server.listen(PORT, HOST, () => {
   console.log(`Pipeline backend: ${pipelineAdapter.name} (${describeAdapter(pipelineAdapter)})`);
   console.log(`Store: sqlite`);
   console.log(`Topics loaded: ${state.listTopics().length}`);
+  startReminders();
 });
+
+// #593: with VAPID keys set, send review reminders. Hourly, each student from 9:00 their time,
+// at most once a day; Vercel runs the same job from a daily cron instead.
+async function startReminders() {
+  const send = await webPushSender().catch((err) => { console.error('[reminders]', err.message); return null; });
+  if (!send) return;
+  // One run at a time; the daily claim also holds if two ever overlap.
+  let running = null;
+  const run = () => (running ??= sendDueReminders({ root: state, getState: async (id) => state.forStudent(id), send, fromHour: 9 })
+    .catch((err) => console.error('[reminders] run failed:', err.message))
+    .finally(() => { running = null; }));
+  setInterval(run, 60 * 60 * 1000).unref();
+  setTimeout(run, 60 * 1000).unref();
+  console.log('Review reminders: on (Web Push)');
+}
 
 // ── Graceful shutdown ───────────────────────────────────────
 

@@ -3,6 +3,7 @@ import {
   nativeFetch, observeBubbleColumns,
 } from './js/state.js';
 import { initAccount } from './js/account.js';
+import { loadReminders } from './js/reminders.js';
 import { initLesson } from './js/lesson.js';
 import { initCourses } from './js/courses.js';
 import { initChat } from './js/chat.js';
@@ -54,6 +55,7 @@ function showPanel(name, trigger) {
     ctx.loadTopics().catch(() => { $('#topic-error').textContent = 'Could not load courses. Please try again.'; });
     if ($('#learner').open) ctx.learnerCall();
   }
+  if (name === 'account') loadReminders(); // #593: the reminder switch shows only where push works
   if (name === 'chat') {
     ctx.showChatContext();
     if (!ctx.companionFor.chat && !$('#chat-input').value.trim()) ctx.companionFor.chat = 'chat-idle';
@@ -292,10 +294,15 @@ async function initializeLearning() {
       if (!Object.hasOwn(drafts, picker.value)) picker.value = pendingTopic;
       await ctx.startLesson();
     }
-    // A link may only pre-select a ready-made topic; building a custom one must be the student's own click.
+    // A link may only pre-select a ready-made topic or one of the student's own (a review
+    // reminder, #593); building a custom one must be the student's own click.
     if (topic && /^[a-z0-9-]{1,80}$/.test(topic)) {
       const catalog = await fetch('/api/catalog').then((r) => (r.ok ? r.json() : [])).catch(() => []);
       if (Array.isArray(catalog) && catalog.some((t) => t.slug === topic)) await ctx.selectTopic(topic);
+      else if (Array.from(picker.options || []).some((option) => option.value === topic)) {
+        picker.value = topic;
+        ctx.activeTopicChanged();
+      }
     }
   }
   // A topic link is a one-time choice. Reloads should restore the latest lesson's topic (#323).

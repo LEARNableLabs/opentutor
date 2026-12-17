@@ -260,6 +260,19 @@ it('pre-selects the linked topic once and restores the latest topic on reload (#
   expect(reload.calls.some((c) => c.url === '/api/add-topic')).toBe(false);
 });
 
+it('a review reminder link selects one of the student\'s own courses without building anything (#593)', async () => {
+  const route = (url) => {
+    if (url === '/api/catalog') return [200, [{ slug: 'game-theory', topic: 'Game theory', total: 29, level: 'All levels', preview: [] }]];
+    if (url === '/api/progress') return [200, { active_topics: ['game-theory', 'my-sourdough'], history: [{ topic: 'game-theory' }] }];
+    return null;
+  };
+  const { $, calls, context } = frontend(route, '?topic=my-sourdough');
+  await settle();
+  expect($('#active-topic').value).toBe('my-sourdough');
+  expect(calls.some((c) => c.url === '/api/add-topic')).toBe(false);
+  expect(context.history.replaceState).toHaveBeenCalledWith(null, '', '/learn.html');
+});
+
 it('keeps a signed-in student on the page during a sign-in outage, and sends only an ended session to login', async () => {
   const unavailable = [503, { error: 'Sign-in is temporarily unavailable.' }];
   for (const account of [

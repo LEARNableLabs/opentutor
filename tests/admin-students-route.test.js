@@ -161,6 +161,36 @@ describe('disabled accounts (#131)', () => {
     expect(JSON.parse(store.readKV(accountKey(id))).status).toBe('active');
     expect(store.forStudent(id).readKV('private')).toBe('new state');
   });
+
+  it('leaves a re-enabled account its new review reminders when a displaced wipe resumes (#593)', async () => {
+    const row = `push_sub:${id}`;
+    store.writeKV(row, JSON.stringify({ sub: 'old' }));
+    let releaseWipe;
+    let claimed;
+    const claiming = new Promise((resolve) => { claimed = resolve; });
+    const blocked = new Promise((resolve) => { releaseWipe = resolve; });
+    const cas = store.compareAndSetKV.bind(store);
+    vi.spyOn(store, 'compareAndSetKV').mockImplementationOnce(async (...args) => {
+      const done = await cas(...args);
+      claimed();
+      await blocked;
+      return done;
+    });
+    vi.spyOn(console, 'info').mockImplementation(() => {});
+    const removed = change('DELETE');
+    await claiming;
+    try {
+      expect((await change('DELETE')).statusCode).toBe(200);
+      expect(store.readKV(row)).toBeNull();
+      expect((await reenable()).statusCode).toBe(200);
+      store.writeKV(row, JSON.stringify({ sub: 'new' }));
+    } finally {
+      releaseWipe();
+      await removed;
+    }
+    expect((await removed).statusCode).toBe(409);
+    expect(JSON.parse(store.readKV(row))).toEqual({ sub: 'new' });
+  });
 });
 
 describe('who may provision', () => {
