@@ -80,6 +80,14 @@ describe('introFor', () => {
 });
 
 describe('greetOwnerOnStart', () => {
+  it('stays quiet while the owner has paused', async () => {
+    const c = { sendMessage: vi.fn() };
+    const write = vi.fn();
+    expect(await greetOwnerOnStart(c, 42, { version: 'v', read: () => null, write, paused: () => true })).toBe(false);
+    expect(write).not.toHaveBeenCalled();
+    expect(c.sendMessage).not.toHaveBeenCalled();
+  });
+
   const channel = () => ({ sendMessage: vi.fn(async () => ({})) });
 
   it('greets on a new version, and the same version at most every six hours', async () => {

@@ -152,8 +152,11 @@ function writeGreeting(greeting) {
  */
 export async function greetOwnerOnStart(channel, chatId, {
   version, now = Date.now(), read = readGreeting, write = writeGreeting,
+  paused = () => readProgress().schedule?.paused === true,
 } = {}) {
   if (!Number.isSafeInteger(chatId) || chatId <= 0) return false;
+  // /pause promises quiet until /resume; a restart doesn't break it (#623).
+  if (paused()) return false;
   try {
     const last = read();
     if (last?.version === version && now - last.at < HOURS_6 && now >= last.at) return false;
