@@ -104,7 +104,9 @@ it.each(["I don't know, plain words please", 'Explain it to me', "I'm not sure â
     expect(replies[1]).toContain('A shadow clock measures time');
     expect(body).toMatchObject({ step: total, done: true });
     expect(replies.slice(1).every((reply, i) => reply !== replies[i])).toBe(true);
-    expect(generate.mock.calls.filter(([system]) => system.includes('worked example'))).toHaveLength(total);
+    const turns = generate.mock.calls.filter(([system]) => system.startsWith('## Socratic Tutor'));
+    expect(turns).toHaveLength(total);
+    for (const [system] of turns) expect(system).toContain('Walk through the key reasoning in a short worked example');
     const { steps } = (await readLearnerRecord(state)).observations[0];
     expect(steps.map(({ score }) => score)).toEqual(Array(total).fill(0));
   },
