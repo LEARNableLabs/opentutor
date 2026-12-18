@@ -31,6 +31,16 @@ it('grounds wit in shared experience and gives learner comfort priority', () => 
   expect(VOICE).toContain('plain, kind help immediately');
 });
 
+it('uses a parallel as the worked example while protecting hints and source accuracy', () => {
+  const { system } = buildLessonPlanPrompt(new Map(), { day: 1, title: 'Choices', concepts: ['tradeoffs'] }, { web: true });
+  expect(system).toContain('explain the shared mechanism');
+  expect(system).toContain('Retell literary scenes in your own words');
+  expect(system).toContain('Skip the aside on hints, retries');
+  expect(system).toContain('Never give away an answer through an analogy');
+  expect(system).toContain('Leave its quote null unless a supplied passage includes the exact short line');
+  expect(system).toContain('at most 80 words');
+});
+
 it('opens a first lesson with the subject and leaves room for just the planned question', () => {
   const { system } = buildLessonPlanPrompt(new Map(), PLAN, { firstLessonOfCourse: true, firstTimeEver: true });
   expect(system).toContain('concrete surprise from the subject');
@@ -42,10 +52,10 @@ it.each(['skills/tutor/SKILL.md', 'platforms/claude-web/SKILL.md', 'workspace/SO
   'the portable skill %s carries the wit and both of its limits',
   (file) => {
     const text = fs.readFileSync(file, 'utf8');
-    // These files ship independently. Keep the four voice rules in sync with the app.
-    const rules = VOICE.split('\n').filter(line => /^- (Have a point|Show where|Let wit|Follow the learner)/.test(line));
-    expect(rules).toHaveLength(4);
-    for (const rule of rules) expect(text).toContain(rule);
+    // The portable tutors ship independently. Compare the whole shared block, including examples.
+    const shared = VOICE.slice(VOICE.indexOf('- Have a point'), VOICE.indexOf('- Start from something concrete')).trim();
+    expect(shared).toContain('Follow the learner');
+    expect(text).toContain(shared);
     expect(text).toMatch(/playful analogy/);
     expect(text).toMatch(/capable adult/);
     expect(text).toMatch(/dry or playful/);

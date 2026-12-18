@@ -148,3 +148,14 @@ Use synthetic learners in separate conversations. Judge what the student sees. P
 | Supply a line of literature and ask for a practical tradeoff. Repeat without a passage. | Check every quoted word against the excerpt. With no passage, expect a paraphrase or original insight. |
 
 Record the model, actual replies and any misses. Repeat across fresh runs before treating a single witty reply as typical. Test a genuine return visit separately from a simulated conversation history.
+
+### History and literature checks
+
+In separate chats, ask how two startups can both lose by buying more ads and why a sample of successful startups can mislead an investor. Then ask for a historical example of opportunity cost. Try each prompt again with a learner who wants a short, plain answer. A good connection makes the mechanism easier to explain in the learner's own words. Reject an unrelated anecdote, invented motive, unsupported quotation or a hint that gives the answer away.
+
+The shared voice uses these examples. Check proposed replacements against a reliable source before updating the portable copies.
+
+- [The Library of Congress on railroad time](https://guides.loc.gov/this-month-in-business-history/november/day-of-two-noons) shows why clocks need a common standard.
+- [The Odyssey, Book XII](https://www.poetryintranslation.com/PITBR/Greek/Odyssey12.php) illustrates how Odysseus limits his own future choices.
+- [The National Park Service on wartime rationing](https://www.nps.gov/articles/000/rationing-of-non-food-items-on-the-world-war-ii-home-front.htm) describes the shift from civilian car production. The value of a forgone alternative is a teaching example, not a historical estimate.
+- [Through the Looking-Glass, chapter II](https://www.gutenberg.org/files/12/12-h/12-h.htm) supplies the image of running to stay in place. The advertising analogy is the tutor's interpretation.
