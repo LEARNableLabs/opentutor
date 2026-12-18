@@ -289,9 +289,13 @@ it('resumes the lesson the owner’s next answer goes to: the group one, kept op
   const { openLesson } = await import('../../platforms/messaging/shared-lesson.js');
   expect((await openLesson(owner))?.topicSlug).toBe('alpha');
   const question = sent(owner).at(-1);
+  const before = sent(owner).length;
   const calls = model.mock.calls.length;
   await run(tap(owner, 'go:resume'));
   expect(model.mock.calls).toHaveLength(calls);
+  expect(sent(owner)).toHaveLength(before + 1);
+  expect(sent(owner).at(-1)).not.toBe(question);
+  expect(sent(owner).at(-1).text).toBe(question.text);
   expect(sent(owner).at(-1).reply_markup).toEqual(question.reply_markup);
   expect(state(owner).readKV('bot_active_lesson_topic')).toBe('alpha');
   await run(message(owner, 'Answer the group lesson'));

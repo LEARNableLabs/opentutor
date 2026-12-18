@@ -25,6 +25,7 @@ workspace/tutor/domains/
 # Runtime copies, seeded from workspace/templates/ on first use (#105)
 workspace/USER.md
 workspace/tutor/progress.json
+workspace/tutor/intro-greeting.json
 
 # Everything else the running tutor writes into workspace/ (#105)
 workspace/memory/*

@@ -119,9 +119,13 @@ describe('handleIntroButton', () => {
     expect(handleCommand).not.toHaveBeenCalled();
   });
 
-  it('falls back to the next lesson when the lesson closed since the card was sent', async () => {
-    await handleIntroButton('resume', 42, {}, 'skills');
-    expect(handleCommand).toHaveBeenCalledWith('/next', 42, {}, 'skills');
+  it('sends a fresh card, not the next lesson, when the lesson closed since the card was sent', async () => {
+    const channel = { sendMessage: vi.fn() };
+    await handleIntroButton('resume', 42, channel, 'skills');
+    expect(handleCommand).not.toHaveBeenCalled();
+    expect(deliverNextLesson).not.toHaveBeenCalled();
+    expect(channel.sendMessage).toHaveBeenCalledOnce();
+    expect(channel.sendMessage.mock.calls[0][2].buttons.flat().map((b) => b.callback_data)).not.toContain('go:resume');
   });
 
   it('runs a listed command, and nothing else', async () => {

@@ -5,9 +5,10 @@
  */
 
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { readProgress, updateProgress, readCurriculum, getTopicProgress } from './state.js';
+import { readProgress, readCurriculum, getTopicProgress } from './state.js';
+import { PATHS } from './config.js';
 import { getDueReviews } from './spaced-repetition.js';
 import { getSharedViewState, isScopedLessonChat, usesSharedLessons } from './shared-lesson-state.js';
 import { topicProgress } from '../../lib/core/progress.js';
@@ -110,9 +111,11 @@ export async function handleIntroButton(action, chatId, channel, skills) {
   if (action === 'resume') {
     // Re-show the open question rather than deliver: delivery would use the private store and
     // clear an open group lesson's pointer (#623).
+    // With nothing open, a fresh card, not /next: a lesson that arrived meanwhile (a group's,
+    // say) shows on it, and starting another stays an explicit tap (#623).
     const { resendOpenLesson } = await import('./shared-lesson.js');
     if (await resendOpenLesson(chatId, channel)) return;
-    action = 'next';
+    return sendIntro(chatId, channel);
   }
   if (!['next', 'review', 'progress', 'topics', 'add', 'help'].includes(action)) return;
   return handleCommand(`/${action}`, chatId, channel, skills);
@@ -127,15 +130,28 @@ export function botVersion(root) {
   }
 }
 
+// Its own file, never progress.json: rewriting progress to save a marker would replace an
+// unreadable progress file with defaults and lose the owner's topics and history (#623).
+const greetingFile = () => path.join(PATHS.workspace, 'tutor', 'intro-greeting.json');
+
+function readGreeting() {
+  try { return JSON.parse(readFileSync(greetingFile(), 'utf8')); } catch { return null; }
+}
+
+function writeGreeting(greeting) {
+  const file = greetingFile();
+  mkdirSync(path.dirname(file), { recursive: true });
+  writeFileSync(`${file}.tmp`, JSON.stringify(greeting));
+  renameSync(`${file}.tmp`, file);
+}
+
 /**
  * When the bot comes back up, it says hello to the owner in their private chat. A new version
  * always does; the same version at most once every six hours, so a restart loop can't flood the
  * chat. Never in a group. A failed send is logged and the bot carries on.
  */
 export async function greetOwnerOnStart(channel, chatId, {
-  version, now = Date.now(),
-  read = () => readProgress().intro_greeting,
-  write = (greeting) => updateProgress((p) => { p.intro_greeting = greeting; }),
+  version, now = Date.now(), read = readGreeting, write = writeGreeting,
 } = {}) {
   if (!Number.isSafeInteger(chatId) || chatId <= 0) return false;
   try {
