@@ -16,6 +16,8 @@ import { sendStructuredMessage, existingCourseMessage } from './message.js';
 import { topicProgress } from '../../lib/core/progress.js';
 import { getSharedLessonState, getSharedReviewState, getSharedViewState, isScopedLessonChat, validTopicSlug } from './shared-lesson-state.js';
 
+const NOT_FOUND = 'I can\'t find that topic among yours. /topics shows the list.';
+
 export function isCommand(text) {
   return text.startsWith('/');
 }
@@ -38,7 +40,7 @@ export async function handleCommand(text, chatId, channel, skills) {
   const [cmd, ...args] = text.split(' ');
   const command = cmd.toLowerCase();
   log.info({ command, user_id: chatId }, 'command received');
-  if (isScopedLessonChat(chatId) && !['/next', '/progress', '/topics'].includes(command)) {
+  if (isScopedLessonChat(chatId) && !['/next', '/progress', '/topics', '/start'].includes(command)) {
     return channel.sendMessage(chatId, 'Use /next followed by a topic slug to start. Use /topics or /progress to check your lessons.');
   }
   const handler = handlers[command];
@@ -46,7 +48,7 @@ export async function handleCommand(text, chatId, channel, skills) {
     return handler(chatId, channel, skills, args.join(' '));
   }
   // Unknown command — treat as chat
-  await channel.sendMessage(chatId, "I don't know that command. Type /help to see what I can do.");
+  await channel.sendMessage(chatId, "I don't know that one. /help lists what I can do, or just tell me in your own words.");
 }
 
 async function cmdNext(chatId, channel, skills, args) {
@@ -59,7 +61,7 @@ async function cmdNext(chatId, channel, skills, args) {
       ? noTopicsMessage(chatId)
       : isScopedLessonChat(chatId)
         ? 'Type /next followed by a topic slug to start a lesson.'
-        : 'Topic not found — try /topics to see your list');
+        : NOT_FOUND);
   }
   return deliverNextLesson(topic, chatId, channel, skills);
 }
@@ -68,12 +70,12 @@ async function cmdQuiz(chatId, channel, skills, args) {
   const state = await getSharedReviewState(chatId);
   const progress = state ? await lessonProgress(chatId, state) : readProgress();
   if (!progress.active_topics?.length) {
-    await channel.sendMessage(chatId, "Nothing to quiz on yet — start a topic first with /add");
+    await channel.sendMessage(chatId, "Nothing to quiz you on yet. Pick a topic with /add and we'll get going.");
     return;
   }
   const topic = resolveTopic(args, progress.active_topics);
   if (!topic) {
-    await channel.sendMessage(chatId, 'Topic not found — try /topics to see your list');
+    await channel.sendMessage(chatId, NOT_FOUND);
     return;
   }
   await generateQuiz(topic, chatId, channel, skills, undefined, state);
@@ -84,12 +86,12 @@ async function cmdReview(chatId, channel, skills, args) {
   const progress = state ? await state.readProgress() : readProgress();
   const topic = args ? resolveTopic(args, progress.active_topics || []) : null;
   if (args && !topic) {
-    await channel.sendMessage(chatId, 'Topic not found — try /topics to see your list');
+    await channel.sendMessage(chatId, NOT_FOUND);
     return;
   }
   const due = getDueReviews(topic, 3, progress);
   if (!due.length) {
-    await channel.sendMessage(chatId, "Nothing due for review right now. Keep learning!");
+    await channel.sendMessage(chatId, "Nothing due for review right now: your memory is ahead of schedule. /next keeps the momentum.");
     return;
   }
 
@@ -149,7 +151,7 @@ async function cmdPause(chatId, channel, _skills) {
     p.schedule.paused = true;
   });
   stopOwnerScheduler();
-  await channel.sendMessage(chatId, '⏸ Lessons paused. Type /resume when you\'re ready.');
+  await channel.sendMessage(chatId, '⏸ Paused. I\'ll stay quiet until you send /resume.');
 }
 
 async function cmdResume(chatId, channel, skills) {
@@ -158,7 +160,7 @@ async function cmdResume(chatId, channel, skills) {
     p.schedule.paused = false;
   });
   startScheduler(progress.schedule, channel, skills);
-  await channel.sendMessage(chatId, '▶️ Lessons resumed! See you at the next scheduled time.');
+  await channel.sendMessage(chatId, '▶️ Lessons resumed! See you at the next scheduled time, or now with /next.');
 }
 
 async function cmdTopics(chatId, channel) {
@@ -185,7 +187,7 @@ async function cmdTopics(chatId, channel) {
 function noTopicsMessage(chatId) {
   return isScopedLessonChat(chatId)
     ? 'No topics yet. Type /next followed by a topic slug to start a lesson.'
-    : 'No topics yet. Type /add to start learning!';
+    : 'No topics yet. Tell me what you\'re curious about, or type /add.';
 }
 
 async function lessonProgress(chatId, state) {
@@ -202,7 +204,7 @@ async function lessonProgress(chatId, state) {
 
 async function cmdAdd(chatId, channel, skills, topic) {
   if (!topic) {
-    await channel.sendMessage(chatId, 'What do you want to learn? Tell me a topic or say "not sure" and I\'ll suggest some ideas.');
+    await channel.sendMessage(chatId, 'What would you like to learn? Send /add and the topic, for example: /add how volcanoes work');
     return;
   }
 
@@ -214,13 +216,13 @@ async function cmdAdd(chatId, channel, skills, topic) {
     // Send the mini-wiki intro
     if (intro) {
       await channel.sendMessage(chatId, intro, { markdown: true }); // #290
-      await channel.sendMessage(chatId, '🔬 Researching and building your full curriculum now — I\'ll let you know when it\'s ready.');
+      await channel.sendMessage(chatId, '🔬 Now I\'m researching and building the full course. I\'ll message you when it\'s ready.');
     } else if (intro === null) {
       await channel.sendMessage(chatId, existingCourseMessage(getTopicProgress(slug)));
     }
   } catch (err) {
     log.error({ err, topic, command: '/add' }, 'curriculum generation error');
-    await channel.sendMessage(chatId, "Something went wrong. Try again or pick a different topic.");
+    await channel.sendMessage(chatId, "That didn't work on my end. Try again, or pick a different topic.");
   }
 }
 
@@ -228,12 +230,12 @@ async function cmdSwitch(chatId, channel, _skills, args) {
   const sharedState = await getSharedViewState(chatId);
   const progress = sharedState ? await lessonProgress(chatId, sharedState) : readProgress();
   if (!progress.active_topics?.length) {
-    await channel.sendMessage(chatId, "No topics to switch between. Type /add to start learning!");
+    await channel.sendMessage(chatId, "No topics to switch between yet. /add starts one.");
     return;
   }
   const topic = resolveTopic(args, progress.active_topics);
   if (!topic) {
-    await channel.sendMessage(chatId, 'Topic not found — try /topics to see your list');
+    await channel.sendMessage(chatId, NOT_FOUND);
     return;
   }
   const moveFirst = (p) => {
@@ -264,7 +266,7 @@ async function cmdHelp(chatId, channel) {
     '/pause — Pause daily lessons',
     '/resume — Resume daily lessons',
     '/help — This message',
-    '\nOr just chat with me naturally — I understand "next lesson", "quiz me", "I\'m stuck on X", etc.',
+    '\nOr just talk to me: "next lesson", "quiz me" and "I\'m stuck on X" all work.',
   ].join('\n'));
 }
 
@@ -272,12 +274,14 @@ async function cmdStart(chatId, channel, skills) {
   // Check if onboarding needed
   const sharedState = await getSharedViewState(chatId);
   const progress = sharedState ? await lessonProgress(chatId, sharedState) : readProgress();
-  if (!progress.active_topics?.length) {
+  if (!progress.active_topics?.length && !isScopedLessonChat(chatId)) {
     // Import dynamically to avoid circular dependency
     const { startOnboarding } = await import('./onboarding.js');
     return startOnboarding(chatId, channel, skills);
   }
-  await channel.sendMessage(chatId, 'Welcome back! Type /next for your next lesson or /help to see commands.');
+  // A returning student gets the intro card: who the tutor is, where they are, what's next (#623).
+  const { sendIntro } = await import('./intro.js');
+  await sendIntro(chatId, channel);
 }
 
 // ── Helpers ─────────────────────────────────────────────────

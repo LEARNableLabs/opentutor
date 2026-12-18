@@ -10,6 +10,8 @@ vi.mock('../../platforms/messaging/onboarding.js', () => ({
   isOnboarding: vi.fn(),
 }));
 
+vi.mock('../../platforms/messaging/intro.js', () => ({ handleIntroButton: vi.fn() }));
+
 vi.mock('../../platforms/messaging/logger.js', () => ({
   log: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
@@ -17,6 +19,7 @@ vi.mock('../../platforms/messaging/logger.js', () => ({
 import { handleCallback } from '../../platforms/messaging/callbacks.js';
 import { getActiveLesson, handleLessonAnswer } from '../../platforms/messaging/lesson.js';
 import { handleOnboardingCallback, isOnboarding } from '../../platforms/messaging/onboarding.js';
+import { handleIntroButton } from '../../platforms/messaging/intro.js';
 
 describe('handleCallback', () => {
   const channel = {
@@ -89,5 +92,15 @@ describe('expired legacy suggested-answer buttons', () => {
     expect(handleLessonAnswer).not.toHaveBeenCalled();
     expect(channel.editMessageButtons).toHaveBeenCalledWith(7, 70, []);
     expect(channel.sendMessage).toHaveBeenCalledWith(7, expect.stringContaining('That question has passed'));
+  });
+  it('routes an intro card button from the chat\'s own student, and ignores anyone else (#623)', async () => {
+    const channel = { answerCallback: vi.fn() };
+    const skills = new Map();
+    const tap = (from, chat) => handleCallback({ id: 'c', data: 'go:progress', from: { id: from }, message: { chat: { id: chat }, message_id: 5 } }, channel, skills);
+    await tap(7, 7);
+    expect(handleIntroButton).toHaveBeenCalledWith('progress', 7, channel, skills);
+    await tap(8, 7);
+    await tap(9, -100);
+    expect(handleIntroButton).toHaveBeenCalledTimes(1);
   });
 });

@@ -18,6 +18,7 @@ import { logger } from './logger.js';
 import { createDevMode } from './dev-mode.js';
 import { runDevAgent } from './dev-agent.js';
 import { scopedChatAllowed, sharedGroupChatAllowed } from './shared-lesson-state.js';
+import { BOT_DESCRIPTION, BOT_SHORT_DESCRIPTION, botVersion, greetOwnerOnStart } from './intro.js';
 import { createAdapterFromEnv, createPipelineAdapterFromEnv, describeAdapter } from '../../lib/adapters/index.js';
 
 logger.info('OpenTutor Gateway starting');
@@ -148,6 +149,11 @@ startGroupSchedulers(telegram, skills);
 
 await telegram.start();
 logger.info('status: running');
+// After polling starts, so replies to messages sent while the bot was down aren't held behind it (#623).
+greetOwnerOnStart(telegram, TELEGRAM.chatId, { version: botVersion(PATHS.root) });
+// Not awaited: a slow or rate-limited answer must not hold up polling or the schedulers (#623).
+telegram.setDescriptions({ description: BOT_DESCRIPTION, shortDescription: BOT_SHORT_DESCRIPTION })
+  .catch((err) => logger.warn({ err }, 'bot description not set'));
 
 // ── Graceful shutdown ───────────────────────────────────────
 

@@ -4,16 +4,22 @@ import os from 'node:os';
 import path from 'node:path';
 import { TutorStore } from '../../lib/core/store.js';
 
-const { PATHS, researchTopic, startTelegram } = vi.hoisted(() => ({
+const { PATHS, researchTopic, startTelegram, describe: setDescriptions } = vi.hoisted(() => ({
   PATHS: {},
   researchTopic: vi.fn(),
   startTelegram: vi.fn(),
+  describe: { calls: [], pending: null },
 }));
 
 vi.mock('../../platforms/messaging/config.js', () => ({ PATHS, TELEGRAM: {} }));
 vi.mock('../../platforms/messaging/channels/telegram.js', () => ({
   TelegramChannel: class {
     registerCommands() {}
+    setDescriptions() {
+      setDescriptions.calls.push(startTelegram.mock.calls.length);
+      return setDescriptions.pending ?? Promise.resolve();
+    }
+    async sendMessage() {}
     start() { startTelegram(); }
   },
 }));
@@ -103,6 +109,18 @@ describe('Telegram pipeline startup (#324)', () => {
     await boot({ queued: ['custom'], requestedTopic: 'Original custom topic' });
     expect(researchTopic).toHaveBeenCalledExactlyOnceWith('Original custom topic', { level: 'beginner' });
   });
+});
+
+it('starts polling without waiting for the bot descriptions (#623)', async () => {
+  setDescriptions.calls = [];
+  setDescriptions.pending = new Promise(() => {});
+  try {
+    await boot();
+  } finally {
+    setDescriptions.pending = null;
+  }
+  expect(startTelegram).toHaveBeenCalledOnce();
+  expect(setDescriptions.calls).toEqual([1]);
 });
 
 it('starts Telegram with no groups directory', async () => {
