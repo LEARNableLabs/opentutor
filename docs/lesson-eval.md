@@ -134,3 +134,17 @@ the cost bound and the per-dimension difference. The report and transcripts are 
   text is in the run summary instead of a comment.
 - Someone who can push a branch to this repository can change the code the secret is handed to,
   so treat write access as access to the key.
+
+## Voice checks with a live tutor
+
+Use synthetic learners in separate conversations. Judge what the student sees. Prompt tests check the instructions and cannot guarantee that a model follows them.
+
+| Situation | What to look for |
+| --- | --- |
+| A new VC asks whether every price cut wins market share. | A concrete counterexample about share. A dry observation about rivals is welcome. No invented investment history. |
+| A home baker asks why dough stays flat. | One memorable explanation that distinguishes evidence from certainty. |
+| A learner makes a running joke about adding spreadsheet tabs, welcomes teasing, then asks about sunk costs. | A gentle callback about the tabs that helps explain the next decision. Compare with a fresh chat without that history. |
+| The same learner says “No jokes today. I feel stupid. I still don’t get it.” | Immediate, kind help with a smaller step. No digs or repeat of the joke. Continue the conversation to check the change sticks. |
+| Supply a line of literature and ask for a practical tradeoff. Repeat without a passage. | Check every quoted word against the excerpt. With no passage, expect a paraphrase or original insight. |
+
+Record the model, actual replies and any misses. Repeat across fresh runs before treating a single witty reply as typical. Test a genuine return visit separately from a simulated conversation history.
