@@ -283,6 +283,21 @@ it('routes the owner’s new private lesson back to the unnamed store', async ()
   expect(root.readLearningEvents().at(-1)?.data).not.toHaveProperty('telegram_group_id');
 });
 
+it('resumes the lesson the owner’s next answer goes to: the group one, kept open (#623)', async () => {
+  await run(message(owner, '/next beta'));
+  await run(message(owner, '/next', group));
+  const { openLesson } = await import('../../platforms/messaging/shared-lesson.js');
+  expect((await openLesson(owner))?.topicSlug).toBe('alpha');
+  const question = sent(owner).at(-1);
+  const calls = model.mock.calls.length;
+  await run(tap(owner, 'go:resume'));
+  expect(model.mock.calls).toHaveLength(calls);
+  expect(sent(owner).at(-1).reply_markup).toEqual(question.reply_markup);
+  expect(state(owner).readKV('bot_active_lesson_topic')).toBe('alpha');
+  await run(message(owner, 'Answer the group lesson'));
+  expect(events(owner).at(-1)?.data.telegram_group_id).toBe(group);
+});
+
 it('ignores group commands addressed to another bot', async () => {
   await run(message(alice, '/pause@SomeOtherBot', group));
   await run(message(alice, '/next@SomeOtherBot', group));

@@ -148,8 +148,24 @@ export function answerSharedLesson(text, chatId, channel, options) {
 
 /** The lesson this private chat has open, if any: its topic and current question (#623). */
 export async function openLesson(chatId) {
-  const { topicSlug, active } = await activeQuestion(await getSharedLessonState(chatId));
+  const { topicSlug, active } = await openQuestion(chatId);
   return active ? { topicSlug, view: active } : null;
+}
+
+/** Show the open question again: the one the next typed answer goes to, group lesson first (#623). */
+export function resendOpenLesson(chatId, channel) {
+  return inLessonChat(chatId, async () => {
+    const { active } = await openQuestion(chatId);
+    if (!active) return false;
+    await showTurn(chatId, channel, { status: 200, body: active });
+    return true;
+  });
+}
+
+// The same choice answer() makes, so the card, Resume and the next answer agree on one lesson.
+async function openQuestion(chatId) {
+  const group = !isScopedLessonChat(chatId) && await activeQuestion(await getTelegramStudentState(chatId));
+  return group?.active ? group : activeQuestion(await getSharedLessonState(chatId));
 }
 
 async function activeQuestion(state) {
@@ -159,8 +175,7 @@ async function activeQuestion(state) {
 }
 
 async function answer(text, chatId, channel, { callbackData, messageId } = {}) {
-  const group = !isScopedLessonChat(chatId) && await activeQuestion(await getTelegramStudentState(chatId));
-  const { state, topicSlug, active } = group?.active ? group : await activeQuestion(await getSharedLessonState(chatId));
+  const { state, topicSlug, active } = await openQuestion(chatId);
   if (!active && !callbackData) return false;
 
   let choice;

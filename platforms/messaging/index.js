@@ -137,8 +137,6 @@ await telegram.registerCommands([
   { command: 'help', description: 'Show available commands' },
 ]);
 logger.info('commands registered');
-await telegram.setDescriptions({ description: BOT_DESCRIPTION, shortDescription: BOT_SHORT_DESCRIPTION })
-  .catch((err) => logger.warn({ err }, 'bot description not set'));
 
 // ── Start scheduler ─────────────────────────────────────────
 
@@ -153,6 +151,9 @@ await telegram.start();
 logger.info('status: running');
 // After polling starts, so replies to messages sent while the bot was down aren't held behind it (#623).
 greetOwnerOnStart(telegram, TELEGRAM.chatId, { version: botVersion(PATHS.root) });
+// Not awaited: a slow or rate-limited answer must not hold up polling or the schedulers (#623).
+telegram.setDescriptions({ description: BOT_DESCRIPTION, shortDescription: BOT_SHORT_DESCRIPTION })
+  .catch((err) => logger.warn({ err }, 'bot description not set'));
 
 // ── Graceful shutdown ───────────────────────────────────────
 

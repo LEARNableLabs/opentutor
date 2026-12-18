@@ -108,12 +108,10 @@ export async function sendIntro(chatId, channel, options) {
 export async function handleIntroButton(action, chatId, channel, skills) {
   const { handleCommand } = await import('./commands.js');
   if (action === 'resume') {
-    const { openLesson } = await import('./shared-lesson.js');
-    const found = await openLesson(chatId).catch(() => null);
-    if (found) {
-      const { deliverNextLesson } = await import('./lesson.js');
-      return deliverNextLesson(found.topicSlug, chatId, channel, skills);
-    }
+    // Re-show the open question rather than deliver: delivery would use the private store and
+    // clear an open group lesson's pointer (#623).
+    const { resendOpenLesson } = await import('./shared-lesson.js');
+    if (await resendOpenLesson(chatId, channel)) return;
     action = 'next';
   }
   if (!['next', 'review', 'progress', 'topics', 'add', 'help'].includes(action)) return;

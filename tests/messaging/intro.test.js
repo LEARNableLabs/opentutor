@@ -16,13 +16,14 @@ vi.mock('../../platforms/messaging/shared-lesson-state.js', () => ({
   isScopedLessonChat: () => scoped,
   usesSharedLessons: (id) => id > 0,
 }));
-vi.mock('../../platforms/messaging/shared-lesson.js', () => ({ openLesson: async () => open }));
+vi.mock('../../platforms/messaging/shared-lesson.js', () => ({ openLesson: async () => open, resendOpenLesson: vi.fn(async () => !!open) }));
 vi.mock('../../platforms/messaging/lesson.js', () => ({ deliverNextLesson: vi.fn() }));
 vi.mock('../../platforms/messaging/commands.js', () => ({ handleCommand: vi.fn() }));
 vi.mock('../../platforms/messaging/logger.js', () => ({ log: { warn: vi.fn(), info: vi.fn() } }));
 
 import { introCard, introFor, greetOwnerOnStart, handleIntroButton, BOT_DESCRIPTION, BOT_SHORT_DESCRIPTION } from '../../platforms/messaging/intro.js';
 import { deliverNextLesson } from '../../platforms/messaging/lesson.js';
+import { resendOpenLesson } from '../../platforms/messaging/shared-lesson.js';
 import { handleCommand } from '../../platforms/messaging/commands.js';
 
 const callbacks = (card) => card.buttons.flat().map((b) => b.callback_data);
@@ -110,10 +111,12 @@ describe('greetOwnerOnStart', () => {
 });
 
 describe('handleIntroButton', () => {
-  it('resumes the open lesson on its own topic', async () => {
+  it('shows the open question again instead of delivering a lesson', async () => {
     open = { topicSlug: 'volcanology', view: { step: 1, totalSteps: 4 } };
     await handleIntroButton('resume', 42, {}, 'skills');
-    expect(deliverNextLesson).toHaveBeenCalledWith('volcanology', 42, {}, 'skills');
+    expect(resendOpenLesson).toHaveBeenCalledWith(42, {});
+    expect(deliverNextLesson).not.toHaveBeenCalled();
+    expect(handleCommand).not.toHaveBeenCalled();
   });
 
   it('falls back to the next lesson when the lesson closed since the card was sent', async () => {
