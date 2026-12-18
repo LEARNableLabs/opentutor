@@ -311,6 +311,7 @@ describe('buildSocraticResponsePrompt', () => {
     expect(last).toContain('This is the final step');
     expect(last).toContain('Preview the next lesson in a declarative sentence');
     expect(last).toContain('one short original aphorism');
+    expect(last).toContain('Reuse a concrete detail from their answer');
     expect(last).toContain('Never attribute a quote unless you are certain');
     expect(last).not.toContain('On a scale of 1-5');
     expect(last).not.toContain('SCAFFOLDED self-explanation');
