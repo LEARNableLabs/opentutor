@@ -253,26 +253,51 @@ async function finishConnect() {
 
 // ── Saved teaching preferences (#560) ──
 
-function renderPreferences(data) {
-  const lengthInput = $('#pref-explanation-length');
-  const topicsInput = $('#pref-example-topics');
-  const notesInput = $('#pref-notes');
-  const onboardingInput = $('#pref-onboarding-notes');
+// Account reads preferences when it opens and again when this section expands, so two reads can be
+// in flight while the learner types (#630). A response never replaces a field edited since the
+// fields were last filled from the server, and a read that a newer read or any save overtook is
+// dropped, so an older answer can't undo a newer one.
+const PREF_FIELDS = {
+  explanationLength: '#pref-explanation-length',
+  exampleTopics: '#pref-example-topics',
+  notes: '#pref-notes',
+  onboardingNotes: '#pref-onboarding-notes',
+};
+const editedPrefs = new Set();
+let prefReadSeq = 0;
+let prefReadShown = 0;
+let prefSaveSeq = 0;
+let prefSavesPending = 0;
+
+$('#preferences-form')?.addEventListener('input', (event) => {
+  const key = Object.keys(PREF_FIELDS).find((k) => event.target?.matches?.(PREF_FIELDS[k]));
+  if (key) editedPrefs.add(key);
+});
+
+// keep(key) says whether the field's current text must stay; the others take the server's value.
+function renderPreferences(data, keep = (key) => editedPrefs.has(key)) {
   const onboardingWrap = $('#pref-onboarding-wrap');
-  if (!lengthInput || !topicsInput || !notesInput) return;
-  lengthInput.value = data?.explanationLength || '';
-  topicsInput.value = data?.exampleTopics || '';
-  notesInput.value = data?.notes || '';
-  const onboardingNotes = data?.onboardingNotes || '';
-  if (onboardingInput) onboardingInput.value = onboardingNotes;
-  if (onboardingWrap) onboardingWrap.hidden = !onboardingNotes;
+  if (!$(PREF_FIELDS.explanationLength) || !$(PREF_FIELDS.exampleTopics) || !$(PREF_FIELDS.notes)) return;
+  for (const [key, selector] of Object.entries(PREF_FIELDS)) {
+    const input = $(selector);
+    if (!input || keep(key)) continue;
+    input.value = data?.[key] || '';
+    editedPrefs.delete(key);
+  }
+  if (onboardingWrap) onboardingWrap.hidden = !($(PREF_FIELDS.onboardingNotes)?.value || data?.onboardingNotes);
 }
 
 async function loadPreferences() {
   if (!$('#preferences-form')) return;
+  const read = ++prefReadSeq;
+  const saves = prefSaveSeq;
   const res = await fetch('/api/user?preferences=1');
   if (!res.ok) return;
-  renderPreferences(await res.json());
+  const data = await res.json();
+  // A newer read already answered, or a save started since this read began: either knows more.
+  if (read < prefReadShown || saves !== prefSaveSeq || prefSavesPending) return;
+  prefReadShown = read;
+  renderPreferences(data);
 }
 
 async function savePreferences(statusMessage = 'Teaching preferences saved.') {
@@ -282,13 +307,15 @@ async function savePreferences(statusMessage = 'Teaching preferences saved.') {
   if (!form) return;
   if (saveBtn) saveBtn.disabled = true;
   if (status) status.textContent = 'Saving…';
+  const save = ++prefSaveSeq;
+  prefSavesPending++;
   try {
     const payload = {
-      explanationLength: $('#pref-explanation-length')?.value || '',
-      exampleTopics: $('#pref-example-topics')?.value || '',
-      notes: $('#pref-notes')?.value || '',
+      explanationLength: $(PREF_FIELDS.explanationLength)?.value || '',
+      exampleTopics: $(PREF_FIELDS.exampleTopics)?.value || '',
+      notes: $(PREF_FIELDS.notes)?.value || '',
       ...($('#pref-onboarding-wrap') && !$('#pref-onboarding-wrap').hidden
-        ? { onboardingNotes: $('#pref-onboarding-notes')?.value || '' }
+        ? { onboardingNotes: $(PREF_FIELDS.onboardingNotes)?.value || '' }
         : {}),
     };
     const res = await fetch('/api/user?preferences=1', {
@@ -301,11 +328,15 @@ async function savePreferences(statusMessage = 'Teaching preferences saved.') {
       if (status) status.textContent = data?.error || 'Could not save teaching preferences. Please try again.';
       return;
     }
-    renderPreferences(data);
+    // A field typed into while this save was on its way keeps the newer text; so does every
+    // field when a later save is still to answer.
+    renderPreferences(data, (key) => save !== prefSaveSeq
+      || ((editedPrefs.has(key) || key in payload) && ($(PREF_FIELDS[key])?.value || '') !== (payload[key] ?? '')));
     if (status) status.textContent = statusMessage;
   } catch {
     if (status) status.textContent = 'Could not save teaching preferences. Please try again.';
   } finally {
+    prefSavesPending--;
     if (saveBtn) saveBtn.disabled = false;
   }
 }
@@ -325,6 +356,7 @@ for (const [buttonId, fieldId] of [
     const field = $(fieldId);
     if (!field) return;
     field.value = '';
+    editedPrefs.add(Object.keys(PREF_FIELDS).find((k) => PREF_FIELDS[k] === fieldId));
     await savePreferences('Preference cleared.');
   });
 }
