@@ -13,7 +13,7 @@ import { log } from './logger.js';
 import { readProgress, updateProgress } from './state.js';
 
 const ACTIVE_TOPIC = 'bot_active_lesson_topic';
-// #626: each topic's last "no course" notice day, so later slots that day stay quiet.
+// #626: each topic's last "no course" notice day per schedule zone, so later slots that day stay quiet.
 const MISSING_COURSE_NOTICES = 'bot_missing_course_notices';
 const pending = new Map();
 const PASSED = 'That question has passed. Type /next to see your current question.';
@@ -175,7 +175,8 @@ const activeTopics = async (state) => [...new Set([
 async function missingCourse(state, { topicSlug, chatId, channel, telegramGroupId, scheduled, timeZone }) {
   const today = new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date());
   const notices = await readNotices(state);
-  const repeat = scheduled && notices[topicSlug] === today;
+  const zones = (entry) => (entry && typeof entry === 'object' && !Array.isArray(entry) ? entry : {});
+  const repeat = scheduled && zones(notices[topicSlug])[timeZone] === today;
   const warn = (notified) => log.warn({ topic: topicSlug, chat_id: chatId, scheduled, notified }, 'lesson: topic has no course');
   if (repeat) return warn(false);
   const owner = telegramGroupId == null && !isScopedLessonChat(chatId);
@@ -197,9 +198,16 @@ async function missingCourse(state, { topicSlug, chatId, channel, telegramGroupI
   } finally {
     warn(notified);
   }
-  // One day per topic, so two missing topics don't take turns re-sending; older days are pruned.
-  const kept = Object.fromEntries(Object.entries(notices).filter(([, day]) => day === today));
-  await state.writeKV(MISSING_COURSE_NOTICES, JSON.stringify({ ...kept, [topicSlug]: today }));
+  // A day per topic and zone, so missing topics (or groups in other zones) don't take turns
+  // re-sending. Every zone's today is within a day of UTC's, so only days older than two are pruned.
+  const cutoff = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10);
+  const kept = {};
+  for (const [slug, entry] of Object.entries(notices)) {
+    const current = Object.entries(zones(entry)).filter(([, day]) => typeof day === 'string' && day >= cutoff);
+    if (current.length) kept[slug] = Object.fromEntries(current);
+  }
+  kept[topicSlug] = { ...kept[topicSlug], [timeZone]: today };
+  await state.writeKV(MISSING_COURSE_NOTICES, JSON.stringify(kept));
 }
 
 /** The owner's tap on a missing course notice (#626): `mc:build:<key>` or `mc:drop:<key>`. */

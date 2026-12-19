@@ -189,3 +189,13 @@ it('waits for a running delivery before dropping, so the chat is not pointed bac
   expect(state.readKV('bot_active_lesson_topic')).not.toBe(theta);
   expect(state.readProgress().active_topics).not.toContain(theta);
 });
+
+it('keeps notices current in other zones when groups in different zones alternate', async () => {
+  const { deliverSharedLesson } = await import('../../platforms/messaging/shared-lesson.js');
+  channel.sendMessage.mockClear();
+  const slots = [['iota-east', 'Pacific/Kiritimati'], ['iota-west', 'Pacific/Pago_Pago']];
+  for (const [topic, scheduleZone] of [...slots, ...slots]) {
+    await deliverSharedLesson(topic, 11, channel, skills, undefined, { scheduled: true, scheduleZone });
+  }
+  expect(sent().map(([, text]) => text.match(/\*\*(.+?)\*\*/)[1])).toEqual(['iota east', 'iota west']);
+});
