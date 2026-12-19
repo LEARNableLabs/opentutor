@@ -42,6 +42,13 @@ it('credits a supplied line of short words', async () => {
   expect((await ask('Discuss this line: "To be, or not to be"', text)).reply).toBe(`${text}\n\n> 📚 Sources: the passage you supplied`);
 });
 
+it.each(["'", '‘'])('credits a single-quoted passage with a contraction (%s)', async (q) => {
+  const close = q === '‘' ? '’' : q;
+  const text = 'The proverb says “Don’t count your chickens before they hatch,” but planning ahead has value.';
+  expect((await ask(`Explain this line: ${q}Don${close}t count your chickens before they hatch${close}`, text)).reply)
+    .toBe(`${text}\n\n> 📚 Sources: the passage you supplied`);
+});
+
 it('does not credit a supplied passage the answer never quotes', async () => {
   const text = 'Lending money to friends can strain the friendship. What would you do?';
   expect((await ask(HAMLET, text)).reply).toBe(text);
