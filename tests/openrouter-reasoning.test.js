@@ -78,6 +78,30 @@ describe('OpenRouter mandatory reasoning (#631)', () => {
     expect(sent(f).at(-1).reasoning).toEqual({ enabled: false });
   });
 
+  it('keeps an instance\'s own reasoning setting for a remembered model', async () => {
+    const f = mandatoryEndpoint();
+    await new OpenRouterAdapter({ apiKey: 'k', cheapModel: 'test/mandatory-d' }).generate('s', []);
+    await new OpenRouterAdapter({ apiKey: 'k', cheapModel: 'test/mandatory-d', extraBody: { reasoning: { effort: 'low' } } })
+      .generate('s', []);
+    expect(sent(f).at(-1).reasoning).toEqual({ effort: 'low' });
+  });
+
+  it('remembers the refusal per endpoint, not per model id alone', async () => {
+    const f = mandatoryEndpoint();
+    await new OpenRouterAdapter({ apiKey: 'k', cheapModel: 'test/mandatory-e' }).generate('s', []);
+    vi.stubGlobal('fetch', f.mockImplementation(async () => reply()));
+    await new OpenRouterAdapter({ apiKey: 'k', cheapModel: 'test/mandatory-e', baseURL: 'http://localhost:3198/api/v1' })
+      .generate('s', []);
+    expect(sent(f).at(-1).reasoning).toEqual({ enabled: false });
+  });
+
+  it('keeps the HTTP status when the refusal body cannot be read', async () => {
+    const broken = new Response(new ReadableStream({ pull(c) { c.error(new Error('reset')); } }), { status: 429 });
+    vi.stubGlobal('fetch', vi.fn(async () => broken));
+    const err = await new OpenRouterAdapter({ apiKey: 'k', cheapModel: 'test/broken-body' }).generate('s', []).catch((e) => e);
+    expect(err.status).toBe(429);
+  });
+
   it('does not retry other 400s', async () => {
     const f = vi.fn(async () => new Response('{"error":{"message":"not a valid model ID"}}', { status: 400 }));
     vi.stubGlobal('fetch', f);
