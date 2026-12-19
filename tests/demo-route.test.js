@@ -4,7 +4,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { TutorStore } from '../lib/core/store.js';
 import { SupabaseStore } from '../lib/core/supabase-store.js';
-import { demoHandler, DEMO_PER_IP, DEMO_MAX_CHARS } from '../api/_lib/demo.js';
+import { TieredAdapter } from '../lib/adapters/tiered.js';
+import {
+  demoHandler, demoLimits, demoModel, DEMO_PER_IP, DEMO_PER_DAY, DEMO_PER_IP_DEEPSEEK, DEMO_PER_DAY_DEEPSEEK,
+  DEMO_MAX_CHARS, DEMO_HISTORY_WINDOW, DEMO_MAX_HISTORY,
+} from '../api/_lib/demo.js';
 
 // The landing page's example lesson (#153): a public route that spends the
 // deployment's key, run against a real store on a temp root and a fake model.
@@ -63,7 +67,7 @@ it('replies with one capped follow-up on the cheap model: the card in the prompt
 
   const res = await call({ answer: `  ${'x'.repeat(DEMO_MAX_CHARS - 2)} a` });
   expect(res.statusCode).toBe(200);
-  expect(res.body).toEqual({ reply: 'Interesting. What would keep the turns going?', topic: 'game-theory', final: false });
+  expect(res.body).toEqual({ reply: 'Interesting. What would keep the turns going?', topic: 'game-theory', final: false, limit: DEMO_PER_IP, remaining: DEMO_PER_IP - 1 });
   expect(res.headers['Cache-Control']).toBe('private, no-store');
   const [system, messages, options] = host.generate.mock.calls[0];
   expect(system.replace(/\s+/g, ' ')).toContain(card);
@@ -75,7 +79,7 @@ it('replies with one capped follow-up on the cheap model: the card in the prompt
   expect((await call({ ip: '198.51.100.1' })).body.reply).toHaveLength(800);
 });
 
-it('supports up to 6 multi-turn demo exchanges across topics and rejects malformed history (#555)', async () => {
+it('continues a topic past six turns on a bounded window of its history, and rejects malformed history (#555, #639)', async () => {
   const pair = [
     { role: 'user', content: 'Take turns each week.' },
     { role: 'assistant', content: 'What if your neighbour skips their turn?' },
@@ -91,25 +95,31 @@ it('supports up to 6 multi-turn demo exchanges across topics and rejects malform
   const [, turn2Messages] = host.generate.mock.calls.at(-1);
   expect(turn2Messages).toEqual([...pair, { role: 'user', content: 'Put the rota on the gate so everyone sees it.' }]);
 
-  // Turn 6 (5 prior pairs = 10 history entries) closes warmly without asking another question.
-  const fivePairs = Array.from({ length: 5 }, () => pair).flat();
-  host.generate.mockResolvedValueOnce({ text: 'Visibility turns private effort into shared accountability — classic mechanism design.' });
-  const turn6 = await call({
+  // #639: a long thread is no longer closed by its length; only the last exchanges reach the model.
+  const numbered = (n) => Array.from({ length: n }, (_, i) => [
+    { role: 'user', content: `Answer ${i + 1}.` },
+    { role: 'assistant', content: `Question ${i + 1}?` },
+  ]).flat();
+  host.generate.mockResolvedValueOnce({ text: 'What would you rotate next?' });
+  const long = await call({
     ip: '198.51.100.57',
-    body: { answer: 'Rotate inspection too.', topic: 'bread-chemistry', history: fivePairs },
+    body: { answer: 'Rotate inspection too.', topic: 'bread-chemistry', history: numbered(DEMO_MAX_HISTORY) },
   });
-  expect(turn6.statusCode).toBe(200);
-  expect(turn6.body.final).toBe(true);
-  const [finalSystem] = host.generate.mock.calls.at(-1);
-  expect(finalSystem).toContain('without asking another question');
-  expect(finalSystem).toContain('bread chemistry');
+  expect(long.statusCode).toBe(200);
+  expect(long.body.final).toBe(false);
+  const [longSystem, longMessages] = host.generate.mock.calls.at(-1);
+  expect(longSystem).not.toContain('without asking another question');
+  expect(longSystem).toContain('bread chemistry');
+  expect(longMessages).toHaveLength(DEMO_HISTORY_WINDOW * 2 + 1);
+  expect(longMessages).toEqual([...numbered(DEMO_MAX_HISTORY).slice(-DEMO_HISTORY_WINDOW * 2), { role: 'user', content: 'Rotate inspection too.' }]);
+  expect(longMessages[0].content).toBe(`Answer ${DEMO_MAX_HISTORY - DEMO_HISTORY_WINDOW + 1}.`);
 
   host.generate.mockClear();
   for (const badBody of [
     { answer: 'x', topic: 'unknown-topic' },
     { answer: 'x', history: [] },
     { answer: 'x', history: [pair[0]] },
-    { answer: 'x', history: [...fivePairs, ...pair] }, // 12 entries > 10 max
+    { answer: 'x', history: numbered(DEMO_MAX_HISTORY + 1) }, // past the accepted history
     { answer: 'x', history: [{ role: 'assistant', content: 'wrong order' }, { role: 'user', content: 'swap' }] },
     { answer: 'x', history: [{ role: 'user', content: 'x'.repeat(DEMO_MAX_CHARS + 1) }, pair[1]] },
     { answer: 'x', history: [pair[0], { role: 'assistant', content: 'y'.repeat(801) }] },
@@ -146,6 +156,86 @@ it('closes the reply that uses the last of the allowance, however the turns spli
   const capped = [];
   for (let i = 0; i < 2; i++) capped.push((await call({ ip: '198.51.100.72' }, { perIp: 2 })).body.final);
   expect(capped).toEqual([false, true]);
+});
+
+// #639: the allowance follows the model that actually answers the demo.
+it('gives each visitor 100 replies, and the day 5000, when the demo model is DeepSeek; 6 and 300 otherwise', () => {
+  const deepseek = { name: 'openrouter', cheapModel: 'deepseek/deepseek-v4.1-flash-1017', strongModel: 'anthropic/claude-sonnet-5', extraBody: {} };
+  const claude = { name: 'claude-sdk', cheapModel: 'claude-haiku-4-5-20251001', strongModel: 'claude-sonnet-4-20250514' };
+  const cli = { name: 'cli-claude', models: { strong: 'deepseek-v4', cheap: 'sonnet' } };
+  expect(demoModel(deepseek)).toBe('deepseek/deepseek-v4.1-flash-1017');
+  expect(demoModel(cli)).toBe('sonnet');
+  // A tiered deployment answers the demo on its cheap backend.
+  expect(demoModel(new TieredAdapter({ strong: claude, cheap: deepseek }))).toBe('deepseek/deepseek-v4.1-flash-1017');
+  expect(demoModel(new TieredAdapter({ strong: deepseek, cheap: claude }))).toBe('claude-haiku-4-5-20251001');
+  // A routed model id is the one the provider is asked for.
+  expect(demoModel({ cheapModel: 'gpt-4o-mini', extraBody: { model: 'deepseek/deepseek-chat' } })).toBe('deepseek/deepseek-chat');
+
+  expect(demoLimits('deepseek/deepseek-v4.1-flash-1017')).toEqual({ perIp: DEMO_PER_IP_DEEPSEEK, perDay: DEMO_PER_DAY_DEEPSEEK });
+  expect(demoLimits('DeepSeek-V4')).toEqual({ perIp: 100, perDay: 5000 });
+  for (const model of ['claude-haiku-4-5-20251001', 'sonnet', '', undefined])
+    expect(demoLimits(model)).toEqual({ perIp: DEMO_PER_IP, perDay: DEMO_PER_DAY });
+  expect([DEMO_PER_IP, DEMO_PER_DAY]).toEqual([6, 300]);
+});
+
+it('takes the per-visitor and daily caps from the environment, ignoring values that are not whole numbers', () => {
+  vi.stubEnv('OPENTUTOR_DEMO_PER_VISITOR', '12');
+  vi.stubEnv('OPENTUTOR_DEMO_PER_DAY', '40');
+  expect(demoLimits('deepseek/deepseek-v4.1-flash')).toEqual({ perIp: 12, perDay: 40 });
+  expect(demoLimits('claude-haiku-4-5')).toEqual({ perIp: 12, perDay: 40 });
+  vi.stubEnv('OPENTUTOR_DEMO_PER_VISITOR', ' 0 ');
+  expect(demoLimits('deepseek').perIp).toBe(0);
+  for (const bad of ['', 'abc', '-1', '1.5', '1e3', '99999999999999999999']) {
+    vi.stubEnv('OPENTUTOR_DEMO_PER_VISITOR', bad);
+    vi.stubEnv('OPENTUTOR_DEMO_PER_DAY', bad);
+    expect(demoLimits('deepseek')).toEqual({ perIp: 100, perDay: 5000 });
+    expect(demoLimits('gpt-4o-mini')).toEqual({ perIp: 6, perDay: 300 });
+  }
+});
+
+it('serves a DeepSeek demo 100 replies per visitor, reports what is left, and closes on the last one (#639, #632)', async () => {
+  host.cheapModel = 'deepseek/deepseek-v4.1-flash-1017';
+  host.generate.mockResolvedValue({ text: 'What would you try next?' });
+  const pair = [{ role: 'user', content: 'An answer.' }, { role: 'assistant', content: 'What would you try next?' }];
+  const bodies = [];
+  for (let i = 0; i < DEMO_PER_IP_DEEPSEEK; i++) {
+    const history = Array.from({ length: Math.min(i, DEMO_MAX_HISTORY) }, () => pair).flat();
+    const res = await call({ ip: '198.51.100.80', body: { answer: 'An answer.', ...(i && { history }) } });
+    expect(res.statusCode).toBe(200);
+    bodies.push(res.body);
+  }
+  expect(bodies.map((b) => b.remaining)).toEqual(Array.from({ length: 100 }, (_, i) => 99 - i));
+  expect(bodies.every((b) => b.limit === 100)).toBe(true);
+  expect(bodies.map((b) => b.final).indexOf(true)).toBe(99);
+  expect(host.generate.mock.calls.at(-1)[0]).toContain('without asking another question');
+  expect(host.generate.mock.calls.slice(0, -1).every(([system]) => !system.includes('without asking another question'))).toBe(true);
+  // Every request reached the model with a bounded context.
+  expect(Math.max(...host.generate.mock.calls.map(([, messages]) => messages.length))).toBe(DEMO_HISTORY_WINDOW * 2 + 1);
+
+  const over = await call({ ip: '198.51.100.80' });
+  expect(over.statusCode).toBe(429);
+  expect(over.body).toMatchObject({ signup: true, limit: 100, perDay: 5000, remaining: 0 });
+  expect(host.generate).toHaveBeenCalledTimes(100);
+
+  // The environment wins over the model's default, in the route too.
+  vi.stubEnv('OPENTUTOR_DEMO_PER_VISITOR', '2');
+  vi.stubEnv('OPENTUTOR_DEMO_PER_DAY', '103');
+  const capped = [];
+  for (let i = 0; i < 3; i++) capped.push((await call({ ip: '198.51.100.81' })).body);
+  expect(capped.map((b) => b.remaining)).toEqual([1, 0, 0]);
+  expect(capped.map((b) => b.final)).toEqual([false, true, undefined]);
+  expect(capped[2]).toMatchObject({ limit: 2, perDay: 103 });
+  expect((await call({ ip: '198.51.100.82' })).statusCode).toBe(200);
+  const dayFull = await call({ ip: '198.51.100.83' });
+  expect(dayFull.statusCode).toBe(429);
+  // A full day is not the visitor's own cap: it does not say they have nothing left.
+  expect(dayFull.body).toEqual({ error: expect.any(String), signup: true, limit: 2, perDay: 103 });
+});
+
+it('keeps the short allowance for a model that is not DeepSeek', async () => {
+  host.cheapModel = 'claude-haiku-4-5-20251001';
+  for (let i = 0; i < DEMO_PER_IP; i++) expect((await call({ ip: '198.51.100.90' })).body.limit).toBe(6);
+  expect((await call({ ip: '198.51.100.90' })).body).toMatchObject({ limit: 6, perDay: 300, remaining: 0 });
 });
 
 it('gives one address 3 replies a day, then offers signup without calling the model', async () => {

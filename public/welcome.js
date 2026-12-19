@@ -381,7 +381,11 @@ const demoForm = document.querySelector('#demo-form'),
   DEMO_DRAFT = 'opentutor-demo-exchange',
   DEMO_USED = 'opentutor-demo-used',
   DEMO_LAST_TOPIC = 'opentutor-demo-last-topic',
-  DEMO_MAX_TURNS = 6;
+  // #639: the server sends the visitor's allowance with every answer. Until it has, a count
+  // stored by an older page is read against the old fixed allowance.
+  DEMO_LEGACY_LIMIT = 6,
+  // The server reads only the last exchanges of a topic's thread, so the page sends no more.
+  DEMO_HISTORY_PAIRS = 8;
 
 const DEMO_INTROS = [
   'Hi, I’m OpenTutor — I’ll ask questions and help you work through your ideas. Let’s try one together:',
@@ -476,25 +480,32 @@ function streamText(el, fullText, { delayMs = 0, wordMs = 60 } = {}) {
 }
 
 const todayUtc = () => new Date().toISOString().slice(0, 10);
-function demoTurnsToday() {
+const wholeNumber = (n) => Number.isSafeInteger(n) && n >= 0;
+// Today's replies and the allowance they count against, as this browser last learned them.
+function demoAllowance() {
   try {
     const raw = localStorage.getItem(DEMO_USED);
-    if (!raw) return 0;
-    if (raw === '1') return DEMO_MAX_TURNS; // legacy boolean flag
-    const parsed = JSON.parse(raw);
-    if (parsed?.day === todayUtc()) return Number(parsed.count) || 0;
-    return 0;
-  } catch {
-    return 0;
-  }
+    if (raw === '1') return { count: DEMO_LEGACY_LIMIT, limit: DEMO_LEGACY_LIMIT }; // legacy boolean flag
+    const parsed = raw && JSON.parse(raw);
+    if (parsed?.day === todayUtc()) {
+      return { count: Number(parsed.count) || 0, limit: wholeNumber(parsed.limit) ? parsed.limit : DEMO_LEGACY_LIMIT };
+    }
+  } catch { /* the server's per-address cap still applies */ }
+  return { count: 0, limit: null };
 }
 function demoUsed() {
-  return demoTurnsToday() >= DEMO_MAX_TURNS;
+  const { count, limit } = demoAllowance();
+  return limit !== null && count >= limit;
 }
-function recordDemoTurn() {
+// After a live reply, or the visitor's own cap. The server's numbers win when it sends them.
+function recordDemoTurn(data, { capped = false } = {}) {
+  const known = wholeNumber(data?.limit) && wholeNumber(data?.remaining);
+  if (capped && !known) return;
+  const before = demoAllowance();
+  const limit = known ? data.limit : before.limit ?? DEMO_LEGACY_LIMIT;
+  const count = known ? Math.max(0, limit - data.remaining) : Math.min(limit, before.count + 1);
   try {
-    const next = Math.min(DEMO_MAX_TURNS, demoTurnsToday() + 1);
-    localStorage.setItem(DEMO_USED, JSON.stringify({ day: todayUtc(), count: next }));
+    localStorage.setItem(DEMO_USED, JSON.stringify({ day: todayUtc(), count, limit }));
   } catch {
     /* storage refused: the server's per-address cap still applies */
   }
@@ -545,7 +556,7 @@ const demoSample = document.querySelector('#demo-sample'),
 const canContinueDemo = (exchange) => {
   const turns = exchangeTurns(exchange);
   // #632: a closed exchange (the server's final reply, or a capped follow-up) stays closed.
-  if (!turns.length || turns.length >= DEMO_MAX_TURNS || exchange.closed) return false;
+  if (!turns.length || exchange.closed) return false;
   return Boolean(turns.at(-1).reply?.includes('?'));
 };
 demoSample.hidden = true;
@@ -633,7 +644,7 @@ if (awaitingFollowUp) demoAnswer.placeholder = 'Answer the follow-up…';
 if (demoChips) demoChips.hidden = Boolean(savedExchange || demoUsed());
 
 function syncDemoLimitControls() {
-  const exhausted = demoUsed() || exchangeTurns(savedExchange).length >= DEMO_MAX_TURNS;
+  const exhausted = demoUsed();
   if (demoReset) demoReset.hidden = exhausted;
   for (const pill of demoTopicPills?.querySelectorAll?.('.topic-pill') ?? []) {
     pill.disabled = exhausted;
@@ -663,13 +674,13 @@ for (const pill of demoTopicPills?.querySelectorAll?.('.topic-pill') ?? []) {
   pill.addEventListener('click', () => {
     const nextTopic = pill.dataset.demoTopic;
     if (nextTopic === activeDemoTopic) return;
-    if (demoUsed() || exchangeTurns(savedExchange).length >= DEMO_MAX_TURNS) return;
+    if (demoUsed()) return;
     switchDemoTopic(nextTopic);
   });
 }
 
 demoReset?.addEventListener('click', () => {
-  if (demoUsed() || exchangeTurns(savedExchange).length >= DEMO_MAX_TURNS) return;
+  if (demoUsed()) return;
   switchDemoTopic(pickRandomDemoTopic(activeDemoTopic));
 });
 
@@ -695,7 +706,7 @@ demoForm.addEventListener('submit', async (event) => {
     live = false,
     serverFinal = false;
   try {
-    const history = priorTurns.flatMap((t) => [
+    const history = priorTurns.slice(-DEMO_HISTORY_PAIRS).flatMap((t) => [
       { role: 'user', content: t.answer },
       { role: 'assistant', content: t.reply },
     ]);
@@ -711,7 +722,12 @@ demoForm.addEventListener('submit', async (event) => {
     });
     if (reqSeq !== demoRequestSeq) return;
     if (res.status === 429) {
-      text = `The live demo is at its limit right now (${DEMO_MAX_TURNS} replies per visitor, 300 a day).`;
+      const data = await res.json().catch(() => ({}));
+      if (reqSeq !== demoRequestSeq) return;
+      text = wholeNumber(data?.limit) && wholeNumber(data?.perDay)
+        ? `The live demo is at its limit right now (${data.limit} replies per visitor, ${data.perDay} a day).`
+        : 'The live demo is at its limit right now.';
+      recordDemoTurn(data, { capped: true });
       // #632: the cap holds after a reload, so the thread's last question stays unanswerable.
       if (savedExchange) {
         savedExchange = { ...savedExchange, closed: true };
@@ -740,7 +756,7 @@ demoForm.addEventListener('submit', async (event) => {
           sessionStorage.setItem(DEMO_DRAFT, JSON.stringify(savedExchange));
           if (!signedIn) demoSignup.textContent = 'Save my progress and continue';
         } catch { /* signup can still open the topic */ }
-        recordDemoTurn();
+        recordDemoTurn(data);
       }
     }
   } catch {

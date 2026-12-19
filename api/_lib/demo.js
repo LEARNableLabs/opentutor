@@ -8,10 +8,17 @@ import { sameOrigin } from '../../lib/core/accounts.js';
 import { adapterFor, claimSlot } from '../../lib/core/llm-access.js';
 import { buildDemoPrompt, DEMO_TOPICS } from '../../lib/core/prompts.js';
 
-export const DEMO_MAX_TURNS = 6;
+// #639: a DeepSeek demo model costs about a tenth of a cent a reply, so a visitor gets a
+// real lesson's worth of replies; any other model keeps the short taste.
 export const DEMO_PER_IP = 6;
 export const DEMO_PER_DAY = 300;
+export const DEMO_PER_IP_DEEPSEEK = 100;
+export const DEMO_PER_DAY_DEEPSEEK = 5000;
 export const DEMO_MAX_CHARS = 300;
+// A topic's thread no longer ends at a fixed turn: the model sees only its last exchanges,
+// and the route refuses a longer history, so each request's size and cost stay bounded.
+export const DEMO_HISTORY_WINDOW = 8;
+export const DEMO_MAX_HISTORY = 20;
 const REPLY_MAX_CHARS = 800;
 const BUSY = 'The demo is busy right now. Create a free account to try a full lesson.';
 // Without a server secret, the key lasts as long as the process: enough for one local server.
@@ -41,7 +48,7 @@ async function sweep(store, day) {
 
 function parseDemoHistory(raw) {
   if (raw == null) return null;
-  if (!Array.isArray(raw) || raw.length === 0 || raw.length % 2 !== 0 || raw.length > (DEMO_MAX_TURNS - 1) * 2) return false;
+  if (!Array.isArray(raw) || raw.length === 0 || raw.length % 2 !== 0 || raw.length > DEMO_MAX_HISTORY * 2) return false;
   const parsed = [];
   for (let i = 0; i < raw.length; i += 2) {
     const prevUser = raw[i];
@@ -55,7 +62,28 @@ function parseDemoHistory(raw) {
   return parsed;
 }
 
-export function demoHandler({ getStore = getState, host = getAdapter, perIp = DEMO_PER_IP, perDay = DEMO_PER_DAY } = {}) {
+// The concrete model that answers the demo: the cheap tier of the deployment's adapter,
+// after a tiered configuration picks its backend (as model-call records name it).
+export function demoModel(adapter) {
+  const backend = adapter?.forTier?.('cheap') ?? adapter;
+  return String(backend?.extraBody?.model ?? backend?.cheapModel ?? backend?.models?.cheap ?? '');
+}
+
+// A typo must not lift a cap: only a whole number overrides the default.
+function envLimit(name, fallback) {
+  const value = String(process.env[name] ?? '').trim();
+  return /^\d+$/.test(value) && Number.isSafeInteger(Number(value)) ? Number(value) : fallback;
+}
+
+export function demoLimits(model) {
+  const deepseek = /deepseek/i.test(String(model || ''));
+  return {
+    perIp: envLimit('OPENTUTOR_DEMO_PER_VISITOR', deepseek ? DEMO_PER_IP_DEEPSEEK : DEMO_PER_IP),
+    perDay: envLimit('OPENTUTOR_DEMO_PER_DAY', deepseek ? DEMO_PER_DAY_DEEPSEEK : DEMO_PER_DAY),
+  };
+}
+
+export function demoHandler({ getStore = getState, host = getAdapter, perIp: fixedPerIp, perDay: fixedPerDay } = {}) {
   return async (req, res) => {
     res.setHeader('Cache-Control', 'private, no-store');
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
@@ -71,26 +99,33 @@ export function demoHandler({ getStore = getState, host = getAdapter, perIp = DE
       const store = await getStore();
       const day = new Date().toISOString().slice(0, 10); // UTC
       const today = `demo:day:${day}:`;
-      const busy = () => res.status(429).json({ error: BUSY, signup: true });
+      const adapter = await adapterFor({ state: store, use: 'demo', host });
+      const limits = demoLimits(demoModel(adapter));
+      const perIp = fixedPerIp ?? limits.perIp;
+      const perDay = fixedPerDay ?? limits.perDay;
+      // #639: the page learns the visitor's allowance from each answer instead of assuming it.
+      const busy = (visitorDone) =>
+        res.status(429).json({ error: BUSY, signup: true, limit: perIp, perDay, ...(visitorDone && { remaining: 0 }) });
       // A full day turns visitors away before they claim anything; the claims enforce both caps.
       if ((await store.listKV(today)).length >= perDay) return busy();
       const ipPrefix = `demo:ip:${day}:${visitor(req, day)}:`;
       const ipSlot = await claimSlot(store, ipPrefix, perIp);
-      if (!ipSlot) return busy();
+      if (!ipSlot) return busy(true);
       const slot = await claimSlot(store, today, perDay);
       if (!slot) return busy();
       if (slot === `${today}1`) await sweep(store, day).catch((err) => console.error('[demo] sweep:', err.message));
       // Slots are not refunded: a failed call may still have been billed.
-      // #632: the allowance spans topics, so the visitor's last slot closes the demo even
-      // when this topic's history is short; otherwise its question could never be answered.
-      const isFinalTurn = ipSlot === `${ipPrefix}${perIp}` || Boolean(history && history.length >= (DEMO_MAX_TURNS - 1) * 2);
+      // #632: the allowance spans topics, so the visitor's last slot closes the demo, whichever
+      // topic it is in; otherwise its question could never be answered.
+      const used = Number(ipSlot.slice(ipPrefix.length));
+      const isFinalTurn = used >= perIp;
       const { system, model } = buildDemoPrompt({ topic, final: isFinalTurn });
-      const adapter = await adapterFor({ state: store, use: 'demo', host });
-      const messages = history ? [...history, { role: 'user', content: answer }] : [{ role: 'user', content: answer }];
+      const recent = history ? history.slice(-DEMO_HISTORY_WINDOW * 2) : [];
+      const messages = [...recent, { role: 'user', content: answer }];
       const { text } = await adapter.generate(system, messages, { model, maxTokens: 256, timeout: 30_000 });
       const reply = String(text || '').trim().slice(0, REPLY_MAX_CHARS);
       if (!reply) throw new Error('empty reply');
-      return res.status(200).json({ reply, topic, final: isFinalTurn });
+      return res.status(200).json({ reply, topic, final: isFinalTurn, limit: perIp, remaining: Math.max(0, perIp - used) });
     } catch {
       // #355: provider error text can echo the guest's answer.
       console.error('[demo] Could not generate a reply');
