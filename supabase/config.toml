@@ -27,3 +27,13 @@ enable_signup = true
 enable_confirmations = false
 # Seconds an emailed link stays valid. Lower it to test an expired link.
 otp_expiry = 3600
+# #354: sign-in with an emailed code (OPENTUTOR_EMAIL_CODE_SIGNIN=1). A 6-digit code, at most
+# one email per address per minute, as in the hosted settings docs/deployment.md asks for.
+otp_length = 6
+max_frequency = "60s"
+
+# The code email. A new address gets it too while confirmations are off. Paths are relative
+# to the repo root, where `supabase start` runs.
+[auth.email.template.magic_link]
+subject = "Your OpenTutor sign-in code"
+content_path = "./supabase/templates/magic-link.html"

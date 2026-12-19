@@ -669,6 +669,30 @@ footer .brand {
 .auth-field-error:empty {
   margin: 0;
 }
+/* #354: the emailed-code step. Its two actions are buttons that look like links. */
+#code-link:not([hidden]) {
+  display: block;
+  margin: 14px 0;
+}
+.auth-code-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 10px 0 0;
+}
+.auth-code-actions button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+.auth-code-actions button:disabled {
+  color: var(--text-dim);
+  text-decoration: none;
+  cursor: default;
+}
 /* #160: after an account is deleted. Rendered but empty until filled, so a screen reader
    hears it arrive; lined up with the hero's gutters. */
 .notice:not(:empty) {

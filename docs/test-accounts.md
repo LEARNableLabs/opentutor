@@ -92,6 +92,10 @@ Sign up at `/login.html?mode=signup` with made-up addresses such as `learner-a@e
 
 To clean up, sign in as each test account, choose **Delete account** on the learn page and type `DELETE`. This removes that account's learning state and its Auth user. `test-learner` does not manage email accounts. Deleting a user only in Studio leaves the app's state behind. `npx supabase stop --no-backup` discards the whole local Supabase database, but not `.test-data/`.
 
+### Sign-in codes (#354)
+
+Start the server with `OPENTUTOR_EMAIL_CODE_SIGNIN=1` as well. `config.toml` already sends a 6-digit code with `supabase/templates/magic-link.html`, at most one email per address a minute. Open `/login.html?mode=code`, enter a made-up address, choose **Send me a code**, and copy the code from Mailpit. A new address then asks for the age statement; an address you signed up with a password signs in to the same account. To test an expired code, set `otp_expiry = 60`, restart Supabase and wait. Template edits also need `npx supabase stop` and `npx supabase start`.
+
 ### Confirmation links
 
 These exercise email flows that belong to #133 and are **not enabled in production**. Set `enable_confirmations = true` under `[auth.email]` in `config.toml`, run `npx supabase stop` and `npx supabase start`, and do not commit that edit.

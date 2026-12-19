@@ -86,3 +86,31 @@ it('checks the sign-in again when Back restores the page (#193)', async () => {
   page.listeners.pageshow({ persisted: true });
   expect(page.location.reload).toHaveBeenCalledOnce();
 });
+
+// #354: sign-in with an emailed code is offered only when the server says it is on.
+it('falls back to the password form when the server has no emailed-code sign-in', async () => {
+  const page = loginPage('?mode=code', { user: null, available: true, emailCode: false });
+  await settle();
+  expect(page.document.querySelector('#auth-submit').textContent).toBe('Log in');
+  expect(page.document.querySelector('#code-link').hidden).toBe(true);
+  expect(page.document.querySelector('#password-field').hidden).toBe(false);
+});
+
+it('offers the code, keeping the chosen topic and demo, when the server has it', async () => {
+  const page = loginPage('?mode=signup&topic=game-theory&demo=1', { user: null, available: true, emailCode: true });
+  await settle();
+  const link = page.document.querySelector('#code-link');
+  expect(link.hidden).toBe(false);
+  expect(link.href).toBe('?mode=code&topic=game-theory&demo=1');
+});
+
+it('asks for the email first in code mode, without a password', async () => {
+  const page = loginPage('?mode=code', { user: null, available: true, emailCode: true });
+  await settle();
+  const $ = (s) => page.document.querySelector(s);
+  expect($('#auth-submit').textContent).toBe('Send me a code');
+  expect($('#password-field').hidden).toBe(true);
+  expect($('#password').required).toBe(false);
+  expect($('#code-field').hidden).toBe(true);
+  expect($('#email-field').hidden).toBe(false);
+});

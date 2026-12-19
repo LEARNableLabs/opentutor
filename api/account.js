@@ -8,6 +8,7 @@ import {
   accountGeneration,
   accountId,
   accountsConfigured,
+  emailCodeEnabled,
   createAccountClient,
   accessToken,
   refreshToken,
@@ -29,28 +30,55 @@ import { recordWebSession } from '../lib/core/learning-events.js';
 import { studentExport } from '../lib/core/student-export.js';
 
 const LEGACY_ATTEMPTS = 5;
-const LEGACY_WINDOW_MS = 15 * 60_000;
+const ATTEMPT_WINDOW_MS = 15 * 60_000;
 const LEGACY_IP_PREFIX = 'legacy:ip:';
+// #354: emailed sign-in codes. Each send and each check claims a slot for the caller's address
+// and one for the email address, before Supabase is asked. The limits are the same for every
+// address, registered or not, so a 429 from them says nothing about who has an account.
+const EMAIL_CODE_LIMITS = {
+  send: { ip: 5, email: 3 },
+  verify: { ip: 20, email: 5 },
+};
+// Supabase's default Email OTP expiration (3600 s) and its minimum time between two sends to
+// one address (60 s). docs/deployment.md asks the owner to keep both.
+const EMAIL_CODE_MINUTES = 60;
+const EMAIL_CODE_RESEND_SECONDS = 60;
 
-async function claimLegacyAttempt(store, req) {
+const clientIp = (req) => {
   // Vercel supplies the client IP. Standalone clients can set forwarding headers themselves (#131).
   const forwarded = process.env.VERCEL && String(req.headers?.['x-forwarded-for'] || '').split(',')[0].trim();
-  const ip = forwarded || req.socket?.remoteAddress || '';
-  const start = Math.floor(Date.now() / LEGACY_WINDOW_MS) * LEGACY_WINDOW_MS;
+  return forwarded || req.socket?.remoteAddress || '';
+};
+
+async function claimAttempt(store, family, value, limit) {
+  const start = Math.floor(Date.now() / ATTEMPT_WINDOW_MS) * ATTEMPT_WINDOW_MS;
   const window = new Date(start).toISOString();
-  const address = createHash('sha256').update(`${window}:${ip}`).digest('hex');
-  const prefix = `${LEGACY_IP_PREFIX}${window}:${address}:`;
-  const slot = await claimSlot(store, prefix, LEGACY_ATTEMPTS);
+  // Hashed with the window: the store never holds an address, and a key means nothing next window.
+  const digest = createHash('sha256').update(`${window}:${value}`).digest('hex');
+  const prefix = `${family}${window}:${digest}:`;
+  const slot = await claimSlot(store, prefix, limit);
   if (slot === `${prefix}1`) {
     // Keep the previous window so a sweep leaves claims in flight at the boundary alone.
-    const previous = new Date(start - LEGACY_WINDOW_MS).toISOString();
+    const previous = new Date(start - ATTEMPT_WINDOW_MS).toISOString();
     try {
-      await store.deleteKVBefore(LEGACY_IP_PREFIX, previous);
+      await store.deleteKVBefore(family, previous);
     } catch {
-      console.error('[account] could not clear expired legacy attempts');
+      console.error('[account] could not clear expired attempts');
     }
   }
   return slot;
+}
+
+const claimLegacyAttempt = (store, req) => claimAttempt(store, LEGACY_IP_PREFIX, clientIp(req), LEGACY_ATTEMPTS);
+
+async function claimEmailCodeAttempt(store, req, kind, email) {
+  const limits = EMAIL_CODE_LIMITS[kind];
+  // Both claims are always made, so a full address budget costs the same as a full IP budget.
+  const [ip, address] = await Promise.all([
+    claimAttempt(store, `email-code:${kind}:ip:`, clientIp(req), limits.ip),
+    claimAttempt(store, `email-code:${kind}:email:`, email.toLowerCase(), limits.email),
+  ]);
+  return Boolean(ip && address);
 }
 
 export function accountHandler({ getStore = getState, clientFactory = createAccountClient } = {}) {
@@ -75,6 +103,7 @@ export function accountHandler({ getStore = getState, clientFactory = createAcco
             .json({
               user: null,
               available: accountsConfigured(),
+              emailCode: emailCodeEnabled(),
               local,
             });
         }
@@ -93,6 +122,7 @@ export function accountHandler({ getStore = getState, clientFactory = createAcco
                 }
               : null,
             available: accountsConfigured(),
+            emailCode: emailCodeEnabled(),
           });
       }
       if (action === 'logout') {
@@ -163,7 +193,7 @@ export function accountHandler({ getStore = getState, clientFactory = createAcco
           .status(503)
           .json({ error: 'Account sign-in is not configured yet. You can still browse topics.' });
       const client = clientFactory(req, res);
-      const finish = async (session, user, recovery = false) => {
+      const finish = async (session, user, recovery = false, { keepPending = false } = {}) => {
         if (!session || !user?.email_confirmed_at)
           return res.status(400).json({ error: 'Confirm your email before signing in.' });
         // Validate provider identity before provisioning; never accept body userId.
@@ -193,13 +223,23 @@ export function accountHandler({ getStore = getState, clientFactory = createAcco
               code: 'parent_account',
               error: 'This is a parent account. Sign in on the parent page (/parent.html) instead.',
             });
-          if (body.ageStatement !== true)
+          if (body.ageStatement !== true) {
+            // #354: an emailed code works once. Keep the verified session (it opens no workspace
+            // until an account exists), so accepting the statement can finish with `refresh`.
+            if (keepPending) setSession(req, res, session);
             return res.status(403).json({
               code: 'age_statement_required',
               error: 'Please confirm the age statement to finish creating your student account.',
             });
+          }
           const acceptedAt = new Date().toISOString();
-          const metadata = { ...identity.user_metadata, age_statement_accepted_at: acceptedAt };
+          const name = typeof body.name === 'string' ? body.name.trim().slice(0, 80) : '';
+          const metadata = {
+            ...identity.user_metadata,
+            // #354: a code signup gives its name here, with the statement; never replace one.
+            ...(name && !identity.user_metadata?.name && { name }),
+            age_statement_accepted_at: acceptedAt,
+          };
           const updated = await client.auth.admin.updateUserById(identity.id, { user_metadata: metadata });
           if (updated?.error) throw new Error('Could not record the age statement.');
           identity = { ...identity, user_metadata: metadata };
@@ -302,6 +342,55 @@ export function accountHandler({ getStore = getState, clientFactory = createAcco
         clearSession(req, res);
         setCookie(req, res, 'ot_legacy', '', 0);
         return res.status(200).json(authDeleted ? { ok: true } : { ok: true, authDeleted: false });
+      }
+      if (action === 'email-code' || action === 'email-verify') {
+        if (!emailCodeEnabled())
+          return res.status(404).json({ error: 'Sign-in with an emailed code is not available here.' });
+        const email = typeof body.email === 'string' ? body.email.trim() : '';
+        if (email.length > 254 || !/^\S+@\S+\.\S+$/.test(email))
+          return res.status(400).json({ error: 'Enter a valid email address.' });
+        const code = typeof body.code === 'string' ? body.code.replace(/[\s-]/g, '') : '';
+        if (action === 'email-verify' && !/^\d{6,10}$/.test(code))
+          return res.status(400).json({ code: 'invalid_code', error: 'Enter the 6-digit code from the email.' });
+        if (!(await claimEmailCodeAttempt(await getStore(), req, action === 'email-code' ? 'send' : 'verify', email)))
+          return res.status(429).json({
+            error: action === 'email-code'
+              ? 'Too many codes requested right now. Please wait a few minutes and try again.'
+              : 'Too many tries right now. Please wait a few minutes, then send a new code.',
+          });
+        if (action === 'email-code') {
+          const { error } = await client.auth.signInWithOtp({
+            email,
+            // One flow for new and returning learners: an unknown address becomes an account
+            // only once its code is entered, and the age statement is asked for then.
+            options: { shouldCreateUser: true, emailRedirectTo: `${originFor(req)}/login.html` },
+          });
+          // Supabase rate-limits only addresses it has emailed recently, so its 429 would tell
+          // anyone which addresses are in use. Answer it like success, as `forgot` does (#133).
+          if (error && error.status !== 429) {
+            console.error('[account] email-code refused:', error.status, error.code);
+            return res.status(503).json({ error: 'Could not send a code right now. Please try again later.' });
+          }
+          return res.status(200).json({
+            message: `If that address can receive email, a code is on its way. It works for ${EMAIL_CODE_MINUTES} minutes.`,
+            expiresInMinutes: EMAIL_CODE_MINUTES,
+            resendAfterSeconds: EMAIL_CODE_RESEND_SECONDS,
+          });
+        }
+        const { data, error } = await client.auth.verifyOtp({ email, token: code, type: 'email' });
+        if (error) {
+          console.error('[account] email-verify refused:', error.status, error.code);
+          if (error.status === 429)
+            return res.status(429).json({ error: 'Too many tries right now. Please wait a few minutes, then send a new code.' });
+          if (!(error.status >= 400 && error.status < 500))
+            return res.status(503).json({ error: 'Sign-in is temporarily unavailable. Please try again.' });
+          // Wrong, expired and already-used codes look the same to Supabase, and to the learner.
+          return res.status(400).json({
+            code: 'invalid_code',
+            error: 'That code is wrong or has expired. Check the latest email, or send a new code.',
+          });
+        }
+        return await finish(data.session, data.user, false, { keepPending: true });
       }
       if (!['signup', 'login', 'forgot'].includes(action))
         return res.status(400).json({ error: 'Unknown account action.' });
