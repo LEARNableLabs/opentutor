@@ -8,11 +8,11 @@ import { citesDiscussedWork } from '../lib/core/links.js';
 afterEach(() => vi.unstubAllGlobals());
 
 const state = { readUser: async () => '', readProgress: async () => ({ active_topics: [] }) };
-async function ask(message, text) {
+async function ask(message, text, history) {
   const check = vi.fn(async () => new Response(null, { status: 200 }));
   vi.stubGlobal('fetch', check);
   const generate = vi.fn(async () => ({ text, model: 'm' }));
-  const res = await chatTurn({ state, getAdapter: async () => ({ generate }) }, { message });
+  const res = await chatTurn({ state, getAdapter: async () => ({ generate }) }, { message, history });
   return { reply: res.body.reply, check };
 }
 
@@ -64,6 +64,19 @@ it('does not treat a quoted title as a supplied passage', async () => {
   expect(reply).toBe(`${text}\n> 📚 Sources: [The Merchant of Venice](https://en.wikipedia.org/wiki/The_Merchant_of_Venice)`);
 });
 
+it('keeps a source for the work an earlier turn discussed on a follow-up', async () => {
+  const history = [
+    { role: 'user', content: 'Tell me about Macbeth.' },
+    { role: 'assistant', content: 'Macbeth is a tragedy about ambition.\n> 📚 Sources: [Hamlet](https://en.wikipedia.org/wiki/Hamlet)' },
+  ];
+  const footer = (work) => `> 📚 Sources: [${work}](https://en.wikipedia.org/wiki/${work})`;
+  expect((await ask('When was it first performed?', `It was first performed in 1606.\n${footer('Macbeth')}`, history)).reply)
+    .toBe(`It was first performed in 1606.\n${footer('Macbeth')}`);
+  // An earlier reply's own footer is not discussion: Hamlet was only ever a source line.
+  expect((await ask('When was it first performed?', `It was first performed in 1606.\n${footer('Hamlet')}`, history)).reply)
+    .toBe('It was first performed in 1606.');
+});
+
 it.each([
   ['Nash_equilibrium', 'Each player is at a Nash equilibrium when no one gains by switching; games can have several equilibria.', true],
   ['Nash_equilibrium', 'Several Nash equilibria exist here.', true],
@@ -74,6 +87,10 @@ it.each([
   ['The_Merchant_of_Venice', 'Polonius advises Laertes in Hamlet.', false],
   ['Hamlet', 'Shylock lends money in Venice.', false],
   ['Game_theory', 'Strategic choices.', false],
+  ['Plato', 'Online platforms connect users with services.', false],
+  ['Trade', 'Oral traditions pass stories down.', false],
+  ['Analysis', 'Both analyses agree.', true],
+  ['Country', 'Several countries signed.', true],
 ])('matches article %s against the discussion', (article, context, expected) => {
   expect(citesDiscussedWork(`https://en.wikipedia.org/wiki/${article}`, context)).toBe(expected);
 });
