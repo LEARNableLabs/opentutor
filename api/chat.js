@@ -118,7 +118,8 @@ export async function chatTurn({ state, getAdapter }, { message, history } = {})
   const lesson = kind === 'LESSON' && !/[\r\n]/.test(marker[2]) && active.has(target)
     ? { slug: target, topic: learning.details.find(({ slug }) => slug === target)?.topic || target }
     : null;
-  const reply = keepTrustedLinks(await keepVerifiedSources(withoutMarkers(response.text))) || 'What would you like to learn?';
+  // #628: sources must be about what the learner asked or the answer discusses.
+  const reply = keepTrustedLinks(await keepVerifiedSources(withoutMarkers(response.text), [], { asked: text })) || 'What would you like to learn?';
   return { status: 200, body: { reply, model: response.model, ...(course && { course }), ...(lesson && { lesson }) } };
 }
 
