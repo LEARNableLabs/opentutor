@@ -273,6 +273,44 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
     expect(await page.locator('#catalog-status[role="status"]').textContent()).toBe('30 of 30 courses');
   });
 
+  it('closes the demo on the last allowed reply across topics and keeps it closed after a reload (#632)', async () => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    // The sixth reply still asks a question and is not marked final, as a server before the
+    // fix sent it: the browser's own count must keep the exhausted demo closed, reload included.
+    let calls = 0;
+    const last = 'Good reasoning. So of those 11 positives, how many are real?';
+    const demo = () => {
+      calls++;
+      return { reply: calls === 6 ? last : `Question ${calls}: what next?`, final: false };
+    };
+    await open({ path: '/', routes: { '/api/demo': demo } });
+    const form = page.locator('#demo-form');
+    const send = async (text) => {
+      const before = calls;
+      await page.getByRole('textbox', { name: 'Your answer' }).fill(text);
+      await form.getByRole('button', { name: 'Send' }).click();
+      await expect.poll(() => calls).toBe(before + 1);
+      await page.getByRole('log', { name: 'Demo conversation' }).getByText(/Question|Good reasoning/).last().waitFor();
+    };
+    for (const topic of ['game-theory', 'bread-chemistry', 'bayesian']) {
+      if (topic !== 'game-theory') await page.locator(`.topic-pill[data-demo-topic="${topic}"]`).click();
+      await send(`First in ${topic}`);
+      await send(`Second in ${topic}`);
+    }
+    const log = page.getByRole('log', { name: 'Demo conversation' });
+    await log.getByText(last).waitFor();
+    expect(await form.isHidden()).toBe(true);
+    expect(await page.locator('#demo-next').isVisible()).toBe(true);
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await log.getByText(last).waitFor();
+    expect(await form.isHidden()).toBe(true);
+    expect(await page.locator('#demo-next').isVisible()).toBe(true);
+    expect(await page.locator('#demo-reset').isHidden()).toBe(true);
+    expect(await page.locator('.topic-pill[data-demo-topic="acoustics"]').isDisabled()).toBe(true);
+    expect(calls).toBe(6);
+  });
+
   const catalog = Array.from({ length: 55 }, (_, index) => ({
     ...course, preview: [], slug: `sample-${index}`, topic: `Course ${index + 1}`,
     level: index === 0 ? 'beginner' : 'intermediate',
