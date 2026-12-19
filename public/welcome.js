@@ -544,7 +544,8 @@ const demoSample = document.querySelector('#demo-sample'),
   demoChips = document.querySelector('#demo-chips');
 const canContinueDemo = (exchange) => {
   const turns = exchangeTurns(exchange);
-  if (!turns.length || turns.length >= DEMO_MAX_TURNS) return false;
+  // #632: a closed exchange (the server's final reply, or a capped follow-up) stays closed.
+  if (!turns.length || turns.length >= DEMO_MAX_TURNS || exchange.closed) return false;
   return Boolean(turns.at(-1).reply?.includes('?'));
 };
 demoSample.hidden = true;
@@ -624,7 +625,8 @@ if (savedExchange) {
   applyDemoCard(activeDemoTopic, { animate: true });
 }
 
-const awaitingFollowUp = canContinueDemo(savedExchange);
+// #632: after a reload, an exhausted allowance keeps the answer box closed.
+const awaitingFollowUp = !demoUsed() && canContinueDemo(savedExchange);
 demoNext.hidden = !(savedExchange || demoUsed());
 demoForm.hidden = awaitingFollowUp ? false : !demoNext.hidden;
 if (awaitingFollowUp) demoAnswer.placeholder = 'Answer the follow-up…';
@@ -710,6 +712,11 @@ demoForm.addEventListener('submit', async (event) => {
     if (reqSeq !== demoRequestSeq) return;
     if (res.status === 429) {
       text = `The live demo is at its limit right now (${DEMO_MAX_TURNS} replies per visitor, 300 a day).`;
+      // #632: the cap holds after a reload, so the thread's last question stays unanswerable.
+      if (savedExchange) {
+        savedExchange = { ...savedExchange, closed: true };
+        try { sessionStorage.setItem(DEMO_DRAFT, JSON.stringify(savedExchange)); } catch { /* ignore */ }
+      }
     } else {
       const data = await res.json();
       if (reqSeq !== demoRequestSeq) return;
@@ -726,6 +733,7 @@ demoForm.addEventListener('submit', async (event) => {
           answer: nextTurns[0].answer,
           reply: nextTurns[0].reply,
           ...(nextTurns[1] && { followUpAnswer: nextTurns[1].answer, followUpReply: nextTurns[1].reply }),
+          ...(serverFinal && { closed: true }),
         };
         // #355: keep messages in this tab so signup never has to send them back.
         try {

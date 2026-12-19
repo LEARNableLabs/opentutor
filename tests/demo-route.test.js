@@ -119,6 +119,35 @@ it('supports up to 6 multi-turn demo exchanges across topics and rejects malform
   expect(host.generate).not.toHaveBeenCalled();
 });
 
+it('closes the reply that uses the last of the allowance, however the turns split across topics (#632)', async () => {
+  const ask = 'What would you try next?';
+  const turn = (topic, history) => call({ ip: '198.51.100.70', body: { answer: 'An answer.', topic, ...(history && { history }) } });
+  const pair = [{ role: 'user', content: 'An answer.' }, { role: 'assistant', content: ask }];
+  host.generate.mockResolvedValue({ text: ask });
+  // Two turns each in three topics: each topic's history is at most one pair.
+  const finals = [];
+  for (const topic of ['game-theory', 'bread-chemistry', 'bayesian']) {
+    finals.push((await turn(topic)).body.final, (await turn(topic, pair)).body.final);
+  }
+  expect(finals).toEqual([false, false, false, false, false, true]);
+  const [lastSystem] = host.generate.mock.calls.at(-1);
+  expect(lastSystem).toContain('without asking another question');
+  expect(host.generate.mock.calls.slice(0, -1).every(([system]) => !system.includes('without asking another question'))).toBe(true);
+  expect((await turn('game-theory')).statusCode).toBe(429);
+
+  // Control: six turns in one topic close on the sixth too, and a lower cap closes on its last slot.
+  host.generate.mockClear();
+  const single = [];
+  for (let i = 0; i < DEMO_PER_IP; i++) {
+    const history = Array.from({ length: i }, () => pair).flat();
+    single.push((await call({ ip: '198.51.100.71', body: { answer: 'An answer.', ...(i && { history }) } })).body.final);
+  }
+  expect(single).toEqual([false, false, false, false, false, true]);
+  const capped = [];
+  for (let i = 0; i < 2; i++) capped.push((await call({ ip: '198.51.100.72' }, { perIp: 2 })).body.final);
+  expect(capped).toEqual([false, true]);
+});
+
 it('gives one address 3 replies a day, then offers signup without calling the model', async () => {
   for (let i = 0; i < DEMO_PER_IP; i++) expect((await call()).statusCode).toBe(200);
   const fourth = await call();

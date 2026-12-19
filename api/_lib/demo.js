@@ -74,12 +74,16 @@ export function demoHandler({ getStore = getState, host = getAdapter, perIp = DE
       const busy = () => res.status(429).json({ error: BUSY, signup: true });
       // A full day turns visitors away before they claim anything; the claims enforce both caps.
       if ((await store.listKV(today)).length >= perDay) return busy();
-      if (!(await claimSlot(store, `demo:ip:${day}:${visitor(req, day)}:`, perIp))) return busy();
+      const ipPrefix = `demo:ip:${day}:${visitor(req, day)}:`;
+      const ipSlot = await claimSlot(store, ipPrefix, perIp);
+      if (!ipSlot) return busy();
       const slot = await claimSlot(store, today, perDay);
       if (!slot) return busy();
       if (slot === `${today}1`) await sweep(store, day).catch((err) => console.error('[demo] sweep:', err.message));
       // Slots are not refunded: a failed call may still have been billed.
-      const isFinalTurn = Boolean(history && history.length >= (DEMO_MAX_TURNS - 1) * 2);
+      // #632: the allowance spans topics, so the visitor's last slot closes the demo even
+      // when this topic's history is short; otherwise its question could never be answered.
+      const isFinalTurn = ipSlot === `${ipPrefix}${perIp}` || Boolean(history && history.length >= (DEMO_MAX_TURNS - 1) * 2);
       const { system, model } = buildDemoPrompt({ topic, final: isFinalTurn });
       const adapter = await adapterFor({ state: store, use: 'demo', host });
       const messages = history ? [...history, { role: 'user', content: answer }] : [{ role: 'user', content: answer }];
