@@ -40,9 +40,8 @@ async function handler(req, res) {
     if ((req.query?.push ?? params.get('push')) != null) {
       const sent = req.method === 'POST' ? req.body : undefined;
       const endpoint = req.query?.endpoint ?? params.get('endpoint') ?? undefined;
-      // Legacy tokens only: an account's writes are already fenced by its workspace generation.
-      const stillSignedIn = auth.userId && !auth.account ? async () => (await authenticateRequest(req, getState)).userId === auth.userId : undefined;
-      const { status, body } = await pushRequest({ state, root: await getState(), userId: auth.userId }, { method: req.method, body: sent, endpoint, stillSignedIn });
+      // A legacy token can't opt in (#625): its writes have no workspace generation to fence them.
+      const { status, body } = await pushRequest({ state, root: await getState(), userId: auth.userId }, { method: req.method, body: sent, endpoint });
       return res.status(status).json(body);
     }
 

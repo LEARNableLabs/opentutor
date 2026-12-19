@@ -171,7 +171,7 @@ DeliberatePractitioner runs after each lesson (deterministic, no LLM call) and w
 
 The scheduler delivers normal lessons. The final slot of the day delivers flashcards when reviews are due (#294).
 
-On the web, a student can opt in to review reminders by browser notification (#593): with VAPID keys set, `lib/core/review-reminders.js` keeps the push subscription in the student's store and a `push_sub:<id>` index row in the unnamed store, and a daily cron (`/api/reminders`, rewritten to the catalog function) sends one notification on days a concept is due. The standalone server runs it hourly from 9:00 local time. Endpoints are limited to the browsers' push services.
+On the web, a student can opt in to review reminders by browser notification (#593): with VAPID keys set, `lib/core/review-reminders.js` keeps the push subscription in the student's store and a `push_sub:<id>` index row in the unnamed store, and a daily cron (`/api/reminders`, rewritten to the catalog function) sends one notification on days a concept is due. The standalone server runs it hourly from 9:00 local time. Endpoints are limited to the browsers' push services. Only accounts and the single-user install get reminders: a legacy `otst_` login can't opt in and the job skips legacy students, since their writes have no workspace generation to fence them (#625).
 
 ## Lesson state
 
