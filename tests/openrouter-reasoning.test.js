@@ -58,6 +58,17 @@ describe('OpenRouter mandatory reasoning (#631)', () => {
     expect(f).toHaveBeenCalledTimes(2);
   });
 
+  it('runs beforeSend again before the retry, and a throw there stops it', async () => {
+    const f = mandatoryEndpoint();
+    let calls = 0;
+    const beforeSend = async () => { calls += 1; if (calls > 1) throw new Error('consent withdrawn'); };
+    const err = await new OpenRouterAdapter({ apiKey: 'k', cheapModel: 'test/mandatory-consent' })
+      .generate('s', [], { beforeSend }).catch((e) => e);
+    expect(err.message).toBe('consent withdrawn');
+    expect(calls).toBe(2);
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+
   it('keeps disabling reasoning for other models', async () => {
     const f = mandatoryEndpoint();
     const adapter = new OpenRouterAdapter({ apiKey: 'k', cheapModel: 'test/mandatory-b', strongModel: 'test/optional' });
