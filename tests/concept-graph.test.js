@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'fs';
+import path from 'path';
 import { parseConceptGraph, checkPrerequisites, getDependents } from '../lib/core/concept-graph.js';
 
 describe('parseConceptGraph', () => {
@@ -23,5 +24,96 @@ describe('parseConceptGraph', () => {
     const mastered = new Map(graph.concepts.map((c) => [c.toLowerCase(), { level: 'mastered' }]));
     expect(checkPrerequisites(graph, mastered, 'Exponential discounting')).toMatchObject({ ready: true, blocking: [] });
     expect(getDependents(graph, 'Homo economicus')).toContain('exponential discounting');
+  });
+
+  it('matches a name containing "and" or commas before splitting the list', () => {
+    const graph = parseConceptGraph([
+      '1. **Expected utility and risk aversion** — gambles.',
+      '2. **Supply, demand, and equilibrium** — markets.',
+      '3. **Framing** — descriptions. Depends on: expected utility and risk aversion, Supply, demand, and equilibrium',
+    ].join('\n'));
+    expect(graph.dependencies.get('framing')).toEqual(['expected utility and risk aversion', 'supply, demand, and equilibrium']);
+    expect(graph.external.get('framing')).toBeUndefined();
+  });
+
+  it('splits on a whole-word "and" only when the parts are concepts', () => {
+    const graph = parseConceptGraph([
+      '1. **Varroa monitoring** — counts.',
+      '2. **Treatment timing** — when.',
+      '3. **IPM planning** — strategy. Depends on: varroa monitoring and treatment timing, high-school idea of force',
+    ].join('\n'));
+    expect(graph.dependencies.get('ipm planning')).toEqual(['varroa monitoring', 'treatment timing']);
+    expect(graph.external.get('ipm planning')).toEqual(['high-school idea of force']);
+  });
+
+  it('expands ranges, reads numbers with notes, and drops side notes', () => {
+    const graph = parseConceptGraph([
+      '1. **A one** — x.',
+      '2. **B two** — x.',
+      '3. **C three** — x.',
+      '4. **D four** — x. Depends on: 1–3',
+      '5. **E five** — x. Depends on: 2 (L2), 4; previews 6',
+      '6. **F six** — x. Depends on: 1 (L10, L11)',
+    ].join('\n'));
+    expect(graph.dependencies.get('d four')).toEqual(['a one', 'b two', 'c three']);
+    expect(graph.dependencies.get('e five')).toEqual(['b two', 'd four']);
+    expect(graph.dependencies.get('f six')).toEqual(['a one']);
+    expect(graph.external.size).toBe(0);
+  });
+
+  it('reads "all of the above" as every concept listed before', () => {
+    const graph = parseConceptGraph([
+      '1. **Alpha** — x.',
+      '2. **Beta** — x. Depends on: 1',
+      '3. **Gamma** — x. Depends on: all of the above',
+      '4. **Delta** — x. Depends on: All previous concepts',
+    ].join('\n'));
+    expect(graph.dependencies.get('gamma')).toEqual(['alpha', 'beta']);
+    expect(graph.dependencies.get('delta')).toEqual(['alpha', 'beta', 'gamma']);
+  });
+
+  it('matches loosely: case, plurals, articles and a parenthesized abbreviation', () => {
+    const graph = parseConceptGraph([
+      '1. **Causal tree** — x.',
+      '2. **Structure-activity relationship (SAR)** — x.',
+      '3. **Causal forests** — x. Depends on: causal trees, SAR',
+    ].join('\n'));
+    expect(graph.dependencies.get('causal forests')).toEqual(['causal tree', 'structure-activity relationship (sar)']);
+  });
+
+  it('reads prose dependency lines without taking the explanation as prerequisites', () => {
+    const graph = parseConceptGraph([
+      '1. **Narrative levels** — x.',
+      '2. **Metalepsis** — x.',
+      '3. **Frame narratives** — x.',
+      '- **Frame narratives** depend on **Narrative levels** and **Metalepsis** because stories nest, and so on',
+    ].join('\n'));
+    expect(graph.dependencies.get('frame narratives')).toEqual(['narrative levels', 'metalepsis']);
+    expect(graph.external.get('frame narratives')).toBeUndefined();
+  });
+
+  it('resolves every prerequisite edge in the shipped concept maps to a concept of that map', () => {
+    const dir = 'skills/tutor/domains';
+    let edges = 0;
+    let external = 0;
+    const unresolved = [];
+    for (const domain of fs.readdirSync(dir)) {
+      const file = path.join(dir, domain, 'concept-map.md');
+      if (!fs.existsSync(file)) continue;
+      const graph = parseConceptGraph(fs.readFileSync(file, 'utf8'));
+      const known = new Set(graph.concepts.map((c) => c.toLowerCase()));
+      for (const [concept, deps] of graph.dependencies) {
+        for (const dep of deps) {
+          edges++;
+          if (!known.has(dep)) unresolved.push(`${domain}: ${concept} -> ${dep}`);
+        }
+      }
+      for (const [, texts] of graph.external) external += texts.length;
+    }
+    // Before #615 the parser left 2,992 of 12,017 entries pointing at no concept.
+    expect(unresolved).toEqual([]);
+    expect(edges).toBeGreaterThan(11_000);
+    // What is left is genuine free text ("high-school idea of force"), kept apart; it shouldn't grow unnoticed.
+    expect(external).toBeLessThan(1_700);
   });
 });
