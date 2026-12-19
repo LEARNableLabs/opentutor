@@ -58,7 +58,7 @@ export function startScheduler(schedule, channel, skills) {
         // Regular slot → deliver next lesson
         if (!topic) return;
         logger.info({ time, topic }, 'scheduler: delivering lesson');
-        const delivered = await deliverNextLesson(topic, chatId, channel, skills, undefined, { scheduled: true });
+        const delivered = await deliverNextLesson(topic, chatId, channel, skills, undefined, { scheduled: true, scheduleZone: tz });
         // #626: not a delivery. The student was told (once a day); the log names the topic.
         if (delivered?.missingCourse) logger.warn({ time, topic }, 'scheduler: no course for topic, no lesson sent');
       } catch (err) {

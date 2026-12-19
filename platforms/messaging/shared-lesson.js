@@ -123,11 +123,11 @@ async function inLessonChat(chatId, run) {
  * topic has no course to teach (#626), so a scheduled slot isn't counted as a delivery.
  * `scheduled` marks a push nobody asked for: it tells the student about a missing course once a day.
  */
-export function deliverSharedLesson(topicSlug, chatId, channel, skills, telegramGroupId, { scheduled = false } = {}) {
-  return inLessonChat(chatId, () => deliver(topicSlug, chatId, channel, skills, telegramGroupId, scheduled));
+export function deliverSharedLesson(topicSlug, chatId, channel, skills, telegramGroupId, { scheduled = false, scheduleZone } = {}) {
+  return inLessonChat(chatId, () => deliver(topicSlug, chatId, channel, skills, telegramGroupId, scheduled, scheduleZone));
 }
 
-async function deliver(topicSlug, chatId, channel, skills, telegramGroupId, scheduled) {
+async function deliver(topicSlug, chatId, channel, skills, telegramGroupId, scheduled, scheduleZone) {
   const state = await getSharedLessonState(chatId, { group: telegramGroupId != null });
   const progress = await state.readProgress();
   await channel.sendTyping(chatId);
@@ -135,7 +135,8 @@ async function deliver(topicSlug, chatId, channel, skills, telegramGroupId, sche
   const result = await lessonTurn({ state, getAdapter, skills, timeZone }, { topicSlug },
     { surface: 'telegram', telegramGroupId });
   if (result.status === 404 && result.body?.status === 'missing') {
-    await missingCourse(state, { topicSlug, chatId, channel, telegramGroupId, scheduled, timeZone });
+    // A day is the schedule's own: a group's cron runs in the group's zone, not the member's.
+    await missingCourse(state, { topicSlug, chatId, channel, telegramGroupId, scheduled, timeZone: scheduleZone || timeZone });
     return { missingCourse: true };
   }
   await showTurn(chatId, channel, result);
@@ -175,8 +176,8 @@ async function missingCourse(state, { topicSlug, chatId, channel, telegramGroupI
   const today = new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date());
   const notices = await readNotices(state);
   const repeat = scheduled && notices[topicSlug] === today;
-  log.warn({ topic: topicSlug, chat_id: chatId, scheduled, notified: !repeat }, 'lesson: topic has no course');
-  if (repeat) return;
+  const warn = (notified) => log.warn({ topic: topicSlug, chat_id: chatId, scheduled, notified }, 'lesson: topic has no course');
+  if (repeat) return warn(false);
   const owner = telegramGroupId == null && !isScopedLessonChat(chatId);
   // `/next <slug>` can ask for a topic that isn't on the list: there is nothing to drop then.
   const listed = owner && (await activeTopics(state)).includes(topicSlug);
@@ -189,7 +190,13 @@ async function missingCourse(state, { topicSlug, chatId, channel, telegramGroupI
     { text: '🔨 Build it now', callback_data: `mc:build:${courseKey(topicSlug)}` },
     ...(listed ? [{ text: '🗑 Drop this topic', callback_data: `mc:drop:${courseKey(topicSlug)}` }] : []),
   ]];
-  await channel.sendMessage(chatId, text, { markdown: true, ...(buttons && { buttons }) });
+  let notified = false;
+  try {
+    await channel.sendMessage(chatId, text, { markdown: true, ...(buttons && { buttons }) });
+    notified = true;
+  } finally {
+    warn(notified);
+  }
   // One day per topic, so two missing topics don't take turns re-sending; older days are pruned.
   const kept = Object.fromEntries(Object.entries(notices).filter(([, day]) => day === today));
   await state.writeKV(MISSING_COURSE_NOTICES, JSON.stringify({ ...kept, [topicSlug]: today }));
@@ -215,14 +222,18 @@ export async function handleMissingCourseButton(data, chatId, channel, skills, m
     const { handleCommand } = await import('./commands.js');
     return handleCommand(`/add ${topicName(slug)}`, chatId, channel, skills);
   }
-  const drop = (p) => { p.active_topics = topics(p).filter((t) => t !== slug); };
-  updateProgress(drop);
-  await state.updateProgress(drop);
-  if (await state.readKV(ACTIVE_TOPIC) === slug) await state.deleteKV(ACTIVE_TOPIC);
-  const [next] = await activeTopics(state);
-  await channel.sendMessage(chatId, `Dropped ${escapeMarkdown(topicName(slug))}. `
-    + (next ? `Your lessons carry on with ${escapeMarkdown(topicName(next))}; /next starts one now.` : 'Tell me what you\'re curious about, or type /add.'),
-  { markdown: true });
+  // In the chat's queue, so a delivery already running can't point the chat back at the dropped topic.
+  // Only Drop: Build delivers through the same queue and would wait on itself.
+  return inLessonChat(chatId, async () => {
+    const drop = (p) => { p.active_topics = topics(p).filter((t) => t !== slug); };
+    updateProgress(drop);
+    await state.updateProgress(drop);
+    if (await state.readKV(ACTIVE_TOPIC) === slug) await state.deleteKV(ACTIVE_TOPIC);
+    const [next] = await activeTopics(state);
+    await channel.sendMessage(chatId, `Dropped ${escapeMarkdown(topicName(slug))}. `
+      + (next ? `Your lessons carry on with ${escapeMarkdown(topicName(next))}; /next starts one now.` : 'Tell me what you\'re curious about, or type /add.'),
+    { markdown: true });
+  });
 }
 
 export function answerSharedLesson(text, chatId, channel, options) {

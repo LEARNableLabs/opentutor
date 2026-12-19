@@ -19,7 +19,7 @@ async function deliverGroup(chatId, config, channel, skills, scheduled = false) 
   try {
     for (const member of memberIds(config)) {
       try {
-        await deliverSharedLesson(config.topic, member, channel, skills, chatId, { scheduled });
+        await deliverSharedLesson(config.topic, member, channel, skills, chatId, { scheduled, scheduleZone: config.schedule?.timezone || SCHEDULE.timezone });
       } catch {
         // A blocked DM must not interrupt delivery or disclose that member's state to the group.
         log.warn({ chat_id: chatId }, 'group lesson DM could not be delivered');
