@@ -13,8 +13,8 @@ import { log } from './logger.js';
 import { readProgress, updateProgress } from './state.js';
 
 const ACTIVE_TOPIC = 'bot_active_lesson_topic';
-// #626: the topic and day of the last "no course" notice, so later slots that day stay quiet.
-const MISSING_COURSE_NOTICE = 'bot_missing_course_notice';
+// #626: each topic's last "no course" notice day, so later slots that day stay quiet.
+const MISSING_COURSE_NOTICES = 'bot_missing_course_notices';
 const pending = new Map();
 const PASSED = 'That question has passed. Type /next to see your current question.';
 const moonPhasesText = [
@@ -160,23 +160,39 @@ async function deliver(topicSlug, chatId, channel, skills, telegramGroupId, sche
 const courseKey = (slug) => createHash('sha256').update(slug).digest('base64url').slice(0, 16);
 const topicName = (slug) => slug.replace(/-/g, ' ');
 
+async function readNotices(state) {
+  try {
+    const notices = JSON.parse(await state.readKV(MISSING_COURSE_NOTICES) ?? '{}');
+    return notices && typeof notices === 'object' && !Array.isArray(notices) ? notices : {};
+  } catch { return {}; }
+}
+
+const activeTopics = async (state) => [...new Set([
+  ...readProgress().active_topics || [], ...(await state.readProgress()).active_topics || [],
+])];
+
 async function missingCourse(state, { topicSlug, chatId, channel, telegramGroupId, scheduled, timeZone }) {
-  const notice = `${topicSlug}@${new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date())}`;
-  const repeat = scheduled && await state.readKV(MISSING_COURSE_NOTICE) === notice;
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date());
+  const notices = await readNotices(state);
+  const repeat = scheduled && notices[topicSlug] === today;
   log.warn({ topic: topicSlug, chat_id: chatId, scheduled, notified: !repeat }, 'lesson: topic has no course');
   if (repeat) return;
   const owner = telegramGroupId == null && !isScopedLessonChat(chatId);
+  // `/next <slug>` can ask for a topic that isn't on the list: there is nothing to drop then.
+  const listed = owner && (await activeTopics(state)).includes(topicSlug);
   const name = `**${escapeMarkdown(topicName(topicSlug))}**`;
   const text = owner
     ? `📭 I can't teach ${name} yet: its course isn't built. The build may still be running, or it may have stopped partway.\n\n`
-      + 'I can build it now, or you can drop it from your topics.'
+      + (listed ? 'I can build it now, or you can drop it from your topics.' : 'I can build it now.')
     : `📭 I can't teach ${name} yet: its course isn't built. Try again later, or pick another topic with /topics.`;
   const buttons = owner && [[
     { text: '🔨 Build it now', callback_data: `mc:build:${courseKey(topicSlug)}` },
-    { text: '🗑 Drop this topic', callback_data: `mc:drop:${courseKey(topicSlug)}` },
+    ...(listed ? [{ text: '🗑 Drop this topic', callback_data: `mc:drop:${courseKey(topicSlug)}` }] : []),
   ]];
   await channel.sendMessage(chatId, text, { markdown: true, ...(buttons && { buttons }) });
-  await state.writeKV(MISSING_COURSE_NOTICE, notice);
+  // One day per topic, so two missing topics don't take turns re-sending; older days are pruned.
+  const kept = Object.fromEntries(Object.entries(notices).filter(([, day]) => day === today));
+  await state.writeKV(MISSING_COURSE_NOTICES, JSON.stringify({ ...kept, [topicSlug]: today }));
 }
 
 /** The owner's tap on a missing course notice (#626): `mc:build:<key>` or `mc:drop:<key>`. */
@@ -186,7 +202,10 @@ export async function handleMissingCourseButton(data, chatId, channel, skills, m
   try { await channel.editMessageButtons(chatId, messageId, []); } catch { /* an old message */ }
   const state = await getSharedLessonState(chatId);
   const topics = (progress) => progress.active_topics || [];
-  const slug = [...topics(readProgress()), ...topics(await state.readProgress())].find((t) => courseKey(t) === key);
+  const listed = await activeTopics(state);
+  // A build can also be for a topic asked for by slug and noticed today, but never listed.
+  const candidates = action === 'build' ? [...listed, ...Object.keys(await readNotices(state))] : listed;
+  const slug = candidates.find((t) => courseKey(t) === key);
   if (!slug) {
     await channel.sendMessage(chatId, 'That topic is no longer on your list. /topics shows the rest.');
     return;
@@ -200,7 +219,7 @@ export async function handleMissingCourseButton(data, chatId, channel, skills, m
   updateProgress(drop);
   await state.updateProgress(drop);
   if (await state.readKV(ACTIVE_TOPIC) === slug) await state.deleteKV(ACTIVE_TOPIC);
-  const next = [...topics(readProgress()), ...topics(await state.readProgress())][0];
+  const [next] = await activeTopics(state);
   await channel.sendMessage(chatId, `Dropped ${escapeMarkdown(topicName(slug))}. `
     + (next ? `Your lessons carry on with ${escapeMarkdown(topicName(next))}; /next starts one now.` : 'Tell me what you\'re curious about, or type /add.'),
   { markdown: true });

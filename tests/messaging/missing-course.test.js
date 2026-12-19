@@ -116,3 +116,24 @@ it('drops the topic from both stores and moves on to the next one', async () => 
   await tap(drop);
   expect(sent().at(-1)[1]).toContain('no longer on your list');
 });
+
+it('keeps each missing topic quiet for the rest of the day, however the slots alternate', async () => {
+  const { deliverSharedLesson } = await import('../../platforms/messaging/shared-lesson.js');
+  channel.sendMessage.mockClear();
+  for (const topic of ['gamma-one', 'gamma-two', 'gamma-one', 'gamma-two']) {
+    await deliverSharedLesson(topic, 11, channel, skills, undefined, { scheduled: true });
+  }
+  expect(sent().map(([, text]) => text.match(/\*\*(.+?)\*\*/)[1])).toEqual(['gamma one', 'gamma two']);
+});
+
+it('offers only a build for a topic asked for by slug that is not on the list, and the build works', async () => {
+  channel.sendMessage.mockClear();
+  generateAndRegisterTopic.mockClear();
+  await route({ message: { chat: { id: 11 }, from: { id: 11 }, text: '/next delta-unlisted' } }, channel, skills);
+  const [, text, { buttons }] = sent().at(-1);
+  expect(text).toContain('I can build it now.');
+  expect(text).not.toContain('drop');
+  expect(buttons.flat().map(({ text: label }) => label)).toEqual(['🔨 Build it now']);
+  await tap(buttons[0][0].callback_data);
+  expect(generateAndRegisterTopic).toHaveBeenCalledWith('delta unlisted', skills, 11, channel);
+});
