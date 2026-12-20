@@ -71,6 +71,11 @@ it('does not treat a quoted title as a supplied passage', async () => {
   expect(reply).toBe(`${text}\n> 📚 Sources: [The Merchant of Venice](https://en.wikipedia.org/wiki/The_Merchant_of_Venice)`);
 });
 
+it('does not treat a quoted title of short words as a supplied passage', async () => {
+  const text = 'I cannot identify A Cat and a Dog from that title alone.';
+  expect((await ask('Who wrote the book "A Cat and a Dog"? Quote a line from it.', text)).reply).toBe(text);
+});
+
 it('keeps a source for the work an earlier turn discussed on a follow-up', async () => {
   const history = [
     { role: 'user', content: 'Tell me about Macbeth.' },
@@ -97,6 +102,9 @@ it.each([
   ['Plato', 'Online platforms connect users with services.', false],
   ['C%2B%2B', 'C uses manual memory management and has no classes or templates.', false],
   ['C%2B%2B', 'C++ adds classes and templates.', true],
+  ['C%2B%2B', 'C++20 added concepts and ranges.', true],
+  ['C_(programming_language)', 'C++20 added concepts and ranges.', false],
+  ['C_Sharp_(programming_language)', 'C#12 added primary constructors.', true],
   ['C_Sharp_(programming_language)', 'C# runs on .NET.', true],
   ['C_Sharp_(programming_language)', 'C++ adds classes.', false],
   ['C_(programming_language)', 'C++ adds classes.', false],
