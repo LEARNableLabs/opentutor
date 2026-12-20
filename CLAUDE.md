@@ -26,7 +26,7 @@ opentutor/
 │   │   ├── deliberate-practice.js    # DeliberatePractitioner — evaluates teaching, writes directives
 │   │   ├── students.js               # Provisioning registry (#80) — kept in kv, the one store all backends share
 │   │   ├── llm-access.js             # Which key pays: 3-lesson trial, then the student's provider key (#132, #240)
-│   │   ├── concept-graph.js          # Parses concept-map.md into a prerequisite graph
+│   │   ├── concept-graph.js          # Parses concept-map.md into a prerequisite graph; free-text prerequisites go to `external`, not edges (#615)
 │   │   └── index.js
 │   ├── adapters/
 │   │   ├── base.js                   # BaseLLMAdapter interface
