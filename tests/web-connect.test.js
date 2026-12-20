@@ -1058,6 +1058,23 @@ it.each([false, true])('shows the active prompt and progress on open or resume (
   expect($('#answer-options').children).toHaveLength(1);
 });
 
+it('restores the collapsed Earlier turns of a resumed lesson (#616)', async () => {
+  const earlier = [{ role: 'tutor', text: LESSON_START.reply }, { role: 'student', text: 'Ninety percent' }];
+  const { $ } = frontend((url) => url === '/api/lesson' ? [200, {
+    ...LESSON_START, resumed: true, step: 1, reply: 'Next question?', earlier,
+  }] : null);
+  await settle();
+  $('#active-topic').value = 'demo';
+  await $('#btn-next').click();
+  expect($('#lesson-history').classList.contains('hidden')).toBe(false);
+  expect($('#lesson-history').open).toBe(false);
+  expect($('#lesson-conversation').children.map((node) => node.innerHTML)).toEqual([
+    expect.stringContaining(LESSON_START.reply),
+    expect.stringContaining('Ninety percent'),
+  ]);
+  expect($('#lesson-prompt').children[0].innerHTML).toContain('Next question?');
+});
+
 it('keeps the prompt in place while a reply streams, then moves the answered turn into history (#364)', async () => {
   let stream;
   const reply = new Response(new ReadableStream({ start(controller) { stream = controller; } }), {

@@ -118,7 +118,7 @@ it('presents the planned question when it comes with suggested answers', async (
   const second = await answer(start, 'Because it compounds'); // next: the follow-up, which has answers
   await answer(second, 'A savings account'); // next: the application, which has none
   const prompts = ctx.getAdapterCalls().filter((system) => system.includes('## Current Step:'));
-  expect(prompts[0]).toContain('Do not ask a question. The web lesson presents');
+  expect(prompts[0]).toContain('Do not ask a question or set a task');
   expect(second.body.reply).toBe(`Good.\n\n${PLAN.followUp}`);
   expect(prompts[1]).not.toMatch(/Ask the next question as the lesson plan words it/);
 });

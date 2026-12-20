@@ -13,13 +13,13 @@ function memberIds(config) {
   return [...new Set((config.members || []).map(({ userId }) => userId).filter(sharedPrivateChatAllowed))];
 }
 
-async function deliverGroup(chatId, config, channel, skills) {
+async function deliverGroup(chatId, config, channel, skills, scheduled = false) {
   if (deliveries.has(chatId)) return;
   deliveries.add(chatId);
   try {
     for (const member of memberIds(config)) {
       try {
-        await deliverSharedLesson(config.topic, member, channel, skills, chatId);
+        await deliverSharedLesson(config.topic, member, channel, skills, chatId, { scheduled, scheduleZone: config.schedule?.timezone || SCHEDULE.timezone });
       } catch {
         // A blocked DM must not interrupt delivery or disclose that member's state to the group.
         log.warn({ chat_id: chatId }, 'group lesson DM could not be delivered');
@@ -126,7 +126,7 @@ function startGroupScheduler(chatId, channel, skills) {
         const current = readGroupConfig(chatId);
         if (groupJobs.get(chatId) !== jobs || !usesSharedGroup(chatId)
           || !validTopicSlug(current?.topic) || current.schedule?.paused) return;
-        await deliverGroup(chatId, current, channel, skills);
+        await deliverGroup(chatId, current, channel, skills, true);
       }, { timezone }));
     } catch {
       log.warn({ chat_id: chatId }, 'could not schedule group lesson');

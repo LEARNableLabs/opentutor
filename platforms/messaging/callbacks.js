@@ -34,6 +34,10 @@ export async function handleCallback(callbackQuery, channel, skills) {
       return handleLessonAnswer('', chatId, channel, { callbackData: data, messageId });
     }
     if (isScopedLessonChat(chatId)) return;
+    if (data.startsWith('mc:')) {
+      const { handleMissingCourseButton } = await import('./shared-lesson.js');
+      return handleMissingCourseButton(data, chatId, channel, skills, messageId);
+    }
   }
 
   // Legacy ans: buttons from pre-#295 lessons have expired.

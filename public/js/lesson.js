@@ -489,6 +489,7 @@ async function startLesson({ reviewTopic } = {}) {
       $('#lesson-meta').textContent = `${data.lesson.module} — Day ${data.lesson.day}: ${data.lesson.title}`;
       // #159: a reload resumes at the last tutor message; reviews can also carry context (#149).
       $('#lesson-note').textContent = [data.resumed && 'Picking up where you left off.', data.note].filter(Boolean).join(' ');
+      restoreEarlierTurns(data);
       showLessonPrompt(data.reply, data);
       showLessonStep(data);
       companion('idle');
@@ -516,6 +517,19 @@ async function startLesson({ reviewTopic } = {}) {
     }
     ctx.loadKeyStatus().catch(() => {});
   }
+}
+
+// #616: a resumed lesson brings back its Earlier turns, collapsed, as the server saved them.
+function restoreEarlierTurns({ earlier, linkResources } = {}) {
+  if (!Array.isArray(earlier) || !earlier.length) return;
+  const history = $('#lesson-conversation');
+  history.replaceChildren();
+  for (const turn of earlier) {
+    if (typeof turn?.text !== 'string') continue;
+    appendLessonMsg(turn.role === 'student' ? 'student' : 'tutor', turn.text, history, { linkResources });
+  }
+  $('#lesson-history').open = false;
+  $('#lesson-history').classList.toggle('hidden', !history.children.length);
 }
 
 function showLessonStep(data, confidence) {
@@ -757,6 +771,7 @@ async function checkInterruptedAnswer() {
       $('#lesson-meta').textContent = `${data.lesson.module} — Day ${data.lesson.day}: ${data.lesson.title}`;
     }
     if ((data.recovery === 'ready' || data.recovery === 'pending') && !$('#lesson-prompt').children.length) {
+      restoreEarlierTurns(data);
       showLessonPrompt(data.reply, data);
       showLessonStep(data, confidence);
       setLessonRequestPending(true);
@@ -818,8 +833,12 @@ function applyLessonAnswer(topic, answer, data, draft) {
   const place = readingPlace();
   const history = $('#lesson-conversation');
   const previous = $('#lesson-prompt').children[0];
-  if (previous && ctx.lessonAt.lessonId === draft.lessonId && ctx.lessonAt.step === draft.step) history.appendChild(previous);
-  appendLessonMsg('student', answer, history);
+  // #616: after a reload nothing of the answered question is on screen; the saved turns include it and the answer.
+  if (!previous && data.earlier?.length) restoreEarlierTurns(data);
+  else {
+    if (previous && ctx.lessonAt.lessonId === draft.lessonId && ctx.lessonAt.step === draft.step) history.appendChild(previous);
+    appendLessonMsg('student', answer, history);
+  }
   $('#lesson-history').classList.remove('hidden');
   if (draft.deeper) $('#lesson-history').open = false; // #464: only the new question belongs in view
   rememberLessonDraft(topic, null, draft);
