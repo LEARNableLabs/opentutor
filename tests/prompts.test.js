@@ -364,7 +364,7 @@ describe('buildSocraticResponsePrompt', () => {
     expect(mid).toMatch(/smaller, doable question/);
     expect(mid).toMatch(/off-track or minimal reply/);
     const deferred = system('diagnostic', { markdown: true, deferQuestion: true });
-    expect(deferred).toMatch(/at most 2 short sentences of concrete hint/);
+    expect(deferred).toMatch(/at most 2 short declarative sentences of concrete hint/);
     expect(deferred).not.toMatch(/end on a smaller, doable question/);
     const finalTurn = system('application', { markdown: true, final: true });
     expect(finalTurn).not.toMatch(/smaller, doable question/);

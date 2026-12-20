@@ -26,7 +26,7 @@ opentutor/
 │   │   ├── deliberate-practice.js    # DeliberatePractitioner — evaluates teaching, writes directives
 │   │   ├── students.js               # Provisioning registry (#80) — kept in kv, the one store all backends share
 │   │   ├── llm-access.js             # Which key pays: 3-lesson trial, then the student's provider key (#132, #240)
-│   │   ├── concept-graph.js          # Parses concept-map.md into a prerequisite graph
+│   │   ├── concept-graph.js          # Parses concept-map.md into a prerequisite graph; free-text prerequisites go to `external`, not edges (#615)
 │   │   └── index.js
 │   ├── adapters/
 │   │   ├── base.js                   # BaseLLMAdapter interface
@@ -47,7 +47,7 @@ opentutor/
 │   ├── _lib/admin-auth.js            # OPENTUTOR_ADMIN_PASSWORD — a second secret, never the student's
 │   ├── admin/students.js             # Provision / list / inspect / decommission students (#80)
 │   ├── _lib/openrouter.js            # Student key settings and OpenRouter OAuth; served by account.js via the /api/openrouter rewrite
-│   ├── _lib/demo.js                  # The landing page's one-reply demo on the deployment's key (#153): 3 per IP and 300 a day, claimed before the call; served by catalog.js via the /api/demo rewrite
+│   ├── _lib/demo.js                  # The landing page's demo on the deployment's key (#153): per-IP and daily caps by model (DeepSeek 100/5000, else 6/300; #639), claimed before the call; served by catalog.js via the /api/demo rewrite
 │   ├── lesson.js                     # Vercel JSON and SSE handler for the shared lesson turn
 │   └── chat.js, onboard.js, topics.js, progress.js, user.js, add-topic.js
 ├── public/                           # Vanilla JS frontend (served by platforms/web/server.js)

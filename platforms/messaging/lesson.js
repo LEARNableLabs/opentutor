@@ -4,8 +4,8 @@
 
 import { deliverSharedLesson, answerSharedLesson } from './shared-lesson.js';
 
-export async function deliverNextLesson(topicSlug, chatId, channel, skills, telegramGroupId) {
-  return deliverSharedLesson(topicSlug, chatId, channel, skills, telegramGroupId);
+export async function deliverNextLesson(topicSlug, chatId, channel, skills, telegramGroupId, options) {
+  return deliverSharedLesson(topicSlug, chatId, channel, skills, telegramGroupId, options);
 }
 
 export async function handleLessonAnswer(text, chatId, channel, options) {

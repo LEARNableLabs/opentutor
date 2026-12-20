@@ -179,10 +179,11 @@ it('opens on the diagnostic, grades the first answer as one, and resumes on a re
   expect(mood).toBe('right');
   const resumed = await post('/api/lesson', { topicSlug: 'game-theory' });
   expect(resumed.status).toBe(200);
-  expect(await resumed.json()).toEqual({ ...shown, resumed: true });
+  const earlier = [{ role: 'tutor', text: start.reply }, { role: 'student', text: 'players who choose' }];
+  expect(await resumed.json()).toEqual({ ...shown, resumed: true, earlier });
   const streamed = await post('/api/lesson', { topicSlug: 'game-theory' }, { Accept: 'text/event-stream' });
   const [, data] = /^event: done\ndata: (.*)\n\n$/.exec(await streamed.text()); // one event, nothing else
-  expect(JSON.parse(data)).toEqual({ ...shown, resumed: true });
+  expect(JSON.parse(data)).toEqual({ ...shown, resumed: true, earlier });
   expect(prompts).toHaveLength(before);
 });
 

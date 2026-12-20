@@ -5,6 +5,7 @@ export const heavyTests = [
   'tests/web-theme-browser.test.js',
   'tests/scene-render-browser.test.js',
   'tests/web-first-run-browser.test.js',
+  'tests/web-preferences-browser.test.js',
   'tests/web-mobile.test.js',
   'tests/resource-preview.test.js',
   'tests/package-contents.test.js',
