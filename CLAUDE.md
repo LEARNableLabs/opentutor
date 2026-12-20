@@ -47,7 +47,7 @@ opentutor/
 │   ├── _lib/admin-auth.js            # OPENTUTOR_ADMIN_PASSWORD — a second secret, never the student's
 │   ├── admin/students.js             # Provision / list / inspect / decommission students (#80)
 │   ├── _lib/openrouter.js            # Student key settings and OpenRouter OAuth; served by account.js via the /api/openrouter rewrite
-│   ├── _lib/demo.js                  # The landing page's one-reply demo on the deployment's key (#153): 3 per IP and 300 a day, claimed before the call; served by catalog.js via the /api/demo rewrite
+│   ├── _lib/demo.js                  # The landing page's demo on the deployment's key (#153): per-IP and daily caps by model (DeepSeek 100/5000, else 6/300; #639), claimed before the call; served by catalog.js via the /api/demo rewrite
 │   ├── lesson.js                     # Vercel JSON and SSE handler for the shared lesson turn
 │   └── chat.js, onboard.js, topics.js, progress.js, user.js, add-topic.js
 ├── public/                           # Vanilla JS frontend (served by platforms/web/server.js)
