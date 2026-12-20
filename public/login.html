@@ -77,6 +77,25 @@
             >
             <p class="quiet auth-field-error" id="age-statement-error" role="status"></p>
           </div>
+          <!-- #354: the second step of sign-in with an emailed code. -->
+          <div id="code-field" hidden>
+            <p class="quiet" id="code-sent" role="status"></p>
+            <label for="email-code">6-digit code</label
+            ><input
+              id="email-code"
+              name="email-code"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              pattern="[0-9 \-]{6,12}"
+              maxlength="12"
+              aria-describedby="code-help"
+            />
+            <p class="quiet" id="code-help"></p>
+            <p class="auth-code-actions">
+              <button class="text-link" id="change-email" type="button">Use a different email</button>
+              <button class="text-link" id="resend-code" type="button">Send a new code</button>
+            </p>
+          </div>
           <div id="credential-field" hidden>
             <label for="credential">Existing access token or instance password</label
             ><input id="credential" name="credential" type="password" autocomplete="off" />
@@ -86,6 +105,7 @@
         </form>
         <div class="auth-links">
           <a href="?mode=forgot" id="forgot-link">Forgot password?</a>
+          <a href="?mode=code" id="code-link" hidden>Email me a sign-in code instead</a>
           <p id="switch-copy">New here? <a href="?mode=signup">Create an account</a></p>
           <a href="?mode=legacy" id="legacy-link">Have an existing access token?</a>
         </div>

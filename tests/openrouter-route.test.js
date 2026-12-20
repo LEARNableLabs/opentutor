@@ -171,7 +171,7 @@ it('dispatches /api/account and /api/openrouter from one function', async () => 
   const plain = response();
   await accountRoute(owner, plain);
   expect(plain.statusCode).toBe(200);
-  expect(plain.body).toEqual({ user: null, available: true, local: false });
+  expect(plain.body).toEqual({ user: null, available: true, emailCode: false, local: false });
 });
 
 // #246: a student may paste a key instead of connecting through OpenRouter.
