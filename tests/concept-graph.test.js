@@ -145,6 +145,12 @@ describe('parseConceptGraph', () => {
     expect(graph.external.size).toBe(0);
   });
 
+  it('takes the subjects of a prose dependency from its own sentence', () => {
+    const graph = shipped('financial-derivatives');
+    expect(graph.dependencies.get('black-scholes formula') ?? []).not.toContain('delta');
+    expect(graph.dependencies.get('gamma')).toContain('delta');
+  });
+
   it('resolves every prerequisite edge in the shipped concept maps to a concept of that map', () => {
     const dir = 'skills/tutor/domains';
     let edges = 0;
