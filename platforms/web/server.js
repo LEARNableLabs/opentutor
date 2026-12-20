@@ -294,9 +294,8 @@ async function handleAPI(req, res, url, requestStartedAt) {
       const own = auth.userId == null ? rootState : rootState.forStudent(auth.userId, auth.account?.generation);
       const body = req.method === 'POST' ? await readJson(req, res) : undefined;
       const endpoint = url.searchParams.get('endpoint') ?? undefined;
-      // Legacy tokens only: an account's writes are already fenced by its workspace generation.
-      const stillSignedIn = auth.userId && !auth.account ? async () => (await authenticateRequest(req, () => state)).userId === auth.userId : undefined;
-      const answer = await pushRequest({ state: own, root: rootState, userId: auth.userId }, { method: req.method, body, endpoint, stillSignedIn });
+      // A legacy token can't opt in (#625): its writes have no workspace generation to fence them.
+      const answer = await pushRequest({ state: own, root: rootState, userId: auth.userId }, { method: req.method, body, endpoint });
       res.writeHead(answer.status);
       return res.end(JSON.stringify(answer.body));
     }
