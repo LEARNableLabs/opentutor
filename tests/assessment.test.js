@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseAssessment, assessmentFilter, stripGrades } from '../lib/core/assessment.js';
+import { parseAssessment, assessmentFilter, stripGrades, wantsPlainTone } from '../lib/core/assessment.js';
 
 // The grading block is emitted BEFORE the student-facing reply, so a stream that
 // forwards tokens naively would show it. Nothing here may leak to the student.
@@ -12,6 +12,35 @@ const streamThrough = (chunks) => {
   for (const c of chunks) feed(c);
   return out.join('');
 };
+
+describe('a grade written twice', () => {
+  const again = '<assessment>{"understanding":"full","score":0.98,"correct":["a"],"missing":[]}</assessment>';
+  it.each([`${ASSESS}${again}\nGood.`, `${ASSESS}\n\n${again}\n${again}\n\nGood.`])('hides every copy, streamed at any chunk size', (text) => {
+    expect(parseAssessment(text)).toEqual({ assessment: { understanding: 'full', score: 0.9 }, visible: 'Good.' });
+    for (const size of [1, 3, 7, 50, 1000]) {
+      expect(streamThrough(text.match(new RegExp(`[\\s\\S]{1,${size}}`, 'g')))).toBe('Good.');
+    }
+  });
+
+  it.each(['<b>Good</b> work.', 'See <assessment>{"score":0.5}</assessment> as an example.', '<assessment type="essay">Write it.</assessment> is valid XML.'])(
+    'still shows what the tutor meant to show: %s', (reply) => {
+      expect(parseAssessment(`${ASSESS}\n${reply}`).visible).toBe(reply);
+      expect(streamThrough([...`${ASSESS}\n${reply}`])).toBe(reply);
+    });
+});
+
+describe('wantsPlainTone', () => {
+  it.each(["I'd like no jokes or stories, just the substance.", 'No jokes today.', 'please skip the stories', "I don't want analogies", 'just the facts', 'plain words please'])('hears %s', (text) => {
+    expect(wantsPlainTone([text])).toBe(true);
+    expect(wantsPlainTone([text, 'The payoff depends on both.'])).toBe(true);
+  });
+  it.each(['There is no story here about payoffs', 'The facts are clear', 'Tell me a joke', ''])('does not read it into %s', (text) => {
+    expect(wantsPlainTone([text])).toBe(false);
+  });
+  it('follows the latest request', () => {
+    expect(wantsPlainTone(['No jokes please.', 'OK, go on, tease me.'])).toBe(false);
+  });
+});
 
 describe('parseAssessment', () => {
   it('splits the block from the reply', () => {

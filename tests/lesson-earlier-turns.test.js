@@ -103,7 +103,7 @@ it('repeats only the visible question under a retry clue that asked its own (#61
   const { body: open } = await turn();
   tutor('<assessment>{"score":0.1,"clue":"The answer is about the sky. How many positives are there in total?"}</assessment>');
   const { body: retry } = await turn(open, { answer: 'Ninety percent' });
-  expect(retry.reply).toBe(`The answer is about the sky.\n\n${plan.retrieval}`);
+  expect(retry.reply).toBe(`The answer is about the sky.\n\nHave another go: ${plan.retrieval}`);
 });
 
 it('asks for a declarative fallback hint on a retry, and drops a question it returns anyway (#617)', async () => {
@@ -114,7 +114,7 @@ it('asks for a declarative fallback hint on a retry, and drops a question it ret
     return { text: 'Shadows follow the Sun. What moves each day?' };
   });
   const { body: retry } = await turn(open, { answer: 'Ninety percent' });
-  expect(retry.reply).toBe(`Shadows follow the Sun.\n\n${plan.retrieval}`);
+  expect(retry.reply).toBe(`Shadows follow the Sun.\n\nHave another go: ${plan.retrieval}`);
 });
 
 it.each([
