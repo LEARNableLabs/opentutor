@@ -134,6 +134,17 @@ describe('parseConceptGraph', () => {
     expect(graph.external.get('pitch')).toBeUndefined();
   });
 
+  it('prefers separate prerequisites to a loose match on the whole list', () => {
+    expect(shipped('epigenetics').dependencies.get('crispr epigenome editing')).toEqual(['chromatin remodeling', 'histone modifications']);
+  });
+
+  it('resolves numbers joined by "and"', () => {
+    const graph = parseConceptGraph('1. **Alpha** — x.\n2. **Beta** — x.\n3. **Delta** — x.\n4. **Gamma** — x. Depends on: 1 and 2\n5. **Zeta** — x. Depends on: 1-2 and delta');
+    expect(graph.dependencies.get('gamma')).toEqual(['alpha', 'beta']);
+    expect(graph.dependencies.get('zeta')).toEqual(['alpha', 'beta', 'delta']);
+    expect(graph.external.size).toBe(0);
+  });
+
   it('resolves every prerequisite edge in the shipped concept maps to a concept of that map', () => {
     const dir = 'skills/tutor/domains';
     let edges = 0;
