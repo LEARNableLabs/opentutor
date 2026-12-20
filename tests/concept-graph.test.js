@@ -121,6 +121,19 @@ describe('parseConceptGraph', () => {
     expect(shipped('algebraic-topology').dependencies.get('homology groups')).toEqual(expect.arrayContaining(['∂∂ = 0']));
   });
 
+  it('never reads an arrow diagram as a concept', () => {
+    expect(shipped('microeconomics').dependencies.get('repeated games')).toEqual(['game theory', 'nash equilibrium']);
+    expect(shipped('urban-planning').concepts.filter((c) => c.includes('→'))).toEqual([]);
+  });
+
+  it('reads "depends on" without a colon after a description, keeping only concepts', () => {
+    expect(shipped('soil-ecology').dependencies.get('water holding capacity (whc)')).toContain('organic matter');
+    // "accumulation depends on climate but also affects structure and CEC" is discussion, not a list.
+    expect(shipped('soil-science').dependencies.get('organic matter')).toBeUndefined();
+    const graph = parseConceptGraph('1. **Length** — x.\n2. **Pitch** — depends on whether you change the length or the mood');
+    expect(graph.external.get('pitch')).toBeUndefined();
+  });
+
   it('resolves every prerequisite edge in the shipped concept maps to a concept of that map', () => {
     const dir = 'skills/tutor/domains';
     let edges = 0;
