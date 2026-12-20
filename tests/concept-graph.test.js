@@ -92,6 +92,27 @@ describe('parseConceptGraph', () => {
     expect(graph.external.get('frame narratives')).toBeUndefined();
   });
 
+  const shipped = (domain) => parseConceptGraph(fs.readFileSync(path.join('skills/tutor/domains', domain, 'concept-map.md'), 'utf8'));
+
+  it('keeps a prerequisite whose name starts with a digit', () => {
+    expect(shipped('cnc-machining').dependencies.get('parallel finishing')).toEqual(['3d toolpaths']);
+    expect(shipped('speedcubing').dependencies.get('full oll')).toEqual(['2-look oll']);
+  });
+
+  it('does not read a prerequisite list as the subject it belongs to', () => {
+    const graph = shipped('game-theory');
+    expect(graph.dependencies.get('mixed strategy nash equilibrium')).toEqual(['mixed strategy', 'nash equilibrium']);
+    expect(checkPrerequisites(graph, new Map(), 'mixed strategy nash equilibrium').ready).toBe(false);
+  });
+
+  it('reads a bold "a + b" as two prerequisites, not a concept of its own', () => {
+    const graph = shipped('bioethics');
+    expect(graph.concepts).not.toContain('informed consent + data ownership');
+    expect(graph.dependencies.get('digital consent')).toEqual(['informed consent', 'data ownership']);
+    // A + inside a name is part of it.
+    expect(shipped('database-internals').concepts).toContain('B+ trees');
+  });
+
   it('resolves every prerequisite edge in the shipped concept maps to a concept of that map', () => {
     const dir = 'skills/tutor/domains';
     let edges = 0;
