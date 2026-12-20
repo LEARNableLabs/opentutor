@@ -113,6 +113,14 @@ describe('parseConceptGraph', () => {
     expect(shipped('database-internals').concepts).toContain('B+ trees');
   });
 
+  it('keeps a bold name whole when it contains a period or "as"', () => {
+    expect(shipped('philosophy-of-language').dependencies.get('compositionality')).toContain('sense vs. reference');
+  });
+
+  it('resolves a concept named only in symbols', () => {
+    expect(shipped('algebraic-topology').dependencies.get('homology groups')).toEqual(expect.arrayContaining(['∂∂ = 0']));
+  });
+
   it('resolves every prerequisite edge in the shipped concept maps to a concept of that map', () => {
     const dir = 'skills/tutor/domains';
     let edges = 0;
