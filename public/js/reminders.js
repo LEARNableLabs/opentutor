@@ -49,6 +49,14 @@ async function load() {
   const data = await res.json();
   if (!data.configured) return;
   box.hidden = false;
+  // A legacy access-token login can't opt in (#625): the switch stays off, with the reason.
+  if (data.legacy) {
+    if (generation !== loadGeneration) return;
+    toggle.checked = false;
+    toggle.disabled = true;
+    show(data.reason || 'Review reminders need an account.');
+    return;
+  }
   box.dataset.publicKey = data.publicKey;
   // On only in the browser that holds the saved subscription: reminders go to one browser.
   const local = await localSubscription().catch(() => null);

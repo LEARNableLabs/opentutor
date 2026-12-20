@@ -23,6 +23,7 @@ function browser({ held, server = {}, hold }) {
     if (init.method === 'DELETE' && server.deleteFails) throw new TypeError('Failed to fetch');
     if (init.method === 'POST' && server.postFails) throw new TypeError('Failed to fetch');
     if (init.method === 'POST' && hold) { await hold; calls.push({ url, method: 'POST saved' }); }
+    if (server.legacy) return { ok: true, json: async () => ({ configured: true, publicKey: null, subscribed: false, retired: false, endpoint: null, legacy: true, reason: 'Review reminders need an account.' }) };
     return { ok: true, json: async () => ({ configured: true, publicKey: KEY, subscribed: !!server.endpoint, retired: false, endpoint: server.endpoint ?? null }) };
   });
   vi.stubGlobal('window', { PushManager: function PushManager() {}, Notification: {}, fetch: fetchStub, location: { search: '', hash: '' }, addEventListener() {} });
@@ -315,4 +316,16 @@ it('after logout, unsubscribes before looking for reminders on screen', async ()
   await vi.waitFor(() => expect(b.fresh.unsubscribe).toHaveBeenCalled());
   expect(registration.getNotifications).toHaveBeenCalled();
   void dropping;
+});
+
+it('a legacy access-token login sees the switch off and disabled, with the reason (#625)', async () => {
+  const b = browser({ server: { legacy: true } });
+  const { loadReminders } = await import('../public/js/reminders.js');
+  await loadReminders();
+  const toggle = b.node('reminders-toggle');
+  expect(b.node('review-reminders').hidden).toBe(false);
+  expect(toggle.checked).toBe(false);
+  expect(toggle.disabled).toBe(true);
+  expect(b.node('reminders-status').textContent).toBe('Review reminders need an account.');
+  expect(b.calls.some((c) => c.method === 'POST')).toBe(false);
 });
