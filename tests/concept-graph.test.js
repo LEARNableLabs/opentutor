@@ -149,6 +149,10 @@ describe('parseConceptGraph', () => {
     const graph = shipped('financial-derivatives');
     expect(graph.dependencies.get('black-scholes formula') ?? []).not.toContain('delta');
     expect(graph.dependencies.get('gamma')).toContain('delta');
+    // "builds on forward contracts but adds **clearinghouse** and **marking to market** features"
+    expect(graph.dependencies.get('futures mechanics')).toEqual(['forward contracts']);
+    // "require **interrupts** (obviously) but also **registers**" goes on with the list.
+    expect(shipped('embedded-systems').dependencies.get('isrs')).toEqual(expect.arrayContaining(['interrupts', 'registers']));
   });
 
   it('resolves every prerequisite edge in the shipped concept maps to a concept of that map', () => {
