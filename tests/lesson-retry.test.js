@@ -77,6 +77,14 @@ it('asks again without the warm-up, and keeps the whole question for grading', a
   } finally { plan.retrieval = warm; }
 });
 
+it('never ends a lesson on a question nobody can answer', async () => {
+  let body = (await turn()).body;
+  while (body.step < body.totalSteps - 1) body = (await turn(body, { answer: 'It tells time from the sky.' })).body;
+  generate.mockImplementationOnce(async () => ({ text: '<assessment>{"score":0.8}</assessment>You used the shadow well. So which one wins, and why?' }));
+  const { body: last } = await turn(body, { answer: 'The shadow shows the hour.' });
+  expect(last).toMatchObject({ done: true, reply: 'You used the shadow well.' });
+});
+
 it('keeps a request for plain teaching for the rest of the lesson', async () => {
   const { body: open } = await turn();
   const { body: second } = await turn(open, { answer: 'No jokes or stories, please. It tells time from the sky.' });

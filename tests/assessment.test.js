@@ -22,7 +22,18 @@ describe('a grade written twice', () => {
     }
   });
 
-  it.each(['<b>Good</b> work.', 'See <assessment>{"score":0.5}</assessment> as an example.', '<assessment type="essay">Write it.</assessment> is valid XML.'])(
+  it.each([
+    ['a loose clue with a stray closing tag', `${ASSESS}\n{"clue":"Say the dependence plainly."}</assessment>\n\nGood. Which wins?`, 'Good. Which wins?'],
+    ['a loose clue with no tag', `${ASSESS}{"clue":"Say it plainly."}\nGood.`, 'Good.'],
+    ['a second attempt below the reply', `${ASSESS}\nGood. Which wins?\n\n${again}\n\nNearly. Which one wins?`, 'Good. Which wins?'],
+  ])('hides %s, streamed at any chunk size', (_kind, text, shown) => {
+    expect(parseAssessment(text).visible).toBe(shown);
+    for (const size of [1, 2, 5, 13, 1000]) {
+      expect(streamThrough(text.match(new RegExp(`[\\s\\S]{1,${size}}`, 'g'))).trimEnd()).toBe(shown);
+    }
+  });
+
+  it.each(['{"price": 3} is JSON.', '<b>Good</b> work.', 'See <assessment>{"score":0.5}</assessment> as an example.', '<assessment type="essay">Write it.</assessment> is valid XML.'])(
     'still shows what the tutor meant to show: %s', (reply) => {
       expect(parseAssessment(`${ASSESS}\n${reply}`).visible).toBe(reply);
       expect(streamThrough([...`${ASSESS}\n${reply}`])).toBe(reply);
