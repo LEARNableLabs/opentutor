@@ -2,7 +2,11 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import http from 'node:http';
 import { chromium } from 'playwright-core';
+import path from 'node:path';
 import { findChromium } from './helpers/chromium.js';
+import { tmpRoot } from './helpers/tmp.js';
+import { lessonTurn } from '../lib/core/lesson-turn.js';
+import { TutorStore } from '../lib/core/store.js';
 
 const executablePath = findChromium() ?? (fs.existsSync(chromium.executablePath()) ? chromium.executablePath() : undefined);
 const types = { html: 'text/html', js: 'text/javascript', css: 'text/css' };
@@ -273,6 +277,44 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
     expect(await page.locator('#catalog-status[role="status"]').textContent()).toBe('30 of 30 courses');
   });
 
+  it('closes the demo on the last allowed reply across topics and keeps it closed after a reload (#632)', async () => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    // The sixth reply still asks a question and is not marked final, as a server before the
+    // fix sent it: the browser's own count must keep the exhausted demo closed, reload included.
+    let calls = 0;
+    const last = 'Good reasoning. So of those 11 positives, how many are real?';
+    const demo = () => {
+      calls++;
+      return { reply: calls === 6 ? last : `Question ${calls}: what next?`, final: false };
+    };
+    await open({ path: '/', routes: { '/api/demo': demo } });
+    const form = page.locator('#demo-form');
+    const send = async (text) => {
+      const before = calls;
+      await page.getByRole('textbox', { name: 'Your answer' }).fill(text);
+      await form.getByRole('button', { name: 'Send' }).click();
+      await expect.poll(() => calls).toBe(before + 1);
+      await page.getByRole('log', { name: 'Demo conversation' }).getByText(/Question|Good reasoning/).last().waitFor();
+    };
+    for (const topic of ['game-theory', 'bread-chemistry', 'bayesian']) {
+      if (topic !== 'game-theory') await page.locator(`.topic-pill[data-demo-topic="${topic}"]`).click();
+      await send(`First in ${topic}`);
+      await send(`Second in ${topic}`);
+    }
+    const log = page.getByRole('log', { name: 'Demo conversation' });
+    await log.getByText(last).waitFor();
+    expect(await form.isHidden()).toBe(true);
+    expect(await page.locator('#demo-next').isVisible()).toBe(true);
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await log.getByText(last).waitFor();
+    expect(await form.isHidden()).toBe(true);
+    expect(await page.locator('#demo-next').isVisible()).toBe(true);
+    expect(await page.locator('#demo-reset').isHidden()).toBe(true);
+    expect(await page.locator('.topic-pill[data-demo-topic="acoustics"]').isDisabled()).toBe(true);
+    expect(calls).toBe(6);
+  });
+
   const catalog = Array.from({ length: 55 }, (_, index) => ({
     ...course, preview: [], slug: `sample-${index}`, topic: `Course ${index + 1}`,
     level: index === 0 ? 'beginner' : 'intermediate',
@@ -426,6 +468,61 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
     expect(await focused()).toBe('lesson-prompt');
     const retry = await page.textContent('#lesson-progress');
     expect([first, second, deeper, retry]).toEqual(['Step 1', 'Step 2', 'Step 2', 'Step 2']);
+  });
+
+  // #616: the shared lesson turn answers the page, so the reload restores what the server saved.
+  it.each([
+    ['a step advance', 'Telling time from the sky', '<assessment>{"score":0.9}</assessment>Right, the sky keeps time.\n\nWhat is a shadow clock?', 'What is a shadow clock?'],
+    ['a retry', 'The Moon never moves.', '<assessment>{"score":0.1,"clue":"Look at what moves across the sky each day."}</assessment>', 'Look at what moves across the sky each day.'],
+  ])('restores collapsed Earlier turns after reload and Continue, following %s (#616)', async (_case, answer, tutorReply, shownAfter) => {
+    const root = tmpRoot('ot-616-');
+    const dir = path.join(root, 'skills/tutor/domains', slug);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'curriculum.json'), JSON.stringify({
+      topic: 'Game Theory', lessons: [{ lesson: 1, title: 'Games', status: 'pending', concepts: ['shadow clocks'] }],
+    }));
+    const state = new TutorStore(root);
+    const plan = {
+      retrieval: 'What is celestial timekeeping?', diagnostic: 'What is a shadow clock?',
+      followUp: 'Calculate the shadow angle.', application: 'How would you apply it?',
+    };
+    const generate = async (system) => ({
+      text: system.includes('## Lesson Planner') ? JSON.stringify(plan) : tutorReply,
+    });
+    const ctx = { state, skills: new Map(), getAdapter: async () => ({ generate }) };
+    let inFlight = false;
+    try {
+      await open({ routes: {
+        '/api/lesson': async (request) => {
+          const { status, body } = await lessonTurn(ctx, { ...request.postDataJSON(), topicSlug: slug });
+          inFlight = !body.done;
+          return status === 200 ? body : { __status: status, body };
+        },
+        '/api/user': () => ({ hasProfile: true, onboarded: true, welcome: {
+          name: 'Aisha', courses: [inFlight ? { ...course, inFlight: { day: 1, step: 1, title: 'Games' } } : course],
+        } }),
+      } });
+      await start();
+      await page.getByText('What is celestial timekeeping?', { exact: false }).first().waitFor();
+      await submit('#lesson-input', answer);
+      await page.locator('#lesson-prompt').getByText(shownAfter, { exact: false }).waitFor();
+      expect(await page.locator('#lesson-history').isVisible()).toBe(true);
+
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      expect(await startButton().textContent({ timeout: 3000 })).toBe('▶ Continue');
+      await start();
+      await page.locator('#lesson-prompt').getByText(shownAfter, { exact: false }).waitFor();
+      const history = page.locator('#lesson-history');
+      expect(await history.isVisible()).toBe(true);
+      expect(await history.evaluate((el) => el.open)).toBe(false);
+      await history.locator('summary').click();
+      const turns = await page.locator('#lesson-conversation').ariaSnapshot();
+      expect(turns).toContain('Tutor:');
+      expect(turns).toContain('What is celestial timekeeping?');
+      expect(turns).toContain(`You: ${answer}`);
+    } finally {
+      state.close();
+    }
   });
 
   it('describes Go deeper while the turn is pending', async () => {

@@ -300,7 +300,8 @@ describe('web lesson turn', () => {
     ['mid-lesson', { step: 2, history: ['a1', 'r1', 'a2', 'r2'].map((content, i) => ({ role: i % 2 ? 'assistant' : 'user', content })) }, 'r2'],
   ])('resumes a lesson saved before replies were kept, %s, without a model call', async (_case, fields, reply) => {
     saveLegacy(fields);
-    expect((await lessonTurn(ctx, { topicSlug: 'demo' })).body).toEqual({ reply, step: fields.step || 0, totalSteps: 4, done: false, lesson: LESSON, lessonId: expect.any(String), resumed: true });
+    expect((await lessonTurn(ctx, { topicSlug: 'demo' })).body).toEqual({ reply, step: fields.step || 0, totalSteps: 4, done: false, lesson: LESSON, lessonId: expect.any(String), resumed: true,
+      ...(fields.history && { earlier: [{ role: 'student', text: 'a1' }, { role: 'tutor', text: 'r1' }, { role: 'student', text: 'a2' }] }) });
     expect(ctx.getAdapter).not.toHaveBeenCalled();
     expect(adapter.generate).not.toHaveBeenCalled();
   });
@@ -336,7 +337,8 @@ describe('web lesson turn', () => {
     adapter.generate.mockClear();
     expect(await lessonTurn(ctx, { topicSlug: 'demo' })).toEqual({
       status: 200,
-      body: { reply: 'Nice — and what follows from that?', step: 1, totalSteps: 4, done: false, lesson: answered.body.lesson, lessonId: start.body.lessonId, resumed: true },
+      body: { reply: 'Nice — and what follows from that?', step: 1, totalSteps: 4, done: false, lesson: answered.body.lesson, lessonId: start.body.lessonId, resumed: true,
+        earlier: [{ role: 'tutor', text: start.body.reply }, { role: 'student', text: 'a1' }] },
     });
     expect(ctx.getAdapter).not.toHaveBeenCalled();
     expect(adapter.generate).not.toHaveBeenCalled();
@@ -736,7 +738,7 @@ it("keeps the planner's glossary and explainer in the Moon phases scene plan (#3
   expect(body.reply.endsWith(footer)).toBe(true);
   expect(adapter.generate.mock.calls.at(-1)[0]).toContain('card supplies the explanation');
   expect(adapter.generate.mock.calls.at(-1)[0]).toContain('web lesson presents the next question');
-  expect((await lessonTurn(ctx, { topicSlug })).body).toEqual({ ...body, resumed: true });
+  expect((await lessonTurn(ctx, { topicSlug })).body).toEqual({ ...body, resumed: true, earlier: expect.any(Array) });
   expect(adapter.generate).toHaveBeenCalledTimes(2);
 });
 
@@ -874,7 +876,7 @@ it.each([null, PLAN.retrieval])('shows the planned explainer once after the diag
   expect(body.explainer).toEqual(EXPLAINER);
   const [system, history, options] = adapter.generate.mock.calls.at(-1);
   expect(system).toContain('card supplies the explanation');
-  expect(system).toContain('Do not ask a question. The web lesson presents');
+  expect(system).toContain('Do not ask a question or set a task');
   expect(body.reply).toBe(`Nice work.\n\n${PLAN.followUp}`);
   expect(history.findLast(({ role }) => role === 'user').content).toBe('One player could switch.');
   expect(options.model).toBe('cheap');
@@ -1003,8 +1005,9 @@ it('puts the validated lesson video in the concept card and resumes it without r
     const next = await lessonTurn(ctx, { topicSlug: 'demo', answer: 'My answer.' });
     expect(next.body).toMatchObject(expected);
     const { mood: _mood, ...shown } = next.body;
-    expect(await resume()).toEqual({ status: 200, body: { ...shown, resumed: true } });
-    expect(await recover(next.body.step)).toEqual({ status: 200, body: { ...shown, resumed: true, recovery: 'ready' } });
+    const earlier = [{ role: 'tutor', text: opening.body.reply }, { role: 'student', text: 'My answer.' }];
+    expect(await resume()).toEqual({ status: 200, body: { ...shown, resumed: true, earlier } });
+    expect(await recover(next.body.step)).toEqual({ status: 200, body: { ...shown, resumed: true, earlier, recovery: 'ready' } });
     expect(fetch).toHaveBeenCalledTimes(1);
   } finally {
     vi.unstubAllGlobals();
@@ -1171,7 +1174,7 @@ describe('#291 adaptive lessons', () => {
     expect(deeper).toMatchObject({ done: false, totalSteps: 2 });
     expect(deeper.askConfidence).toBeUndefined();
     expect(saved()).toMatchObject({ mode: 'deep', steps: ['scaffolding', 'application'], assessments: [] });
-    expect((await start()).body).toEqual({ ...deeper, resumed: true });
+    expect((await start()).body).toEqual({ ...deeper, resumed: true, earlier: [{ role: 'tutor', text: opened.reply }] });
     const { body: recovered } = await lessonTurn(ctx, {
       topicSlug, lessonId: opened.lessonId, step: opened.step, answer: 'go deeper', recover: true,
     });

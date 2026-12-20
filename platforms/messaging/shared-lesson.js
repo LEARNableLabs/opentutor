@@ -9,8 +9,12 @@ import { sendConceptPhoto, sendLessonGlossary, sendSceneCaptions, sendSceneAnima
 import { escapeMarkdown, markdownToTelegramHTML } from './markdown.js';
 import { stripTelegramHtml } from './message.js';
 import { reactToResult } from './ack.js';
+import { log } from './logger.js';
+import { readProgress, updateProgress } from './state.js';
 
 const ACTIVE_TOPIC = 'bot_active_lesson_topic';
+// #626: each topic's last "no course" notice day per schedule zone, so later slots that day stay quiet.
+const MISSING_COURSE_NOTICES = 'bot_missing_course_notices';
 const pending = new Map();
 const PASSED = 'That question has passed. Type /next to see your current question.';
 const moonPhasesText = [
@@ -114,17 +118,27 @@ async function inLessonChat(chatId, run) {
   finally { if (pending.get(chatId) === turn) pending.delete(chatId); }
 }
 
-export function deliverSharedLesson(topicSlug, chatId, channel, skills, telegramGroupId) {
-  return inLessonChat(chatId, () => deliver(topicSlug, chatId, channel, skills, telegramGroupId));
+/**
+ * Start or resume the topic's lesson in this chat. Resolves to `{ missingCourse: true }` when the
+ * topic has no course to teach (#626), so a scheduled slot isn't counted as a delivery.
+ * `scheduled` marks a push nobody asked for: it tells the student about a missing course once a day.
+ */
+export function deliverSharedLesson(topicSlug, chatId, channel, skills, telegramGroupId, { scheduled = false, scheduleZone } = {}) {
+  return inLessonChat(chatId, () => deliver(topicSlug, chatId, channel, skills, telegramGroupId, scheduled, scheduleZone));
 }
 
-async function deliver(topicSlug, chatId, channel, skills, telegramGroupId) {
+async function deliver(topicSlug, chatId, channel, skills, telegramGroupId, scheduled, scheduleZone) {
   const state = await getSharedLessonState(chatId, { group: telegramGroupId != null });
   const progress = await state.readProgress();
   await channel.sendTyping(chatId);
   const timeZone = progress.schedule?.timezone || SCHEDULE.timezone;
   const result = await lessonTurn({ state, getAdapter, skills, timeZone }, { topicSlug },
     { surface: 'telegram', telegramGroupId });
+  if (result.status === 404 && result.body?.status === 'missing') {
+    // A day is the schedule's own: a group's cron runs in the group's zone, not the member's.
+    await missingCourse(state, { topicSlug, chatId, channel, telegramGroupId, scheduled, timeZone: scheduleZone || timeZone });
+    return { missingCourse: true };
+  }
   await showTurn(chatId, channel, result);
   if (result.status === 200 && !result.body.done) {
     if (!progress.active_topics?.includes(topicSlug)) {
@@ -140,6 +154,94 @@ async function deliver(topicSlug, chatId, channel, skills, telegramGroupId) {
       await groupState?.deleteKV(ACTIVE_TOPIC);
     }
   }
+}
+
+// #626: A topic with no course (a build that failed, or one never started) used to get the API's
+// bare "No curriculum" error. Say what happened and offer the two ways out: build it, or drop it.
+const courseKey = (slug) => createHash('sha256').update(slug).digest('base64url').slice(0, 16);
+const topicName = (slug) => slug.replace(/-/g, ' ');
+
+async function readNotices(state) {
+  try {
+    const notices = JSON.parse(await state.readKV(MISSING_COURSE_NOTICES) ?? '{}');
+    return notices && typeof notices === 'object' && !Array.isArray(notices) ? notices : {};
+  } catch { return {}; }
+}
+
+const activeTopics = async (state) => [...new Set([
+  ...readProgress().active_topics || [], ...(await state.readProgress()).active_topics || [],
+])];
+
+async function missingCourse(state, { topicSlug, chatId, channel, telegramGroupId, scheduled, timeZone }) {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date());
+  const notices = await readNotices(state);
+  const zones = (entry) => (entry && typeof entry === 'object' && !Array.isArray(entry) ? entry : {});
+  const repeat = scheduled && zones(notices[topicSlug])[timeZone] === today;
+  const warn = (notified) => log.warn({ topic: topicSlug, chat_id: chatId, scheduled, notified }, 'lesson: topic has no course');
+  if (repeat) return warn(false);
+  const owner = telegramGroupId == null && !isScopedLessonChat(chatId);
+  // `/next <slug>` can ask for a topic that isn't on the list: there is nothing to drop then.
+  const listed = owner && (await activeTopics(state)).includes(topicSlug);
+  const name = `**${escapeMarkdown(topicName(topicSlug))}**`;
+  const text = owner
+    ? `📭 I can't teach ${name} yet: its course isn't built. The build may still be running, or it may have stopped partway.\n\n`
+      + (listed ? 'I can build it now, or you can drop it from your topics.' : 'I can build it now.')
+    : `📭 I can't teach ${name} yet: its course isn't built. Try again later, or pick another topic with /topics.`;
+  const buttons = owner && [[
+    { text: '🔨 Build it now', callback_data: `mc:build:${courseKey(topicSlug)}` },
+    ...(listed ? [{ text: '🗑 Drop this topic', callback_data: `mc:drop:${courseKey(topicSlug)}` }] : []),
+  ]];
+  let notified = false;
+  try {
+    await channel.sendMessage(chatId, text, { markdown: true, ...(buttons && { buttons }) });
+    notified = true;
+  } finally {
+    warn(notified);
+  }
+  // A day per topic and zone, so missing topics (or groups in other zones) don't take turns
+  // re-sending. Every zone's today is within a day of UTC's, so only days older than two are pruned.
+  const cutoff = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10);
+  const kept = {};
+  for (const [slug, entry] of Object.entries(notices)) {
+    const current = Object.entries(zones(entry)).filter(([, day]) => typeof day === 'string' && day >= cutoff);
+    if (current.length) kept[slug] = Object.fromEntries(current);
+  }
+  kept[topicSlug] = { ...kept[topicSlug], [timeZone]: today };
+  await state.writeKV(MISSING_COURSE_NOTICES, JSON.stringify(kept));
+}
+
+/** The owner's tap on a missing course notice (#626): `mc:build:<key>` or `mc:drop:<key>`. */
+export async function handleMissingCourseButton(data, chatId, channel, skills, messageId) {
+  const [, action, key] = data.split(':');
+  if (isScopedLessonChat(chatId) || !['build', 'drop'].includes(action)) return;
+  try { await channel.editMessageButtons(chatId, messageId, []); } catch { /* an old message */ }
+  const state = await getSharedLessonState(chatId);
+  const topics = (progress) => progress.active_topics || [];
+  const listed = await activeTopics(state);
+  // A build can also be for a topic asked for by slug and noticed today, but never listed.
+  const candidates = action === 'build' ? [...listed, ...Object.keys(await readNotices(state))] : listed;
+  const slug = candidates.find((t) => courseKey(t) === key);
+  if (!slug) {
+    await channel.sendMessage(chatId, 'That topic is no longer on your list. /topics shows the rest.');
+    return;
+  }
+  if (action === 'build') {
+    if ((await state.readCurriculum(slug))?.lessons?.length) return deliverSharedLesson(slug, chatId, channel, skills);
+    const { handleCommand } = await import('./commands.js');
+    return handleCommand(`/add ${topicName(slug)}`, chatId, channel, skills);
+  }
+  // In the chat's queue, so a delivery already running can't point the chat back at the dropped topic.
+  // Only Drop: Build delivers through the same queue and would wait on itself.
+  return inLessonChat(chatId, async () => {
+    const drop = (p) => { p.active_topics = topics(p).filter((t) => t !== slug); };
+    updateProgress(drop);
+    await state.updateProgress(drop);
+    if (await state.readKV(ACTIVE_TOPIC) === slug) await state.deleteKV(ACTIVE_TOPIC);
+    const [next] = await activeTopics(state);
+    await channel.sendMessage(chatId, `Dropped ${escapeMarkdown(topicName(slug))}. `
+      + (next ? `Your lessons carry on with ${escapeMarkdown(topicName(next))}; /next starts one now.` : 'Tell me what you\'re curious about, or type /add.'),
+    { markdown: true });
+  });
 }
 
 export function answerSharedLesson(text, chatId, channel, options) {

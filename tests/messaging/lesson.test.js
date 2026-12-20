@@ -16,8 +16,8 @@ describe('Telegram lesson delegation (#295)', () => {
   it('delegates deliverNextLesson directly to deliverSharedLesson', async () => {
     const channel = { sendMessage: vi.fn() };
     const skills = new Map();
-    await deliverNextLesson('game-theory', 42, channel, skills, -100);
-    expect(deliverSharedLesson).toHaveBeenCalledWith('game-theory', 42, channel, skills, -100);
+    await deliverNextLesson('game-theory', 42, channel, skills, -100, { scheduled: true });
+    expect(deliverSharedLesson).toHaveBeenCalledWith('game-theory', 42, channel, skills, -100, { scheduled: true });
   });
 
   it('delegates handleLessonAnswer directly to answerSharedLesson', async () => {

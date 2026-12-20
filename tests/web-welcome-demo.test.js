@@ -269,7 +269,7 @@ it('restores the saved demo exchange after a refresh and preserves signup handof
 
   // Refreshing the landing page in the same tab keeps the conversation visible as plain text
   // and keeps the follow-up box open when the tutor's first reply asked a question (#554, #555).
-  const refreshed = landing(() => { throw new Error('the demo must not be called'); }, { 'opentutor-demo-used': '1' }, '', { draft });
+  const refreshed = landing(() => { throw new Error('the demo must not be called'); }, stored, '', { draft });
   await settle();
   expect(bubbles(refreshed)).toEqual([guestAnswer, reply]);
   expect(refreshed.htmlWrites).toEqual([]);
@@ -498,6 +498,111 @@ it('keeps remaining demo turns open across tabs and locks New topic after 6 turn
   exhausted.$('#demo-reset').click();
   expect(exhausted.$('#demo-form').hidden).toBe(true);
   expect(exhausted.calls.some((c) => c.url === '/api/demo')).toBe(false);
+});
+
+it('keeps an exhausted demo closed after a reload, even when the last reply asked a question (#632)', async () => {
+  const today = new Date().toISOString().slice(0, 10);
+  const asking = 'So of those 11 positives, how many do you think are real?';
+  const draft = new Map([['opentutor-demo-exchange', JSON.stringify({
+    topic: 'bayesian', catalogSlug: 'bayesian-thinking', courseLabel: 'Bayesian Thinking',
+    turns: [{ answer: 'About 90%', reply: 'Interesting. Why?' }, { answer: 'The test is good', reply: asking }],
+    answer: 'About 90%', reply: 'Interesting. Why?', followUpAnswer: 'The test is good', followUpReply: asking,
+  })]]);
+  const page = landing(() => { throw new Error('must not call /api/demo'); },
+    { 'opentutor-demo-used': JSON.stringify({ day: today, count: 6 }) }, '', { draft });
+  await settle();
+  expect(bubbles(page).at(-1)).toBe(asking);
+  expect(page.$('#demo-form').hidden).toBe(true);
+  expect(page.$('#demo-next').hidden).toBe(false);
+  expect(page.$('#demo-reset').hidden).toBe(true);
+  expect(page.$('#demo-signup').textContent).toBe('Save my progress and continue');
+});
+
+it('marks the final reply and a capped follow-up closed so a reload keeps the form hidden (#632)', async () => {
+  const today = new Date().toISOString().slice(0, 10);
+  for (const respond of [
+    () => Response.json({ reply: 'Well reasoned? Most positives are false alarms.', final: true }),
+    () => Response.json({ error: 'Busy.', signup: true }, { status: 429 }),
+  ]) {
+    const draft = new Map(), stored = { 'opentutor-demo-used': JSON.stringify({ day: today, count: 1 }) };
+    let turn = 0;
+    const page = landing((init) => (++turn === 1 ? Response.json({ reply: 'What would you try?' }) : respond(init)), stored, '', { draft });
+    await settle();
+    await answer(page, 'Take turns');
+    expect(page.$('#demo-form').hidden).toBe(false);
+    await answer(page, 'Post a rota');
+    expect(page.$('#demo-form').hidden).toBe(true);
+    expect(JSON.parse(draft.get('opentutor-demo-exchange')).closed).toBe(true);
+
+    // Storage still has turns left by this browser's count, but the thread is closed.
+    const reloaded = landing(() => { throw new Error('must not call /api/demo'); }, stored, '', { draft });
+    await settle();
+    expect(reloaded.$('#demo-form').hidden).toBe(true);
+    expect(reloaded.$('#demo-next').hidden).toBe(false);
+  }
+});
+
+// #639: the allowance comes from the server, not a number fixed in the page.
+it('keeps a thread going past six turns while the server says replies remain, sending only the recent history (#639)', async () => {
+  const draft = new Map();
+  let remaining = 100;
+  const page = landing(() => Response.json({ reply: `Question ${101 - remaining}?`, final: false, limit: 100, remaining: --remaining }), {}, '', { draft });
+  await settle();
+  for (let i = 1; i <= 10; i++) {
+    await answer(page, `Answer ${i}`);
+    expect(page.$('#demo-form').hidden).toBe(false);
+  }
+  expect(JSON.parse(page.storage.get('opentutor-demo-used'))).toMatchObject({ count: 10, limit: 100 });
+  expect(page.$('#demo-reset').hidden).toBe(false);
+  const sent = page.calls.filter((c) => c.url === '/api/demo').map((c) => JSON.parse(c.init.body));
+  expect(sent.at(-1).history).toHaveLength(16);
+  expect(sent.at(-1).history[0]).toEqual({ role: 'user', content: 'Answer 2' });
+  expect(sent.at(-1).history.at(-1)).toEqual({ role: 'assistant', content: 'Question 9?' });
+
+  // A reload keeps the thread open: ten of a hundred replies is not the old limit of six.
+  const reloaded = landing(() => Response.json({ reply: 'Still going?', limit: 100, remaining: 89 }), Object.fromEntries(page.storage), '', { draft });
+  await settle();
+  expect(reloaded.$('#demo-form').hidden).toBe(false);
+  expect(reloaded.$('#demo-reset').hidden).toBe(false);
+});
+
+it('closes on the server\'s last reply and its cap, quotes the server\'s limits, and stays closed after a reload (#639, #632)', async () => {
+  const today = new Date().toISOString().slice(0, 10);
+  // The visitor's last reply, by the server's count, closes the demo even mid-thread.
+  const draft = new Map(), stored = { 'opentutor-demo-used': JSON.stringify({ day: today, count: 98, limit: 100 }) };
+  let turn = 0;
+  const page = landing(() => Response.json(++turn === 1
+    ? { reply: 'What would you try?', limit: 100, remaining: 1 }
+    : { reply: 'Nicely reasoned, the rota makes effort visible.', final: true, limit: 100, remaining: 0 }), stored, '', { draft });
+  await settle();
+  await answer(page, 'Take turns');
+  expect(page.$('#demo-form').hidden).toBe(false);
+  await answer(page, 'Post a rota');
+  expect(page.$('#demo-form').hidden).toBe(true);
+  expect(page.$('#demo-reset').hidden).toBe(true);
+  expect(JSON.parse(page.storage.get('opentutor-demo-used'))).toEqual({ day: today, count: 100, limit: 100 });
+  const reloaded = landing(() => { throw new Error('must not call /api/demo'); }, Object.fromEntries(page.storage), '', { draft: new Map() });
+  await settle();
+  expect(reloaded.$('#demo-form').hidden).toBe(true);
+  expect(reloaded.$('#demo-reset').hidden).toBe(true);
+
+  // The visitor's cap: the copy uses the server's numbers, and a reload stays closed.
+  const capped = landing(() => Response.json({ error: 'Busy.', signup: true, limit: 100, perDay: 5000, remaining: 0 }, { status: 429 }));
+  await settle();
+  await answer(capped, 'Take turns');
+  expect(bubbles(capped)[1]).toBe('The live demo is at its limit right now (100 replies per visitor, 5000 a day).');
+  expect(JSON.parse(capped.storage.get('opentutor-demo-used'))).toMatchObject({ count: 100, limit: 100 });
+  const after = landing(() => { throw new Error('must not call /api/demo'); }, Object.fromEntries(capped.storage));
+  await settle();
+  expect(after.$('#demo-form').hidden).toBe(true);
+  expect(after.$('#demo-next').hidden).toBe(false);
+
+  // A full day is not the visitor's own cap: the copy says so, and nothing is recorded.
+  const busy = landing(() => Response.json({ error: 'Busy.', signup: true, limit: 6, perDay: 300 }, { status: 429 }));
+  await settle();
+  await answer(busy, 'Take turns');
+  expect(bubbles(busy)[1]).toBe('The live demo is at its limit right now (6 replies per visitor, 300 a day).');
+  expect(busy.storage.has('opentutor-demo-used')).toBe(false);
 });
 
 it('serves summary_large_image OpenGraph metadata with og-preview.png and updated course copy (#595)', () => {
