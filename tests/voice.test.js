@@ -57,6 +57,7 @@ it('asks web feedback to lead with something new, answer a challenge first, and 
   const web = buildSocraticResponsePrompt(PLAN, 'x', 'followUp', '', { markdown: true }).system;
   expect(web).toContain('never open on a stock verdict');
   expect(web).toContain('answer the challenge first');
+  expect(web).toContain("Leave for the student what the lesson plan's later questions ask");
   expect(web).toContain('no idioms');
   expect(buildSocraticResponsePrompt(PLAN, 'x', 'followUp', '').system).not.toContain('Shape of your feedback');
 });
