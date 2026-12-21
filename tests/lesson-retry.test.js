@@ -85,6 +85,18 @@ it('never ends a lesson on a question nobody can answer', async () => {
   expect(last).toMatchObject({ done: true, reply: 'You used the shadow well.' });
 });
 
+it('grounds the plan and every reply in the lesson\'s reference excerpts', async () => {
+  vi.stubEnv('OPENTUTOR_REFERENCES', 'on');
+  vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ query: { pages: [{ title: 'Demo sundial', index: 1, extract: 'A sundial tells the time of day from the apparent position of the Sun, by the shadow it casts.' }] } }) })));
+  try {
+    const { body: open } = await turn();
+    await turn(open, { answer: 'It tells time from the sky.' });
+    const systems = generate.mock.calls.map(([system]) => system);
+    expect(systems[0]).toContain('## Lesson Planner');
+    for (const system of systems) expect(system).toContain('A sundial tells the time of day');
+  } finally { vi.unstubAllGlobals(); }
+});
+
 it('keeps a request for plain teaching for the rest of the lesson', async () => {
   const { body: open } = await turn();
   const { body: second } = await turn(open, { answer: 'No jokes or stories, please. It tells time from the sky.' });

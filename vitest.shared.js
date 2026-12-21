@@ -59,6 +59,8 @@ export const testEnv = {
       OPENTUTOR_CLI_STRONG_MODEL: '',
       OPENTUTOR_DATA_DIR: '',
       OPENTUTOR_EMAIL_CODE_SIGNIN: '',
+      // Lessons look up references on Wikipedia; tests stay offline unless they stub fetch.
+      OPENTUTOR_REFERENCES: 'off',
       OPENTUTOR_HOST: '',
       OPENTUTOR_KEY_SECRET: '',
       OPENTUTOR_LLM: '',
