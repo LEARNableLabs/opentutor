@@ -53,6 +53,14 @@ it('teaches plainly, closing included, when the student asked for that', () => {
   expect(buildSocraticResponsePrompt(PLAN, 'x', 'application', '', { final: true, markdown: true }).system).not.toContain('asked for plain teaching');
 });
 
+it('asks web feedback to lead with something new, answer a challenge first, and keep it plain', () => {
+  const web = buildSocraticResponsePrompt(PLAN, 'x', 'followUp', '', { markdown: true }).system;
+  expect(web).toContain('never open on a stock verdict');
+  expect(web).toContain('answer the challenge first');
+  expect(web).toContain('no idioms');
+  expect(buildSocraticResponsePrompt(PLAN, 'x', 'followUp', '').system).not.toContain('Shape of your feedback');
+});
+
 it('saves the fill-in-the-blank frame for learners who need it', () => {
   const { system } = buildLessonPlanPrompt(new Map(), PLAN, { web: true });
   expect(system).toContain('For anyone else, ask the same why directly, with no blank');
