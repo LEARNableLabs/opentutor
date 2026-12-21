@@ -64,6 +64,42 @@ const respond = (score) => generate.mockImplementationOnce(async (_system, _mess
   return { text };
 });
 
+it('asks a missed question again in plainer words, and grades the answer against those', async () => {
+  const opts = plan.retrievalOptions;
+  plan.retrievalOptions = null;
+  try {
+    const { body: open } = await turn();
+    const ask = 'What does a stick\'s shadow tell you about the hour?';
+    generate.mockImplementationOnce(async () => ({ text: `<assessment>${JSON.stringify({ score: 0.1, clue, ask })}</assessment>` }));
+    const { body: retry } = await turn(open, { answer: 'The Moon never moves.' });
+    expect(retry.reply).toBe(`${clue}\n\n${ask}`);
+    await turn(retry, { answer: 'The time of day' });
+    expect(generate.mock.calls.at(-1)[0]).toContain(ask);
+  } finally { plan.retrievalOptions = opts; }
+});
+
+it.each([
+  ['the same words again', 'What is celestial timekeeping?'],
+  ['two questions', 'What moves? And when does it move?'],
+  ['no question at all', 'Think about the Sun.'],
+])('repeats the question as written when the plainer version is %s', async (_kind, ask) => {
+  const opts = plan.retrievalOptions;
+  plan.retrievalOptions = null;
+  try {
+    const { body: open } = await turn();
+    generate.mockImplementationOnce(async () => ({ text: `<assessment>${JSON.stringify({ score: 0.1, clue, ask })}</assessment>` }));
+    const { body: retry } = await turn(open, { answer: 'The Moon never moves.' });
+    expect(retry.reply).toBe(`${clue}\n\nHave another go: ${plan.retrieval}`);
+  } finally { plan.retrievalOptions = opts; }
+});
+
+it('keeps the question as written when it has answer buttons', async () => {
+  const { body: open } = await turn();
+  generate.mockImplementationOnce(async () => ({ text: `<assessment>${JSON.stringify({ score: 0.1, clue, ask: 'What moves across the sky?' })}</assessment>` }));
+  const { body: retry } = await turn(open, { answer: 'The Moon never moves.' });
+  expect(retry.reply).toBe(`${clue}\n\nHave another go: ${plan.retrieval}`);
+});
+
 it('asks again without the warm-up, and keeps the whole question for grading', async () => {
   const warm = plan.retrieval;
   plan.retrieval = `Before we start — ${warm}`;

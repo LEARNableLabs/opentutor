@@ -53,6 +53,12 @@ it('teaches plainly, closing included, when the student asked for that', () => {
   expect(buildSocraticResponsePrompt(PLAN, 'x', 'application', '', { final: true, markdown: true }).system).not.toContain('asked for plain teaching');
 });
 
+it('saves the fill-in-the-blank frame for learners who need it', () => {
+  const { system } = buildLessonPlanPrompt(new Map(), PLAN, { web: true });
+  expect(system).toContain('For anyone else, ask the same why directly, with no blank');
+  expect(buildSocraticResponsePrompt(PLAN, 'x', 'diagnostic', '', { markdown: true, retryBelow: 0.4 }).system).toContain('Also put an "ask" string in the assessment');
+});
+
 it('uses a parallel as the worked example while protecting hints and source accuracy', () => {
   const { system } = buildLessonPlanPrompt(new Map(), { day: 1, title: 'Choices', concepts: ['tradeoffs'] }, { web: true });
   expect(system).toContain('explain the shared mechanism');
