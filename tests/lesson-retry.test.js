@@ -133,6 +133,16 @@ it('grounds the plan and every reply in the lesson\'s reference excerpts', async
   } finally { vi.unstubAllGlobals(); }
 });
 
+it('keeps a question out of the course intro, as the planned question follows it', async () => {
+  plan.intro = 'Welcome to shadow clocks. So before I say anything: what do you think moves?';
+  try {
+    const { body: open } = await turn();
+    expect(open.reply).toContain('Welcome to shadow clocks.');
+    expect(open.reply).not.toContain('what do you think moves');
+    expect(open.reply).toContain(plan.retrieval);
+  } finally { delete plan.intro; }
+});
+
 it('keeps a request for plain teaching for the rest of the lesson', async () => {
   const { body: open } = await turn();
   const { body: second } = await turn(open, { answer: 'No jokes or stories, please. It tells time from the sky.' });
