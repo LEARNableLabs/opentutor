@@ -16,10 +16,14 @@ it('ends no teacher.md section partway through a teaching note', () => {
     const lines = read('teacher.md').split('\n');
     lines.forEach((line, i) => {
       if (!line.trim() || line.startsWith('#') || lines[i + 1] !== '' || !lines[i + 2]?.startsWith('## ')) return;
+      // The line before places the note; a section's first item follows a heading, whose words differ.
       const before = filled(lines.slice(0, i));
-      const k = notes.findIndex((note, n) => note.trimEnd().startsWith(line.trimEnd()) && filled(notes.slice(0, n)) === before);
+      const placed = (n) => (before.startsWith('#') ? filled(notes.slice(0, n))?.startsWith('#') : filled(notes.slice(0, n)) === before);
+      const k = notes.findIndex((note, n) => note.trimEnd().startsWith(line.trimEnd()) && placed(n));
       if (k === -1) return;
-      const continues = notes[k + 1]?.trim() && !notes[k + 1].startsWith('#');
+      // An indented line goes on with the same note; a marked or unindented one starts the next.
+      const next = notes[k + 1] ?? '';
+      const continues = next.trim() && !next.startsWith('#') && !/^(?:[-*+]|\d+[.)])\s/.test(next) && /^\s/.test(next);
       if (notes[k].trimEnd() !== line.trimEnd() || continues) cut.push(`${slug}: …${line.slice(-40)}`);
     });
   }
