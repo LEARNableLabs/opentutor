@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseAssessment, assessmentFilter, stripGrades, wantsPlainTone } from '../lib/core/assessment.js';
+import { parseAssessment, assessmentFilter, stripGrades, wantsPlainTone, withoutClosingQuestion } from '../lib/core/assessment.js';
 
 // The grading block is emitted BEFORE the student-facing reply, so a stream that
 // forwards tokens naively would show it. Nothing here may leak to the student.
@@ -25,6 +25,9 @@ describe('a grade written twice', () => {
   it.each([
     ['a loose clue with a stray closing tag', `${ASSESS}\n{"clue":"Say the dependence plainly."}</assessment>\n\nGood. Which wins?`, 'Good. Which wins?'],
     ['a loose clue with no tag', `${ASSESS}{"clue":"Say it plainly."}\nGood.`, 'Good.'],
+    ['a loose clue after the reply', `${ASSESS}\nGood.{"clue":"Say it plainly."}</assessment> Why?`, 'Good. Why?'],
+    ['an unreadable later grade', `${ASSESS}\nGood.\n\n<assessment>{"understanding":"full","score`, 'Good.'],
+    ['a bare repeat on its own line', `${ASSESS}\n<assessment>{"score":0.9}</assessment>\nGood.`, 'Good.'],
     ['a second attempt below the reply', `${ASSESS}\nGood. Which wins?\n\n${again}\n\nNearly. Which one wins?`, 'Good. Which wins?'],
   ])('hides %s, streamed at any chunk size', (_kind, text, shown) => {
     expect(parseAssessment(text).visible).toBe(shown);
@@ -33,7 +36,7 @@ describe('a grade written twice', () => {
     }
   });
 
-  it.each(['{"price": 3} is JSON.', '<b>Good</b> work.', 'See <assessment>{"score":0.5}</assessment> as an example.', '<assessment type="essay">Write it.</assessment> is valid XML.'])(
+  it.each(['{"price": 3} is JSON.', '<assessment>{"score":0.5}</assessment> is valid XML.', 'Fine: <assessment>{"score":0.5}</assessment> is valid XML.', 'Use {"score": 0.5} here.', '<b>Good</b> work.', 'See <assessment>{"score":0.5}</assessment> as an example.', '<assessment type="essay">Write it.</assessment> is valid XML.'])(
     'still shows what the tutor meant to show: %s', (reply) => {
       expect(parseAssessment(`${ASSESS}\n${reply}`).visible).toBe(reply);
       expect(streamThrough([...`${ASSESS}\n${reply}`])).toBe(reply);
@@ -47,6 +50,10 @@ describe('wantsPlainTone', () => {
   });
   it.each(['There is no story here about payoffs', 'The facts are clear', 'Tell me a joke', ''])('does not read it into %s', (text) => {
     expect(wantsPlainTone([text])).toBe(false);
+  });
+  it('hears a refusal of teasing as one', () => {
+    expect(wantsPlainTone(['No jokes please.', "Don't tease me."])).toBe(true);
+    expect(wantsPlainTone(["Please don't tease me."])).toBe(true);
   });
   it('follows the latest request', () => {
     expect(wantsPlainTone(['No jokes please.', 'OK, go on, tease me.'])).toBe(false);
@@ -313,4 +320,15 @@ describe('a grade followed by broken JSON', () => {
   it('with no closing tag, hides the rest', () => {
     expect(parseAssessment('<assessment>{"score":0.8},"score":0.2,"missing":"fractions')).toEqual({ assessment: { score: 0.8 }, visible: '' });
   });
+});
+
+describe('withoutClosingQuestion', () => {
+  it.each([
+    ['Good work — you named the rule, so which case breaks it?', 'Good work — you named the rule.'],
+    ['You named both duties. Which one wins?', 'You named both duties.'],
+    ['Good work: which case breaks it?', ''],
+    ['Well done. You named the rule, so which case breaks it?', 'Well done. You named the rule.'],
+    ['All settled.', 'All settled.'],
+    ['You used it well. So which one wins, and why?', 'You used it well.'],
+  ])('%s', (text, kept) => expect(withoutClosingQuestion(text)).toBe(kept));
 });
