@@ -7,7 +7,7 @@
 - **Lucas critique (Wikipedia)** — Short introduction to why policy-based relationships in models break when policy changes. Useful for the Module 1 lesson on related laws. https://en.wikipedia.org/wiki/Lucas_critique
 - **Cobra effect (Wikipedia)** — The perverse-incentive hook story, with caveats about how well documented the original anecdote is. https://en.wikipedia.org/wiki/Cobra_effect
 - **Manheim & Garrabrant, "Categorizing Variants of Goodhart's Law" (2018)** — The regressional, extremal, causal and adversarial taxonomy that anchors Module 2. https://arxiv.org/abs/1803.04585
-- **Strathern, "'Improving ratings': audit in the British University system" (1997), European Review 5(3)** — Source of the popular phrasing "when a measure becomes a target, it ceases to be a good measure." https://doi.org/10.1002/(SICI)1234-981X(199707)5:3<305::AID-EURO184>3.0.CO;2-4
+- **Strathern, "'Improving ratings': audit in the British University system" (1997), European Review 5(3)** — Source of the popular phrasing "when a measure becomes a target, it ceases to be a good measure." <305::AID-EURO184>3.0.CO;2-4
 - **Muller, *The Tyranny of Metrics* (Princeton University Press, 2018)** — Book-length critique of metric fixation across education, medicine, policing, business and philanthropy. Anchors Module 5 and the question of when not to measure.
 - **Rudin, "Stop explaining black box machine learning models for high stakes decisions and use interpretable models instead" (2019), Nature Machine Intelligence** — Argues for interpretable models in high-stakes settings; used in Module 5 as a defence. https://doi.org/10.1038/s42256-019-0048-x
 
@@ -66,7 +66,7 @@ Every link was checked.
 - ▶ [Reward Hacking Reloaded: Concrete Problems in AI Safety Part 3\.5 – Robert Miles AI Safety](https://www.youtube.com/watch?v=46nsTFfsBuc) — Rob Miles explains why an AI given a proxy for what we want will find ways to cheat it, which makes optimisation pressure easy to picture\.
 - 📄 [Specification gaming: the flip side of AI ingenuity – DeepMind](https://deepmind.google/discover/blog/specification-gaming-the-flip-side-of-ai-ingenuity/) — Has real cases of AI meeting the letter of its goal and missing the point, such as a robot that flipped a Lego block instead of stacking it, and links to a list of about 60 more\.
 - 📄 [The problem with metrics is a big problem for AI – Rachel Thomas](https://rachel.fast.ai/posts/2019-09-24-metrics/) — Uses examples like YouTube watch time and healthcare algorithms to argue that optimising a proxy at scale does real harm, and suggests ways to reduce it\.
-- 📄 [Be skeptical about biomarkers and surrogate endpoints – NIH](https://www.nih.gov/about-nih/what-we-do/science-health-public-trust/perspectives/science-health-public-trust/be-skeptical-about-biomarkers-surrogate-endpoints) — Covers the CAST trial, where heart-rhythm drugs fixed the number doctors measured while the patients who took them died at higher rates\.
+- 📄 Be skeptical about biomarkers and surrogate endpoints – NIH — Covers the CAST trial, where heart-rhythm drugs fixed the number doctors measured while the patients who took them died at higher rates\.
 
 ### Lesson 7: Why do the very top scorers on a test tend to disappoint?
 - ▶ [Regression to the Mean EXPLAINED](https://www.youtube.com/watch?v=TSCYWJB0p2w) — Built on Kahneman's Thinking, Fast and Slow, it shows why last year's star performer usually looks worse this year even though nothing about them changed\.

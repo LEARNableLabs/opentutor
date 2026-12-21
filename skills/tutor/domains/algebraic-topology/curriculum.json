@@ -28,7 +28,6 @@
       "difficulty": 2,
       "type": "mini-lesson",
       "resources": [
-        "https://pi.math.cornell.edu/~hatcher/AT/AT.pdf",
         "https://www.youtube.com/playlist?list=PL41FDABC6AA085E78"
       ],
       "status": "pending"
@@ -41,7 +40,6 @@
       "difficulty": 2,
       "type": "mini-lesson",
       "resources": [
-        "https://pi.math.cornell.edu/~hatcher/AT/AT.pdf",
         "https://web.ma.utexas.edu/users/perutz/PDF_files/AlgTop.pdf"
       ],
       "status": "pending"
@@ -54,7 +52,6 @@
       "difficulty": 3,
       "type": "question",
       "resources": [
-        "https://pi.math.cornell.edu/~hatcher/AT/AT.pdf",
         "https://ocw.mit.edu/courses/18-905-algebraic-topology-i-fall-2016/"
       ],
       "status": "pending"
@@ -67,7 +64,6 @@
       "difficulty": 4,
       "type": "mini-lesson",
       "resources": [
-        "https://pi.math.cornell.edu/~hatcher/AT/AT.pdf",
         "https://www.utsc.utoronto.ca/people/kupers/wp-content/uploads/sites/50/algtop-2020.pdf"
       ],
       "status": "pending"
@@ -80,7 +76,6 @@
       "difficulty": 3,
       "type": "teach-back",
       "resources": [
-        "https://pi.math.cornell.edu/~hatcher/AT/AT.pdf",
         "https://loeh.app.uni-regensburg.de/teaching/topologie1_ws1819/lecture_notes.pdf"
       ],
       "status": "pending"
@@ -92,9 +87,7 @@
       "concepts": ["fundamental group", "homotopy equivalence", "Van Kampen"],
       "difficulty": 2,
       "type": "review",
-      "resources": [
-        "https://pi.math.cornell.edu/~hatcher/AT/AT.pdf"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -105,7 +98,6 @@
       "difficulty": 2,
       "type": "mini-lesson",
       "resources": [
-        "https://pi.math.cornell.edu/~hatcher/AT/AT.pdf",
         "https://www.youtube.com/playlist?list=PL41FDABC6AA085E78"
       ],
       "status": "pending"
@@ -118,7 +110,6 @@
       "difficulty": 3,
       "type": "mini-lesson",
       "resources": [
-        "https://pi.math.cornell.edu/~hatcher/AT/AT.pdf",
         "https://web.ma.utexas.edu/users/perutz/PDF_files/AlgTop.pdf"
       ],
       "status": "pending"
@@ -131,7 +122,6 @@
       "difficulty": 4,
       "type": "mini-lesson",
       "resources": [
-        "https://pi.math.cornell.edu/~hatcher/AT/AT.pdf",
         "https://www.utsc.utoronto.ca/people/kupers/wp-content/uploads/sites/50/algtop-2020.pdf"
       ],
       "status": "pending"
@@ -144,7 +134,6 @@
       "difficulty": 3,
       "type": "real-world",
       "resources": [
-        "https://pi.math.cornell.edu/~hatcher/AT/AT.pdf",
         "https://ocw.mit.edu/courses/18-905-algebraic-topology-i-fall-2016/"
       ],
       "status": "pending"
@@ -157,7 +146,6 @@
       "difficulty": 3,
       "type": "question",
       "resources": [
-        "https://pi.math.cornell.edu/~hatcher/AT/AT.pdf",
         "https://loeh.app.uni-regensburg.de/teaching/topologie1_ws1819/lecture_notes.pdf"
       ],
       "status": "pending"
@@ -169,9 +157,7 @@
       "concepts": ["covering spaces", "lifting property", "classification"],
       "difficulty": 1,
       "type": "review",
-      "resources": [
-        "https://pi.math.cornell.edu/~hatcher/AT/AT.pdf"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -182,7 +168,6 @@
       "difficulty": 2,
       "type": "mini-lesson",
       "resources": [
-        "https://pi.math.cornell.edu/~hatcher/AT/AT.pdf",
         "https://www2.math.upenn.edu/~ghrist/preprints/HAD.pdf"
       ],
       "status": "pending"
@@ -195,7 +180,6 @@
       "difficulty": 2,
       "type": "mini-lesson",
       "resources": [
-        "https://pi.math.cornell.edu/~hatcher/AT/AT.pdf",
         "https://www.youtube.com/playlist?list=PL41FDABC6AA085E78"
       ],
       "status": "pending"
@@ -208,7 +192,6 @@
       "difficulty": 3,
       "type": "question",
       "resources": [
-        "https://pi.math.cornell.edu/~hatcher/AT/AT.pdf",
         "https://ocw.mit.edu/courses/18-905-algebraic-topology-i-fall-2016/"
       ],
       "status": "pending"
@@ -221,7 +204,6 @@
       "difficulty": 3,
       "type": "teach-back",
       "resources": [
-        "https://pi.math.cornell.edu/~hatcher/AT/AT.pdf",
         "https://www.utsc.utoronto.ca/people/kupers/wp-content/uploads/sites/50/algtop-2020.pdf"
       ],
       "status": "pending"
@@ -233,9 +215,7 @@
       "concepts": ["simplicial complexes", "chain complex", "homology computation"],
       "difficulty": 2,
       "type": "review",
-      "resources": [
-        "https://pi.math.cornell.edu/~hatcher/AT/AT.pdf"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -246,7 +226,6 @@
       "difficulty": 2,
       "type": "mini-lesson",
       "resources": [
-        "https://pi.math.cornell.edu/~hatcher/AT/AT.pdf",
         "https://ocw.mit.edu/courses/18-905-algebraic-topology-i-fall-2016/"
       ],
       "status": "pending"
@@ -259,7 +238,6 @@
       "difficulty": 3,
       "type": "mini-lesson",
       "resources": [
-        "https://pi.math.cornell.edu/~hatcher/AT/AT.pdf",
         "https://loeh.app.uni-regensburg.de/teaching/topologie1_ws1819/lecture_notes.pdf"
       ],
       "status": "pending"
@@ -272,7 +250,6 @@
       "difficulty": 4,
       "type": "question",
       "resources": [
-        "https://pi.math.cornell.edu/~hatcher/AT/AT.pdf",
         "https://www.utsc.utoronto.ca/people/kupers/wp-content/uploads/sites/50/algtop-2020.pdf"
       ],
       "status": "pending"
@@ -285,7 +262,6 @@
       "difficulty": 3,
       "type": "real-world",
       "resources": [
-        "https://pi.math.cornell.edu/~hatcher/AT/AT.pdf",
         "https://www2.math.upenn.edu/~ghrist/preprints/HAD.pdf"
       ],
       "status": "pending"
@@ -298,7 +274,6 @@
       "difficulty": 3,
       "type": "teach-back",
       "resources": [
-        "https://pi.math.cornell.edu/~hatcher/AT/AT.pdf",
         "https://www.youtube.com/playlist?list=PL41FDABC6AA085E78"
       ],
       "status": "pending"
@@ -310,9 +285,7 @@
       "concepts": ["CW complexes", "Mayer-Vietoris", "fixed point theorems"],
       "difficulty": 1,
       "type": "review",
-      "resources": [
-        "https://pi.math.cornell.edu/~hatcher/AT/AT.pdf"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -323,7 +296,6 @@
       "difficulty": 3,
       "type": "mini-lesson",
       "resources": [
-        "https://pi.math.cornell.edu/~hatcher/AT/AT.pdf",
         "https://ocw.mit.edu/courses/18-905-algebraic-topology-i-fall-2016/"
       ],
       "status": "pending"
@@ -336,7 +308,6 @@
       "difficulty": 4,
       "type": "mini-lesson",
       "resources": [
-        "https://pi.math.cornell.edu/~hatcher/AT/AT.pdf",
         "https://www.utsc.utoronto.ca/people/kupers/wp-content/uploads/sites/50/algtop-2020.pdf"
       ],
       "status": "pending"
@@ -349,7 +320,6 @@
       "difficulty": 4,
       "type": "resource-drop",
       "resources": [
-        "https://pi.math.cornell.edu/~hatcher/AT/AT.pdf",
         "https://ocw.mit.edu/courses/18-905-algebraic-topology-i-fall-2016/",
         "https://ems.press/books/etb/57"
       ],

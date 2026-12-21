@@ -255,7 +255,7 @@ Every link was checked.
 - ▶ [Singlet and Triplet Excited States - Photochemistry](https://www.youtube.com/watch?v=XG5HvU47Ky4) — It explains how electron spin and the 2S\+1 formula give singlet and triplet excited states\.
 - ▶ [Singlet State Vs\. Triplet State in Photoluminescence](https://www.youtube.com/shorts/hncYwmXttKk) — It is a quick visual of the spin-pairing difference between the two states\.
 - 📄 [MIT 5\.61 Lecture 26: excited states of helium](https://ocw.mit.edu/courses/5-61-physical-chemistry-fall-2007/d93711b502f4deabc67454a94cd922e1_lecture26.pdf) — It derives the singlet-triplet splitting from the Coulomb and exchange integrals in the simplest two-electron case\.
-- 📄 [Hund's Rule \(LibreTexts\)](https://chem.libretexts.org/Bookshelves/Physical_and_Theoretical_Chemistry_Textbook_Maps/Quantum_Tutorials_%28Rioux%29/02%3A_Atomic_Structure/2.36%3A_Hund's_Rule) — It disputes the textbook claim that triplet electrons simply stay farther apart, so it will make students think about why the triplet is lower\.
+- 📄 [Hund's Rule \(LibreTexts\)]('s_Rule) — It disputes the textbook claim that triplet electrons simply stay farther apart, so it will make students think about why the triplet is lower\.
 
 ### Lesson 8: How do we map all possible fates of an excited molecule?
 - ▶ [Jablonski Diagrams Explained: Fluorescence, Phosphorescence, Intersystem Crossing and Internal Conversion](https://www.youtube.com/watch?v=MQibi1PpAO0) — It covers both the radiative and non-radiative routes on one diagram\.

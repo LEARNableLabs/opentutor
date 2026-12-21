@@ -60,7 +60,7 @@ Found by web search; every link was checked.
 ### Lesson 4: What are the minor players (arabinoxylans, lipids and enzymes) doing in your flour?
 - ▶ [Thursday Thoughts: Baking With Enzymes](https://www.youtube.com/watch?v=7M1X4UFgn4w) — A baker explains how the enzymes already in flour (and the ones mills add) change dough before the yeast even gets going.
 - 📄 [Enzymatic Activity (Alpha-Amylase) in Flour & Its Impact on Dough (Pizza Blab)](https://www.pizzablab.com/learning-and-resources/flour/enzymatic-activity-in-flour/) — Too much native amylase, from wheat that sprouted in the field, gives a gummy crumb that seems underbaked, and the 'falling number' test catches it.
-- 📄 [Enzymes in Bread Baking: What They Are, How They Work (BAKERpedia e-book)](https://bakerpedia.com/wp-content/uploads/2020/09/Enzymes-ebook_2020.pdf) — A free, plain-language guide to amylases and the xylanases that break down arabinoxylans, the 'minor' fibre that holds up to a quarter of the water in dough.
+- 📄 Enzymes in Bread Baking: What They Are, How They Work (BAKERpedia e-book) — A free, plain-language guide to amylases and the xylanases that break down arabinoxylans, the 'minor' fibre that holds up to a quarter of the water in dough.
 - 📄 [Bread chemistry on the rise (Chemistry World)](https://www.chemistryworld.com/features/bread-chemistry-on-the-rise/3004720.article) — A chemist's tour of the less-famous parts of flour, such as the lipids that sit at bubble surfaces and keep gas cells from merging.
 
 ### Lesson 5: Why does bread flour behave so differently from cake flour?

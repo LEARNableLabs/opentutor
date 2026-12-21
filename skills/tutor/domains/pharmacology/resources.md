@@ -98,7 +98,7 @@
   - **Essential for:** Lesson 16 (binding affinity)
 
 - **FDA Drug Database**
-  - https://www.accessdata.fda.gov/scripts/cder/daf/
+
   - Official drug approvals, labels, clinical trial info
   - **How to use:** Find FDA-approved indications, dosing, warnings
   - **Essential for:** Lesson 28 (drug development), understanding regulatory process
@@ -129,7 +129,7 @@
   - **Use for:** Supplementary explanations, alternative perspectives
 
 - **edX: Principles of Biochemistry (Harvard)**
-  - https://www.edx.org/course/principles-of-biochemistry
+
   - Useful for understanding drug-target interactions at molecular level
   - **Level:** Intermediate
   - **Use for:** Deeper biochemistry background (receptors, enzymes, signal transduction)

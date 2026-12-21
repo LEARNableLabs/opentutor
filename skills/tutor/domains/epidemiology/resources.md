@@ -28,7 +28,7 @@
 
 - **edX — Epidemiology Courses** — Multiple courses from universities worldwide. Browse by level. [Course catalog](https://www.edx.org/learn/epidemiology)
 
-- **Biostatistics.ca — Epidemiology Fundamentals** — Canadian resource with modules on study design, measures, bias, confounding. Free online materials. [Link](https://www.biostatistics.ca/epidemiology-fundamentals/)
+- **Biostatistics.ca — Epidemiology Fundamentals** — Canadian resource with modules on study design, measures, bias, confounding. Free online materials. Link
 
 ## Videos & Lectures
 

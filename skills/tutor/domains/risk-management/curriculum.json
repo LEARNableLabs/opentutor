@@ -295,7 +295,6 @@
       "difficulty": 4,
       "type": "mini-lesson",
       "resources": [
-        "https://risknet.de/elibrary/paper/coherent-measures-of-risk",
         "https://www.man.com/insights/ahl-explains-risk",
         "https://www.r-bloggers.com/the-estimation-of-value-at-risk-and-expected-shortfall/",
         "https://arxiv.org/pdf/cond-mat/0104295",
@@ -615,7 +614,6 @@
       "resources": [
         "https://www.youtube.com/shorts/dkClO4OgVVw",
         "https://www.youtube.com/watch?v=mhsTeZgip_k",
-        "https://risknet.de/fileadmin/eLibrary/Embrechts-Correlations-1999-ETH-Paper.pdf",
         "https://www.research.autodesk.com/publications/same-stats-different-graphs/",
         "https://en.wikipedia.org/wiki/Copula_(probability_theory)"
       ],

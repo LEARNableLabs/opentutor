@@ -364,8 +364,7 @@
       "difficulty": 4,
       "type": "mini-lesson",
       "resources": [
-        "https://ocw.mit.edu/courses/9-29j-introduction-to-computational-neuroscience-spring-2004/",
-        "https://www.simonsfoundation.org/collaborations/global-brain/online-resources-for-systems-and-computational-neuroscience/"
+        "https://ocw.mit.edu/courses/9-29j-introduction-to-computational-neuroscience-spring-2004/"
       ],
       "status": "pending"
     },
@@ -617,8 +616,7 @@
       "difficulty": 5,
       "type": "teach-back",
       "resources": [
-        "https://ocw.mit.edu/courses/9-10-cognitive-neuroscience-spring-2006/",
-        "https://www.simonsfoundation.org/collaborations/global-brain/online-resources-for-systems-and-computational-neuroscience/"
+        "https://ocw.mit.edu/courses/9-10-cognitive-neuroscience-spring-2006/"
       ],
       "status": "pending"
     }

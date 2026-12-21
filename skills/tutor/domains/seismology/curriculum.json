@@ -502,7 +502,6 @@
       "difficulty": 5,
       "type": "mini-lesson",
       "resources": [
-        "https://ocw.mit.edu/courses/12-510-introduction-to-seismology-spring-2010/4257bb07282512242970dfa6e98be218_lec18.pdf",
         "https://globalcmt.org/CMTsearch.html",
         "https://www.usgs.gov/publications/non-double-couple-earthquakes-1-theory",
         "https://www.usgs.gov/publications/apparent-non-double-couple-components-artifacts-moment-tensor-inversion",

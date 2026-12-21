@@ -130,7 +130,7 @@ Found by web search; every link was checked.
 
 ### Lesson 13: How does the ocean move carbon from the sky to the seafloor?
 - ▶ [How MBARI scientists are studying the ocean's carbon flux in real time](https://www.youtube.com/watch?v=4xXGlnCoik8) — You see the actual robots and sensors scientists use to catch carbon as it sinks, so the pump stops being a textbook arrow and becomes something you can measure.
-- ▶ [Phytoplankton and the ocean biological carbon pump (ESA)](https://esa.int/esatv/Videos/2023/04/Phytoplankton_and_the_ocean_biological_carbon_pump) — The European Space Agency shows how satellites watch microscopic plants from orbit, and those plants decide how much carbon ends up in the deep sea.
+- ▶ Phytoplankton and the ocean biological carbon pump (ESA) — The European Space Agency shows how satellites watch microscopic plants from orbit, and those plants decide how much carbon ends up in the deep sea.
 - 📄 [The ocean twilight zone's crucial carbon pump (WHOI)](https://www.whoi.edu/news-insights/content/the-ocean-twilight-zones-crucial-carbon-pump) — About 90% of the sinking carbon gets eaten in the twilight zone before it reaches the deep, so the small share that gets through is what decides whether carbon stays out of the air for centuries.
 
 ### Lesson 14: What is the biggest migration on Earth, and why does it happen every night?

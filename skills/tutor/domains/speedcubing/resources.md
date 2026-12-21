@@ -24,7 +24,7 @@
 - **[CSTimer (cstimer.net)](https://cstimer.net/)** — Most popular web-based timer. Features: scramble generation, session management, statistics (ao5, ao12, ao100), graphs, solve export. Cross-platform, works offline.
 - **[CubeTimer](https://chrome.google.com/webstore/detail/cubetimer)** — Chrome extension timer with similar features to CSTimer.
 - **[Twisty Timer (mobile)](https://play.google.com/store/apps/details?id=com.aricneto.twistytimer)** — Android timer app with solve tracking, scramble types, PLL/OLL trainers.
-- **[ChaoTimer (mobile)](https://apps.apple.com/us/app/chaotimer/id1286617573)** — iOS timer app, clean interface, statistics tracking.
+- **ChaoTimer (mobile)** — iOS timer app, clean interface, statistics tracking.
 - **[VisualCube](http://cube.rider.biz/visualcube.php)** — API for generating cube state images. Used in algorithm sheets and tutorials. Useful for creating custom study materials.
 - **AnimCubeJS** — Embeddable 3D cube animations for visualizing algorithms. Good for building custom practice tools.
 
@@ -103,5 +103,5 @@
 ## Tools for Creating Custom Practice
 
 - **[Cube Timer APIs](https://github.com/cs0x7f/cstimer)** — CSTimer is open source. Can fork and modify for custom drills.
-- **[Scramble Generators](https://ruwix.com/online-puzzle-simulators-rubiks-cube-solver/)** — Various online scramblers for practice.
+- **Scramble Generators** — Various online scramblers for practice.
 - **[Solve Reconstructors](https://www.speedsolving.com/wiki/index.php/Reconstruction)** — Tools and methods for analyzing solves move-by-move.

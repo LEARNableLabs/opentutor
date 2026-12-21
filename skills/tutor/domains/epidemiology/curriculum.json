@@ -48,7 +48,7 @@
       "concepts": ["incidence rate", "person-time", "mortality rate"],
       "difficulty": 2,
       "type": "mini-lesson",
-      "resources": ["https://www.biostatistics.ca/epidemiology-fundamentals/"],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -98,7 +98,7 @@
       "concepts": ["randomized controlled trials", "randomization", "internal validity"],
       "difficulty": 3,
       "type": "question",
-      "resources": ["https://www.biostatistics.ca/epidemiology-fundamentals/"],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -138,7 +138,7 @@
       "concepts": ["odds ratio", "case-control analysis", "rare disease assumption"],
       "difficulty": 4,
       "type": "question",
-      "resources": ["https://www.biostatistics.ca/epidemiology-fundamentals/"],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -188,7 +188,7 @@
       "concepts": ["information bias", "misclassification", "differential vs non-differential"],
       "difficulty": 4,
       "type": "mini-lesson",
-      "resources": ["https://www.biostatistics.ca/epidemiology-fundamentals/"],
+      "resources": [],
       "status": "pending"
     },
     {

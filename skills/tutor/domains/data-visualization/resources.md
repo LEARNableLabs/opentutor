@@ -140,7 +140,7 @@
 ## Unexpected Connections (rabbit holes)
 
 ### History of Data Visualization
-- **Michael Friendly — Milestones in Data Visualization** (https://www.datavis.ca/milestones/) — Timeline from 1600s to present
+- **Michael Friendly — Milestones in Data Visualization** — Timeline from 1600s to present
 - **W.E.B. Du Bois Data Portraits** (https://www.smithsonianmag.com/history/first-time-together-and-color-book-displays-web-du-bois-visionary-infographics-180970826/) — 1900 Paris Exposition, hand-drawn advocacy
 - **Florence Nightingale's Coxcomb** — First data visualization that changed policy
 - **John Snow's Cholera Map** (https://www.theguardian.com/news/datablog/2013/mar/15/john-snow-cholera-map) — 1854 map that proved disease transmission theory
