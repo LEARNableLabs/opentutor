@@ -35,7 +35,7 @@ Difficulty peaks:
 
 - **Oulipo and constraint-based writing** — Mathematical/algorithmic poetry (N+7, snowball, lipograms). How constraints generate creativity. *Drop in*: lesson 12 (constraints as generative), for students interested in creative writing or formal experimentation.
 
-- **Translation and prosody** — What happens to meter when translating across languages
+- **Translation and prosody** — What happens to meter when translating across languages? Frost's "poetry is what gets lost in translation." *Drop in*: lesson 8 or 13, if student knows another language.
 
 ## Common Failure Modes
 1. **"All poetry rhymes"**
@@ -52,7 +52,7 @@ Difficulty peaks:
 
 4. **"Scansion has one correct answer"**
    - *Why*: Students expect objective right/wrong like math
-   - *Correction*: Demonstrate how two skilled readers might scan differently based on how they hear s
+   - *Correction*: Demonstrate how two skilled readers might scan differently based on how they hear stress. Scansion is interpretive, not algorithmic.
 
 ## Vocabulary
 Key terms for this domain: rhythm, natural speech patterns, line breaks, stress, syllable emphasis, listening for rhythm, metrical feet, iamb, trochee, scansion notation, scansion practice, marking stress, identifying feet, iambic pentameter, natural speech rhythm (and 66 more).

@@ -174,9 +174,17 @@ function extractSection(text, ...keywords) {
   for (const kw of keywords) {
     const pattern = new RegExp(`##\\s*.*${kw}.*\\n([\\s\\S]*?)(?=\\n##|$)`, 'i');
     const match = text.match(pattern);
-    if (match) return match[1].trim().slice(0, 1000);
+    if (match) return clipAtLine(match[1].trim(), 1000);
   }
   return null;
+}
+
+// A section cut mid-sentence left misconceptions without their corrections in 169 domains ("commercial
+// *baker's* y"): a long section ends at its last whole line that fits.
+function clipAtLine(text, max) {
+  if (text.length <= max) return text;
+  const end = text.lastIndexOf('\n', max);
+  return (end > 0 ? text.slice(0, end) : text.slice(0, max)).trimEnd();
 }
 
 function readOpt(filePath) {

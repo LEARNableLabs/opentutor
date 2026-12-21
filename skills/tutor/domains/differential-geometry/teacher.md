@@ -35,7 +35,7 @@ Difficulty peaks:
 
 - **Numerical relativity and black hole mergers** — Einstein's equations are generally unsolvable analytically. LIGO detections came from massive supercomputer simulations. Students interested in computational physics could explore this.
 
-- **AdS/CFT correspondence** — a solution of Einstein's equations (Anti-de Sitter spacetime) is dual to a quantum field theory. Th
+- **AdS/CFT correspondence** — a solution of Einstein's equations (Anti-de Sitter spacetime) is dual to a quantum field theory. This is a cutting-edge research area connecting GR to quantum mechanics.
 
 ## Common Failure Modes
 1. **Manifolds must be embedded in higher dimensions** — Students visualize a 2-sphere in 3D and think this is necessary. Reality: manifolds are intrinsically defined; embeddings are helpful for visualization but not part of the structure. Use the example of inhabitants of a 2D surface who can detect curvature without knowing about a third dimension.
@@ -44,7 +44,7 @@ Difficulty peaks:
 
 3. **The metric is optional or just a choice** — The metric is fundamental; it determines distances, angles, geodesics, connection, and curvature. Everything in Riemannian geometry flows from the metric tensor.
 
-4. **Christoffel symbols are tensors** — They transform with an extra term, so they're not tensors. This is a common algebraic mistake. Emphasize: connection coeff
+4. **Christoffel symbols are tensors** — They transform with an extra term, so they're not tensors. This is a common algebraic mistake. Emphasize: connection coefficients are coordinate-dependent, but the covariant derivative they define is coordinate-independent.
 
 ## Vocabulary
 Key terms for this domain: manifolds, curved spaces, local vs global geometry, charts, atlases, smooth maps, differentiability, tangent vectors, tangent spaces, directional derivatives, coordinate transformations, tensor transformation laws, invariance, vector fields, integral curves (and 70 more).

@@ -34,7 +34,9 @@ Difficulty peaks:
 - **Persistence of vision debunked** — the actual science of why animation works (beta movement, phi phenomenon) (lesson 1-2, foundations)
 - **The Uncanny Valley** — why realistic animation can feel creepy, and how appeal matters (lesson 18, facial animation)
 - **Effects animation as simulation** — modern fluid dynamics vs hand-drawn water (lesson 21, effects)
-- **Historical animation techniques** — rotoscoping, xerography, multiplane cameras, early CGI (resource drops thro
+- **Historical animation techniques** — rotoscoping, xerography, multiplane cameras, early CGI (resource drops throughout)
+- **Cross-cultural animation styles** — Japanese anime principles vs Western, Ghibli vs Disney approaches (lesson 24)
+- **Procedural animation** — algorithmic approaches to animation (physics-based, behavior trees) vs artist-controlled (lesson 19, physics)
 
 ## Common Failure Modes
 1. **"More frames = better animation"**
@@ -52,7 +54,10 @@ Difficulty peaks:
    - Reality: Arcs come from rotating joints — any movement constrained by a pivot follows an arc
    - Correction: Have students trace their own arm movement to see natural arcs, then contrast with mechanical/sliding motion
 
-4. 
+4. **"Anticipation is moving backward before moving forward"**
+   - Students mechanically insert opposite-direction movement
+   - Reality: Anticipation can be a pause, a look, a weight shift — anything that prepares the audience
+   - Correction: Show non-motion anticipation (character glancing before jumping, taking a breath before speaking)
 
 ## Vocabulary
 Key terms for this domain: squash and stretch, weight perception, energy conservation, anticipation, staging, viewer attention, straight ahead animation, pose-to-pose, workflow strategies, follow-through, overlapping action, drag and settle, slow in and slow out, easing, natural motion (and 70 more).

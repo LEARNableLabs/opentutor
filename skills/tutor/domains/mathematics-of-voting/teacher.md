@@ -34,7 +34,7 @@ This field covers mathematics of voting and fair division, with applications acr
 
 2. **"Majority rule is always fair and decisive"** — The Condorcet paradox violates this intuition by showing majority preferences can cycle (A beats B, B beats C, C beats A). Students struggle to accept that transitivity can fail. Use concrete examples with small preference profiles to make the paradox visceral, not abstract.
 
-3. **"Envy-free allocation always exists"** — When learning about fairness criteria, students assume envy-free divisions are always possible, especially after seeing cut-and-choose. Counterexamples with indivisible goods (two people, one car, one bicycle, different valuations) shatter 
+3. **"Envy-free allocation always exists"** — When learning about fairness criteria, students assume envy-free divisions are always possible, especially after seeing cut-and-choose. Counterexamples with indivisible goods (two people, one car, one bicycle, different valuations) shatter this. Distinguish clearly between existence results for continuous vs discrete cases.
 
 ## Vocabulary
 Key terms for this domain: preference aggregation, voting rules, plurality voting, ranked ballots, preference profiles, majority rule, Borda count, positional voting, score aggregation, instant runoff voting, ranked choice, sequential elimination, approval voting, ballot types, voting strategy basics (and 62 more).

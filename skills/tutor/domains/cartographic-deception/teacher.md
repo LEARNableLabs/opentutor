@@ -36,7 +36,7 @@ This field covers history of cartographic deception — propaganda maps, with ap
 
 2. **"There's a 'correct' or 'unbiased' projection"**
    - **Why students get this wrong**: They want a solution to the problem. If Mercator is biased, there must be an unbiased alternative.
-   - **How to correct it**: Emphasize the mathematical impossibility: **every projection involves trade-offs**. The Peters projection trades shape accuracy for area equality — that's a different set of values, not neutrality. The question is always "what matters m
+   - **How to correct it**: Emphasize the mathematical impossibility: **every projection involves trade-offs**. The Peters projection trades shape accuracy for area equality — that's a different set of values, not neutrality. The question is always "what matters more for this map's purpose?" not "which projection is objectively right?"
 
 ## Vocabulary
 Key terms for this domain: projection problem, geometric distortion, impossible task, Mercator projection, area distortion, perceptual bias, eurocentrism, perspective shift, spatial politics, trade-offs, preserved properties, political choices, colonial power, visual dominance, size perception (and 66 more).

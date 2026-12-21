@@ -35,7 +35,7 @@ Difficulty peaks:
 
 - **Japanese sword polishing as non-destructive testing** — Traditional polishers could see folding flaws and incomplete welds through surface reading. *When to use*: Lesson 15 (diagnosing failed welds).
 
-- **The Bessem
+- **The Bessemer process as a forge welding failure** — Industrial steel production replaced forge welding but was discovered while trying to remove phosphorus from pig iron. *When to use*: When discussing why modern steel stock is homogeneous vs. historical wrought iron.
 
 ## Common Failure Modes
 1. **"Flux is the magic ingredient that makes welds stick"**
@@ -47,7 +47,8 @@ Difficulty peaks:
    - **How to correct**: Destructive testing early in the curriculum. Bend or break supposedly successful welds to reveal cold shuts. Teach that a weld isn't validated until it survives stress testing.
 
 3. **"Hotter fire = better welds"**
-   - **Why it's wrong**: Excess heat causes grain growth, scale f
+   - **Why it's wrong**: Excess heat causes grain growth, scale formation, and burning. Students often confuse "welding heat" (just below sparking) with "maximum heat possible."
+   - **How to correct**: Show burned steel and explain eutectic melting. Demonstrate the narrow temperature window where austenite enables bonding but grain growth hasn't ruined the steel. Use color charts but emphasize that the steel's appearance (surface texture, sparkle) matters as much as color.
 
 ## Vocabulary
 Key terms for this domain: oxidizing vs reducing atmosphere, scale formation, forge atmosphere control, heat color interpretation, fire sound diagnosis, coal quality, heat soak, thermal mass, temperature distribution, coal vs gas welding heat, atmosphere differences, flux interaction, carbon content limits, eutectic melting, steel weldability (and 63 more).

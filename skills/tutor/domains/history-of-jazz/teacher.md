@@ -32,7 +32,7 @@ Difficulty peaks:
 
 - **Cross-cultural influences** — Gillespie's Afro-Cuban innovations reconnected jazz to African and Caribbean rhythms. Coltrane's study of Indian music and modal thinking. Contemporary fusion with hip-hop, electronic music. Drop in when discussing rhythmic displacement (lesson 13) and contemporary synthesis (lesson 22).
 
-- **Institutional vs. autodidactic learning** — Early jazz: purely oral tradition. Post-Tristano: form
+- **Institutional vs. autodidactic learning** — Early jazz: purely oral tradition. Post-Tristano: formal pedagogy emerges. 1970s-present: university jazz programs. Trade-offs between formalization and innovation. Drop in when discussing contemporary practice (lessons 20-22).
 
 ## Common Failure Modes
 1. **"Improvisation means making it up randomly"** — Students often miss that jazz improvisation is deeply structured by form, harmony, rhythm, and idiomatic language. Counter by showing how even "free jazz" has internal coherence and shared vocabulary. Emphasize that improvisation is **spontaneous composition**, not random playing.

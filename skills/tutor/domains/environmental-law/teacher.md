@@ -33,7 +33,7 @@ Difficulty peaks:
 
 - **The Flint water crisis and environmental justice** — Flint is a case study in EJ failure: predominantly Black city, cost-cutting decision to switch water source, lead contamination, slow government response. Use it in lesson 23 to make environmental justice visceral and immediate.
 
-- **Love Canal and the 
+- **Love Canal and the birth of CERCLA** — Love Canal (1970s toxic waste disaster in Niagara Falls, NY) spurred CERCLA's passage. This is environmental law's origin story for Superfund. Drop it in lesson 14 to give historical context.
 
 ## Common Failure Modes
 1. **NEPA requires the best environmental outcome** — Students often think NEPA is substantive. Emphasize: NEPA is "look before you leap," not "choose the greenest path." Agencies must disclose and consider, but can choose any alternative if they explain why. This is counterintuitive and requires repeated reinforcement.
@@ -42,7 +42,7 @@ Difficulty peaks:
 
 3. **Environmental law is mostly about pollution permits** — True for point sources, but misses huge swaths: nonpoint source pollution (largely unregulated), species protection (ESA), land use (wetlands, NEPA), toxic substances (TSCA), climate law (evolving). Correct this early to set accurate expectations.
 
-4. **Strict liability under CERCL
+4. **Strict liability under CERCLA is unfair** — Students trained in tort law expect liability to follow fault. CERCLA's strict, joint, and several liability shocks them. Address this directly: explain the policy rationale (cleanup urgency, polluter pays, spreading costs), acknowledge the harshness, and show how defenses (innocent landowner, de minimis settlements) and contribution actions temper it.
 
 ## Vocabulary
 Key terms for this domain: NEPA, environmental impact assessment, procedural vs substantive requirements, notice-and-comment rulemaking, arbitrary and capricious review, administrative procedure, standing, injury-in-fact, zone of interests, ripeness, Commerce Clause, federalism, cooperative federalism, criteria pollutants, NAAQS (and 72 more).

@@ -35,7 +35,7 @@ Difficulty peaks:
 
 - **The turbo code "earthquake" in 1993** — When Berrou, Glavieux, and Thitimajshima presented turbo codes approaching Shannon capacity, it shocked the field. Some thought it violated information theory. Mention during Lesson 21.
 
-- **Gallager's forgotten thesis** — LDPC codes sat dormant for 30 years because decoding was computationally prohibitive in the 1960s. Ma
+- **Gallager's forgotten thesis** — LDPC codes sat dormant for 30 years because decoding was computationally prohibitive in the 1960s. MacKay and Neal rediscovered them independently in 1996. This is a great lesson on how theoretical breakthroughs wait for implementation feasibility. Use in Lesson 23.
 
 ## Common Failure Modes
 1. **"More redundancy always means better error correction"** — Students think tripling every bit is optimal. Counter with rate-distance tradeoffs and Shannon's theorem showing there's a theoretical limit. Demonstrate that clever algebraic structure (Hamming codes) outperforms naive repetition.
@@ -44,7 +44,7 @@ Difficulty peaks:
 
 3. **"The syndrome is the error pattern"** — Think syndrome directly shows which bits flipped. Clarify that syndrome identifies the coset (error class), which then maps to the most likely error pattern. It's an index, not the error itself.
 
-4. **"All linear codes are cyclic"** — Assume linearity implies cyclic property. Show counterexamples: many linear codes are not cyclic. Cyclic is a stro
+4. **"All linear codes are cyclic"** — Assume linearity implies cyclic property. Show counterexamples: many linear codes are not cyclic. Cyclic is a stronger structure requiring polynomial closure.
 
 ## Vocabulary
 Key terms for this domain: redundancy, error models, binary symmetric channel, channel capacity, Shannon's theorem, noisy channel coding, Hamming distance, minimum distance, error detection vs correction, Hamming bound, Singleton bound, perfect codes, parity check, even/odd parity, single-bit error detection (and 58 more).

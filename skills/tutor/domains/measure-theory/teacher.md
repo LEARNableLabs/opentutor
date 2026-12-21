@@ -32,7 +32,8 @@ Difficulty peaks:
 - **Brownian motion** — When discussing probability applications, mention that Brownian paths are continuous but nowhere differentiable (measure 1). Stunning application of Lebesgue integration.
 - **Fourier analysis** — Briefly connect Lp spaces to Fourier series (L2 is Hilbert space, orthonormal basis of exponentials). Motivates why completeness matters.
 - **Quantum mechanics** — Mention that L2 is the space of quantum states, and "observables" are self-adjoint operators. Radon-Nikodym connects to density operators.
-- **Ergodic theory** — When 
+- **Ergodic theory** — When discussing measure-preserving maps, hint at Birkhoff ergodic theorem (time averages = space averages). Beautiful deep topic.
+- **Perron-Frobenius theorem** — Connects eigenvectors of positive matrices to invariant measures. Bridge to dynamical systems.
 
 ## Common Failure Modes
 1. **"Sigma-algebras are just collections of all subsets"** — Students often don't appreciate the restriction to countable operations. Emphasize: we can't measure all subsets (non-measurable sets exist), and allowing uncountable unions breaks additivity.
@@ -41,7 +42,7 @@ Difficulty peaks:
 
 3. **"The Lebesgue integral is just a fancy Riemann integral"** — It's fundamentally different in construction (horizontal vs vertical slicing) and scope (handles many more functions). Show the Dirichlet function: Lebesgue integral = 0, Riemann integral doesn't exist.
 
-4. **"MCT, Fatou, and DCT are interchangeable"** — They have different hypotheses and conclusions. MCT needs monotonicity, DCT needs a dominating function. Students mix them up in proofs. Drill the
+4. **"MCT, Fatou, and DCT are interchangeable"** — They have different hypotheses and conclusions. MCT needs monotonicity, DCT needs a dominating function. Students mix them up in proofs. Drill the exact conditions.
 
 ## Vocabulary
 Key terms for this domain: Riemann integral limitations, Dirichlet function, motivation for Lebesgue, sigma-algebras, Borel sets, measurable spaces, measures, countable additivity, null sets, outer measure, Carathéodory's theorem, measurability criterion, Lebesgue measure on R, translation invariance, Borel sigma-algebra (and 63 more).

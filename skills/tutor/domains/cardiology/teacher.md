@@ -33,7 +33,7 @@ Difficulty peaks:
 
 - **Counterpulsation devices (IABP)** — When to drop: With clinical engineering. Intra-aortic balloon pumps inflate during diastole to boost coronary perfusion, deflate before systole to reduce afterload. Elegant mechanical therapy based on PV loop manipulation.
 
-- **Fetal circulation and the dramatic transition at birth** — When to drop: After cardiac anatomy. Foramen ovale, ductus arteriosus, placental circulation, then sudden shift to pulmonary circulation. Nature's most dram
+- **Fetal circulation and the dramatic transition at birth** — When to drop: After cardiac anatomy. Foramen ovale, ductus arteriosus, placental circulation, then sudden shift to pulmonary circulation. Nature's most dramatic plumbing reconfiguration.
 
 ## Common Failure Modes
 1. **"The heart is just a simple pump"**
@@ -45,7 +45,8 @@ Difficulty peaks:
    - **How to correct:** Use Ohm's law analogy: voltage doesn't determine current without knowing resistance. Practice calculating flow from pressure gradients and resistance.
 
 3. **"The PV loop is just plotting two measurements"**
-   - **Why it's wrong:** Each point
+   - **Why it's wrong:** Each point on the loop has temporal significance (when in the cycle), and the loop's shape encodes mechanical properties (contractility, compliance, afterload) that can't be extracted from pressure or volume alone.
+   - **How to correct:** Animate the loop. Walk through isovolumic contraction, ejection, isovolumic relaxation, filling frame-by-frame. Show how shifts reveal disease states.
 
 ## Vocabulary
 Key terms for this domain: cardiac anatomy, pulmonary vs systemic circulation, pressure gradients, cardiac cycle, systole and diastole, valve timing, Wiggers diagram, cardiac output, stroke volume, heart rate, ejection fraction, Frank-Starling mechanism, preload, sarcomere length-tension, venous return (and 94 more).

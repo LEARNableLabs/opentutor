@@ -41,7 +41,9 @@ This field covers plasma physics, with applications across theory and practice.
    - Key insight: Shielding is exponential decay, not perfect cancellation
 
 3. **"Charged particles follow magnetic field lines"**
-   - Why students think this: Introductory E&M often show
+   - Why students think this: Introductory E&M often shows particles spiraling along B
+   - How to correct: Introduce drifts early (E×B, gradient, curvature). Show that parallel and perpendicular dynamics separate. Use tokamak confinement as an example where drifts cause losses
+   - Key insight: Guiding centers drift perpendicular to B; only parallel motion follows field lines
 
 ## Vocabulary
 Key terms for this domain: plasma definition, ionization, quasi-neutrality, Debye shielding, Debye length, collective behavior, plasma frequency, collision frequency, mean free path, natural plasmas, astrophysical plasmas, laboratory plasmas, coupling parameter, temperature regimes, density regimes (and 67 more).

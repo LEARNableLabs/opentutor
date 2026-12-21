@@ -37,7 +37,7 @@ Difficulty peaks:
 
 - **The bitter lesson (Rich Sutton)** — general methods + compute beat hand-engineered features. Explains the shift from linguistic features to end-to-end learning. Drop in when comparing classical vs neural (lesson 13)
 
-- **Attention v
+- **Attention visualization as interpretability** — probing what models learn. Connect to BERTology, circuits in transformers. Drop in after attention (lesson 15, 19)
 
 ## Common Failure Modes
 1. **"Tokenization is trivial"**
@@ -53,7 +53,8 @@ Difficulty peaks:
    - **Correction**: LSTMs *do* help with medium-length dependencies (sentences, paragraphs). Show where they fail (multi-paragraph coreference) vs where they work (sentence-level tasks)
 
 4. **"Attention means the model 'focuses' like humans do"**
-   - **W
+   - **Why**: The metaphor is seductive but misleading
+   - **Correction**: Attention is learned weighted averaging over representations. It's differentiable, distributed, and continuous — unlike human selective attention. Show attention heatmaps and point out unintuitive patterns
 
 ## Vocabulary
 Key terms for this domain: text as data, tokenization, vocabulary, subword tokenization, BPE, WordPiece, TF-IDF, cosine similarity, bag of words, word embeddings, distributional semantics, word2vec, polysemy, context, word sense disambiguation (and 73 more).

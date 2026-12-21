@@ -35,7 +35,7 @@ Difficulty peaks:
 
 - **Skyrmions and magnetic textures** — Topological defects in ferromagnets, stable due to winding numbers. Bridge between magnetism (lessons 18-22) and topology (lessons 28-30).
 
-- **Quantum critical points** — Phase transitions at zero temperature driven by quantum fluctuations. Connects superconductivity, magnetism, 
+- **Quantum critical points** — Phase transitions at zero temperature driven by quantum fluctuations. Connects superconductivity, magnetism, and renormalization group ideas. Mention after lesson 22 or 26.
 
 ## Common Failure Modes
 1. **"The crystal is just atoms on a grid"** — Students miss that the *periodicity* is what enables band theory, Bloch's theorem, and all subsequent physics. Emphasize that symmetry is not decorative; it's the foundation. Without translational invariance, we'd have no momentum conservation, no k-space, no bands.
@@ -44,7 +44,7 @@ Difficulty peaks:
 
 3. **"Band gaps are like atomic energy gaps"** — Atomic gaps are between discrete levels of a single atom. Band gaps emerge from *many* atoms arranged periodically; they're a collective effect caused by Bragg reflection in k-space. Bands are continuous functions E(k), not discrete energy levels.
 
-4. **"Metals conduct because they have free electrons"** — Partially true, but the key is a *
+4. **"Metals conduct because they have free electrons"** — Partially true, but the key is a *partially filled band* or a Fermi surface that crosses bands. Even materials with "free" electrons won't conduct if the band is completely filled (insulator) or empty.
 
 ## Vocabulary
 Key terms for this domain: crystal lattices, unit cells, Bravais lattices, symmetry operations, point groups, space groups, reciprocal lattice, Brillouin zone, Miller indices, X-ray diffraction, Bragg's law, structure factor, tensor properties, symmetry constraints, piezoelectricity (and 72 more).

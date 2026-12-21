@@ -37,7 +37,7 @@ Difficulty peaks:
 
 - **Proof-carrying code** — Imagine executables that ship with a proof of safety. Downloaded code can be trusted instantly. Used in some embedded systems. (After lesson 14)
 
-- **The Social Process of Formalization** — Who dec
+- **The Social Process of Formalization** — Who decides what the spec means? Requirements are ambiguous. Verification can surface this ambiguity. (After lesson 2)
 
 ## Common Failure Modes
 1. **"Verification is the same as testing"** — Students conflate exhaustive testing with formal proof. Clarify that verification reasons about all possible executions using logic, not by enumerating cases. Example: proving a sorting algorithm works for arrays of any size, not testing on sample inputs.
@@ -46,7 +46,7 @@ Difficulty peaks:
 
 3. **"The model checker will find the bug"** — Model checkers only verify properties you specify. Students think the tool is magic; emphasize that writing good specs is harder than writing code. Garbage spec → garbage verification.
 
-4. **"Proofs are like debugging — trial and error"** — While proof development involves iteration, good proofs have structure and intent. Teach students to think about proof strategy
+4. **"Proofs are like debugging — trial and error"** — While proof development involves iteration, good proofs have structure and intent. Teach students to think about proof strategy before diving into tactics. What are we inducting over? What's the key lemma?
 
 ## Vocabulary
 Key terms for this domain: testing vs verification, state explosion, correctness guarantees, specifications, invariants, pre/postconditions, safety properties, liveness properties, temporal properties, state space, reachability, exhaustive search, linear temporal logic, LTL operators, path quantification (and 56 more).

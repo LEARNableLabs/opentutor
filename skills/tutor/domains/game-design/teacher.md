@@ -34,7 +34,7 @@ Difficulty peaks:
 
 4. **Procedural Rhetoric (Ian Bogost)** — Drop in around Lesson 26 (ludonarrative dissonance). Games make arguments through their mechanics (McDonald's Videogame, Spent). Heavy topic but mind-expanding.
 
-5. **The Skinner Box & Ethics** — Drop in around Lesson 19 (Candy Crush). Variable reward schedules create compulsion. Lea
+5. **The Skinner Box & Ethics** — Drop in around Lesson 19 (Candy Crush). Variable reward schedules create compulsion. Leads to discussion of ethical game design vs. exploitation (loot boxes, gacha games).
 
 ## Common Failure Modes
 1. **"Aesthetics means graphics and art style"**
@@ -46,7 +46,8 @@ Difficulty peaks:
    - How to correct: Show examples of mechanically interesting games that fail (too complex, no clear aesthetic goal). Compare Tic-Tac-Toe (solved, boring) to Chess (same mechanics family, endless depth). Emphasize that mechanics serve aesthetics.
 
 3. **"More features = better game"**
-   - Why students get this wrong: Students conflate scope with quality; commerc
+   - Why students get this wrong: Students conflate scope with quality; commercial games have many features
+   - How to correct: Use counter-examples like Flappy Bird, 2048, or Wordle — minimal mechanics, strong dynamics. Introduce the concept of "elegant design" and "design restraint." Show how adding mechanics can dilute focus.
 
 ## Vocabulary
 Key terms for this domain: designer perspective, player perspective, MDA framework overview, aesthetics-first design, player experience, design intention, mechanics to dynamics to aesthetics, simple systems, emergence, rules, actions, resources, constraints, action space design, asymmetry (and 66 more).

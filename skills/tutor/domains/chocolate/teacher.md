@@ -35,7 +35,7 @@ Difficulty peaks:
 
 4. **Witches' brooms disease and CRISPR** — cacao disease devastates crops. Modern approaches use gene editing for resistance. Connects genetics module to cutting-edge biotech. Ethical questions: GMO cacao?
 
-5. **Chocolate's psychoactive compounds** — theobromine (similar
+5. **Chocolate's psychoactive compounds** — theobromine (similar to caffeine), phenylethylamine (the "love chemical"), anandamide (binds cannabinoid receptors). Why does chocolate make us feel good? Drop when discussing roasting (where some of these form) or sensory (why we crave it).
 
 ## Common Failure Modes
 1. **"Chocolate flavor is in the bean"**
@@ -48,7 +48,7 @@ Difficulty peaks:
 
 3. **"Tempering is about hitting exact temperatures"**
    - **Why students think this**: Recipes list precise numbers (45°C, 27°C, 31°C)
-   - **Correction**: Tempering is about **nucleation kinetics**. Temperatures matter because they control which crystal forms are thermodynamically favored and kinetically accessible. The curve is a tool to manipulate nucle
+   - **Correction**: Tempering is about **nucleation kinetics**. Temperatures matter because they control which crystal forms are thermodynamically favored and kinetically accessible. The curve is a tool to manipulate nucleation.
 
 ## Vocabulary
 Key terms for this domain: Theobroma cacao, tropical cultivation, geographic constraints, genetic varieties, Criollo vs Forastero, flavor genetics, gene expression, environmental factors, phenotype plasticity, genetic diversity, disease resistance, monoculture risks, fermentation overview, microbial succession, anaerobic conditions (and 67 more).

@@ -37,7 +37,7 @@ Difficulty peaks:
 
 - **Jones polynomial and statistical mechanics** — The Jones polynomial was discovered via quantum field theory and partition functions. Mention in Lesson 26 for students interested in physics
 
-- **The Banach-Tarski paradox** — You can decompose a
+- **The Banach-Tarski paradox** — You can decompose a ball into finitely many pieces and reassemble them into two balls of the same size. This uses the axiom of choice and non-measurable sets. A wild example of set-theoretic topology for students who love paradoxes
 
 ## Common Failure Modes
 1. **"Homeomorphic means they look the same"**
@@ -49,7 +49,8 @@ Difficulty peaks:
    - **How to correct**: Introduce weird topologies early (discrete topology, indiscrete topology, cofinite topology on infinite sets) that have no geometric interpretation. Emphasize that topology is about "nearness" structure, which can be far more general than metric nearness
 
 3. **"The torus has two holes"**
-   - **Why students get this wrong**: Visually, a
+   - **Why students get this wrong**: Visually, a donut appears to have a hole through the center and a hole in the middle of the ring
+   - **How to correct**: Genus counts tunnels/handles, not "visual holes." Draw the torus as a square with opposite sides identified. Show that a sphere with one handle has genus 1. Contrast with the double torus (genus 2) which clearly has two handles
 
 ## Vocabulary
 Key terms for this domain: homeomorphism, continuous deformation, topological equivalence, topological space, open sets, axioms, basis, subbasis, topology generation, neighborhoods, limit points, closure, finer topology, coarser topology, comparison (and 54 more).

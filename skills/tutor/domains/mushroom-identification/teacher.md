@@ -35,7 +35,7 @@ Difficulty peaks:
 
 - **Fungal pathogens and tree health** — Armillaria (honey mushroom) as both edible and tree killer. Drop in during ecology module (Lesson 19).
 
-- **Psychoactive mushrooms and cultural history** — Psilocybe species, traditional use, modern research on therapeutic potential. Mention briefly if student interest is there, but keep focus on identification and safety, not e
+- **Psychoactive mushrooms and cultural history** — Psilocybe species, traditional use, modern research on therapeutic potential. Mention briefly if student interest is there, but keep focus on identification and safety, not effects.
 
 ## Common Failure Modes
 1. **"I can learn to identify mushrooms from a book without going outside"**
@@ -48,7 +48,7 @@ Difficulty peaks:
 
 3. **"All poisonous mushrooms are obviously dangerous-looking"**
    - Why: Cultural tropes (red-and-white Amanita muscaria) create the impression that toxicity is advertised
-   - How to correct: Show photos of deadly Amanitas that are white, elegant, and edible-looking;
+   - How to correct: Show photos of deadly Amanitas that are white, elegant, and edible-looking; emphasize that many toxic species resemble edible ones
 
 ## Vocabulary
 Key terms for this domain: morphological observation, identification workflow, documentation importance, cap shape, cap surface, cap margin, color variation, gill attachment, gill spacing, pore structure, spore-bearing surfaces, stem structure, volva, ring/annulus, base characteristics (and 65 more).

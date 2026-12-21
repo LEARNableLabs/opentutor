@@ -37,7 +37,7 @@ Difficulty peaks:
 
 - **Nabta Playa stone circle** — potentially oldest astronomical alignment (5000 BCE), controversial. Good case study for archaeoastronomy methodology (lesson 5).
 
-- **Inca ceque system** — radial lines from Cusco with astronomical alignments, combines architecture and sky knowledge. Brief mention during Americas mo
+- **Inca ceque system** — radial lines from Cusco with astronomical alignments, combines architecture and sky knowledge. Brief mention during Americas module.
 
 ## Common Failure Modes
 1. **"Ancient people were primitive and couldn't understand astronomy"** — Pre-modern cultures had sophisticated astronomical knowledge; they just expressed it differently. Polynesian navigation rivals modern methods in accuracy. Maya Venus tables have errors of only days over centuries.
@@ -46,7 +46,7 @@ Difficulty peaks:
 
 3. **"Constellations are natural star groupings"** — Star patterns are cultural constructs. The same stars form completely different constellations across cultures (e.g., the Big Dipper is part of a bear in some cultures, a wagon in others, a saucepan in Australia).
 
-4. **"Dark constellations are just empty space"** — Aboriginal Australian dark constellations (like the Emu) are deliberate patterns formed by dark nebulae 
+4. **"Dark constellations are just empty space"** — Aboriginal Australian dark constellations (like the Emu) are deliberate patterns formed by dark nebulae in the Milky Way. They're as meaningful as star patterns but require dark skies to see.
 
 ## Vocabulary
 Key terms for this domain: naked-eye astronomy, celestial sphere, cultural astronomy vs ethnoastronomy, oral traditions, archaeological evidence, ethnographic records, cultural context, pattern recognition, cultural meaning-making, asterisms vs constellations, lunar calendars, solar calendars, heliacal rising, seasonal markers, statistical significance (and 76 more).

@@ -40,7 +40,7 @@ This field covers financial derivatives — options, futures, swaps, with applic
 
 3. **"Futures and forwards are the same thing"**
    - Why: Both involve agreement to buy/sell at future date
-   - Correction: Highlight institutional differences (exchange vs OTC, standardization, margin, marking to market). Show how daily settlement creates reinvestment risk that causes futures-forward price diverg
+   - Correction: Highlight institutional differences (exchange vs OTC, standardization, margin, marking to market). Show how daily settlement creates reinvestment risk that causes futures-forward price divergence under stochastic interest rates.
 
 ## Vocabulary
 Key terms for this domain: derivatives definition, hedging vs speculation, market functions, no-arbitrage principle, law of one price, arbitrage strategies, forward contracts, forward price formula, cost of carry, counterparty risk, credit risk, collateral, no-arbitrage, forward pricing, replication (and 62 more).

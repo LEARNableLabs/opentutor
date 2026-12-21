@@ -34,14 +34,14 @@ Difficulty peaks:
 
 - **European vs American caving culture** — Why did vertical techniques diverge? Alpine influence on European systems, horizontal cave influence on American systems. *When to drop*: Lesson 7 (ropewalker vs frog).
 
-- **Rope access industry** — How do industrial rope access workers (window washers, wind turbine techs) use simil
+- **Rope access industry** — How do industrial rope access workers (window washers, wind turbine techs) use similar techniques at scale? What can cavers learn from SPRAT/IRATA standards? *When to drop*: Lesson 4 (standards) or 14 (edge protection).
 
 ## Common Failure Modes
 1. **"Static rope doesn't stretch, so it's less safe than dynamic"** — Students confuse low stretch with zero shock absorption. Static rope does stretch (3-5% under body weight), which is enough for most caving applications. Dynamic rope's high stretch makes ascending inefficient and causes dangerous rope/ascender interaction. *Correction*: Emphasize that static rope is optimized for the loads in caving (mostly body weight, not falls), and that the lack of bounce is actually safer for ascending.
 
 2. **"More bars on the rack = more friction = safer"** — Students think maximal friction is always better. But too much friction causes jerky descents, overheating, and loss of fine control. *Correction*: Teach that friction should be adjustable and matched to rope diameter, drop length, and personal weight. Smooth, controlled descents are safer than locked-off, start-stop ones.
 
-3. **"The rope is my safety system"** — Students treat the rope as the primary protection, when it's actually just 
+3. **"The rope is my safety system"** — Students treat the rope as the primary protection, when it's actually just the load path. The safety system is the *rigging* (anchors, backups, redundancy). *Correction*: Use anchor failure scenarios to show that even perfect rope won't save you from bad rigging. Safety comes from anchor redundancy, proper backups, and good technique.
 
 ## Vocabulary
 Key terms for this domain: static vs dynamic rope, kernmantle construction, rope degradation in caves, natural anchors, bolt placement, load distribution, redundancy, harness selection, rack configuration, cow's tails, safety checks, NSS standards, NFPA ratings, wet rope behavior, abrasion resistance (and 86 more).

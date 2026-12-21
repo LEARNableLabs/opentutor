@@ -37,14 +37,14 @@ Difficulty peaks:
 
 - **The Progresa/Oportunidades CCT program** — Mexico's flagship anti-poverty program, extensively evaluated. Use during lesson 24 to show large-scale RCT design.
 
-- **The Green Revolution** — HYV seeds, fertilizer, irrigation. Success in Asia, mixed results in Africa. Connects to technology adoption (lessons 19-21) and
+- **The Green Revolution** — HYV seeds, fertilizer, irrigation. Success in Asia, mixed results in Africa. Connects to technology adoption (lessons 19-21) and shows historical context.
 
 ## Common Failure Modes
 1. **"Aid causes dependency"** — Students often bring strong priors about foreign aid without understanding the evidence. The reality is nuanced: some programs work (deworming, CCTs with good targeting), others don't (untargeted subsidies, poorly-monitored infrastructure). Teach them to ask: what's the mechanism? What does the evidence show? What are the effect sizes?
 
 2. **"Microfinance lifts people out of poverty"** — The hype around microfinance (Yunus, Grameen Bank) led to inflated expectations. Recent RCTs show modest impacts: access to credit helps smooth consumption and invest in businesses, but rarely transforms livelihoods. The key lesson: financial access matters, but it's not a silver bullet.
 
-3. **"People are poor because they make bad choices"** — This victim-blaming narrative ignores structural barriers (credit constraints, missing markets, information asymmetries). Use behavioral economics carefully: present bias and risk aversion are real, but they're shaped by poverty 
+3. **"People are poor because they make bad choices"** — This victim-blaming narrative ignores structural barriers (credit constraints, missing markets, information asymmetries). Use behavioral economics carefully: present bias and risk aversion are real, but they're shaped by poverty itself (scarcity mindset, cortisol from chronic stress). Poverty is a constraint, not just a preference.
 
 ## Vocabulary
 Key terms for this domain: poverty lines, absolute vs relative poverty, multidimensional poverty, poverty traps, intergenerational mobility, nutrition-productivity linkages, Gini coefficient, Lorenz curve, inequality measurement, growth-poverty elasticity, pro-poor growth, Kuznets curve, risk-sharing networks, informal insurance, reciprocity (and 71 more).

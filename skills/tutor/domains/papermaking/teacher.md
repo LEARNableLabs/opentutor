@@ -32,7 +32,7 @@ These are fascinating tangents to drop in when students show curiosity or need a
 
 2. **Papermaking and early printing** — how paper availability enabled the printing revolution. Gutenberg needed cheap, consistent paper; rag paper made it possible. Before paper, vellum was too expensive for mass printing. *When to use*: Lesson 2 (why some fibers are better) or lesson 22 (archival properties).
 
-3. **Kozo vs. gampi vs. mitsumata** — the three great Japanese fibers, each with different properties and cultural significance. Gampi is wild-harvested and makes the most translucent, precious paper. *When to use*: Lesson 14 (Japanese formation) or when students express interest in w
+3. **Kozo vs. gampi vs. mitsumata** — the three great Japanese fibers, each with different properties and cultural significance. Gampi is wild-harvested and makes the most translucent, precious paper. *When to use*: Lesson 14 (Japanese formation) or when students express interest in washi.
 
 ## Common Failure Modes
 1. **"Paper strength comes from compression during pressing"**
@@ -44,7 +44,8 @@ These are fascinating tangents to drop in when students show curiosity or need a
    - *Correction*: Beating fibrillates fibers (good for bonding) but also cuts them (bad for strength). There's an optimal point. Show over-beaten pulp: it looks silky but makes weak, dense paper. Teach students to watch for the shift from "opening up" to "cutting down."
 
 3. **"Any plant fiber will work if you just beat it enough"**
-   - *Why students think th
+   - *Why students think this*: They've heard "you can make paper from anything"
+   - *Correction*: Cellulose content, fiber length, and lignin levels vary hugely. Some plants (e.g., grass) have short fibers that won't bond well no matter how much you beat them. Others (e.g., pine needles) have so much lignin they'll never be archival. Teach material selection as the first design decision.
 
 ## Vocabulary
 Key terms for this domain: cellulose structure, hydrogen bonding, fiber-to-fiber adhesion, bast fibers, leaf fibers, fiber length and strength, lignin removal, hemicellulose, fiber purity vs. character, pH effects, mineral content, water hardness, fiber swelling, fiber selection, property prediction (and 75 more).

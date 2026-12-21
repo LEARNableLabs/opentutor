@@ -34,7 +34,7 @@ This field covers lichenology — symbiosis, ecology, and bioindication, with ap
 
 2. **"All lichens fix nitrogen"** — Many students assume nitrogen fixation is universal because cyanobacteria are photosynthetic. Reality: only lichens with cyanobacterial photobionts (or cephalodia) fix N₂; many lichens use green algae (Trebouxia) and obtain nitrogen from atmospheric deposition or substrate. This matters for understanding lichen ecology and succession. Correction: Explicitly contrast green algal vs. cyanobacterial partners in Lesson 3.
 
-3. **"Crustose lichens are primitive; fruticose are advanced"** — Students of
+3. **"Crustose lichens are primitive; fruticose are advanced"** — Students often interpret growth forms as evolutionary grades. Reality: all three major growth forms appear across the lichen phylogeny; morphology reflects ecological adaptation to substrate, moisture, and disturbance, not evolutionary stage. Correction: Lesson 6 should emphasize functional trade-offs (crustose = secure but slow-growing; fruticose = high surface area but vulnerable to desiccation).
 
 ## Vocabulary
 Key terms for this domain: symbiosis, mycobiont, photobiont, holobiont, mutualism, nutrient exchange, carbon flow, nitrogen fixation, cyanobacteria, tripartite lichens, cephalodia, nitrogen metabolism, controlled parasitism, symbiotic continuum, fitness costs (and 94 more).

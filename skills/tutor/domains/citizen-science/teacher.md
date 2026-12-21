@@ -34,7 +34,7 @@ This field covers citizen science — participatory research methods, with appli
 
 2. **"Data quality is the main challenge"** — While data quality gets lots of attention, the harder problems are often **recruitment, retention, and equitable benefit**. Students may overemphasize technical validation methods and underestimate the social infrastructure needed to sustain projects. Lessons 12-13 and 19-23 address this, but requires deliberate attention to power and partnership.
 
-3. **"More training always improves data quality"** — There's a **U-shaped relationship**: no training yields poor data, but exce
+3. **"More training always improves data quality"** — There's a **U-shaped relationship**: no training yields poor data, but excessive training creates barriers to participation and volunteer fatigue. Students need to grasp the trade-off between rigor and accessibility (lesson 15). Use the eBird example: minimal training, massive scale, statistical methods handle variability.
 
 ## Vocabulary
 Key terms for this domain: participatory research, amateur science history, public engagement, online platforms, distributed cognition, crowdsourcing, motivation, learning outcomes, social capital, contributory projects, collaborative projects, co-created research, Shirk framework, historical development, Cornell Lab (and 78 more).

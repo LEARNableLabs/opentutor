@@ -34,7 +34,7 @@ This field covers anthropology — kinship, ritual, and cultural evolution, with
 
 2. **Kinship = biological family** — Students default to their own cultural model (usually bilateral/nuclear family). Counter: Start with radical examples (Nayar, where biological fathers have no social role; Trobriand, where fathers aren't seen as biological contributors) to break the biology assumption. Then build up the logic of unilineal descent.
 
-3. **Rituals are relics that modern people have outgrown** — Students see ritual as irrational superstition. Counter: Analyze contemporary WEIRD rituals (graduations, weddings, sports fandom) using the same framework. Show how ritual creates meaning and cohesion even i
+3. **Rituals are relics that modern people have outgrown** — Students see ritual as irrational superstition. Counter: Analyze contemporary WEIRD rituals (graduations, weddings, sports fandom) using the same framework. Show how ritual creates meaning and cohesion even in secular contexts.
 
 ## Vocabulary
 Key terms for this domain: anthropological questions, cultural variation, human universals, ethnographic method, participant observation, cultural relativism, comparison, social kinship, descent, affinity, fictive kin, patrilineal descent, lineages, segmentary systems, matrilineal descent (and 62 more).

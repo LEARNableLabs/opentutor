@@ -35,7 +35,7 @@ Difficulty peaks:
 
 - **Emoji evolution** — how 🍆 became sexual innuendo, 💀 means "I'm dying laughing." Perfect for polysemy, context dependency, intertextuality. Students already know this domain.
 
-- **Inter
+- **Interface metaphors** — desktop, files, folders, trash, clipboard. Skeuomorphism's decline (iOS 7 flat design). What happens when digital natives don't recognize the metaphor (floppy disk = save)?
 
 ## Common Failure Modes
 1. **"Signs have natural meanings"** — Students resist arbitrariness, believing that words/symbols inherently match their referents. Counter with cross-linguistic examples (different languages, same concept) and historical changes in meaning. Emphasize that even "natural" signs like icons require cultural knowledge to interpret.
@@ -44,7 +44,7 @@ Difficulty peaks:
 
 3. **"Denotation is objective, connotation is subjective"** — Students think denotation = fact, connotation = personal opinion. Actually, both are culturally mediated. A "rose" denotes a flower, but that denotation itself relies on shared botanical categories. Connotation (romance, beauty) is socially shared, not idiosyncratic.
 
-4. **"Icons look like their objects"** — Students oversimplify iconicity as "v
+4. **"Icons look like their objects"** — Students oversimplify iconicity as "visual resemblance." But diagrams, maps, onomatopoeia are all iconic. Iconicity is about structural correspondence, not just visual mimicry. A graph of temperature over time is iconic of the relationship, not of how thermometers look.
 
 ## Vocabulary
 Key terms for this domain: sign, signifier, signified, arbitrariness, dyadic model, langue vs. parole, synchronic vs. diachronic, index, icon, symbol, triadic model, object, representamen, interpretant, unlimited semiosis (and 60 more).

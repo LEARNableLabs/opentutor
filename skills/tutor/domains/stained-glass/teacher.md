@@ -35,14 +35,14 @@ Difficulty peaks:
 
 - **Light and color physics** — Why do stained glass windows look different from inside vs outside? Why does time of day matter? Deep dive into transmission vs reflection, glass color mixing, and architectural lighting. Connects to optics and physics.
 
-- **The glass wa
+- **The glass waste problem** — Professional studios generate significant scrap glass. Explore recycling techniques, mosaic reuse, and sustainability in craft. Relevant for environmentally conscious students.
 
 ## Common Failure Modes
 1. **"Lead came is just old-fashioned copper foil"** — Students often think lead came is an outdated technique that copper foil replaced. In reality, lead came is structurally superior for large architectural panels, has a distinct aesthetic appropriate for traditional designs, and is the standard for historical restoration. Copper foil enables intricate 3D work that lead cannot match. They are complementary, not competitive.
 
 2. **"More solder makes stronger joints"** — Beginners often "glob" solder thinking it increases strength. In reality, a thin, properly adhered bead is stronger than a thick, poorly flowed one. Excess solder looks amateur and adds unnecessary weight. Teach that solder strength comes from proper flux, heat, and flow — not volume.
 
-3. **"You can skip stretching lead came if you're careful"** — Students underestimate how much unstretched lead compresses during assembly. Skipping this step results in loose, rattling panels that will fail structurally. The misconcepti
+3. **"You can skip stretching lead came if you're careful"** — Students underestimate how much unstretched lead compresses during assembly. Skipping this step results in loose, rattling panels that will fail structurally. The misconception stems from not understanding that lead is extruded with internal stresses that must be relieved.
 
 ## Vocabulary
 Key terms for this domain: technique selection, structural properties, aesthetic differences, visual weight, lead line design, traditional aesthetics, copper foil history, three-dimensional forms, design freedom, pattern making, registration marks, grain direction, inside vs outside cuts, cathedral glass, opalescent glass (and 74 more).

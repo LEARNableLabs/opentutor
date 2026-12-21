@@ -40,7 +40,7 @@ This field covers history of mathematics, with applications across theory and pr
 
 3. **"Mathematics progressed smoothly and inevitably toward modern forms"**
    - **Why students believe this**: Textbooks present polished final versions, not messy development
-   - **Correction**: Highlig
+   - **Correction**: Highlight false starts (infinitesimals), forgotten ideas (Greek conic sections), delayed acceptance (negative numbers, non-Euclidean geometry). Progress was chaotic.
 
 ## Vocabulary
 Key terms for this domain: practical mathematics, surveying, astronomy, taxation, geometric algebra, cuneiform tablets, sexagesimal system, proof, axiomatic method, Euclidean geometry, deductive reasoning, Pythagorean crisis, incommensurability, philosophical implications, decimal system (and 82 more).

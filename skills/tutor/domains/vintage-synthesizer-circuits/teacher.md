@@ -32,7 +32,7 @@ Difficulty peaks:
 
 - **The physics of transistor temperature dependence** — During lesson 11 (temperature drift): the 2mV/°C VBE temperature coefficient comes from fundamental semiconductor physics (bandgap, thermal voltage kT/q). Can connect to solid-state physics if student is curious.
 
-- **Why does the Moog filter "sound like a Moog"?** — Drop during lesson 14-16: the transistor ladder's soft clipping behavior (tanh nonlinearity), the interaction between resonance and input drive,
+- **Why does the Moog filter "sound like a Moog"?** — Drop during lesson 14-16: the transistor ladder's soft clipping behavior (tanh nonlinearity), the interaction between resonance and input drive, and the specific component values Moog chose all contribute. It's not magic, but it's subtle.
 
 ## Common Failure Modes
 1. **"1V/octave is a linear control scheme"**
@@ -45,7 +45,7 @@ Difficulty peaks:
 
 3. **"All filters just remove frequencies"**
    - **Why it happens**: Early education focuses on ideal brick-wall frequency response
-   - **How to correct**: Emphasize that vintage filters are *musical processors*: resonance creates emphasis 
+   - **How to correct**: Emphasize that vintage filters are *musical processors*: resonance creates emphasis and self-oscillation, overdrive adds harmonics, and phase response creates the characteristic "sweep" sound. A filter is a signal shaper, not just a frequency eraser.
 
 ## Vocabulary
 Key terms for this domain: control voltage, modular synthesis, 1V/octave standard, exponential converter, V/octave, logarithmic frequency, temperature compensation, matched transistor pairs, trimming and calibration, differential pairs, current mirrors, component matching, CV review, exponential conversion, current source (and 72 more).

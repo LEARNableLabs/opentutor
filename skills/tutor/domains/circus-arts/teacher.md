@@ -31,14 +31,14 @@ Difficulty peaks:
 
 - **Historical circus accidents and safety evolution** — how industry standards evolved after failures. Powerful for motivating safety culture. Works well in lesson 15 (failure analysis) or lesson 23-25 (safety systems). Use sparingly — not to scare, but to show why we have the standards we do.
 
-- **Professional certification pathways** — ETCP, IRATA, SPRAT certifications for rigging professionals. Mention around lesson
+- **Professional certification pathways** — ETCP, IRATA, SPRAT certifications for rigging professionals. Mention around lesson 10-11 (rigging systems) as a "where this leads" for students interested in professional work.
 
 ## Common Failure Modes
 1. **"Stronger equipment is always better"** — Students often think maximizing equipment ratings equals maximizing safety. In reality, mismatched components (one super-strong link in a chain of weaker ones) can create false confidence. Teach system thinking: the weakest link determines system strength, and appropriate ratings + redundancy beats over-engineering one component.
 
 2. **"Static positions don't create much force"** — Many aerialists underestimate static loading because it "feels easy" compared to drops. Reality: a static hang creates 1x body weight at minimum, and holding asymmetric positions can create localized forces of 1.5-2x body weight. Teach that "easy to hold" doesn't mean "low force."
 
-3. **"Fabric width only affects comfort"** — Students think wider fabric is just about bruising less. While true, they miss that width affects pressure (force/area), which affects grip requirements, injury risk, and how quickly wraps cut off circulation. Teach the biomechanical and sa
+3. **"Fabric width only affects comfort"** — Students think wider fabric is just about bruising less. While true, they miss that width affects pressure (force/area), which affects grip requirements, injury risk, and how quickly wraps cut off circulation. Teach the biomechanical and safety implications, not just comfort.
 
 ## Vocabulary
 Key terms for this domain: tension, weight distribution, equilibrium, friction, normal force, coefficient of friction, wrap mechanics, static load, safe working load, safety factor, dynamic loading, impact force, deceleration, load factor, force review (and 68 more).

@@ -35,7 +35,7 @@ Difficulty peaks:
 
 - **Ergodic theory connections** — stationary processes, ergodic theorem, mixing. For students interested in dynamical systems or statistical mechanics. Mention when covering stationary distributions.
 
-- **Lévy processes** — generalization of Brownian motion
+- **Lévy processes** — generalization of Brownian motion (independent, stationary increments). Includes Poisson, Brownian, stable processes. Great rabbit hole for students heading toward finance or heavy-tailed modeling.
 
 ## Common Failure Modes
 1. **"Independent means uncorrelated"** — Students confuse these concepts. Independence implies zero correlation (for finite variance), but zero correlation doesn't imply independence except for Gaussians. Provide counterexamples: X uniform on [-1, 1], Y = X². Then Cov(X,Y) = 0 but they're completely dependent.
@@ -44,7 +44,7 @@ Difficulty peaks:
 
 3. **"Brownian motion is smooth somewhere"** — Students expect continuous functions to be differentiable *somewhere*. Brownian paths are continuous *everywhere* but differentiable *nowhere* (with probability 1). This violates intuition from calculus. Use visualizations showing increasingly jagged paths at finer scales.
 
-4. **"CLT works for any average"** — Forgetting the i.i.d. and finite variance assumption
+4. **"CLT works for any average"** — Forgetting the i.i.d. and finite variance assumptions. Heavy-tailed distributions (Cauchy) don't satisfy CLT. Also, CLT describes limiting distribution; for small samples, approximation can be poor. Emphasize practical sample size considerations.
 
 ## Vocabulary
 Key terms for this domain: probability spaces, σ-algebras, measure theory intuition, conditional probability, independence, Bayes' theorem, random variables, measurability, distribution functions, expectation, linearity of expectation, variance, joint distributions, marginal distributions, Poisson distribution (and 70 more).

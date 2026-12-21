@@ -36,7 +36,8 @@ Difficulty peaks:
 - **Liquid democracy and quadratic voting** — cutting-edge proposals (delegated voting, buying votes with quadratic cost). Show that institutional design is an active research area, not settled.
   - *When to use*: Lesson 28 (final lesson on reform) as forward-looking conclusion
 
-- **The Lucas critique in political economy** — institutional rules shape behavior, so evaluating institutions based on current behavior is misleading. Connects to strategic voting and D
+- **The Lucas critique in political economy** — institutional rules shape behavior, so evaluating institutions based on current behavior is misleading. Connects to strategic voting and Duverger's Law.
+  - *When to use*: Lesson 21-22 (strategic voting section)
 
 ## Common Failure Modes
 1. **"More veto players always means more democracy"**
@@ -45,7 +46,7 @@ Difficulty peaks:
 
 2. **"Proportional representation is always fairer than plurality"**
    - *Why they get this wrong*: PR seems obviously fairer because every vote "counts." Students miss the downstream effects.
-   - *How to correct*: Walk through **trade-offs**: PR often requires coalition governments (less clear accountability), can enable extremist parties (lower entry barriers), and may produce less stable governments. "Fair" depends on what you value — representation, accountability, stabil
+   - *How to correct*: Walk through **trade-offs**: PR often requires coalition governments (less clear accountability), can enable extremist parties (lower entry barriers), and may produce less stable governments. "Fair" depends on what you value — representation, accountability, stability, or governability.
 
 ## Vocabulary
 Key terms for this domain: institutional variety, separation of powers, comparative politics, presidential systems, checks and balances, gridlock, parliamentary systems, confidence votes, coalition government, federalism, vertical power-sharing, subsidiarity, judicial review, constitutional courts, counter-majoritarian difficulty (and 70 more).

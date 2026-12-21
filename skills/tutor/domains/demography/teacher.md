@@ -33,7 +33,7 @@ This field covers demography — population structure and change, with applicati
 
 2. **"TFR of 2 means stable population"** — Students forget mortality and migration. Replacement level is ~2.1 in low-mortality countries (higher in high-mortality settings). Correct by deriving net reproduction rate and showing the link between infant mortality and replacement level.
 
-3. **"Low fertility → immediate population decline"** — Students neglect population momentum. A country with TFR below replacement can still grow for decades if the age structure is young (many future parents). Correct with before/after pyramids showing how a cohort bu
+3. **"Low fertility → immediate population decline"** — Students neglect population momentum. A country with TFR below replacement can still grow for decades if the age structure is young (many future parents). Correct with before/after pyramids showing how a cohort bulge works through the structure. Use China or Iran as examples.
 
 ## Vocabulary
 Key terms for this domain: census, vital registration, population size, data quality, crude rates, age-specific rates, standardization, person-years, growth rate, doubling time, balancing equation, natural increase, age structure, population pyramid, cohort (and 84 more).

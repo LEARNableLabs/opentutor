@@ -32,14 +32,14 @@ Difficulty peaks:
 
 - **Historical dye sources** — Drop during dye chemistry (Lesson 13). Before synthetic aniline dyes, leatherworkers used cochineal (insects), logwood (trees), and iron salts. Connect to medieval manuscript illumination and historical craft guilds.
 
-- **Sacred geometry in tooling** — Mention during pattern design (Lesson 22). Traditional leather tooling often incorporates mathematical ratios (golden ratio, fibonacci) in border design. Connect to Islamic geometric art and Art Nouv
+- **Sacred geometry in tooling** — Mention during pattern design (Lesson 22). Traditional leather tooling often incorporates mathematical ratios (golden ratio, fibonacci) in border design. Connect to Islamic geometric art and Art Nouveau.
 
 ## Common Failure Modes
 1. **"Wetter is better for casing"** — Students over-saturate leather thinking it will create deeper impressions. In reality, over-cased leather produces muddy, indistinct tooling and risks mold growth. Correct case is damp to the touch, not dripping. Fix: Teach the "wait and watch" method — case leather, wait 10 minutes, check if the surface has returned to original color (too dry) or still shows water beads (too wet). Proper case shows even darkening with no surface moisture.
 
 2. **"Harder strikes make better impressions"** — Beginners often think power equals quality. Excessive force causes tool bounce, inconsistent depth, and fatigue. Controlled, moderate strikes with proper tool angle produce cleaner results. Fix: Practice on scrap with graduated strike intensity — show how light-medium-heavy strikes compare. Most students discover medium pressure gives best control.
 
-3. **"Dye color on wet leather = final color"** — Dyes shift significantly during drying, and finishes alter them 
+3. **"Dye color on wet leather = final color"** — Dyes shift significantly during drying, and finishes alter them further (wax darkens, resolene lightens, oil enriches). Students who skip test scraps get nasty surprises. Fix: Make test scraps mandatory before any project dyeing. Show before/after/finished examples.
 
 ## Vocabulary
 Key terms for this domain: case hardening, fiber compression, moisture control, blade angle, swivel knife technique, tracing transfer, beveling technique, tool angles, light and shadow, beveling practice, pressure control, tool sequencing, backgrounding, figure-ground contrast, stamp selection (and 60 more).

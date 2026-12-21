@@ -42,7 +42,7 @@ Difficulty peaks:
 
 3. **"Diffraction and interference are different phenomena"** — Students separate these artificially. Reality: both arise from superposition; diffraction is continuous source distribution, interference is discrete sources. Correct by showing single-slit (diffraction) as limit of N-slit (interference) as N→∞.
 
-4. **"Photons are little billiard balls"** — Classical particle mental model breaks quantum mechanics. Realit
+4. **"Photons are little billiard balls"** — Classical particle mental model breaks quantum mechanics. Reality: photons are quantized excitations of EM field with wave-like properties. Correct with double-slit: single photons show interference pattern over time.
 
 ## Vocabulary
 Key terms for this domain: electromagnetic waves, Maxwell equations, wave equation, superposition principle, phase, constructive interference, polarization, Jones vectors, linear and circular polarization, thin film interference, optical path length, phase shift, double-slit interference, fringe pattern, wave-particle duality (and 59 more).

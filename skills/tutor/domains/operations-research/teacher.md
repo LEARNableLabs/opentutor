@@ -36,7 +36,7 @@ This field covers operations research — optimization in practice, with applica
 
 3. **"Branch-and-bound explores the entire tree"** — Students think it's brute force. Stress the "bound" part: most branches are pruned, making it dramatically faster than enumeration. Use small examples where they can see pruning in action.
 
-4. **"Integer programming is just rounding the LP solution"** — This is the most persistent misconception. Show counterexamples where r
+4. **"Integer programming is just rounding the LP solution"** — This is the most persistent misconception. Show counterexamples where rounding is infeasible or arbitrarily bad. Explain that IP is a fundamentally different beast (NP-hard vs. polynomial-time).
 
 ## Vocabulary
 Key terms for this domain: optimization problems, decision variables, constraints, objective functions, problem formulation, linear programs, standard form, feasible region, polyhedra, geometric interpretation, extreme points, basic feasible solutions, optimality conditions, simplex algorithm, pivot operations (and 60 more).

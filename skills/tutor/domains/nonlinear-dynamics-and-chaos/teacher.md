@@ -37,7 +37,7 @@ Difficulty peaks:
 
 3. **Synchronization of coupled oscillators (Kuramoto model)**
    - Drop in: After covering limit cycles (lesson 8) or biological oscillators (lesson 10)
-   - Hook: Fireflies flash in unison, heart cells beat together, audiences clap rhythmically. How do independent oscillators synchronize? Surprisingly simp
+   - Hook: Fireflies flash in unison, heart cells beat together, audiences clap rhythmically. How do independent oscillators synchronize? Surprisingly simple math explains it.
 
 ## Common Failure Modes
 1. **"I need to solve the differential equation to understand the system"**
@@ -50,7 +50,7 @@ Difficulty peaks:
 
 3. **"Chaos means random or unpredictable in principle"**
    - Why students think this: Chaotic behavior looks random on graphs
-   - Correction: Emphasize determinism — same initial conditions always give same outcome. The unpredictability is practical (sensitivity t
+   - Correction: Emphasize determinism — same initial conditions always give same outcome. The unpredictability is practical (sensitivity to tiny errors), not fundamental. Show two Lorenz trajectories diverging from nearly identical starts.
 
 ## Vocabulary
 Key terms for this domain: flows on the line, fixed points, geometric thinking, linear stability analysis, stable vs unstable fixed points, graphical methods, saddle-node bifurcation, catastrophic transitions, hysteresis, transcritical bifurcation, pitchfork bifurcation, symmetry breaking, bifurcation diagrams, parameter space, qualitative analysis (and 79 more).

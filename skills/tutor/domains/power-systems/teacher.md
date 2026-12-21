@@ -36,7 +36,7 @@ Difficulty peaks:
 
 - **The duck curve** — California's solar generation creates a steep evening ramp. Show the famous duck curve during lesson 20 (renewable variability). Ties to storage (lesson 18) and demand response (lesson 26).
 
-- **Phasor Measurement Units (PMUs)** —
+- **Phasor Measurement Units (PMUs)** — GPS-synchronized sensors providing real-time grid visibility. Mention during lesson 26 (smart grid). Compare to traditional SCADA (slower, less granular).
 
 ## Common Failure Modes
 1. **"Real power is the only power that matters"** — Students dismiss reactive power as "imaginary" or "wasted." Correction: Reactive power is essential for voltage support. Without it, the grid collapses. Use the water pressure analogy: Q is like maintaining pipe pressure even when no water (P) flows.
@@ -45,7 +45,7 @@ Difficulty peaks:
 
 3. **"Generators produce power; loads consume it"** — Oversimplifies the grid as one-way. Correction: Modern grids have bidirectional flow (rooftop solar, EVs, storage). Introduce this early (lesson 1) to avoid mental model lock-in.
 
-4. **"Faults immediately cause blackouts"** — Students assume every short circuit crashes the grid. Correction: Protection systems (relays, breakers) isolate 
+4. **"Faults immediately cause blackouts"** — Students assume every short circuit crashes the grid. Correction: Protection systems (relays, breakers) isolate faults in milliseconds. Most faults are cleared without cascading. Explain defense-in-depth.
 
 ## Vocabulary
 Key terms for this domain: grid structure, synchronous interconnections, voltage levels, AC power, three-phase systems, transmission vs distribution, three-phase advantages, balanced loads, Y and delta connections, single-line diagrams, per-unit systems, base quantities, interconnections, frequency control, regional grids (and 58 more).

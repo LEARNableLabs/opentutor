@@ -35,7 +35,7 @@ Difficulty peaks:
 
 - **Light pollution activism** — International Dark-Sky Association, dark sky preserves, lighting ordinances. Tie into lesson 5 on light pollution.
 
-- **Messier's legacy** — why 18th-century comet hunter Charles Messier cataloged "fuzzy objects" that became the most popular deep sky targets. 
+- **Messier's legacy** — why 18th-century comet hunter Charles Messier cataloged "fuzzy objects" that became the most popular deep sky targets. Historical context for observing programs.
 
 ## Common Failure Modes
 1. **"More magnification = better view"**
@@ -44,7 +44,7 @@ Difficulty peaks:
 
 2. **"Deep sky objects look like Hubble photos"**
    - The "Hubble disappointment" — students expect colorful, detailed nebulae and galaxies but see faint, gray smudges through eyepieces.
-   - **Correction**: Set expectations early. Explain that: (a) color requires lots of light (human eyes don't see color in dim light), (b) long camera exposures accumulate light that eyes can't, (c) the reward is seeing photons that traveled millions of years to
+   - **Correction**: Set expectations early. Explain that: (a) color requires lots of light (human eyes don't see color in dim light), (b) long camera exposures accumulate light that eyes can't, (c) the reward is seeing photons that traveled millions of years to reach your eye. Show examples of realistic eyepiece sketches vs photographs.
 
 ## Vocabulary
 Key terms for this domain: celestial sphere, diurnal motion, rotation vs revolution, angular measurement, degrees and arcminutes, hand techniques, ecliptic, seasonal constellations, Earth's orbit, naked-eye limiting magnitude, Andromeda galaxy, star clusters, Milky Way, light pollution, dark adaptation (and 88 more).

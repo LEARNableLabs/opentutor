@@ -43,7 +43,7 @@ Difficulty peaks:
 
 2. **"All ice is at 0°C (32°F)"** — Many assume glacier ice is uniformly at the melting point. Reality: polar ice can be -30°C internally; only temperate glaciers have ice at the pressure melting point throughout. Correction: Introduce thermal regimes early and distinguish between temperate, polythermal, and polar glaciers.
 
-3. **"Mass balance = advance/retreat"** — Students conflate mass balance with geometric change. Reality: a glacier can have positive mass balance but still retreat if flow velocity decreases, or vice versa. Correction: Carefully sepa
+3. **"Mass balance = advance/retreat"** — Students conflate mass balance with geometric change. Reality: a glacier can have positive mass balance but still retreat if flow velocity decreases, or vice versa. Correction: Carefully separate mass balance (accumulation - ablation) from dynamic response (flow adjustment to mass changes).
 
 ## Vocabulary
 Key terms for this domain: glacier definition, ice deformation, viscous flow, ice crystal structure, hydrogen bonding, ice Ih, firn densification, pressure sintering, air bubble closure, geothermal heat flux, surface temperature forcing, thermal regime, crystal structure, densification, thermal properties (and 59 more).

@@ -37,7 +37,7 @@ Difficulty peaks:
 
 - **"The Log-Structured Merge-Tree paper"** — Original O'Neil et al. 1996 paper. Historical context for lessons 10-13. Written before SSD era but surprisingly prescient.
 
-- **"Zone maps and small materialized aggregates"** — Column-store optimization techniques. Mention during les
+- **"Zone maps and small materialized aggregates"** — Column-store optimization techniques. Mention during lesson 4 (row vs column) or lesson 27 (materialized views).
 
 ## Common Failure Modes
 1. **"Indexes always make queries faster"** — Students miss that indexes have maintenance costs and can hurt performance on write-heavy workloads or when selectivity is poor. Correct by showing an index scan that's slower than a sequential scan, and discussing the break-even point.
@@ -46,7 +46,7 @@ Difficulty peaks:
 
 3. **"The optimizer always picks the fastest plan"** — Students assume optimizers are omniscient. In reality, cardinality estimation errors, outdated statistics, and missing indexes cause suboptimal plans. Show examples where manual hints or index creation fix slow queries.
 
-4. **"Hash joins are always faster than nested loop joins"** — True for large inputs, but nested loop joins can be optimal for small tables or when one side 
+4. **"Hash joins are always faster than nested loop joins"** — True for large inputs, but nested loop joins can be optimal for small tables or when one side has high selectivity. The optimizer's cost model knows this; students often don't.
 
 ## Vocabulary
 Key terms for this domain: storage abstraction, pages, slotted pages, I/O costs, sequential vs random access, SSD vs HDD, index structures, heap files, clustered vs unclustered, row-oriented storage, column-oriented storage, OLTP vs OLAP, B-tree structure, node fanout, tree height (and 67 more).

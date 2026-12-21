@@ -42,7 +42,8 @@ This field covers reinforcement learning, with applications across theory and pr
 
 3. **"Q-learning learns the Q-values for the policy it follows"**
    - Why students think this: Confusing Q-learning with SARSA
-   - The truth: Q-le
+   - The truth: Q-learning is OFF-policy — it learns optimal Q-values regardless of the behavior policy. This is its superpower and its curse (enables learning from random exploration but causes instability with function approximation).
+   - How to correct: Walk through the update equations side-by-side. Show SARSA uses the next action actually taken, Q-learning uses max over actions.
 
 ## Vocabulary
 Key terms for this domain: agent-environment interaction, trial and error, delayed rewards, Markov Decision Processes, states, actions, rewards, transition dynamics, returns, discounting, episodic vs. continuing tasks, policies, value functions, optimal policy, Bellman optimality equation (and 79 more).

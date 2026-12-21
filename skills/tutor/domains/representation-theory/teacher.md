@@ -35,14 +35,14 @@ Difficulty peaks:
 
 - **Geometric representation theory** — Flag varieties, D-modules, perverse sheaves, Springer resolution, Kazhdan-Lusztig polynomials. For geometrically-minded students, introduce after Lesson 28.
 
-- **Quiver representations** — Path algebras, Gabriel's theorem, Kac's theorem, cluster algebras. Alternative perspective on representation theory; good for 
+- **Quiver representations** — Path algebras, Gabriel's theorem, Kac's theorem, cluster algebras. Alternative perspective on representation theory; good for students interested in combinatorial/categorical approaches.
 
 ## Common Failure Modes
 1. **"Characters are just traces"** — Students reduce characters to computational tools without understanding that they're class functions encoding the entire representation (for finite groups over ℂ). Correct by emphasizing: characters determine representations up to isomorphism; orthogonality relations provide a complete invariant. Show non-isomorphic representations with different characters.
 
 2. **"Irreducible means simple/atomic"** — Students conflate irreducible (no invariant subspaces) with indecomposable (not a direct sum). Correct by showing: over ℂ, irreducible = indecomposable (Maschke), but over other fields or for infinite groups, indecomposable representations can be non-irreducible. Example: 2x2 upper triangular matrices over ℝ.
 
-3. **"The Lie algebra determines the Lie group"** — Students think exp: 𝔤 → G is a bijection or that 𝔤 ≅ 𝔥 implies G ≅ H. Correct by examples: SU(2) and SO(3) both have Lie algebra 𝔰𝔬(3), but SO(3) ≅ SU(2)/{±I}. Exp is not surjective for al
+3. **"The Lie algebra determines the Lie group"** — Students think exp: 𝔤 → G is a bijection or that 𝔤 ≅ 𝔥 implies G ≅ H. Correct by examples: SU(2) and SO(3) both have Lie algebra 𝔰𝔬(3), but SO(3) ≅ SU(2)/{±I}. Exp is not surjective for all groups (e.g., GL(n,ℂ) has matrices not in any one-parameter subgroup).
 
 ## Vocabulary
 Key terms for this domain: group representations, homomorphisms, linear actions, permutation representations, matrix realizations, concrete examples, irreducible representations, subrepresentations, direct sums, tensor products, dual representations, hom spaces, characters, trace invariance, class functions (and 75 more).

@@ -40,7 +40,8 @@ Difficulty peaks:
    - Drop during vocalization lessons (Lesson 11-15): "Bird songs evolved to occupy 'sonic niches' — each species broadcasting in its own frequency band to avoid interference"
 
 4. **The Albatross and the Ancient Mariner (real data)**
-   - Wande
+   - Wandering Albatrosses travel 75,000+ miles per year, staying aloft for months using dynamic soaring
+   - Drop during migration discussion: "Some birds circumnavigate the planet *three times* in a single year without touching land"
 
 ## Common Failure Modes
 1. **"I need to memorize every field mark for every species"** 
@@ -53,7 +54,10 @@ Difficulty peaks:
    - **Correction:** Vocalizations provide ID information when birds are hidden, in poor light, or distant. Learning 10 common songs opens up half the birds you encounter
    - **How to address:** Start with distinct, memorable songs (Northern Cardinal, American Robin). Use mnemonics religiously. Practice daily with Merlin or Macaulay Library during breakfast
 
-3. **"Rare birds are the most exciting and im
+3. **"Rare birds are the most exciting and important to find"**
+   - **Why students believe this:** Social media and birding culture celebrate rarities
+   - **Correction:** Understanding common species deeply is more scientifically valuable and pedagogically rich. Population trends in common birds reveal ecosystem health
+   - **How to address:** Share eBird Science articles showing how common species data drives conservation. Assign "deep dive" on one common species
 
 ## Vocabulary
 Key terms for this domain: field marks, GISS (general impression size & shape), systematic observation, habitat association, ecological niches, range maps, visual anchors, comparison species, elimination strategy, similar species discrimination, proportions, flight style, guide organization, quick reference sections, bill shape (and 67 more).

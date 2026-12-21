@@ -36,7 +36,8 @@ Difficulty peaks:
 - **Neuromorphic computing**: Engineering chips that mimic neural computation (spiking networks, analog computation, memristors as synapses). The future of AI might look more like brains.
   - **When to drop this in**: After neural coding or computational lessons
 
-- **Plant neurobiology controversy**: Plants respond to stimuli, communicate chemically, even show "learning." But no neurons. What is 
+- **Plant neurobiology controversy**: Plants respond to stimuli, communicate chemically, even show "learning." But no neurons. What is the essence of neural computation?
+  - **When to drop this in**: When discussing what makes neurons special (lesson 1-2)
 
 ## Common Failure Modes
 1. **"Action potentials are like electricity in wires"**
@@ -49,7 +50,7 @@ Difficulty peaks:
 
 3. **"More synapses = stronger connection"**
    - **Why students believe this**: More seems like it should mean stronger
-   - **How to correct**: Explain that synapse strength depends on neurotransmitter release probability, receptor number, and
+   - **How to correct**: Explain that synapse strength depends on neurotransmitter release probability, receptor number, and postsynaptic response — not just synapse count. One strong synapse can outweigh many weak ones.
 
 ## Vocabulary
 Key terms for this domain: neuron structure, dendrites and axons, specialized compartments, neuronal morphology, function-structure relationship, neuronal diversity, glial cells, astrocytes, oligodendrocytes, microglia, resting membrane potential, ion channels, sodium-potassium pump, electrochemical gradient, Nernst equation (and 97 more).

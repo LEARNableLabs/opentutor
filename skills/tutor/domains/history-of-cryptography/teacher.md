@@ -41,7 +41,9 @@ This field covers history of cryptography — from caesar to enigma, with applic
    - **How to correct:** Show that polyalphabetic ciphers raise the bar but don't eliminate statistical attacks. Demonstrate Kasiski test on a short Vigenère message.
 
 3. **"Enigma was unbreakable because of astronomical key space"**
-   - **Why students 
+   - **Why students think this:** The numbers are impressive (158,962,555,217,826,360,000 settings).
+   - **Why it's wrong:** Key space alone doesn't guarantee security. Design flaws (reflector involution, no letter encrypts to itself) and operational mistakes (repeated message keys) created vulnerabilities.
+   - **How to correct:** Compare Enigma's key space to modern cryptography (AES-128 has ~10^38 keys), then show how design weaknesses matter more than raw numbers.
 
 ## Vocabulary
 Key terms for this domain: caesar cipher, substitution, military cryptography, key space, brute force, cipher strength, monoalphabetic substitution, general substitution cipher, key complexity, frequency analysis, letter distribution, cryptanalysis, transposition ciphers, scytale, columnar transposition (and 60 more).

@@ -34,7 +34,7 @@ This field covers constructed languages — from esperanto to toki pona, with ap
 
 3. **"A posteriori means 'easy to learn'"** — Students confuse "based on existing languages" with "easy." Interlingua may look familiar to Romance speakers but is still a full language to learn. Clarify in Lessons 10-13 that familiarity helps but doesn't eliminate learning effort.
 
-4. **"Toki Pona is just 120 words, so it's trivial"** — The minimalism is actually cognitively 
+4. **"Toki Pona is just 120 words, so it's trivial"** — The minimalism is actually cognitively demanding because you must constantly construct meaning through composition. "jan pona mi" could mean "my friend," "my ally," "good person of mine," etc. Emphasize in Lesson 14 that simplicity in inventory creates complexity in usage.
 
 ## Vocabulary
 Key terms for this domain: constructed languages, auxlangs, artistic languages, philosophical languages, taxonomies, Wilkins, modern conlangs, media conlangs, language learning, a posteriori, a priori, auxlangs vs artlangs, phonology, phonotactics, phonetic inventory (and 61 more).

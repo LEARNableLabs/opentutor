@@ -35,7 +35,7 @@ Difficulty peaks:
 
 - **Time in Google Spanner** — Spanner's TrueTime uses GPS and atomic clocks to bound clock uncertainty, enabling external consistency. Mind-bending example of using hardware to sidestep distributed systems problems. Timing: Lesson 3-4.
 
-- **Microservices and distributed monoliths** — The shift from monoliths to microservices creates distributed systems problems (network calls instea
+- **Microservices and distributed monoliths** — The shift from monoliths to microservices creates distributed systems problems (network calls instead of function calls). Cautionary tale about accidental complexity. Timing: Lesson 1.
 
 ## Common Failure Modes
 1. **"The network is reliable"** — Students often assume messages always arrive, in order, without delay. Counter this early with concrete examples of packet loss, reordering, and arbitrary delays. Make network unreliability visceral, not theoretical.
@@ -44,7 +44,7 @@ Difficulty peaks:
 
 3. **"Strong consistency is always better"** — Students often think eventual consistency is just "worse" rather than a deliberate tradeoff for availability and performance. Use CAP theorem to frame this as an engineering choice, not a quality hierarchy.
 
-4. **"Consensus is just voting"** — Consensus algorithms look like "majority vote" on the surface, but students miss the subtlety of handling failures, message delays, and split votes. Emphasize that the hard part is making progress despite arbitrary delays and 
+4. **"Consensus is just voting"** — Consensus algorithms look like "majority vote" on the surface, but students miss the subtlety of handling failures, message delays, and split votes. Emphasize that the hard part is making progress despite arbitrary delays and crashes.
 
 ## Vocabulary
 Key terms for this domain: scalability, fault tolerance, geography, fallacies of distributed computing, network unreliability, latency, physical clocks, clock skew, NTP, logical clocks, Lamport timestamps, happens-before, CAP theorem, tradeoffs, partition tolerance (and 89 more).

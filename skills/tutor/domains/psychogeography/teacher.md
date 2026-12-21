@@ -39,7 +39,7 @@ This field covers psychogeography — the emotional geography of cities, with ap
 
 3. **"You need to get lost to do a dérive"**
    - **Why**: Debord emphasized "disorientation" and dérives often happen in unfamiliar areas
-   - **Correction**: The goal is **re-orientation** according to emotional terrain, not lostness itself. Y
+   - **Correction**: The goal is **re-orientation** according to emotional terrain, not lostness itself. You can derive in familiar neighborhoods by attending to ambiance rather than habit.
 
 ## Vocabulary
 Key terms for this domain: psychogeography definition, emotional geography, subjective space, Situationist International, Guy Debord, 1950s Paris, May 1968, society of the spectacle, commodity fetishism, urbanism as ideology, Letterist International, Surrealism, Dadaism, avant-garde, dérive (and 77 more).

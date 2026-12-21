@@ -34,7 +34,7 @@ Difficulty peaks:
 
 - **Microtonal and xenharmonic music** — algorithmic systems don't assume 12-tone equal temperament. Explore just intonation, Bohlen-Pierce scale, arbitrary tunings. Drop in during lesson 5 (Markov chains) — what happens when you train on non-Western scales?
 
-- **Algorithmic improvisation** — systems that 
+- **Algorithmic improvisation** — systems that listen and respond (not just generate). Machine musicianship, interactive systems, human-computer duets. Drop in during lesson 14 (live coding intro).
 
 ## Common Failure Modes
 1. **"Algorithmic music is just random notes"**
@@ -47,7 +47,7 @@ Difficulty peaks:
 
 3. **"Live coding is performing pre-written code"**
    - **Why students think this**: They've seen demos where performers type very fast, assume it's scripted.
-   - **How to correct it**: Show v
+   - **How to correct it**: Show videos with mistakes, dead ends, improvisation. Emphasize that live coding is real-time composition. Have them try it — the struggle of coding under time pressure makes the point.
 
 ## Vocabulary
 Key terms for this domain: algorithmic composition, determinism vs randomness, generative systems, stochastic music, historical context, musical formalism, structure vs chaos, musical constraints, aesthetic decisions, pattern recognition, repetition, variation, Markov chains, state transitions, probability matrices (and 58 more).

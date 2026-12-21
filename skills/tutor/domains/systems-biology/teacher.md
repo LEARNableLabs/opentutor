@@ -36,7 +36,7 @@ These are fascinating connections to drop in when a student shows curiosity or n
 
 3. **"More connections = more important"** — High-degree hubs aren't always essential. Teach the distinction between degree centrality (many connections) and betweenness centrality (bridges between modules). Show examples where low-degree bottlenecks are more critical.
 
-4. **"Feedback always means negative feedback"** — In everyday language, "feedback" implies correction. In biology, positive feedback (amplification) is equally
+4. **"Feedback always means negative feedback"** — In everyday language, "feedback" implies correction. In biology, positive feedback (amplification) is equally important. Explicitly contrast negative (homeostasis) vs. positive (bistability, decisions) feedback early.
 
 ## Vocabulary
 Key terms for this domain: networks as graphs, nodes and edges, biological networks, network topology, small-world networks, path length, clustering coefficient, scale-free networks, degree distribution, hubs, network motifs, feed-forward loops, negative autoregulation, motif detection, biological function of motifs (and 77 more).

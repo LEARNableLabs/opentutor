@@ -42,7 +42,8 @@ Difficulty peaks:
 - **Video game case studies:** The Last of Us (dynamic music system), Dead Space (no music, all designed sound), Hellblade (binaural audio)
   - When: Lesson 16-19 (game audio implementation)
 
-- **The "W
+- **The "Wilhelm Scream"** — Most famous sound effect in film history, used as an inside joke
+  - When: Lesson 6 (Foley) or Lesson 25 (spotting) as a fun break
 
 ## Common Failure Modes
 1. **"More is better" (layering)**
@@ -57,7 +58,8 @@ Difficulty peaks:
 
 3. **"Game audio is easier than film because it loops"**
    - **Why students believe this:** They think looping means less content to create
-   - **Reali
+   - **Reality:** Game audio is harder — you need systems that stay interesting for hours, handle edge cases, and adapt in real-time
+   - **How to correct:** Have them implement a simple footstep system. They'll discover the complexity quickly
 
 ## Vocabulary
 Key terms for this domain: psychoacoustics, perception, context-dependent hearing, masking, critical bands, mix clarity, spatial audio, HRTF, binaural recording, timbre, spectral content, perceived size, proximity effect, polar patterns, mic placement (and 63 more).

@@ -36,7 +36,7 @@ This field covers social network analysis, with applications across theory and p
 
 3. **"PageRank = popularity"** — Students confuse PageRank with degree centrality. PageRank measures *endorsement quality*, not quantity. A node linked by one high-PageRank node can beat a node linked by many low-PageRank nodes. Use web page ranking examples to clarify.
 
-4. **"Communities are ground t
+4. **"Communities are ground truth"** — Students expect community detection to reveal "the" partition. Emphasize that communities are *interpretive tools* — different algorithms, resolutions, and objectives give different answers. Communities are like lenses for exploration, not objective facts to discover.
 
 ## Vocabulary
 Key terms for this domain: network thinking, relational data, graph representation, adjacency matrix, edge list, adjacency list, data structures, directed graphs, in-degree, out-degree, network visualization, weighted networks, edge attributes, multigraphs, network construction (and 63 more).

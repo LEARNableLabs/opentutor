@@ -36,7 +36,7 @@ This field covers econometrics, with applications across theory and practice.
 
 3. **"More variables = better model"** — students throw in every available variable to "increase R-squared." They don't realize: (a) multicollinearity reduces precision, (b) bad controls (mediators, colliders) introduce bias, (c) overfitting harms prediction. Teach adjusted R-squared, AIC/BIC, and the danger of data mining.
 
-4. **"Heteroskedasticity biases my coefficients"** — students panic when they see heterosk
+4. **"Heteroskedasticity biases my coefficients"** — students panic when they see heteroskedasticity and think their estimates are wrong. Clarify: OLS coefficients are still unbiased/consistent, only standard errors are affected. Solution: robust SEs, not re-estimation.
 
 ## Vocabulary
 Key terms for this domain: observational data, causal inference, econometric goals, unbiasedness, consistency, efficiency, hypothesis testing, p-values, statistical significance, correlation vs causation, confounding, randomization, ordinary least squares, minimization, fitted values (and 62 more).

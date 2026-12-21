@@ -35,7 +35,7 @@ Difficulty peaks:
 
 - **Paleontology and climate science** — Past warm periods (PETM, Cretaceous hothouse) inform climate projections. Ice core data, foram isotopes, tree rings — these are "fossils" of climate.
 
-- **Philosophy of historical science** — Can we test hypotheses about unrepeatable past events? How do impact craters, iridium layers, and tsunami deposi
+- **Philosophy of historical science** — Can we test hypotheses about unrepeatable past events? How do impact craters, iridium layers, and tsunami deposits build a converging case? Discuss inference to best explanation.
 
 ## Common Failure Modes
 1. **"Fossils are rare lucky finds"** — Students underestimate how systematic fossil discovery is. Modern paleontology uses predictive models based on geology, ancient environments, and sampling theory. Correct by discussing prospecting strategies and the Paleobiology Database as a quantitative resource.
@@ -44,7 +44,7 @@ Difficulty peaks:
 
 3. **"Evolution proceeds linearly toward increasing complexity"** — Deep-rooted misconception. Emphasize branching trees, dead-end lineages, and the role of contingency. Gould's *Wonderful Life* argument helps: replay the tape of life and you get different outcomes.
 
-4. **"Dinosaurs are extinct
+4. **"Dinosaurs are extinct"** — Birds *are* dinosaurs (clade Dinosauria is paraphyletic without them). Many students learned outdated taxonomy. Make this explicit early and use it to teach phylogenetic thinking vs. Linnaean ranks.
 
 ## Vocabulary
 Key terms for this domain: fossilization processes, taphonomy, preservation bias, taphonomic bias, sampling, fossilization conditions, relative dating, absolute dating, radiometric methods, stratigraphy, trace fossils, ichnology, behavior preservation, phylogenetics, cladistics (and 84 more).

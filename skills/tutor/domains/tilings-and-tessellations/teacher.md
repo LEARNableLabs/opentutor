@@ -40,7 +40,7 @@ This field covers tilings and tessellations — penrose, wang, and aperiodic ord
 
 3. **"Wang tiles are about colors"**
    - Why students get this wrong: They're usually presented with colored edges
-   - How to correct: Colors are just labels representing any matching constraint (shapes, symbols, numbers). The mathematics is about edge compatibility, not
+   - How to correct: Colors are just labels representing any matching constraint (shapes, symbols, numbers). The mathematics is about edge compatibility, not color per se.
 
 ## Vocabulary
 Key terms for this domain: periodic tiling, translation symmetry, fundamental domain, regular tiling, vertex configuration, angle sum constraint, wallpaper group, crystallographic restriction, symmetry classification, isohedral tiling, motif deformation, artistic tessellation, crystallographic restriction theorem, rotation orders, lattice constraints (and 66 more).

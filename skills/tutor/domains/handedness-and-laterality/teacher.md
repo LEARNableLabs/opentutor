@@ -34,7 +34,7 @@ This field covers handedness and laterality — brain asymmetry research, with a
 
 2. **"Handedness perfectly predicts language hemisphere"** — Students often assume right-handers have left-hemisphere language and left-handers have right-hemisphere language. Reality: ~95% of right-handers AND ~70% of left-handers have left-hemisphere language. Crossed dominance (atypical handedness-language mapping) is common. Show the actual prevalence data and discuss why the correlation is weaker than expected.
 
-3. **"Handedness is determined by a single gene"** — Early simplified models (e.g., Annett's right-shif
+3. **"Handedness is determined by a single gene"** — Early simplified models (e.g., Annett's right-shift theory) suggested Mendelian inheritance. Modern GWAS shows handedness is **polygenic** with small effect sizes from many genes plus environmental influences. Heritability is only ~25%. Use family studies to show incomplete concordance (two right-handed parents → ~10% left-handed children).
 
 ## Vocabulary
 Key terms for this domain: hand preference, population asymmetry, behavioral laterality, Edinburgh Handedness Inventory, laterality quotient, measurement validity, multidimensional laterality, limb preference, sensory dominance, mixed-handedness, atypical laterality, cognitive correlates, cultural attitudes, forced conversion, historical stigma (and 60 more).

@@ -35,14 +35,14 @@ Difficulty peaks:
 
 - **Hypnagogia and creativity** — Edison, Dalí, and others deliberately induced hypnagogic states for creative insights. Lucid hypnagogia is an art form. Drop during lesson 12 or 23.
 
-- **False awakenings and nested dreams** — "Inception" isn't pure fiction. Nested lucid dreams raise questions about memory and reality t
+- **False awakenings and nested dreams** — "Inception" isn't pure fiction. Nested lucid dreams raise questions about memory and reality testing. Great hook for engagement, but don't let it derail the science.
 
 ## Common Failure Modes
 1. **"Lucid dreaming is the same as dream control"** — Lucidity is metacognitive awareness ("I know I'm dreaming"), while control is volitional action ("I can fly"). You can be lucid with zero control, or have control in a semi-lucid state. Disentangle these early (lesson 8). Use the analogy of watching a movie vs. being able to pause it.
 
 2. **"The brain is completely offline during dreams"** — Many students overgeneralize frontal deactivation. In reality, only specific regions (especially dorsolateral prefrontal cortex) are suppressed during normal REM. Other areas (visual cortex, limbic system) are highly active. Frontal **re**activation is the key change in lucidity, not activation from zero.
 
-3. **"You can just will yourself to have a lucid dream"** — Induction requires systematic practice (reality testing, prospective memory training, circadian timing), not just strong intention. MILD works precisely because it's a structured mnemonic technique, not wishful thinking. Emphasize th
+3. **"You can just will yourself to have a lucid dream"** — Induction requires systematic practice (reality testing, prospective memory training, circadian timing), not just strong intention. MILD works precisely because it's a structured mnemonic technique, not wishful thinking. Emphasize the **cognitive training** aspect.
 
 ## Vocabulary
 Key terms for this domain: REM sleep architecture, phasic vs tonic REM, muscle atonia, frontal deactivation, default mode network, dorsolateral prefrontal cortex, neural correlates of consciousness, EEG signatures, eye-signal paradigm, dream recall, hippocampal encoding, acetylcholine, memory consolidation, real-time communication, Konkoly experiment (and 71 more).

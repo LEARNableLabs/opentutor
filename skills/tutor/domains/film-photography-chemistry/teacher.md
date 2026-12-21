@@ -40,7 +40,7 @@ This field covers film photography chemistry — silver halide processes, with a
 
 3. **"Fixer dissolves the image"**
    - **Why**: The word "fixer" is confusing; students think it removes silver rather than silver halides.
-   - **Correction**: Use precise language: "fixer removes *unexposed* silver halides, leaving only the developed metallic silver im
+   - **Correction**: Use precise language: "fixer removes *unexposed* silver halides, leaving only the developed metallic silver image." Show that inadequate fixing leads to purple staining, not image loss.
 
 ## Vocabulary
 Key terms for this domain: photosensitivity, silver halide crystals, reduction reactions, latent image, sensitivity specks, Gurney-Mott theory, spectral sensitization, dye sensitizers, orthochromatic vs panchromatic, grain structure, surface-to-volume ratio, T-grain vs conventional grain, emulsion layers, gelatin matrix, silver migration (and 78 more).

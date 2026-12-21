@@ -34,7 +34,11 @@ Difficulty peaks:
 - **Tim Berners-Lee's decision not to patent the web** — Single choice that enabled the modern internet economy
 - **The root DNS servers** — Only 13 logical root servers (anycast means hundreds physically); shows trust and infrastructure fragility
 - **BGP hijacking** — Pakistan accidentally broke YouTube globally in 2008 by misconfiguring BGP; shows internet fragility
-- **The Great Firewall of China** — Technical implementation of censorship via DNS filtering and IP blocking; internet as political artifa
+- **The Great Firewall of China** — Technical implementation of censorship via DNS filtering and IP blocking; internet as political artifact
+- **IPv6 adoption lag** — IPv4 ran out in 2011, yet IPv6 adoption is ~40% in 2026; shows technical debt and path dependence
+- **Metcalfe's law** — Network value grows as n² with users; explains winner-takes-all internet platforms
+- **The end-to-end principle** — Intelligence at edges, dumb pipes in middle; philosophical foundation for net neutrality arguments
+- **Paul Baran's distributed networks** — Designed for nuclear war survivability; same topology now powers memes and cat videos
 
 ## Common Failure Modes
 1. **"The internet and the web are the same thing"** 

@@ -40,7 +40,7 @@ This field covers ceramics glazing chemistry, with applications across theory an
 
 3. **"Silica is the 'main ingredient' because it's usually the largest percentage"**
    - **Why students think this**: Silica often dominates by weight (40-60%)
-   - **How to correct**: Show that in UMF, silica is typically 2-4 
+   - **How to correct**: Show that in UMF, silica is typically 2-4 moles (in the RO₂ position) while RO fluxes sum to 1.0 by definition. Emphasize that **molar ratios matter, not weight**. Silica provides structure, but fluxes make it work.
 
 ## Vocabulary
 Key terms for this domain: glass formation, eutectic behavior, flux systems, molecular formula, weight percentage, UMF, fluxes, glass formers, stabilizers, oxide classification, recipe analysis, identifying components, flux recognition, silica network, melting point (and 69 more).

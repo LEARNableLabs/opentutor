@@ -30,14 +30,14 @@ Difficulty peaks:
 
 2. **Bradford Hill's Smoking and Lung Cancer Study** — The 1950s cohort study of British doctors that definitively linked smoking to lung cancer, despite tobacco industry denial. Introduced the "Bradford Hill criteria" for causation. Use when teaching causal inference (lesson 21) to show how criteria are applied in practice.
 
-3. **Thalidomide Disaster** — A "safe" morning sickness drug caused severe birth defects in 10,000+ babies in the 1950s-60s. Led to modern drug safety regulations and recognition that absence of evidence ≠ evidence of safety. Illustrates the value 
+3. **Thalidomide Disaster** — A "safe" morning sickness drug caused severe birth defects in 10,000+ babies in the 1950s-60s. Led to modern drug safety regulations and recognition that absence of evidence ≠ evidence of safety. Illustrates the value of case-control studies (rare outcome, quick investigation). Drop in when teaching case-control designs (lesson 7).
 
 ## Common Failure Modes
 1. **Incidence and prevalence are interchangeable** — Students use these terms loosely without recognizing the fundamental difference. Incidence measures risk of developing disease; prevalence measures disease burden. Chronic non-lethal diseases (diabetes) have prevalence >> incidence. Acute lethal diseases (rabies) have incidence >> prevalence. Prevalence = incidence × average duration. Use concrete examples: "Why does the prevalence of the common cold at any moment seem low despite everyone getting multiple colds per year?"
 
 2. **Odds ratios are just "different" from risk ratios** — Students memorize that cohorts give RR and case-controls give OR, but don't understand why. The sampling mechanism matters: in case-controls, you fix the number of cases and controls, so you cannot estimate disease risk. But when disease is rare (<10%), OR ≈ RR mathematically. Work through the algebra to show this approximation.
 
-3. **Confounding means any third variable related to exposure and disease** 
+3. **Confounding means any third variable related to exposure and disease** — Many students think smoking is a confounder of the alcohol-liver disease relationship because smokers drink more and smoking harms the liver. But smoking is likely on the causal pathway (alcohol → smoking → liver disease) or shares common causes, not a true confounder. Draw causal diagrams explicitly to distinguish confounders, mediators, colliders, and effect modifiers.
 
 ## Vocabulary
 Key terms for this domain: descriptive epidemiology, person-place-time, epidemic curves, prevalence, incidence, disease frequency measures, incidence rate, person-time, mortality rate, outbreak characterization, disease surveillance, cohort studies, prospective design, exposure ascertainment, prevalence vs incidence (and 67 more).

@@ -53,7 +53,7 @@ These are fascinating tangents to drop in when appropriate:
 2. **"Lexing and parsing are the same thing"**
    - **Why students think this**: Both deal with reading source code and breaking it into pieces.
    - **The reality**: Lexing handles regular structure (tokens), parsing handles recursive structure (syntax trees). Different computational models (finite automata vs pushdown automata).
-   - **How to correct**: Show a grammar that can't be lexed (nested comments), and a token pa
+   - **How to correct**: Show a grammar that can't be lexed (nested comments), and a token pattern that doesn't need parsing (keywords). Emphasize: lexing = words, parsing = sentences.
 
 ## Vocabulary
 Key terms for this domain: compilation vs interpretation, ahead-of-time vs JIT, compiler pipeline overview, lexical analysis, parsing, semantic analysis, code generation, optimization, tokens, lexemes, pattern matching, regular expressions, finite automata, DFA vs NFA, limitations of regular languages (and 92 more).

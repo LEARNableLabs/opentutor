@@ -36,7 +36,7 @@ This field covers weather forecasting — reading clouds and pressure systems, w
 
 2. **"Pressure determines everything — once I read the pressure I can forecast"**
    - **Why students get this wrong**: Pressure is objective and numerical (995 mb), while cloud interpretation feels subjective. Students gravitate toward the "hard data."
-   - **How to correct**: Show cases where pressure tendency contradicts current pressure (rising pressure with clouds clearing vs. falling pressure with clear skies about to cloud over). Clouds often lead pressure changes by 6-12 hours — they
+   - **How to correct**: Show cases where pressure tendency contradicts current pressure (rising pressure with clouds clearing vs. falling pressure with clear skies about to cloud over). Clouds often lead pressure changes by 6-12 hours — they're the early warning system.
 
 ## Vocabulary
 Key terms for this domain: cloud classification, atmospheric stability, WMO system, stratus, stratocumulus, cumulus, fog, altocumulus, altostratus, mid-level moisture, cirrus, cirrostratus, cirrocumulus, ice crystals, cumulonimbus (and 72 more).

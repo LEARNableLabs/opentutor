@@ -35,7 +35,7 @@ Difficulty peaks:
 
 - **Hesperus/Phosphorus as Necessary A Posteriori** — The identity statement "Hesperus is Phosphorus" is necessarily true (if true at all) but was discovered empirically. Perfect case for lesson 27 and connects back to lesson 1
 
-- **Donnellan's Referential
+- **Donnellan's Referential/Attributive Distinction** — Definite descriptions can be used referentially (to talk about a particular individual) or attributively (whoever satisfies the description). Complicates Russell's theory. Good for lesson 5 or lesson 10
 
 ## Common Failure Modes
 1. **"Sense and reference are the same as connotation and denotation"**
@@ -48,7 +48,7 @@ Difficulty peaks:
 
 3. **"Kripke proved descriptivism is false"**
    - Why students get this wrong: Modal arguments are compelling and often presented as decisive
-   - How to correct: Kripke provided st
+   - How to correct: Kripke provided strong counterexamples, but sophisticated descriptivist responses exist (metalinguistic descriptivism, reference fixing vs. meaning). Present as an ongoing debate, not a settled victory
 
 ## Vocabulary
 Key terms for this domain: sense vs. reference, cognitive significance, informative identity, empty names, existence presuppositions, fictional reference, compositionality, semantic structure, Frege's principle, use-mention distinction, quotation, metalanguage, singular terms, predicates, referential vs. attributive use (and 66 more).

@@ -33,7 +33,7 @@ Difficulty peaks:
   
 - **Why does grapefruit juice interact with so many drugs?** — when to introduce: during CYP450 discussion (lesson 8). Connection: grapefruit irreversibly inhibits CYP3A4 in gut wall, increasing bioavailability of substrates (statins, immunosuppressants). Real-world relevance high
   
-- **Naloxone saves lives** — when to introduce: during agonist/antagonist (lesson 4) or real-world opioid discussion. Connection: competitive antagonist reverses opioid overdose by displacing agonist from 
+- **Naloxone saves lives** — when to introduce: during agonist/antagonist (lesson 4) or real-world opioid discussion. Connection: competitive antagonist reverses opioid overdose by displacing agonist from receptor. Current public health urgency
 
 ## Common Failure Modes
 1. **"More drug = more effect, always"**
@@ -49,7 +49,7 @@ Difficulty peaks:
 3. **"Potency = efficacy"**
    - **Why students think this:** Confuse "how much" with "how well"
    - **Why it's wrong:** Potent drug (low EC50) may have low efficacy (low Emax); efficacious drug may be less potent
-   - **Correct
+   - **Correction:** Graph two drugs: Drug A (potent, low efficacy) vs. Drug B (less potent, high efficacy). Clinical example: morphine (high efficacy analgesic) vs. codeine (lower efficacy)
 
 ## Vocabulary
 Key terms for this domain: drug definition, therapeutic vs toxic effects, selectivity, therapeutic index, safety margin, risk-benefit analysis, molecular recognition, binding specificity, drug-receptor interaction, agonists, antagonists, partial agonists, inverse agonists, agonists vs antagonists, therapeutic index review (and 91 more).

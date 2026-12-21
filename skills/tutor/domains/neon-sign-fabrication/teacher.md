@@ -34,7 +34,7 @@ Difficulty peaks:
 
 - **Uranium glass and fluorescence** — Before phosphors, uranium glass created green glow. Interesting historical parallel and introduces fluorescence concept before lesson 15.
 
-- **Plasma physics connections** — Glow discharge is a low-temperature plasma; same physics governs fusion research and spacecraft propulsion. Drop during lesson 12-13 for students i
+- **Plasma physics connections** — Glow discharge is a low-temperature plasma; same physics governs fusion research and spacecraft propulsion. Drop during lesson 12-13 for students interested in broader applications.
 
 ## Common Failure Modes
 1. **"Glass has a melting point like ice"** — Students expect a sharp solid-to-liquid transition. Glass is an amorphous solid with a gradual glass transition temperature (Tg). Corrected by showing viscosity curves and emphasizing the working range concept (lesson 2).
@@ -43,7 +43,7 @@ Difficulty peaks:
 
 3. **"Thicker glass is stronger for tight bends"** — Thicker walls increase rigidity, making tight bends *harder* without collapse. Thin-walled tubing allows tighter radii. Corrected by discussing wall thickness vs. bend radius relationships (lesson 6).
 
-4. **"Neon signs stay lit by continuous high voltage"** — Breakdown voltage (6-15 kV) initiates discharge; sustaining voltage (60-100V per foot) maintains it. Vastly different regimes. Corrected by
+4. **"Neon signs stay lit by continuous high voltage"** — Breakdown voltage (6-15 kV) initiates discharge; sustaining voltage (60-100V per foot) maintains it. Vastly different regimes. Corrected by demonstrating current-voltage curves and transformer action (lessons 12, 19).
 
 ## Vocabulary
 Key terms for this domain: glass composition, thermal expansion, borosilicate properties, glass transition temperature, viscosity, working range, thermal stress, annealing, strain patterns, lead glass, borosilicate, coefficient of thermal expansion, crossfire burners, ribbon burners, flame chemistry (and 59 more).

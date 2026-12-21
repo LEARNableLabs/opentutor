@@ -34,14 +34,14 @@ Difficulty peaks:
 
 - **Prediction markets for law** — can we use betting markets to aggregate information about legal outcomes? Connects to information economics, wisdom of crowds. Fun real-world example: betting on Supreme Court decisions.
 
-- 
+- **Law and economics of privacy** — externalities from data sharing, property rights in personal information, behavioral biases in consent. Timely application that synthesizes multiple concepts.
 
 ## Common Failure Modes
 1. **"Economics is just about money"** — Students often think economic analysis only considers financial costs/benefits. Emphasize that economics studies *all* incentives: reputational, psychological, social. Utility functions can include fairness, altruism, revenge.
 
 2. **"The Coase theorem means law doesn't matter"** — This is the #1 misconception. Students latch onto "outcome is efficient regardless of initial allocation" and miss "when transaction costs are zero." Real-world transaction costs (bargaining, enforcement, information asymmetry) mean law *does* matter. Use examples where Coase applies (two neighbors and a barking dog) vs. where it doesn't (thousands of pollution victims).
 
-3. **"Efficient breach means we want people to break contracts"** — Students confuse *descriptive* efficiency with *normative* endorsement. Clarify: efficient breach with expectation damages makes the breacher internalize the harm, so they only breach when it's socially valuable. It's not a license to
+3. **"Efficient breach means we want people to break contracts"** — Students confuse *descriptive* efficiency with *normative* endorsement. Clarify: efficient breach with expectation damages makes the breacher internalize the harm, so they only breach when it's socially valuable. It's not a license to break promises.
 
 ## Vocabulary
 Key terms for this domain: positive vs normative analysis, efficiency as a goal, law and economics origins, Pareto efficiency, Kaldor-Hicks efficiency, wealth maximization, property rights, externalities, tragedy of the commons, open access, Coase theorem, transaction costs, bargaining, initial allocation, Coase theorem application (and 75 more).

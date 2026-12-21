@@ -44,7 +44,7 @@ Fascinating tangents to deploy strategically:
    - Drop when introducing RRT
    - RRT's bias explained: nearest-neighbor selects based on Voronoi regions, so larger regions are more likely sampled
    - Connects to computational geometry and probability theory
-   - Explains why RRT
+   - Explains why RRT explores so efficiently
 
 ## Common Failure Modes
 1. **"Inverse kinematics is just algebra"**
@@ -59,7 +59,8 @@ Fascinating tangents to deploy strategically:
 
 3. **"Configuration space is always R^n for n joints"**
    - Why students think this: True for simple manipulators without constraints
-   - Reality: Closed kinematic chains,
+   - Reality: Closed kinematic chains, mobile robots, and systems with constraints have more complex C-spaces (quotient spaces, manifolds)
+   - How to correct: Show a four-bar linkage where C-space is a torus, or a mobile robot where C-space is SE(2)
 
 ## Vocabulary
 Key terms for this domain: rigid body transformations, rotation matrices, homogeneous coordinates, forward kinematics, Denavit-Hartenberg parameters, product of exponentials, inverse kinematics, analytical solutions, geometric approaches, multiple solutions, numerical inverse kinematics, Jacobian pseudoinverse, iterative methods, Jacobian matrix, velocity kinematics (and 79 more).
