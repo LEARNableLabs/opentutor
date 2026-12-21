@@ -25,7 +25,10 @@ describe('a grade written twice', () => {
   it.each([
     ['a loose clue with a stray closing tag', `${ASSESS}\n{"clue":"Say the dependence plainly."}</assessment>\n\nGood. Which wins?`, 'Good. Which wins?'],
     ['a loose clue with no tag', `${ASSESS}{"clue":"Say it plainly."}\nGood.`, 'Good.'],
-    ['a loose clue after the reply', `${ASSESS}\nGood.{"clue":"Say it plainly."}</assessment> Why?`, 'Good. Why?'],
+    ['a loose clue after the reply', `${ASSESS}\nGood. {"clue":"Say it plainly."}</assessment> Why?`, 'Good.  Why?'],
+    ['a loose clue between paragraphs', `${ASSESS}\nGood.\n\n{"clue":"x"}\nNext question?`, 'Good.\n\n\nNext question?'],
+    ['a stray closing tag', `${ASSESS}\nGood.</assessment> Why?`, 'Good. Why?'],
+    ['a later bare score on its own line', `${ASSESS}\nGood. Why?\n\n<assessment>{"score":0.5}</assessment>\nNearly.`, 'Good. Why?'],
     ['an unreadable later grade', `${ASSESS}\nGood.\n\n<assessment>{"understanding":"full","score`, 'Good.'],
     ['a bare repeat on its own line', `${ASSESS}\n<assessment>{"score":0.9}</assessment>\nGood.`, 'Good.'],
     ['a second attempt below the reply', `${ASSESS}\nGood. Which wins?\n\n${again}\n\nNearly. Which one wins?`, 'Good. Which wins?'],
@@ -36,7 +39,7 @@ describe('a grade written twice', () => {
     }
   });
 
-  it.each(['{"price": 3} is JSON.', '<assessment>{"score":0.5}</assessment> is valid XML.', 'Fine: <assessment>{"score":0.5}</assessment> is valid XML.', 'Use {"score": 0.5} here.', '<b>Good</b> work.', 'See <assessment>{"score":0.5}</assessment> as an example.', '<assessment type="essay">Write it.</assessment> is valid XML.'])(
+  it.each(['{"price": 3} is JSON.', '<assessment>{"score":0.5}</assessment> is valid XML.', 'Fine: <assessment>{"score":0.5}</assessment> is valid XML.', 'Use {"score": 0.5} here.', '<assessment>{"payload":{"clue":"x"}}</assessment> is valid XML.', 'See <assessment>{"score":0.5}</assessment> in a sentence.', '<b>Good</b> work.', 'See <assessment>{"score":0.5}</assessment> as an example.', '<assessment type="essay">Write it.</assessment> is valid XML.'])(
     'still shows what the tutor meant to show: %s', (reply) => {
       expect(parseAssessment(`${ASSESS}\n${reply}`).visible).toBe(reply);
       expect(streamThrough([...`${ASSESS}\n${reply}`])).toBe(reply);
@@ -329,6 +332,8 @@ describe('withoutClosingQuestion', () => {
     ['Good work: which case breaks it?', ''],
     ['Well done. You named the rule, so which case breaks it?', 'Well done. You named the rule.'],
     ['All settled.', 'All settled.'],
+    ['Your answer is correct — how would you explain it, and what comes next?', 'Your answer is correct.'],
+    ['Nice work, you named the rule, which case breaks it?', 'Nice work, you named the rule.'],
     ['You used it well. So which one wins, and why?', 'You used it well.'],
   ])('%s', (text, kept) => expect(withoutClosingQuestion(text)).toBe(kept));
 });
