@@ -35,7 +35,7 @@ Difficulty peaks:
   
 - **The bouba-kiki effect** — Everyone tends to match round shapes with "bouba" and spiky shapes with "kiki," suggesting universal cross-modal mappings. Great contrast to idiosyncratic synesthetic associations when discussing normal vs. synesthetic cross-modal perception
   
-- **Kandinsky, Nabokov, Messiaen** — Famous synesth
+- **Kandinsky, Nabokov, Messiaen** — Famous synesthetic artists. Drop examples when discussing creativity, but be cautious about overstating the creativity link
 
 ## Common Failure Modes
 1. **"Synesthesia is just vivid imagination or metaphor"**
@@ -47,7 +47,8 @@ Difficulty peaks:
    - How to correct: Distinguish typical multisensory integration (adaptive, universal, temporal-spatial binding) from synesthesia (idiosyncratic, automatic, inducer-specific). Use the McGurk effect as a foil — it affects everyone the same way; synesthesia doesn't
 
 3. **"Brain imaging proves how synesthesia works"**
-   - Why students get this wrong: fMRI "lights up" imagery
+   - Why students get this wrong: fMRI "lights up" imagery makes causation seem obvious
+   - How to correct: Emphasize that activation patterns are correlational. Cross-activation and disinhibited feedback both predict V4 activation. Need converging evidence from DTI, genetics, training studies, and developmental trajectories to distinguish mechanisms
 
 ## Vocabulary
 Key terms for this domain: synesthesia definition, phenomenological reports, inducer-concurrent pairs, test-retest consistency, Synesthesia Battery, automatic binding, grapheme-color synesthesia, individual differences, consistency within individuals, lexical-gustatory, mirror-touch, spatial sequences, personification, qualia, conscious experience (and 63 more).

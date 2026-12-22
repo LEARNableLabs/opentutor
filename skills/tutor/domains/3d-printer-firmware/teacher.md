@@ -40,7 +40,7 @@ This field covers 3d printer firmware — motion planning and kinematics, with a
 
 3. **"Cartesian printers just send G-code coordinates directly to motors"**
    - **Why students think this:** The 1:1 mapping seems trivial
-   - **How to correct:** Even simple Cartesian systems need coordinate transfor
+   - **How to correct:** Even simple Cartesian systems need coordinate transformation (work vs machine coordinates), unit conversion (mm/s to steps/s), and multi-axis synchronization
 
 ## Vocabulary
 Key terms for this domain: stepper motors, step/direction signals, microstepping, interrupt-driven control, real-time constraints, timer precision, G-code parsing, coordinate transformation, feed rate calculation, teaching synthesis, motor control recap, inertia, resonance, physical constraints, stepper recap (and 57 more).

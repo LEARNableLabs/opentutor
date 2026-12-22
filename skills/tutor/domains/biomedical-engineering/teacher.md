@@ -35,7 +35,8 @@ This field covers biomedical engineering — prosthetics and implants, with appl
 2. **"Prosthetics just replace lost limbs"**
    - Students treat prosthetics as simple mechanical substitutes rather than part of a complex human-device system. They miss the socket-limb interface, the cognitive load of novel control schemes, the role of rehabilitation, and the psychosocial aspects. Correct this early (lesson 8 on socket design, lesson 10 on body-powered devices) by highlighting the **entire system**: residual limb + socket + device + user learning + clinical support.
 
-3. **"EMG sig
+3. **"EMG signals directly encode intended movements"**
+   - Students assume EMG is a clean, direct readout of motor intent, missing the reality of crosstalk, fatigue, electrode placement variability, and the need for pattern recognition. They're surprised when told users need training sessions. Correct this in lesson 11 by showing **raw vs. processed EMG** and discussing signal quality challenges. Emphasize that myoelectric control requires both good engineering (signal processing) and user adaptation.
 
 ## Vocabulary
 Key terms for this domain: biocompatibility, corrosion resistance, tissue response, ISO 10993, titanium alloys, osseointegration, mechanical properties, surface treatments, gait biomechanics, ground reaction forces, joint moments, gait cycle phases, fatigue failure, stress shielding, wear debris (and 84 more).

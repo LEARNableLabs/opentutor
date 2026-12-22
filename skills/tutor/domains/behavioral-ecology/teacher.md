@@ -33,14 +33,14 @@ Difficulty peaks:
 
 - **Hawk-dove game → nuclear deterrence** — Game theory in behavioral ecology parallels Cold War strategic thinking. The ESS mixed strategy is analogous to probabilistic retaliation. Use this when covering game theory to show cross-disciplinary connections.
 
-- **Kin selection → social insects** — Hamilton developed kin selection partly to explain eusociality in hymenoptera (haplodiploid genetics makes sisters highly related). This is a rich rabbit hole for discussing extreme cooperation and reproductive altru
+- **Kin selection → social insects** — Hamilton developed kin selection partly to explain eusociality in hymenoptera (haplodiploid genetics makes sisters highly related). This is a rich rabbit hole for discussing extreme cooperation and reproductive altruism.
 
 ## Common Failure Modes
 1. **Optimization means perfection** — Students expect animals to behave optimally in all contexts, forgetting constraints, evolutionary lag, and tradeoffs. *Correction:* Emphasize that "optimal" means "best given constraints," not "perfect." Use examples of animals making "mistakes" in novel environments (e.g., moths flying into lights, birds attacking reflections) to show that adaptations are environment-specific.
 
 2. **Proximate = ultimate** — Students conflate "how" and "why" questions, or assume mechanistic explanations answer evolutionary questions. *Correction:* Use Tinbergen's four questions repeatedly. For any behavior, ask "How does it work? How does it develop? What is its function? What is its evolutionary history?" Show that complete understanding requires all four levels.
 
-3. **Animals "want" to maximize fitness** — Teleological language creeps in ("the bird wants to maximize offspring"). *Correction:* Clarify that selection shapes decision rules, not conscious goals. Ani
+3. **Animals "want" to maximize fitness** — Teleological language creeps in ("the bird wants to maximize offspring"). *Correction:* Clarify that selection shapes decision rules, not conscious goals. Animals follow evolved rules (e.g., "prefer larger prey") that happen to increase fitness on average, without representing fitness explicitly.
 
 ## Vocabulary
 Key terms for this domain: Tinbergen's four questions, proximate vs ultimate causation, levels of analysis, decision rules, heuristics, evolved mechanisms, environmental cues, optimization models, fitness currency, constraints, tradeoffs, testing optimality models, comparative method, experimental manipulation, optimal diet model (and 80 more).

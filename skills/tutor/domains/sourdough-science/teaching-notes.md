@@ -12,7 +12,7 @@ Sourdough science is uniquely suited to experiential learning because students c
 
 3. **"All Lactobacillus species are interchangeable"** — Students treat LAB as monolithic. Reality: L. sanfranciscensis thrives at 30°C and produces mild lactic acid; L. brevis is heterofermentative and makes more acetic acid and CO2. Correct with species-specific temperature and metabolite profiles.
 
-4. **"Commercial yeast is just domesticated wild yeast"** — True for beer/wine strains, but commercial *baker's* yeast (S. cerevisiae) is acid-sensitive and can't survive in mature sourdough. Wild yeast species (C. milleri, K. exigua) are acid-tolerant specialists. Correct by explaining ecological niches and stress tolerance.
+4. **"Commercial yeast is just domesticated wild yeast"** — True for beer/wine strains, but commercial *baker's* yeast (S. cerevisiae) is a strain bred for fast rising, and the same species is often found in starters: it tolerates sourdough's acidity. A mature starter often carries other species too, such as Kazachstania humilis (formerly Candida milleri) and K. exigua, which pair with the bacteria: K. humilis can't use maltose, leaving it to Fructilactobacillus sanfranciscensis. Added baker's yeast raises the next loaf, but over repeated feedings the adapted community tends to win. Correct by explaining ecological niches and competition, not by claiming baker's yeast can't survive acid.
 
 5. **"The hooch layer means my starter needs feeding"** — Correct diagnosis, wrong mechanism. The liquid isn't alcohol (though some alcohol is present); it's metabolic waste products and water expelled from the gluten network as pH drops. Hooch signals overfermentation and resource depletion. Correct by describing water activity and metabolite buildup.
 

@@ -45,7 +45,8 @@ These are fascinating connections to drop in when students show interest or need
 
 4. **The Banach fixed-point theorem and IFS convergence**
    - When: When discussing why Chaos Game works (lesson 20)
-   - W
+   - Why: Provides rigorous foundation for IFS convergence
+   - Depth: State the theorem, show that IFS are contraction mappings
 
 ## Common Failure Modes
 1. **"Fractals are just pretty pictures"**
@@ -58,7 +59,7 @@ These are fascinating connections to drop in when students show interest or need
 
 3. **"The Mandelbrot set extends to infinity"**
    - Why: Visual representations show unbounded detail when zooming
-   - How to correct: Emphasize that the set is bounded (contained in circle of radius 2). Distinguish between bounded size and infinite complexity. The infinity is in the boundary structure, not the e
+   - How to correct: Emphasize that the set is bounded (contained in circle of radius 2). Distinguish between bounded size and infinite complexity. The infinity is in the boundary structure, not the extent.
 
 ## Vocabulary
 Key terms for this domain: self-similarity, infinite detail, fractional dimension, Koch curve, iterative construction, geometric series, exact self-similarity, statistical self-similarity, scaling, Sierpinski triangle, removal construction, recursive patterns, fractals in nature, scale invariance, measurement paradox (and 64 more).

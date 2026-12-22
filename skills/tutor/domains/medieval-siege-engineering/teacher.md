@@ -33,14 +33,14 @@ Difficulty peaks:
 
 - **Experimental archaeology as hypothesis testing** — PBS NOVA's trebuchet episode shows how historians test claims from manuscripts by building full-scale replicas. This is scientific method applied to history. Perfect tie-in for lesson 21.
 
-- **Myth of the "Greek fire trebuchet"** — some sources claim trebuchets threw flaming projectiles filled with Greek fire. Analy
+- **Myth of the "Greek fire trebuchet"** — some sources claim trebuchets threw flaming projectiles filled with Greek fire. Analyze this claim: would Greek fire survive the acceleration? How would it be contained? Critical thinking exercise for lessons 17-19.
 
 ## Common Failure Modes
 1. **"Bigger is always better"** — Students assume larger engines are strictly superior. In reality, scaling introduces structural problems (square-cube law), increases construction time and material cost, reduces mobility, and makes tuning harder. Emphasize that engine choice depends on tactical objectives: a smaller, faster-firing engine might be preferable to a massive, slow one.
 
 2. **"Medieval engineers were primitive"** — Modern students often underestimate medieval engineering sophistication. Counter this by showing the empirical optimization methods they used, the precision of their construction, and the complexity of their designs. The lack of calculus didn't prevent them from achieving optimal release angles through trial and error.
 
-3. **"The counterweight trebuchet was the ultimate weapon"** — While it was the apex of mechanical artillery, students forget its limitations: slow rate of fire, immobility during operation, vulnerability to counter-battery fire, and high resourc
+3. **"The counterweight trebuchet was the ultimate weapon"** — While it was the apex of mechanical artillery, students forget its limitations: slow rate of fire, immobility during operation, vulnerability to counter-battery fire, and high resource cost. Context matters: in some sieges, other engine types were more effective.
 
 ## Vocabulary
 Key terms for this domain: siege warfare context, defensive architecture, tactical problem space, projectile motion, energy transfer, mechanical advantage, energy-range tradeoffs, rate of fire vs impact, tactical objectives, scaling laws, square-cube law, structural limits, torsion springs, ballista mechanics, elastic potential energy (and 54 more).

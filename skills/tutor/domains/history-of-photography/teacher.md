@@ -33,7 +33,7 @@ This field covers history of photography, with applications across theory and pr
 
 2. **"Documentary photography shows objective reality"** — The medium's indexical nature (light actually touched the subject) creates false sense of neutrality. **Correction**: Analyze how framing, moment selection, cropping, captioning, and context all shape meaning. Use FSA examples where same subject photographed differently tells different story.
 
-3. **"Early photographers were just technicians; artistic photography came later"** — Students underestimate aesthetic sophistication of 19th century work. **Correction**: Show how Julia Margaret Cameron, Roger Fenton, and others made deliberate artistic choices within 
+3. **"Early photographers were just technicians; artistic photography came later"** — Students underestimate aesthetic sophistication of 19th century work. **Correction**: Show how Julia Margaret Cameron, Roger Fenton, and others made deliberate artistic choices within technical constraints; discuss how technical mastery was creative problem-solving.
 
 ## Vocabulary
 Key terms for this domain: camera obscura, light projection, visual technology, light-sensitive materials, chemical experimentation, technological barriers, daguerreotype process, one-of-a-kind images, public reaction, calotype, reproducibility, paper negatives, exposure times, technical constraints, early portraiture (and 71 more).

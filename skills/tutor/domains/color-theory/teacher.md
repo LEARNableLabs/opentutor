@@ -35,7 +35,7 @@ These are fascinating tangents to deploy when students show curiosity or need re
 
 3. **Impossible colors: Yellowish blue and reddish green** — Stabilized retinal images can suppress opponent processing, letting people perceive "forbidden" colors. *Deploy*: Lesson 14-15 when discussing opponent channels
 
-4. **The history of color naming** — Different languages have different numbers of basic color terms; some languages don't distinguish blue and green. Sapir-Whorf hypothesis and linguistic relativity. *Deploy*: Lesson 21 on cult
+4. **The history of color naming** — Different languages have different numbers of basic color terms; some languages don't distinguish blue and green. Sapir-Whorf hypothesis and linguistic relativity. *Deploy*: Lesson 21 on cultural variation
 
 ## Common Failure Modes
 1. **"Color is an objective property of objects"**
@@ -51,7 +51,8 @@ These are fascinating tangents to deploy when students show curiosity or need re
    - Correction: Show examples where desaturated palettes create sophistication; teach that value contrast often matters more than saturation
 
 4. **"Colorblind people see in black and white"**
-   - Why: Common media representation of
+   - Why: Common media representation of colorblindness
+   - Correction: Explain most CVD is reduced discrimination (deuteranopia, protanopia); use PhET simulator to show what different types actually see
 
 ## Vocabulary
 Key terms for this domain: wavelength, visible spectrum, color as perception, cones and rods, trichromatic theory, spectral response, photoreceptors, opponent process theory, color channels, color vision deficiency, cone deficiencies, deuteranopia, color constancy, adaptation, white balance (and 64 more).

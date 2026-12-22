@@ -41,7 +41,9 @@ Difficulty peaks:
 
 3. **Scanning tunneling microscopy (STM)**
    - **When**: After quantum tunneling (lesson 10)
-   - **Why fas
+   - **Why fascinating**: Tunneling current used to image individual atoms; Nobel Prize 1986
+   - **Connection**: Direct application of tunneling coefficient; exponential dependence on barrier width
+   - **Danger**: Students may want to dive into experimental details; keep focus on the quantum mechanism
 
 ## Common Failure Modes
 1. **"The uncertainty principle is about experimental error or clumsy measurement devices"**
@@ -54,7 +56,7 @@ Difficulty peaks:
 
 3. **"Higher quantum number n always means higher energy"**
    - **Why students think this**: True for 1D systems (particle in box, harmonic oscillator) but fails in 3D with degeneracy
-   - **How to correct
+   - **How to correct**: Hydrogen atom 2s and 2p have same energy despite different ℓ; energy depends on n but not on ℓ or m in non-relativistic hydrogen
 
 ## Vocabulary
 Key terms for this domain: wave-particle duality, de Broglie wavelength, double-slit experiment, wave function, probability amplitude, Born rule, normalization, Heisenberg uncertainty principle, commutators, complementary observables, quantum operators, eigenvalues and eigenstates, hermitian operators, expectation values, wave function collapse (and 84 more).

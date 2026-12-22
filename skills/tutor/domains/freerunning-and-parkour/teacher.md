@@ -34,7 +34,7 @@ Difficulty peaks:
 
 - **Parkour in microgravity** — Thought experiment: how would parkour work on the Moon or Mars? Forces scale with gravity, but mass (inertia) doesn't. Reveals deep understanding of force vs mass. Connection to astronaut training.
 
-- **Fascia and movement ef
+- **Fascia and movement efficiency** — Recent research on fascial tissue as elastic energy storage system. Kangaroo locomotion as extreme example. Implications for parkour warm-up, flexibility training, and injury prevention.
 
 ## Common Failure Modes
 1. **"Soft landings are always safer"** — Students conflate "soft" with "safe," but overly compliant landings increase joint travel and time under load. Reality: optimal landing uses controlled stiffness appropriate to drop height and terrain. Teach force-time curve manipulation instead of binary soft/hard thinking.
@@ -43,7 +43,7 @@ Difficulty peaks:
 
 3. **"More muscle = better parkour performance"** — Absolute strength has diminishing returns; relative strength (strength-to-weight ratio) and reactive strength matter more. Excessive muscle mass increases impact forces and energy cost. Emphasize functional strength and power-to-weight optimization.
 
-4. **"You just need strong legs for parkour"** — Upper body force transm
+4. **"You just need strong legs for parkour"** — Upper body force transmission is critical for vaults, climbs, and catch-ups. Students underestimate the importance of shoulder girdle strength, grip strength, and core stability. Teach whole-body force management.
 
 ## Vocabulary
 Key terms for this domain: force production, ground reaction forces, Newton's laws, center of mass, balance, trajectory prediction, momentum, impulse, momentum transfer, joint kinematics, range of motion, joint loading, torque, force analysis, biomechanical modeling (and 75 more).

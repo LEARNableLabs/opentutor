@@ -35,14 +35,14 @@ Difficulty peaks:
 
 - **Cheese preservation of ancient DNA** — cheese proteins and fats preserve well archaeologically. We've found 3,000-year-old cheese in Egyptian tombs and Bronze Age graves. Drop this when discussing preservation mechanisms.
 
-- **The Roquefort cave monopoly** — only specific caves in one French region can legally age Roquefort because of unique Penicillium roqueforti popul
+- **The Roquefort cave monopoly** — only specific caves in one French region can legally age Roquefort because of unique Penicillium roqueforti populations. This has created a centuries-long cave monopoly. Drop this when discussing PDO.
 
 ## Common Failure Modes
 1. **"All bacteria in cheese are the same"** — Students often lump LAB together without distinguishing starter vs. secondary vs. environmental cultures. They miss that different species act at different times and produce different outcomes. Correct by emphasizing **microbial succession** and showing how pH, temperature, and oxygen availability select for different communities over time.
 
 2. **"Aging just means waiting"** — Many students think aging is passive time passage rather than active biochemical transformation. They don't realize enzymes are continuously breaking down proteins and fats. Correct by tracking specific compounds over time (e.g., show how peptide profiles change week by week).
 
-3. **"Terroir is just marketing"** — Students may dismiss geographic effects as subjective or romanticized. They don't understand that caves harbor distinct microbial populations. Correct by presenting microbiome sequencing data showing cave-specific bacterial and fungal communities, and studi
+3. **"Terroir is just marketing"** — Students may dismiss geographic effects as subjective or romanticized. They don't understand that caves harbor distinct microbial populations. Correct by presenting microbiome sequencing data showing cave-specific bacterial and fungal communities, and studies comparing PDO vs. non-PDO cheese microbiology.
 
 ## Vocabulary
 Key terms for this domain: lactic acid bacteria, controlled fermentation, acidification, Lactococcus, Lactobacillus, culture selection, acid production rate, Penicillium, Brevibacterium, Propionibacterium, microbial succession, environmental microbiota, bioaerosols, microbial terroir, bacteriophage (and 98 more).

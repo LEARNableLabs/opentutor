@@ -35,7 +35,7 @@ Difficulty peaks:
 
 - **Wim Hof method controversy** — hyperventilation + cold exposure + breath retention. Controversial in freediving community due to shallow water blackout risk. When to drop: lesson 26 (shallow water blackout), as a cautionary example of dangerous practices.
 
-- **Taravana (decompression sickness
+- **Taravana (decompression sickness in freedivers)** — observed in indigenous Pacific pearl divers doing repetitive deep dives. Mechanism still debated. When to drop: lesson 27 (contraindications), as an advanced safety topic for repetitive diving.
 
 ## Common Failure Modes
 1. **"The urge to breathe means I'm running out of oxygen"**
@@ -46,7 +46,9 @@ Difficulty peaks:
    - Why: Misunderstanding of what hyperventilation does (blows off CO2, barely increases O2 due to saturation).
    - Correction: Show oxygen-hemoglobin dissociation curve — already ~98% saturated at rest. Hyperventilation only drops CO2, which delays the urge to breathe but *doesn't extend safe breath-hold time*. This creates shallow water blackout risk. Make the danger concrete: you can override the CO2 warning but still run out of O2.
 
-3. **"Blood shift is 
+3. **"Blood shift is the same as peripheral vasoconstriction"**
+   - Why: Both involve blood redistribution, easy to conflate.
+   - Correction: Vasoconstriction is *reduction of flow* to periphery; blood shift is *movement of blood volume* into the thorax to prevent lung collapse at depth. Different mechanisms, different purposes. Use analogy: vasoconstriction is closing lanes on a highway; blood shift is rerouting all the cars to a different road.
 
 ## Vocabulary
 Key terms for this domain: mammalian dive reflex, evolutionary adaptation, trigeminal nerve, facial immersion, cold water stimulation, autonomic activation, peripheral vasoconstriction, blood redistribution, organ prioritization, bradycardia, parasympathetic response, heart rate variability, individual variation, training effects, adaptation potential (and 59 more).

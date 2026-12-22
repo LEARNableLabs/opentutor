@@ -29,14 +29,14 @@ Difficulty peaks:
 
 2. **Molecular gastronomy techniques** — Spherification, gelification, foams, liquid nitrogen. **When to drop:** After lesson 17 (emulsification) or lesson 19 (ice cream). These are chemistry demos turned into high-end cooking. Agar/alginate spherification is just controlled gelation at the interface. Great for visual learners.
 
-3. **The Maillard reaction cascade** — The full pathway has hundreds of intermediates producing thousands of final products. Strecker degradation, Amadori rearrangement, etc. **When to drop:** After lesson 7 if the student is deeply curious about flavor chemistry. 
+3. **The Maillard reaction cascade** — The full pathway has hundreds of intermediates producing thousands of final products. Strecker degradation, Amadori rearrangement, etc. **When to drop:** After lesson 7 if the student is deeply curious about flavor chemistry. Most students are happy with "amino acids + sugars → melanoidins + volatiles"; some want every step.
 
 ## Common Failure Modes
 1. **"Searing meat seals in juices"** — This myth is pervasive and emotionally sticky because it feels intuitive (hot pan → sealed surface). Students get it wrong because they conflate the delicious crust with a moisture barrier. **Correction:** Show McGee's experiment data: seared meat loses MORE moisture by weight than unseared. Explain that the crust is about Maillard flavors, not physics. The real way to keep meat juicy is lower heat and not overcooking. Make them weigh meat before/after if needed.
 
 2. **"Caramelization and Maillard reaction are the same thing"** — Both create browning, so students lump them together. **Correction:** Emphasize that caramelization is sugar-only (pure carbohydrate thermal decomposition, 160°C+) while Maillard needs amino acids AND reducing sugars (140°C+). Different chemistry, different temperatures, different flavors. Onions undergo BOTH sequentially. Crème brûlée is pure caramelization; steak is pure Maillard; slow-cooked onions are both.
 
-3. **"Al
+3. **"All browning is the Maillard reaction"** — Students over-apply this concept once they learn it. **Correction:** Teach the three types of browning: Maillard (amino acids + sugars), caramelization (sugars alone), and enzymatic (polyphenol oxidase in cut apples). Totally different mechanisms. Lemon juice stops enzymatic browning by denaturing the enzyme; it doesn't prevent Maillard or caramelization.
 
 ## Vocabulary
 Key terms for this domain: solutions, boiling point elevation, colligative properties, water activity, moisture migration, evaporation, pH scale, acids and bases, anthocyanins, color changes, pH, protein structure, denaturation, coagulation, collagen (and 77 more).

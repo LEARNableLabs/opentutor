@@ -36,14 +36,14 @@ Difficulty peaks:
 
 - **Carbon fiber composites in AM** — Markforged continuous fiber printing. Discuss anisotropy advantages (aligning fibers with load paths) in Lesson 9.
 
-- **In-situ alloying** — mixing powders during build to create composition
+- **In-situ alloying** — mixing powders during build to create compositionally graded materials. Advanced topic for curious students in Lesson 11-13.
 
 ## Common Failure Modes
 1. **"3D printing can make anything with no constraints"** — Students coming from CAD assume geometric freedom means no design rules. Reality: supports are needed, minimum feature sizes exist, residual stress causes warping, and build orientation matters enormously. **Correction:** Introduce DfAM early with real constraint examples (overhang angles, minimum wall thickness, support removal access).
 
 2. **"Porosity is a binary pass/fail defect"** — Students treat pores as simply "bad." Reality: pore type (keyhole vs lack of fusion vs gas), size, location, and distribution all matter. Small spherical pores may be acceptable; large irregular pores at critical locations are catastrophic. **Correction:** Show CT scan images of real parts with porosity; discuss fatigue crack nucleation at pores.
 
-3. **"Higher laser power always improves fusion"** — Intuition from "more heat = better melting" fails. Reality: excessive energy creates keyhole mode, vapor depression, spatter, and porosity. **Corr
+3. **"Higher laser power always improves fusion"** — Intuition from "more heat = better melting" fails. Reality: excessive energy creates keyhole mode, vapor depression, spatter, and porosity. **Correction:** Use process maps (power vs speed) showing different melting regimes; show videos of keyholing.
 
 ## Vocabulary
 Key terms for this domain: layer-by-layer fabrication, additive vs subtractive, design freedom, process taxonomy, material extrusion, vat photopolymerization, powder bed fusion, phase transitions, solidification, thermal cycles, heat transfer modes, melt pool dynamics, cooling rates, process selection, material-process-property triangle (and 67 more).

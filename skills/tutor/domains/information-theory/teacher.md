@@ -33,7 +33,7 @@ Difficulty peaks:
 
 3. **Maxwell's demon and Landauer's principle** — Drop in lesson 5-6: Thermodynamic entropy and Shannon entropy converge in physics of computation. "Erasing a bit generates at least kT ln(2) heat. Information is physical!"
 
-4. **Black hole information paradox** — Drop in lesson 24-25: Hawking radiation and entropy of black holes. "The surface area of a black hole's event horizon is proportional to its entropy. Information theory intersects quantum gr
+4. **Black hole information paradox** — Drop in lesson 24-25: Hawking radiation and entropy of black holes. "The surface area of a black hole's event horizon is proportional to its entropy. Information theory intersects quantum gravity!"
 
 ## Common Failure Modes
 1. **"Entropy is disorder"** — Students bring physics intuition. Clarify: Shannon entropy measures uncertainty/information content, not thermodynamic disorder. They're connected but distinct. Use examples: a perfectly ordered sequence can have high Shannon entropy if it's unpredictable.
@@ -44,7 +44,7 @@ Difficulty peaks:
 
 4. **"You can compress below H(X) with a clever algorithm"** — Students often think there's a "better" compression scheme. Use counting argument: if you compress all sequences, some must expand. Entropy is provably unbeatable on average.
 
-5. **"Channel capacity is a hard limit on t
+5. **"Channel capacity is a hard limit on transmission speed"** — Clarify: it's a limit on *reliable* transmission. You can send faster but errors become inevitable. Shannon's theorem says below capacity, error probability can be made arbitrarily small.
 
 ## Vocabulary
 Key terms for this domain: information content, surprise, uncertainty, Shannon entropy, binary entropy function, bits, joint entropy, conditional entropy, chain rule, mutual information, information gain, data processing inequality, KL divergence, relative entropy, Jensen-Shannon divergence (and 68 more).

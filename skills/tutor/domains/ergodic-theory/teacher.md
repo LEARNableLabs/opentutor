@@ -35,7 +35,7 @@ Difficulty peaks:
 
 - **Joinings and factors** — Furstenberg's structure theory for ergodic systems. Drop in after ergodic decomposition; provides a categorical perspective on systems.
 
-- **Ornstein isomorphism theorem** — Bernoulli shifts with the same entropy are isomorphic. Drop in after entropy; a stunning class
+- **Ornstein isomorphism theorem** — Bernoulli shifts with the same entropy are isomorphic. Drop in after entropy; a stunning classification result.
 
 ## Common Failure Modes
 1. **"Ergodic systems are random or chaotic"** — Ergodicity is about *statistical* properties, not chaos. Irrational circle rotations are ergodic but completely deterministic and non-chaotic. Fix: show that ergodicity means indecomposability, not unpredictability.
@@ -44,7 +44,7 @@ Difficulty peaks:
 
 3. **"Recurrence means periodic orbits"** — Poincaré recurrence is *almost everywhere* and says trajectories return *arbitrarily close*, not to the exact same point (unless the system is periodic). Fix: illustrate with irrational rotation — orbits are dense, not periodic.
 
-4. **"Birkhoff's theorem only works for independent processes"** — The Law of Large Numbers assumes i.i.d., but Birkhoff works for *any* ergodic system, even highly dependent one
+4. **"Birkhoff's theorem only works for independent processes"** — The Law of Large Numbers assumes i.i.d., but Birkhoff works for *any* ergodic system, even highly dependent ones. Fix: stress that ergodicity is about global indecomposability, not local independence.
 
 ## Vocabulary
 Key terms for this domain: measure-preserving transformations, invariant measures, probability spaces, circle rotations, irrational rotations, Lebesgue measure, Arnold cat map, hyperbolic systems, symbolic dynamics, shift spaces, Bernoulli measures, independence, invariant measure construction, uniqueness, examples (and 57 more).

@@ -34,7 +34,7 @@ Difficulty peaks:
 
 - **Tip-of-the-tongue and two-stage retrieval** (Lesson 10) — Semantic access succeeds, phonological fails. Connects to anomia in aphasia, proper name retrieval in aging.
 
-- **Bilingual control and executive function** (Lesson 22) — Bilingualism as mental juggling. Controversial claim: cognitive advantages in task-switching. Great for discussing replication an
+- **Bilingual control and executive function** (Lesson 22) — Bilingualism as mental juggling. Controversial claim: cognitive advantages in task-switching. Great for discussing replication and individual differences.
 
 ## Common Failure Modes
 1. **"Language processing is conscious and deliberate"**  
@@ -46,7 +46,8 @@ Difficulty peaks:
    **How to correct**: Garden-path sentences show we commit to structure *before* the sentence ends (otherwise, how would we get garden-pathed?). Eye-tracking shows fixations on each word but regressions when parsing fails.
 
 3. **"Broca's area = production, Wernicke's area = comprehension"**  
-   **Why students get this wrong**:
+   **Why students get this wrong**: Textbooks oversimplify 19th-century lesion studies.
+   **How to correct**: Show that Broca's aphasia has comprehension deficits (especially syntax) and Wernicke's aphasia has production deficits (fluent but meaningless). Modern neuroimaging shows distributed networks, not strict localization. Emphasize that "areas" are starting points, not the full story.
 
 ## Vocabulary
 Key terms for this domain: mental lexicon, modularity, automaticity, reaction time, priming paradigms, online vs. offline measures, semantic priming, experimental design, Stroop effect, acoustic cues, categorical perception, voice onset time, phoneme restoration, top-down processing, context effects (and 58 more).

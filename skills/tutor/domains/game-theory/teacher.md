@@ -37,7 +37,10 @@ Difficulty peaks:
    - Connection: Finding Nash equilibria is PPAD-complete (roughly as hard as factoring). Even 2-player games can be computationally hard. The theory is elegant, but computation is tough.
    - Depth: Mention Nash's proof is non-constructive (fixed point theorem). Introduce Gambit or other computational tools. Touch on mechanism design for computationally tractable outcomes.
 
-3. **Behavioral game theory and experimental 
+3. **Behavioral game theory and experimental economics**
+   - Drop in: After lesson 3 (prisoner's dilemma) and lesson 14 (backward induction paradox)
+   - Connection: Real people systematically deviate from Nash predictions: cooperate in one-shot prisoner's dilemma, reject low offers in ultimatum games, don't fully backward induct in centipede games.
+   - Depth: Introduce bounded rationality, social preferences (inequity aversion, reciprocity), and level-k reasoning. Reference Vernon Smith, Ernst Fehr, Colin Camerer.
 
 ## Common Failure Modes
 1. **"Nash equilibrium is a good outcome"**
@@ -50,7 +53,7 @@ Difficulty peaks:
 
 3. **"Mixed strategies are mistakes or confusion"**
    - **Why it happens**: Randomization seems irrational — why not just pick the best option?
-   - **How to correct**: Show matching pennies (no pure Nash exists). Emphasize that mixing keeps op
+   - **How to correct**: Show matching pennies (no pure Nash exists). Emphasize that mixing keeps opponents indifferent, which prevents exploitation. Connect to sports (penalty kicks, poker bluffs) where mixing is obviously rational.
 
 ## Vocabulary
 Key terms for this domain: strategic interaction, players, strategies, payoffs, normal form, payoff matrix, strategic form, prisoner's dilemma, collective action problem, defection, game formulation, identifying players and strategies, payoff construction, dominant strategy, strict dominance (and 66 more).

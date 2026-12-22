@@ -39,7 +39,9 @@ Fascinating connections to drop in when they fit, but don't derail the main curr
    - **When to drop**: During colony health discussions
    - **Why it's interesting**: Crosses into ethnobotany, chemistry, medicine
 
-4. **Varroa-resistant bee breeding programs** — VSH (Varroa Sensitive Hygien
+4. **Varroa-resistant bee breeding programs** — VSH (Varroa Sensitive Hygiene), Russian bees, mite-biting traits
+   - **When to drop**: During IPM module as "the future of varroa management"
+   - **Why it's interesting**: Genetics, artificial selection, sustainable beekeeping
 
 ## Common Failure Modes
 1. **"Finding the queen means everything is fine"**

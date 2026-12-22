@@ -41,7 +41,10 @@ Difficulty peaks:
    - When to drop: Lesson 13 on retrieval, or Lesson 26 on applications
    - Why it's mind-blowing: Counter-intuitive; students think tests measure learning, not cause it
 
-4. **Sleep and memory consolidation 
+4. **Sleep and memory consolidation — why all-nighters backfire**
+   - Sleep-dependent memory consolidation, replay during slow-wave sleep
+   - When to drop: Lesson 14 on consolidation
+   - Why it's mind-blowing: Direct practical implications students care about
 
 ## Common Failure Modes
 1. **"Memory works like a video recording"**
@@ -56,7 +59,9 @@ Difficulty peaks:
    - **Why students believe this**: Switching feels fast and people differ in apparent ability
    - **How to correct**: Explain dual-task costs, show that "good multitaskers" are actually good at task-switching, not parallel processing. Show research on driving while texting. Lesson 5
 
-4. **"Working memory and 
+4. **"Working memory and short-term memory are the same thing"**
+   - **Why students believe this**: Many intro psych courses conflate them; both involve temporary storage
+   - **How to correct**: Emphasize that working memory includes manipulation/processing, not just storage. Show how Baddeley's model adds the central executive. Lesson 10
 
 ## Vocabulary
 Key terms for this domain: information processing, cognitive revolution, mental representations, reaction time, experimental paradigms, behavioral measures, neuroimaging, selective attention, cocktail party effect, filter theory, automatic processing, controlled processing, interference, divided attention, dual-task performance (and 72 more).

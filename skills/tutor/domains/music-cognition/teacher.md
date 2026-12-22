@@ -34,7 +34,7 @@ These are fascinating tangents to drop in when students show curiosity or the le
 
 - **Amusia (tone-deafness)** — selective impairment in pitch processing. Distinguishes perception from production, shows dissociable components of music processing. Drop in during Lesson 1 (pitch) or Lesson 20 (neural correlates).
 
-- **Music in film scores** — how composers manipulate expectation, use leitmotifs, and coordinate with visual narrative. Concrete application of expectatio
+- **Music in film scores** — how composers manipulate expectation, use leitmotifs, and coordinate with visual narrative. Concrete application of expectation theory. Drop in during Lesson 9 (prediction error) or Lesson 11 (musical semantics).
 
 ## Common Failure Modes
 Students often struggle with the foundational concepts before building to more advanced material. Reinforce basics before progressing.

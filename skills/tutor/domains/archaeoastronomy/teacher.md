@@ -33,14 +33,14 @@ Difficulty peaks:
 
 - **Nabta Playa calendar circle** — possibly world's oldest astronomical alignment (7000 years BP) in Egyptian Sahara. Controversial dating and interpretation; good case study in evidence evaluation.
 
-- **Chankillo towers** — Peru's 13 tower solar observatory with double observation points. Clearest evidence of intentional solar calendar architectu
+- **Chankillo towers** — Peru's 13 tower solar observatory with double observation points. Clearest evidence of intentional solar calendar architecture in the Americas; less well-known than Stonehenge but equally impressive.
 
 ## Common Failure Modes
 1. **"Alignments prove ancient astronomical knowledge"** — Students often confuse observation with theoretical understanding. Ancient peoples could track cycles precisely without necessarily knowing *why* they occurred (e.g., lunar standstills without understanding orbital mechanics). Emphasize that sophisticated observation ≠ modern scientific cosmology.
 
 2. **"Any solstice alignment was intentional"** — The Sun rises in the east and sets in the west for half the year, so many random structures will have *some* solar alignment. Teach the importance of statistical rigor and contextual evidence (ritual deposits, ethnographic parallels, multiple aligned structures).
 
-3. **"Precession makes ancient astronomy unreliable"** — Students may think precession invalidates ancient records. Clarify that precession is slow (1° per 72 years) and predictable; software like Stellarium can accurately reconstruct ancient skies. The real challenge is dating the monument precisely enough to know which sky
+3. **"Precession makes ancient astronomy unreliable"** — Students may think precession invalidates ancient records. Clarify that precession is slow (1° per 72 years) and predictable; software like Stellarium can accurately reconstruct ancient skies. The real challenge is dating the monument precisely enough to know which sky to reconstruct.
 
 ## Vocabulary
 Key terms for this domain: solar declination, solstices and equinoxes, ecliptic, horizon astronomy, lunar phases, lunar standstills, synodic vs sidereal month, nodes, heliacal rising, stellar calendars, Sirius and the Nile, precession preview, axial precession, pole star changes, Age of Aries vs Age of Pisces (and 80 more).

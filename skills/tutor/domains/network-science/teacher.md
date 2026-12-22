@@ -33,14 +33,14 @@ Difficulty peaks:
 
 - **Metcalfe's Law and network effects** — when discussing social networks around lesson 25-26, connect to economics: "Network value grows as n² (number of possible connections), not linearly. This is why social media platforms have winner-take-all dynamics." Ties network structure to business strategy.
 
-- **Neural networks as literal networks** — around lesson 23 (community detection), mention that a
+- **Neural networks as literal networks** — around lesson 23 (community detection), mention that artificial neural networks and biological brains are both networks. Community structure in the brain corresponds to functional modules. Connects to AI and neuroscience.
 
 ## Common Failure Modes
 1. **"All networks are basically the same"** — Students often think networks are just "connected things" without appreciating how different structural properties (random, small-world, scale-free) fundamentally change dynamics. Correct this by having them generate and compare different network models, visually and quantitatively. Show how epidemic thresholds differ across network types.
 
 2. **"Centrality = degree centrality"** — Many students think "important node = highly connected node" and ignore betweenness, closeness, and eigenvector centrality. Use concrete examples: a bridge node with low degree but high betweenness (connecting two communities), or a well-connected node in a peripheral cluster (high degree, low closeness). Ask: "Who would you remove to fragment this network?" to motivate betweenness.
 
-3. **"Hubs are always bad for epidemic control"** — Students learn that scale-free networks have hubs and are vulnerable to targeted attacks, then over-generalize. Actually, targeti
+3. **"Hubs are always bad for epidemic control"** — Students learn that scale-free networks have hubs and are vulnerable to targeted attacks, then over-generalize. Actually, targeting hubs IS an effective intervention strategy. The misconception is thinking hubs make networks inherently fragile — they make networks robust to random failures but vulnerable to targeted removal. Clarify the difference between robustness and vulnerability contexts.
 
 ## Vocabulary
 Key terms for this domain: networks as models, nodes and edges, real-world examples, adjacency matrix, edge list, adjacency list, directed graphs, in-degree and out-degree, network types, data collection, network construction, basic visualization, degree distribution, hubs, histograms (and 67 more).

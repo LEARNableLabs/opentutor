@@ -35,7 +35,7 @@ Difficulty peaks:
 
 - **Borsuk-Ulam theorem** — "at any moment, there exist two antipodal points on Earth with identical temperature and pressure." Uses cohomology + covering space theory. Beautiful application of algebraic topology to prove combinatorial result (Ham sandwich theorem).
 
-- **Sphere eversion** —
+- **Sphere eversion** — you can turn a sphere inside out in R³ without tearing (Smale, 1958). Shocking and visual. Use this to show that intuition can be wrong — homotopy allows wild deformations. Videos available (Outside In by The Geometry Center).
 
 ## Common Failure Modes
 1. **"Homotopy equivalent means homeomorphic"**
@@ -45,7 +45,7 @@ Difficulty peaks:
    Students think π₁ is the complete invariant. Counterexample: all simply connected spaces have trivial π₁, but S² and S³ are not homotopy equivalent. Clarify: π₁ detects 1-dimensional holes (loops), higher homotopy groups detect higher-dimensional phenomena, and homology gives a computable abelian approximation.
 
 3. **"Cycles and boundaries are the same thing"**
-   Students confuse closed chains (∂c = 0) with boundaries (c = ∂d). Every boundary is a cycle (∂
+   Students confuse closed chains (∂c = 0) with boundaries (c = ∂d). Every boundary is a cycle (∂∂ = 0), but not every cycle is a boundary — that's precisely what homology measures! Use the 1-cycle on a torus that winds around: it's closed but not the boundary of any 2-chain. Homology is "cycles modulo boundaries" — the cycles that aren't boundaries are the interesting part.
 
 ## Vocabulary
 Key terms for this domain: homotopy of paths, path equivalence, fundamental intuition, fundamental group definition, basepoint, loop composition, covering space, lifting property, π₁(S¹) = ℤ, Van Kampen's theorem, amalgamated free product, pushout, Van Kampen applications, fundamental group of surfaces, presentations (and 61 more).

@@ -35,7 +35,7 @@ These are fascinating tangents to deploy when students are ready:
 
 4. **ColorBrewer's Perceptual Science (Lesson 14-15)** — Cynthia Brewer's research on how humans perceive color gradients. Sequential schemes must be perceptually uniform (equal perceived steps). Connects cartography to vision science.
 
-5. **How Gerrymandering E
+5. **How Gerrymandering Exploits the Modifiable Areal Unit Problem (Lesson 20)** — Political districts are arbitrary boundaries; redrawing them changes the data patterns you see. Cartography meets political manipulation.
 
 ## Common Failure Modes
 1. **"The Mercator projection is wrong"**
@@ -50,7 +50,9 @@ These are fascinating tangents to deploy when students are ready:
    - **Why students think this:** Perceptual intuition
    - **Correction:** Visual salience (what stands out) is separate from data magnitude. Color, size, and saturation can encode data *or* hierarchy—students must consciously choose which
 
-4. **"You can just pick pretty colo
+4. **"You can just pick pretty colors"**
+   - **Why students think this:** Design seems subjective
+   - **Correction:** Color schemes must match data type (sequential for ordered data, diverging for data with a meaningful midpoint, qualitative for categories). Introduce ColorBrewer and the Brewer taxonomy
 
 ## Vocabulary
 Key terms for this domain: map as representation, abstraction, generalization, cartographic license, coordinate systems, datums, ellipsoids, WGS84, scale, representative fraction, scale bar, large-scale vs small-scale, cartographic generalization, selection, simplification (and 88 more).

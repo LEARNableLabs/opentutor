@@ -35,7 +35,7 @@ These are fascinating tangents to drop in when the moment is right—topics that
 
 - **Soil as a carbon sink** — The fact that soils contain more carbon than the atmosphere and vegetation combined. The potential (and limits) of soil management for climate mitigation. When to drop: lesson on carbon cycling or climate lesson (lesson 17 or 28).
 
-- **The smell of rain 
+- **The smell of rain on soil (petrichor)** — Caused by geosmin, a compound produced by soil bacteria (Streptomyces). Connects chemistry, biology, and human experience. When to drop: lesson on soil biology (lesson 19 or 20).
 
 ## Common Failure Modes
 1. **"Soil is just ground-up rock"** — Students underestimate the biological and temporal aspects of soil formation. They miss that soil is a living, dynamic system with ongoing transformations, not a static product. Correct by emphasizing organisms, organic matter, and time as active agents in the five factors.
@@ -44,7 +44,7 @@ These are fascinating tangents to drop in when the moment is right—topics that
 
 3. **"Clay is just very small particles"** — Students miss that clay-sized particles have fundamentally different properties (surface charge, CEC) due to their colloidal nature, not just size. Emphasize the chemical activity of clays, not just their physical dimensions.
 
-4. **"High CEC means high fertility"** — CEC is capacity, not content. A soil can have high CEC but be depleted of nutrients. Similarly, nutrients must be in 
+4. **"High CEC means high fertility"** — CEC is capacity, not content. A soil can have high CEC but be depleted of nutrients. Similarly, nutrients must be in available forms. Emphasize the distinction between capacity and saturation, and between total and available nutrients.
 
 ## Vocabulary
 Key terms for this domain: soil definition, pedology, soil functions, soil as ecosystem, soil-plant-atmosphere continuum, ecosystem services, field methods, soil pits, sampling, CLORPT model, pedogenic factors, Jenny's equation, weathering, physical weathering, chemical weathering (and 76 more).

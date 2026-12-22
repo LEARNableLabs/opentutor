@@ -35,7 +35,7 @@ Difficulty peaks:
 
 - **Dorothy Hodgkin and vitamin B12** (Lesson 23) — The phase problem for complex molecules was heroic in the pre-computer era. Hodgkin hand-calculated Patterson maps for insulin and B12. Historical context makes the challenge real.
 
-- **Pharmaceutical polymorphs** (Lesson 26) — Different crystal forms of the same molecule (e.g., ritonavir, rotig
+- **Pharmaceutical polymorphs** (Lesson 26) — Different crystal forms of the same molecule (e.g., ritonavir, rotigotine). Same chemistry, different structure, different solubility/bioavailability. Real IP and manufacturing issues.
 
 ## Common Failure Modes
 1. **"Crystals are just regular repeating patterns"** — True for ideal crystals, but real crystals have defects, finite size, and thermal motion. Students often think crystallography is purely geometric, missing the probabilistic/statistical nature of diffraction and the physics of disorder.
@@ -44,7 +44,7 @@ Difficulty peaks:
 
 3. **"Reciprocal space is just 1/real space"** — Reciprocal lattice vectors are perpendicular to real-space planes, not parallel. The relationship is a Fourier transform, not simple inversion. Students struggle because "reciprocal" implies arithmetic reciprocal, but it's actually dual space. Use the analogy: frequency vs. time in Fourier analysis.
 
-4. **"Bragg's law alone dete
+4. **"Bragg's law alone determines which reflections appear"** — Bragg's law gives the geometry (which angles produce diffraction), but the structure factor determines intensity. Systematic absences arise from space group symmetry, not Bragg's law. Students often memorize nλ = 2d sinθ without understanding that zero-intensity reflections (forbidden by symmetry) still satisfy Bragg's law geometrically.
 
 ## Vocabulary
 Key terms for this domain: symmetry operations, periodicity, translation, reflection, rotation axes, inversion, crystallographic restriction, rotation symmetry, ice structure, symmetry multiplication, group theory, crystallographic point groups, 32 crystallographic point groups, Schönflies notation, Hermann-Mauguin notation (and 57 more).

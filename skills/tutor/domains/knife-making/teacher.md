@@ -37,7 +37,7 @@ Difficulty peaks:
 
 - **Grain structure and etching** — Visual feedback on heat treatment quality. Use for troubleshooting. Macro-etching reveals flow lines, grain size, decarb.
 
-- **Edge apex micro-geometry** — Electron microscope view of sharpened edges. Use when disc
+- **Edge apex micro-geometry** — Electron microscope view of sharpened edges. Use when discussing sharpening and edge stability. Mind-blowing for students who've never seen sub-micron structure.
 
 ## Common Failure Modes
 1. **"Harder steel makes a better knife"**
@@ -50,7 +50,7 @@ Difficulty peaks:
 
 3. **"You can eyeball heat treatment temperatures"**
    - **Why:** Historical bladesmithing relied on color and experience
-   - **H
+   - **How to correct:** Explain that while color can work for simple carbon steels, modern steels (especially stainless) require precise temperature control. Show examples of failed heat treats from incorrect temps. Emphasize that consistency requires measurement.
 
 ## Vocabulary
 Key terms for this domain: carbon content, crystal structure, hardness vs. toughness, alloying elements, chromium, vanadium, molybdenum, carbon steel properties, stainless steel properties, corrosion resistance, ease of heat treatment, application requirements, steel selection criteria, performance trade-offs, steel selection reasoning (and 73 more).

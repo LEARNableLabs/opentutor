@@ -35,7 +35,7 @@ These are fascinating tangents — deploy strategically to maintain engagement:
 
 3. **Climate on other planets** — Venus (runaway greenhouse), Mars (lost its atmosphere), Titan (methane cycle). Comparative planetology clarifies Earth's climate by contrast. Useful when students feel bogged down in details: "Here's what happens when you change the parameters."
 
-4. **Geoengineering** — Solar radiation management 
+4. **Geoengineering** — Solar radiation management (stratospheric aerosols) and carbon dioxide removal are controversial but scientifically interesting. Introduce when discussing feedbacks or model projections. Forces students to think about intentional climate modification and its risks.
 
 ## Common Failure Modes
 1. **"The greenhouse effect violates thermodynamics"** — Students sometimes think trapped heat means energy creation. Emphasize that the greenhouse effect slows radiative cooling, maintaining higher equilibrium temperature, not creating energy. The first law still holds.
@@ -44,7 +44,7 @@ These are fascinating tangents — deploy strategically to maintain engagement:
 
 3. **"Climate models predict the future"** — Models project scenarios under assumptions, not predictions. Stress the difference between conditional projections ("if emissions follow pathway X...") and deterministic forecasting.
 
-4. **"Uncertainty means we don't know anything"** — Model spread quantifies what we don't know precisely, but models agree on direction and magnitude within bounds. Teach uncertainty as informatio
+4. **"Uncertainty means we don't know anything"** — Model spread quantifies what we don't know precisely, but models agree on direction and magnitude within bounds. Teach uncertainty as information, not ignorance.
 
 ## Vocabulary
 Key terms for this domain: solar radiation, planetary energy balance, blackbody radiation, Stefan-Boltzmann law, equilibrium temperature, zero-dimensional model, infrared absorption, atmospheric opacity, radiative forcing, climate sensitivity, feedback introduction, amplification, energy balance derivation, albedo, emissivity (and 69 more).

@@ -33,7 +33,7 @@ Difficulty peaks:
 
 - **The Liberian county flags disaster** (lesson 21) — Liberia's county flags are *spectacularly* bad — clipart, Comic Sans text, low-resolution images. They're a masterclass in what not to do, and they're real government flags. Use them for critique practice with humor.
 
-- **Flag emoji geopolitics** (lesson 19) — Why does the Taiwan flag emoji not display in China? Why did Apple remove the Taiwanes
+- **Flag emoji geopolitics** (lesson 19) — Why does the Taiwan flag emoji not display in China? Why did Apple remove the Taiwanese flag from Hong Kong iPhones' emoji keyboards? Flag emoji are politically fraught — Unicode Consortium navigates international disputes through technical standards.
 
 ## Common Failure Modes
 1. **"Complexity equals sophistication"**
@@ -42,7 +42,7 @@ Difficulty peaks:
 
 2. **"Color symbolism is universal"**
    - **Why students get this wrong**: Western cultural dominance in media leads students to assume red=danger/passion, green=nature/growth everywhere.
-   - **How to correct**: Present cross-cultural color charts. Red in China (celebration, luck) vs red in Western flags (blood, valor). Green in Islamic flags (paradise, faith) vs green in Irish flag (Catholicism, island). White in Western flags (
+   - **How to correct**: Present cross-cultural color charts. Red in China (celebration, luck) vs red in Western flags (blood, valor). Green in Islamic flags (paradise, faith) vs green in Irish flag (Catholicism, island). White in Western flags (purity) vs white in East Asian cultures (death, mourning). Make them research a non-Western flag's color meanings before assuming.
 
 ## Vocabulary
 Key terms for this domain: simplicity, readability, visual hierarchy, NAVA principles, scalability, universal symbols, color limitation, visual complexity, manufacturing constraints, distinctive design, purpose, context of use, meaningful symbolism, design iteration, color symbolism (and 54 more).

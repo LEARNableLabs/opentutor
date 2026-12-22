@@ -38,7 +38,9 @@ This field covers paleography — reading historical handwriting, with applicati
    - **Why students think this**: Textbook periodization (e.g., "Gothic = 12th-15th c.") implies uniform script use
    - **Correction**: Multiple scripts coexist in any period. In 1450 England, you'd find Gothic textualis (formal books), Gothic cursiva (informal books), bastarda (vernacular), and Secretary hand (documents). Scripts persist across supposed boundaries. Always ask: what was this manuscript's function and audience?
 
-3. **"
+3. **"Paleography is an objective science with right/wrong answers"**
+   - **Why students think this**: Academic editions present transcriptions with authority
+   - **Correction**: Experienced paleographers disagree about ambiguous letters, abbreviation expansions, and dating. Readings are **interpretations** based on evidence. Teach students to present their reasoning ("This looks like 'e' because... but could be 'c' if...") rather than seeking the one correct answer.
 
 ## Vocabulary
 Key terms for this domain: script evolution, regional variation, historical context, contextual reading, pattern recognition, letterform analysis, codicology, manuscript dating, material evidence, Insular letterforms, Celtic influence, minims and wedges, Carolingian minuscule, script reform, Tours scriptorium (and 62 more).

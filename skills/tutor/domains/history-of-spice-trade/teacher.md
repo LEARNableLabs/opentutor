@@ -35,7 +35,7 @@ Fascinating tangents to drop in when students show curiosity or engagement is hi
 
 - **Nutmeg as psychoactive** (Lesson 16, 21): In large doses, nutmeg has hallucinogenic properties. Did medieval and early modern consumers know this? How did it affect demand and regulation?
 
--
+- **The fake spices scam** (Lesson 10): Unscrupulous traders mixed real spices with sawdust, sand, or cheaper substitutes. How did buyers detect fraud? What enforcement existed?
 
 ## Common Failure Modes
 1. **"Spices were just for making food taste better"**
@@ -48,7 +48,7 @@ Fascinating tangents to drop in when students show curiosity or engagement is hi
 
 3. **"The spice trade was mostly peaceful exchange"**
    - **Why students think this**: Trade sounds cooperative; textbooks sanitize colonial violence
-   - **Correction**:
+   - **Correction**: Portuguese, Dutch, and English used extreme violence to establish monopolies. The Banda Islands massacre (Dutch killed/enslaved 90% of population for nutmeg control) isn't an aberration—it's the system working as designed. Don't sensationalize, but don't hide it.
 
 ## Vocabulary
 Key terms for this domain: scarcity and value, preservation, luxury goods, early trade motivations, caravan routes, overland trade, Arabian peninsula geography, oasis networks, monsoon winds, maritime trade, Indian Ocean networks, seasonal navigation, pepper trade, Roman demand, profit margins (and 81 more).

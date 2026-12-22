@@ -41,7 +41,7 @@ These are fascinating tangents to mention briefly but not dive into at intermedi
 
 6. **Budget constraints** (Lesson 16) — Bidders with limited budgets break standard mechanism design. Rich but complex.
 
-7. **Collusion and shill biddin
+7. **Collusion and shill bidding** (Lesson 24) — Strategic manipulation beyond individual misreporting. Game-theoretic and empirical challenges.
 
 ## Common Failure Modes
 1. **"Incentive compatibility means the mechanism is optimal or fair"**
@@ -58,7 +58,7 @@ These are fascinating tangents to mention briefly but not dive into at intermedi
 
 4. **"DSIC is always achievable"**
    - Why: Vickrey and VCG examples suggest it's universal
-   - Corr
+   - Correction: In multi-parameter settings, DSIC is highly restrictive. Many important problems (budget-constrained bidders, non-quasilinear preferences) make DSIC impossible or impractical.
 
 ## Vocabulary
 Key terms for this domain: auction formats, English auction, Dutch auction, sealed-bid, Vickrey auction, second-price sealed-bid, truthful bidding, dominant strategy, revenue equivalence, symmetric equilibrium, expected revenue, bid shading, Bayesian Nash equilibrium, risk aversion, auction design (and 65 more).

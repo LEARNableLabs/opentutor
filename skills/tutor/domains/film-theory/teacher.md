@@ -35,7 +35,7 @@ Difficulty peaks:
 
 - **Hitchcock's "pure cinema" moments** — scenes that work without dialogue (Rear Window, Vertigo opening, North by Northwest crop duster). Use during Lesson 28 (integration) to show mise-en-scene + montage + narrative working together.
 
-- **The French New Wave as rebellion** — Godard's jump cuts weren't just aesthetic, they were **political** — a rejection of Hollywood's invisible cr
+- **The French New Wave as rebellion** — Godard's jump cuts weren't just aesthetic, they were **political** — a rejection of Hollywood's invisible craft. Drop this during Lesson 18 (breaking continuity rules) to add ideological context.
 
 ## Common Failure Modes
 1. **"Mise-en-scene is just the set and props"** — Students reduce mise-en-scene to production design. In fact, mise-en-scene includes lighting, costume, actor staging, camera placement, color — the entire visual composition. Correct by showing how lighting alone transforms the same set (film noir examples).
@@ -44,7 +44,7 @@ Difficulty peaks:
 
 3. **"Good editing is invisible"** — This is true for continuity editing but not all editing. Soviet montage, jump cuts, and intellectual montage are deliberately visible. Correct by contrasting classical Hollywood continuity with Eisenstein or Godard.
 
-4. **"The three-act structure is a Hollywood formula that limit
+4. **"The three-act structure is a Hollywood formula that limits creativity"** — Students often see structure as enemy of artistry. In fact, three-act structure is **descriptive** (most films happen to follow it) not prescriptive. Many great films subvert it, but you can't subvert what you don't understand. Correct by showing Pulp Fiction's non-linear structure still contains three-act bones in each vignette.
 
 ## Vocabulary
 Key terms for this domain: film grammar, formal analysis, denotation vs. connotation, denotation, connotation, shot construction, viewer interpretation, film history, D.W. Griffith, continuity system, Soviet montage, active viewing, pattern recognition, formal elements, mise-en-scene (and 84 more).

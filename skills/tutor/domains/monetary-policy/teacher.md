@@ -36,7 +36,7 @@ This field covers monetary policy and central banking, with applications across 
 
 3. **"Low interest rates always stimulate the economy"** — Ignores the natural rate of interest. A 2% policy rate is restrictive if the natural rate is 3%, stimulative if natural is 1%. Teach the concept of r-star and neutral rates early.
 
-4. **"Central bank
+4. **"Central banks can always hit their inflation target"** — Overlooks transmission lags, uncertain model parameters, and the zero lower bound constraint. The 2010s undershooting by ECB/BoJ demonstrates limits. Emphasize policy as managing probabilities, not deterministic control.
 
 ## Vocabulary
 Key terms for this domain: central bank mandate, price stability, financial stability, central bank independence, time inconsistency, credibility, central bank balance sheet, assets and liabilities, monetary base, dual mandate, inflation-unemployment tradeoff, Phillips curve, central bank legitimacy, accountability mechanisms, transparency (and 63 more).

@@ -38,7 +38,7 @@ This field covers embedded systems design, with applications across theory and p
 
 4. **"volatile means thread-safe"** — Students think volatile prevents race conditions. Counter: demonstrate that volatile only prevents compiler optimization; show a real race condition and how to fix it (atomic operations, critical sections).
 
-5. **"PWM duty cycle = exact voltage"** — Students expect PWM at 50% duty to give exact
+5. **"PWM duty cycle = exact voltage"** — Students expect PWM at 50% duty to give exactly half VCC. Counter: show it's a pulsed signal; you need low-pass filtering or inertia (motor) to see averaging.
 
 ## Vocabulary
 Key terms for this domain: microcontroller architecture, peripherals, memory-mapped I/O, memory constraints, Flash vs SRAM, memory layout, registers, bit manipulation, volatile keyword, datasheets, register maps, electrical characteristics, memory, GPIO, output configuration (and 57 more).

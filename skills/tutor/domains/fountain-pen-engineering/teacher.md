@@ -35,7 +35,7 @@ These are fascinating tangents to deploy when students show curiosity or need mo
 
 - **The Namiki yukari-zukuri maki-e manufacturing process** — Traditional Japanese lacquer and gold-dust decoration on pen barrels. Shows integration of art and engineering. Deploy when discussing manufacturing or user experience (lesson 25).
 
-- **Iron gall ink and historical document preservation** — Used for centuries of manuscripts (Magna Carta, Bach's composition
+- **Iron gall ink and historical document preservation** — Used for centuries of manuscripts (Magna Carta, Bach's compositions), but acidic and corrosive. Connects to archival science and chemistry. Perfect for lesson 21.
 
 ## Common Failure Modes
 1. **"Iridium tipping contains iridium"** — The term is historical. Modern tipping uses tungsten, osmium, or other hard alloys. Students often assume the name is literal. Correct by explaining the evolution of materials and naming conventions in the industry.
@@ -44,7 +44,7 @@ These are fascinating tangents to deploy when students show curiosity or need mo
 
 3. **"Fountain pen ink is just water with dye"** — This drastically oversimplifies the formulation. Modern fountain pen inks require pH buffers, surfactants, biocides, and carefully tuned rheology. Students from chemistry backgrounds may understand dyes but miss the flow optimization aspect.
 
-4. **"A wider nib always delivers more ink"** — Line width and ink flow rate are decoupled variables. Feed design, ink viscosit
+4. **"A wider nib always delivers more ink"** — Line width and ink flow rate are decoupled variables. Feed design, ink viscosity, and saturation control dominate flow rate. Students assume larger contact patch = more ink, missing the feed's regulatory role.
 
 ## Vocabulary
 Key terms for this domain: capillary action, gravity feed, air pressure equilibrium, tipping geometry, contact angle, surface finish, pH neutrality, low viscosity, dye vs pigment, slit width, ink channel, tine flexibility, capillary spacing, iridium alloys, hardness (and 79 more).

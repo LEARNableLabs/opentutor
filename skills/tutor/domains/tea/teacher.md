@@ -36,7 +36,7 @@ Difficulty peaks:
 
 - **Mycotoxin concerns in aged puerh** — Improper storage can allow aflatoxin-producing molds. This is why traditional storage methods matter. Serious note during aging chemistry lesson (25).
 
-- **The "tea drunk" phenomenon** — Some people repor
+- **The "tea drunk" phenomenon** — Some people report altered consciousness from strong tea sessions. Likely combination of L-theanine, caffeine, and meditative setting. Fun discussion during gongfu practice.
 
 ## Common Failure Modes
 1. **"All tea comes from different plants"** — Students often believe green tea, black tea, oolong, etc. come from different species. Emphasize early that processing, not plant species, creates categories. Use *Camellia sinensis* taxonomy lesson to anchor this.
@@ -47,7 +47,7 @@ Difficulty peaks:
 
 4. **"Boiling water ruins tea"** — Students over-generalize. White, yellow, and green teas are temperature-sensitive; black and dark teas can handle boiling. Teach by category, not as universal rule.
 
-5. **"Gongfu
+5. **"Gongfu is just ceremony/aesthetics"** — Western students often view gongfu as performative. Emphasize the scientific rationale: high leaf-to-water ratio and short infusions allow precise extraction control and reveal flavor evolution. It's engineering, not just tradition.
 
 ## Vocabulary
 Key terms for this domain: Camellia sinensis taxonomy, var. sinensis vs. var. assamica, domestication history, genetic diversity, phenolic compounds, cultivar selection, altitude effects, soil chemistry, climate impact, secondary metabolites, varietal tasting, sensory markers, cultivar identification, tea breeding, hybrid development (and 85 more).

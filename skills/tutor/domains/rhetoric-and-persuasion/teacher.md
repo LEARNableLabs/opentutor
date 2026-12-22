@@ -33,14 +33,14 @@ Difficulty peaks:
 
 - **Visual rhetoric and the "rhetoric of the image"** — Roland Barthes' semiotic analysis of images as persuasive texts opens up advertising, photography, film as rhetorical objects. Perfect rabbit hole after lesson 24.
 
-- **Algorithmic rhetoric** — Ian Bogost's "procedural rhetoric" argues that software and algorithms make arguments through their rule structures. G
+- **Algorithmic rhetoric** — Ian Bogost's "procedural rhetoric" argues that software and algorithms make arguments through their rule structures. Great extension of lesson 25 on digital rhetoric — how does TikTok's algorithm persuade?
 
 ## Common Failure Modes
 1. **"Rhetoric is just fancy words"** — Students think rhetoric = elaborate language or BS. Reality: rhetoric is strategic communication design. Plain language can be deeply rhetorical (think MLK's "I have a dream" — simple words, powerful structure). Correct by analyzing effective plain-style persuasion.
 
 2. **"The three appeals are separate techniques"** — Students treat ethos, pathos, logos like discrete tools to sprinkle in. Reality: they're integrated dimensions of every act of persuasion. A single sentence can build credibility, evoke emotion, and advance logic simultaneously. Correct by showing how appeals interweave in strong examples.
 
-3. **"Pathos is bad/manipulative"** — Students learn fallacies and become suspicious of emotional appeal. Reality: emotion is legitimate and necessary — humans are not purely logical. The question is whether emotion substitutes for logic or supports it. Correct by distinguishing ethical pathos (emotion + sound reasoning) from manipulation (emoti
+3. **"Pathos is bad/manipulative"** — Students learn fallacies and become suspicious of emotional appeal. Reality: emotion is legitimate and necessary — humans are not purely logical. The question is whether emotion substitutes for logic or supports it. Correct by distinguishing ethical pathos (emotion + sound reasoning) from manipulation (emotion instead of reasoning).
 
 ## Vocabulary
 Key terms for this domain: rhetoric definition, persuasion vs. manipulation, rhetorical situation, audience analysis, rhetorical triangle, kairos, sophistic tradition, Platonic skepticism, Aristotelian synthesis, invention, arrangement, style, memory, delivery, stasis theory (and 92 more).

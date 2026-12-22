@@ -36,7 +36,7 @@ This field covers optimal transport, with applications across theory and practic
 
 3. **"Wasserstein distance depends on which transport you use"** — Students think different transports give different distances. Correction: W_p is uniquely defined as the *infimum* over all transports. Once you solve the optimization, the distance is determined.
 
-4. **"Duality is just a trick for existence proofs"** — Students miss 
+4. **"Duality is just a trick for existence proofs"** — Students miss that dual potentials have economic meaning (prices) and computational value (Sinkhorn uses them). Correction: Frame duality as revealing hidden structure, not just a technical tool. Connect to linear programming duality, economics (equilibrium prices).
 
 ## Vocabulary
 Key terms for this domain: Monge problem, mass transportation, cost minimization, discrete optimal transport, coupling matrix, finite measures, linear programming formulation, transportation polytope, marginal constraints, assignment problem, bipartite matching, real-world applications, discrete transport review, linear programming, computational complexity (and 66 more).

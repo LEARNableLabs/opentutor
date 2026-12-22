@@ -37,14 +37,14 @@ Difficulty peaks:
 
 - **Psychological operations (PSYOPS)** — military applications of propaganda. Drop in during case studies (lesson 22-24). Shows information warfare in conflict settings.
 
-- **The marketplace of ideas ideal** — philosophic
+- **The marketplace of ideas ideal** — philosophical assumption that truth wins in free debate. Drop in during lesson 25 (platform governance). Challenges students to evaluate whether more speech really counters bad speech.
 
 ## Common Failure Modes
 1. **"I'm too smart to fall for propaganda"** — Students with high education or IQ often believe intelligence protects them. In reality, smart people are better at motivated reasoning — they construct more sophisticated justifications for believing what they want to believe. **Correction:** Show examples of experts falling for domain-specific propaganda. Emphasize that propaganda exploits universal cognitive architecture, not intelligence failures.
 
 2. **"Propaganda = lies"** — Students conflate propaganda with disinformation. Much effective propaganda uses true information, selectively presented (card stacking, framing). **Correction:** Distinguish between content accuracy and manipulative intent. Show examples of truthful but misleading propaganda.
 
-3. **"Only authoritarian regimes use propaganda"** — Democratic students assume propaganda is a tool of dictatorships. **Correction:** Show examples from democratic governments, corporations, NGOs. Emphasize that democracies use persuasio
+3. **"Only authoritarian regimes use propaganda"** — Democratic students assume propaganda is a tool of dictatorships. **Correction:** Show examples from democratic governments, corporations, NGOs. Emphasize that democracies use persuasion constantly; the difference is transparency, pluralism, and accountability.
 
 ## Vocabulary
 Key terms for this domain: propaganda definition, historical context, information as weapon, ethical boundaries, consent, information asymmetry, intent, motivated reasoning, confirmation bias, cognitive dissonance, truthiness, social proof, bandwagon effect, conformity, herd behavior (and 89 more).

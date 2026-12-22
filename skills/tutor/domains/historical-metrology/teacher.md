@@ -34,7 +34,7 @@ Difficulty peaks:
 
 - **Music and measurement** — Pythagorean ratios, just intonation vs. equal temperament, measuring sound. Unusual connection that shows measurement in aesthetic domains. Drop during lesson 12 (Vitruvian proportions/ratios).
 
-- **Geodesy and the meter** — the dramatic story of Delambre and Méchain measuring
+- **Geodesy and the meter** — the dramatic story of Delambre and Méchain measuring the Paris meridian during the French Revolution, errors in their measurements. Drop during lesson 21-22. Very engaging narrative.
 
 ## Common Failure Modes
 1. **"Ancient peoples were primitive because they used body-based measurements"**
@@ -46,7 +46,8 @@ Difficulty peaks:
    - **How to correct it:** Explore medieval fragmentation and show how *expensive* standardization is (enforcement, communication, displacing local power). Show modern resistance (US refusing metric system).
 
 3. **"The metric system is objectively superior"**
-   - **Why students think this:** Decimal system is taught as "logical" vs. "irrational" im
+   - **Why students think this:** Decimal system is taught as "logical" vs. "irrational" imperial units
+   - **How to correct it:** Present metric as a *political* and *cultural* choice (French Revolution), not mathematical necessity. Discuss tradeoffs (base-10 vs. base-12 divisibility, human-scale vs. abstract units).
 
 ## Vocabulary
 Key terms for this domain: anthropometric units, convenience vs. standardization, cultural universals, measurement variability, standardization problem, practical constraints, hands-on measurement, cubit definition, historical reconstruction, architectural precision, standardization necessity, ancient engineering, Mesopotamian metrology, cuneiform records, barley-corn standard (and 60 more).

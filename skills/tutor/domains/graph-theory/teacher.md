@@ -33,7 +33,7 @@ Difficulty peaks:
 
 3. **Ramsey Theory** — every sufficiently large graph contains either a large clique or a large independent set ("complete disorder is impossible"). Introduce during coloring module as the opposite question: instead of avoiding structure, we guarantee it exists.
 
-4. **Network Science and Real-World Graphs** — power-law degree distributions, small-world phenomenon, preferential attachment. Drop during random gr
+4. **Network Science and Real-World Graphs** — power-law degree distributions, small-world phenomenon, preferential attachment. Drop during random graphs lesson (27) to connect abstract models to Facebook, protein networks, the web.
 
 ## Common Failure Modes
 1. **"Eulerian and Hamiltonian are basically the same thing"**
@@ -46,7 +46,7 @@ Difficulty peaks:
 
 3. **"The chromatic number equals the maximum degree"**
    - Why students get this wrong: Greedy algorithm uses Δ+1 colors, so students think that's always optimal
-   - How to correct:
+   - How to correct: Show counterexamples — bipartite graphs can have high degree but χ=2, cycles C_2k+1 have χ=3 regardless of degree. Teach Brooks' theorem as an *upper bound*, not an equality.
 
 ## Vocabulary
 Key terms for this domain: vertices, edges, graph representations, degree, handshaking lemma, degree sequence, even-odd parity, spanning trees, acyclic graphs, minimum spanning tree, adjacency matrix, adjacency list, space-time tradeoffs, connectivity, vertex cuts (and 74 more).

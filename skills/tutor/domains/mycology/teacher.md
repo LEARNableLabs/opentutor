@@ -48,7 +48,11 @@ Fascinating tangents to drop in when students show interest:
    - Evolutionary arms races between fungi and insects
    - Connection to *The Last of Us* (popular culture hook)
 
-4. **The largest organism on Earth** 
+4. **The largest organism on Earth** (lesson 4)
+   - *Armillaria ostoyae* honey fungus clone spanning 2,384 acres
+   - What defines an "individual" organism?
+   - Clonal growth and genetic identity
+   - Implications for lifespan and aging
 
 ## Common Failure Modes
 1. **"Fungi are just decomposers"**
@@ -61,7 +65,7 @@ Fascinating tangents to drop in when students show interest:
 
 3. **"Fungi photosynthesize like plants"**
    - **Why students think this:** Persistent plant-fungus confusion, reinforced by "plant" categories in everyday language
-   - **How to correct:** Hammer home absorptive heterotrophic nutrition in lesson 1; show phylogenetic tree positioning fungi closer to animal
+   - **How to correct:** Hammer home absorptive heterotrophic nutrition in lesson 1; show phylogenetic tree positioning fungi closer to animals than plants
 
 ## Vocabulary
 Key terms for this domain: fungal characteristics, phylogenetic position, chitin cell walls, absorptive nutrition, fungal evolution, fossil record, terrestrial colonization, plant symbiosis, decomposition, lignin degradation, ecological niches, unique enzymes, hyphae, mycelium, growth patterns (and 110 more).

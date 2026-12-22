@@ -36,7 +36,7 @@ This field covers ancient roman engineering — aqueducts, roads, and concrete, 
 
 3. **"Aqueducts are just sloped pipes"** — Misses the precision (1:300 gradient over dozens of miles), settling tanks, distribution systems, siphons, and maintenance design. Students often underestimate the computational and surveying difficulty.
 
-4. **"Romans built everything to last forever"** — Selection bias: we see what survived. Plenty of Roman structures failed or were poorly built.
+4. **"Romans built everything to last forever"** — Selection bias: we see what survived. Plenty of Roman structures failed or were poorly built. What's remarkable is the best examples achieved multi-century durability without modern materials.
 
 ## Vocabulary
 Key terms for this domain: durability, engineering legacy, empire scope, imperial strategy, public works, power projection, groma, chorobates, surveying tools, geometric principles, surveying practice, line-of-sight, theodolite principles, road construction, layering system (and 80 more).

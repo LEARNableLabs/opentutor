@@ -40,7 +40,7 @@ This field covers history of timekeeping — sundials to atomic clocks, with app
 
 3. **"Atomic clocks work by timing radioactive decay"**
    - **Why they think this**: "Atomic" + "counting" sounds like Geiger counters.
-   - **How to correct**: Explain 
+   - **How to correct**: Explain the difference between nuclear (radioactive decay, random) and atomic (electron transitions, deterministic). Cesium-133 is stable. We're using the oscillating electromagnetic field of a photon to probe the energy difference between two quantum states.
 
 ## Vocabulary
 Key terms for this domain: shadow clocks, celestial timekeeping, seasonal variation, solar motion, gnomon geometry, hour angle, clepsydra, flow rate regulation, ancient engineering, nighttime timekeeping, star clocks, water clocks, limitations, precision limits, environmental sensitivity (and 87 more).

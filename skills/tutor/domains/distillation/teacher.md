@@ -32,7 +32,7 @@ This field covers distillation — the chemistry of spirits, with applications a
 
 2. **"Higher proof is always better"** — Students often equate purity with quality. In reality, vodka aims for neutral (high proof, high reflux), while whiskey aims for flavor (lower proof, pot still). **Correction**: Compare vodka and whiskey production side-by-side; show reflux as a control knob, not a quality metric.
 
-3. **"The boiling point of ethanol is 78°C, so I collect everything at that temperature"** — This ignores the azeotrope and assumes pure ethanol. Ethanol
+3. **"The boiling point of ethanol is 78°C, so I collect everything at that temperature"** — This ignores the azeotrope and assumes pure ethanol. Ethanol-water mixtures boil at different temperatures depending on composition. **Correction**: Introduce T-x-y diagrams early; show that boiling point changes as composition changes during the run.
 
 ## Vocabulary
 Key terms for this domain: boiling point, vapor pressure, volatility, fermentation, glycolysis, yeast metabolism, ethanol production, simple distillation, condensation, collection, hydrogen bonding, ideal vs non-ideal mixtures, molecular interactions, azeotrope, ethanol-water system (and 73 more).

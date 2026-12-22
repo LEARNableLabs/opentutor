@@ -35,7 +35,7 @@ Difficulty peaks:
 
 - **Submarine cables** — Modern internet infrastructure relies on fiber optic cables crossing oceans. Show a map (https://www.submarinecablemap.com) and discuss how EDFA spacing and repair logistics drive system design. Makes WDM and amplifiers tangible.
 
-- **Photonic integrated circuits** — The future of opti
+- **Photonic integrated circuits** — The future of optical components is integration on silicon. Connect to Moore's law and semiconductor manufacturing. Drop this when discussing modulators or detectors.
 
 ## Common Failure Modes
 1. **"Light just bounces around like a mirror inside the fiber"** — This ray-optics picture is useful for intuition but breaks down quickly. Students need to understand that light actually propagates in discrete modes, which are solutions to Maxwell's equations. The transition from ray to wave theory is critical and often glossed over.
@@ -44,7 +44,7 @@ Difficulty peaks:
 
 3. **"Dispersion is just about different colors traveling at different speeds"** — Chromatic dispersion is one type, but modal dispersion (in multi-mode) and polarization mode dispersion (in single-mode) are distinct mechanisms. Students conflate these. Draw clear boundaries between the three types.
 
-4. **"WDM is just like frequency division multiplexing i
+4. **"WDM is just like frequency division multiplexing in radio"** — Close, but the physics is different. Radio FDM uses electronic filters; optical WDM uses diffraction gratings or thin-film filters. The channel spacing, crosstalk mechanisms, and nonlinear interactions (four-wave mixing) are unique to optics.
 
 ## Vocabulary
 Key terms for this domain: total internal reflection, refractive index, critical angle, ray optics, wave optics, modal theory, mode propagation, single-mode fiber, multi-mode fiber, V-parameter, cutoff wavelength, chromatic dispersion, modal dispersion, polarization mode dispersion, pulse broadening (and 87 more).

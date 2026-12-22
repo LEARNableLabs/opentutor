@@ -35,7 +35,7 @@ Difficulty peaks:
 
 - **Volume conjecture** (Lesson 22, hyperbolic geometry) — conjectures that certain limit of colored Jones polynomial gives hyperbolic volume. Deep connection between quantum and geometric invariants. Still open!
 
-- **Knot Floer homology** (Lesson 23, after Khovanov) — another categorification, developed by Ozsváth-Szabó. Different flavor than Khovanov, connects to Heegaard
+- **Knot Floer homology** (Lesson 23, after Khovanov) — another categorification, developed by Ozsváth-Szabó. Different flavor than Khovanov, connects to Heegaard Floer for 3-manifolds.
 
 ## Common Failure Modes
 1. **"A knot is a diagram"** — Students confuse the projection (diagram) with the object (embedded circle). Emphasize that one knot has infinitely many diagrams. Use Reidemeister moves to show different diagrams can represent the same knot.
@@ -44,7 +44,7 @@ Difficulty peaks:
 
 3. **"The unknotting number is the minimum crossings in any diagram"** — Students confuse *crossing number* (minimum crossings in any diagram) with *unknotting number* (minimum crossing changes to unknot). Show that some diagrams of the unknot have many crossings.
 
-4. **"Reidemeister moves preserve everything"** — They preserve the *knot* but not all *diagram properties* (like number of crossings). Students need to distinguish knot invar
+4. **"Reidemeister moves preserve everything"** — They preserve the *knot* but not all *diagram properties* (like number of crossings). Students need to distinguish knot invariants from diagram properties.
 
 ## Vocabulary
 Key terms for this domain: knot definition, ambient isotopy, dimension dependence, knot diagrams, over-under crossings, regular projections, Reidemeister moves, diagram equivalence, knot equivalence, connected sum, prime knots, knot composition, tricolorability, knot invariants, coloring rules (and 52 more).

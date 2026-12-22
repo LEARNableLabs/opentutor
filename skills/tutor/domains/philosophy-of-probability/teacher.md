@@ -35,14 +35,14 @@ Difficulty peaks:
 
 - **Game Theory and Decision Making** — Von Neumann-Morgenstern utility theory connects probability to rational choice. When to drop in: after Dutch book arguments, or when discussing Bayesian decision theory.
 
-- **Machine Learning and Statistical Learning Theory** — Modern ML 
+- **Machine Learning and Statistical Learning Theory** — Modern ML often sidesteps traditional statistics but faces similar philosophical issues (overfitting = p-hacking, inductive bias = priors). When to drop in: when discussing model selection or practical significance.
 
 ## Common Failure Modes
 1. **"Bayesian means subjective, frequentist means objective"** — Students often think Bayesian inference is "just opinion" while frequentist methods are purely objective. In reality: (a) frequentist methods involve subjective choices (model, test statistic, stopping rule), and (b) objective Bayesian methods exist (reference priors, maximum entropy). The real difference is what probability means, not whether it's subjective.
 
 2. **"P-value = probability the null is true"** — The most persistent statistical misconception. Students confuse P(data|H₀) with P(H₀|data). Repeatedly emphasize: p-values assume the null is true, they don't measure how likely it is. Use concrete examples: if p=0.03, this does NOT mean there's a 97% chance the effect is real.
 
-3. **"Correlation never, ever implies causation"** — Students overcorrect from "correlation equals causation" to "correlation can never inform causation." Truth: correlation plus causal assumptions (temporal ordering, no unmeasured confound
+3. **"Correlation never, ever implies causation"** — Students overcorrect from "correlation equals causation" to "correlation can never inform causation." Truth: correlation plus causal assumptions (temporal ordering, no unmeasured confounding, etc.) can support causal inference. Randomized experiments work precisely because they generate correlation that does imply causation.
 
 ## Vocabulary
 Key terms for this domain: probability interpretations, frequentist basics, Bayesian basics, objective vs subjective, epistemic probability, physical probability, frequentist interpretation, long-run frequency, von Mises collectives, single-case probability, propensity interpretation, Bayesian credences, coherence, Dutch book arguments, axioms of probability (and 66 more).

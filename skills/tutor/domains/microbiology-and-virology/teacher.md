@@ -35,7 +35,7 @@ Difficulty peaks:
 
 - **Quorum sensing and bioluminescence** (Lesson 8) — Vibrio fischeri in squid light organs. Beautiful symbiosis example where bacteria glow only at high density. Introduces cell-cell communication.
 
-- **Viral dark matter** (Lesson 29) — the majority of viral sequences in metagenomics have no known function or host. The virome is vast
+- **Viral dark matter** (Lesson 29) — the majority of viral sequences in metagenomics have no known function or host. The virome is vastly unexplored. Humbling perspective on what we don't know.
 
 ## Common Failure Modes
 1. **"All bacteria are harmful"** — Students often conflate microbes with pathogens. Most bacteria are harmless or beneficial; disease-causing organisms are a small minority. Emphasize the microbiome, environmental roles, and biotechnology applications early.
@@ -44,7 +44,7 @@ Difficulty peaks:
 
 3. **"Antibiotics kill viruses"** — A pervasive misconception. Emphasize that antibiotics target bacterial-specific structures (peptidoglycan, ribosomes) absent in viruses. Viruses require antiviral drugs that target viral proteins or replication machinery.
 
-4. **"Gram-positive bacteria have thicker membranes"** — Students confuse cell walls with membranes. Gram-positive bacteria have thick peptidoglycan layers; Gram-negative bacteria have thin peptidoglycan plus an outer memb
+4. **"Gram-positive bacteria have thicker membranes"** — Students confuse cell walls with membranes. Gram-positive bacteria have thick peptidoglycan layers; Gram-negative bacteria have thin peptidoglycan plus an outer membrane. The membrane itself is similar thickness.
 
 ## Vocabulary
 Key terms for this domain: microbial diversity, size scale, prokaryotes vs eukaryotes, peptidoglycan, osmotic pressure, Gram staining, flagella, chemotaxis, pili and fimbriae, archaeal membrane lipids, extremophiles, domain Archaea, chemotrophy, phototrophy, electron donors and acceptors (and 93 more).

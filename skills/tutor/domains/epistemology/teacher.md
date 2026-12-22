@@ -31,7 +31,7 @@ Difficulty peaks:
 
 - **The Lottery Paradox** — you're justified in believing "my ticket won't win" (it almost certainly won't), and similarly for every ticket, but you know one ticket will win. Can you know a ticket won't win? Connects to statistical evidence and stakes. Drop in Lesson 15 (internalism/externalism) or Lesson 23 (reliabilism).
 
-- **The Swamping Problem for reliabilism** — if reliability is what matters, why care whether true belief was reliably produced? A reliably produced true belief isn't better than a luckily true belief if all 
+- **The Swamping Problem for reliabilism** — if reliability is what matters, why care whether true belief was reliably produced? A reliably produced true belief isn't better than a luckily true belief if all we care about is having the truth. Challenges the value of knowledge. Use in Lesson 23.
 
 ## Common Failure Modes
 1. **"Knowledge is just belief that happens to be true"** — Students often miss the justification requirement. Emphasize that lucky guesses aren't knowledge. Use clear cases: a stopped clock showing the right time, a wild conspiracy theory that turns out to be true.
@@ -40,7 +40,7 @@ Difficulty peaks:
 
 3. **"A priori knowledge means innate knowledge or knowledge before birth"** — Clarify that "independent of experience" means you don't need to go check the world, not that you're born knowing it. Use math examples: you learn arithmetic through experience, but "2 + 2 = 4" is justified a priori.
 
-4. **"Gettier cases show we can never have knowledge"** — Students sometimes overgeneralize. Gettier cases challenge the suffici
+4. **"Gettier cases show we can never have knowledge"** — Students sometimes overgeneralize. Gettier cases challenge the sufficiency of JTB, not the possibility of knowledge. They show we need a better analysis, not that knowledge is impossible.
 
 ## Vocabulary
 Key terms for this domain: epistemology, knowledge vs. belief, epistemic standards, justified true belief, belief, truth, justification, Gettier problems, epistemic luck, counterexamples, no-false-lemmas, causal theory, sensitivity, safety, JTB (and 84 more).

@@ -31,14 +31,14 @@ Difficulty peaks:
 
 - **Gravitational wave detections of merging black holes** — After covering stellar endpoints (lessons 25-26), mention LIGO's revolutionary detections. The merging objects are stellar-mass black holes, the end products of massive star evolution. This connects stellar evolution to cutting-edge observational astrophysics. *When to drop in*: When discussing black hole formation.
 
-- **The cosmic distance ladder and Type Ia supernovae as standard candles** — After lesson 23 (Type Ia SNe), explain how these explosions have nearly uniform peak luminosity
+- **The cosmic distance ladder and Type Ia supernovae as standard candles** — After lesson 23 (Type Ia SNe), explain how these explosions have nearly uniform peak luminosity, making them crucial for measuring cosmic distances and discovering dark energy (Nobel Prize 2011). Stellar evolution directly connects to cosmology. *When to drop in*: When discussing Type Ia supernovae.
 
 ## Common Failure Modes
 1. **Stars move along the main sequence as they age** — Students see the main sequence as a diagonal line and assume stars travel along it. Reality: a star stays at one mass-determined point on the main sequence for most of its life, then rapidly evolves off when core hydrogen is exhausted. *How to correct*: Show time-lapse animations of stellar evolution tracks on the H-R diagram, emphasizing that horizontal position changes little during main sequence phase.
 
 2. **Fusion happens throughout the star** — Students often think the entire star is fusing hydrogen. Reality: only the core is hot enough for fusion; most of the star's mass never undergoes fusion. *How to correct*: Show radial temperature and density profiles. Emphasize that fusion rate scales as T^4 (pp) or T^20 (CNO), so it's extremely concentrated in the hottest central region.
 
-3. **More massive stars live longer because they have more fuel** — Intuitive but wrong. Reality: massive stars burn fuel much faster (L ∝ M^3.5), s
+3. **More massive stars live longer because they have more fuel** — Intuitive but wrong. Reality: massive stars burn fuel much faster (L ∝ M^3.5), so they die younger despite having more hydrogen. *How to correct*: Calculate actual lifetimes. A 10 solar mass star has 10× the fuel but 3000× the luminosity, giving a lifetime 300× shorter.
 
 ## Vocabulary
 Key terms for this domain: stellar luminosity, temperature, blackbody radiation, spectral classification, absorption lines, chemical composition, Hertzsprung-Russell diagram, main sequence, stellar populations, binary stars, Kepler's laws, mass determination, hydrostatic equilibrium, pressure gradient, gravitational potential (and 67 more).

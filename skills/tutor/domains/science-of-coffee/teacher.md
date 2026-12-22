@@ -29,7 +29,8 @@ Difficulty peaks:
 - **Sinkhorn regularization in coffee?** — No! But *optimal transport theory* could model bean-to-cup supply chains (student's background?). Fun tangent if they're into math.
 - **Anaerobic fermentation** — experimental processing using sealed tanks, CO2 environments, LAB inoculation. When to drop: after lesson 6 (fermentation).
 - **Pressure profiling in espresso** — how varying pump pressure during extraction changes flow rate and flavor. When to drop: after lesson 20 (extraction yield/TDS).
-- **Terpenes and coffee** — linalool, geraniol (floral compounds). Overlaps with wine and perfume chemistry. When to drop: after lesson 15 (volatile compounds
+- **Terpenes and coffee** — linalool, geraniol (floral compounds). Overlaps with wine and perfume chemistry. When to drop: after lesson 15 (volatile compounds).
+- **Cupping vs. Q-grading** — Q-grader certification (SCA), 20-attribute scoresheet, triangulation tests. When to drop: after lesson 26 (cupping).
 
 ## Common Failure Modes
 1. **"Darker roast = stronger coffee"**
@@ -38,7 +39,7 @@ Difficulty peaks:
 
 2. **"Washed coffee is lighter than natural coffee"**
    - **Why students get this wrong**: They confuse processing method with roast degree. Washed coffees are often roasted lighter *by choice* (to showcase clarity and acidity), but "washed" ≠ "light roast."
-   - **How to correct**: Show examples of dark-roasted washed coffee and light-roasted natural coffee. Explain that processing affects *flavor profile* (washed = clean, natural = fruity), wh
+   - **How to correct**: Show examples of dark-roasted washed coffee and light-roasted natural coffee. Explain that processing affects *flavor profile* (washed = clean, natural = fruity), while roast degree affects *acidity/body balance* (light = acidic, dark = heavy).
 
 ## Vocabulary
 Key terms for this domain: Coffea arabica, Coffea canephora, genetic diversity, caffeine content, terroir, sugar accumulation, bean density, flavor precursors, cherry anatomy, parchment, mucilage, seed development, soil chemistry, mineral uptake, nutrient availability (and 88 more).

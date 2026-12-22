@@ -35,7 +35,9 @@ These are fascinating tangents to drop in when students show curiosity:
 - **The rendering equation** (lesson 23) — Introduce Kajiya's 1986 paper as the theoretical foundation for all of this
 - **Neural radiance fields (NeRFs)** (lesson 26) — Modern ML approach to novel view synthesis; show how it relates to ray tracing
 - **Ray tracing on Mars rovers** (lesson 12) — NASA uses ray tracing to plan camera movements and simulate lighting
-- **Inigo Quilez (IQ) distance field techniques** (l
+- **Inigo Quilez (IQ) distance field techniques** (lesson 24) — Show his beautiful Shadertoy work and explain SDFs
+- **Light transport notation** (lesson 16) — Regular expressions for light paths (e.g., L(D|S)*E); helps reason about global illumination
+- **Historical context** (lesson 1) — Turner Whitted's 1980 paper, the first recursive ray tracer; show original images
 
 ## Common Failure Modes
 1. **"Ray tracing simulates light rays traveling from the light source"**
@@ -48,7 +50,7 @@ These are fascinating tangents to drop in when students show curiosity:
 
 3. **"The ray-sphere intersection formula is something you have to memorize"**
    - **Why students think this**: Math formulas feel arbitrary
-   - **Correction**: Derive it step-by-step from the sphere equation (x² + y² + z² = r²) and the ray equation (P = O + t*D). Show it's just substitution + quadratic formula, not ma
+   - **Correction**: Derive it step-by-step from the sphere equation (x² + y² + z² = r²) and the ray equation (P = O + t*D). Show it's just substitution + quadratic formula, not magic.
 
 ## Vocabulary
 Key terms for this domain: rendering definition, image synthesis, rasterization vs ray tracing, pixels, color spaces (RGB), framebuffer, gamma correction, world space, camera space, screen space, transformations, camera model, field of view, viewport, projection (and 80 more).

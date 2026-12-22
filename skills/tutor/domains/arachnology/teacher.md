@@ -36,14 +36,14 @@ Difficulty peaks:
 
 - **Ancient spider fossils** — 300+ million year old spiders in amber and rock. Some already had spinnerets. Good for evolutionary timescales and "how old is silk?" questions.
 
-- **Spider venom in chronic pain treatmen
+- **Spider venom in chronic pain treatment** — Peptide toxins from Australian funnel-web spiders showing promise for pain management. Connects to neuroscience and drug development. Use in applied module.
 
 ## Common Failure Modes
 1. **"Spiders are insects"** — The most fundamental error. Students often default to "bug = insect" categorization. Emphasize the Chelicerata clade distinction early and reinforce throughout. Point out: 8 legs vs 6, no antennae, fused body segments, different developmental pattern. Make this stick by highlighting functional consequences of body plan differences.
 
 2. **"Spider webs are all the same"** — Students often conflate orb webs with "the spider web." In reality, web architecture varies enormously (orb, sheet, funnel, tangle, cobweb, none), and many spiders don't build prey-capture webs at all. Emphasize diversity of hunting strategies and match web type to spider family and ecology.
 
-3. **"Silk is just sticky string"** — Oversimplification that misses the material science. Students need to understand that silk is a family of materials with different properties (dragline vs capture spiral vs egg sac silk), each optimized for specific functions. The sticky/non-sticky distinction i
+3. **"Silk is just sticky string"** — Oversimplification that misses the material science. Students need to understand that silk is a family of materials with different properties (dragline vs capture spiral vs egg sac silk), each optimized for specific functions. The sticky/non-sticky distinction in orb webs is particularly important.
 
 ## Vocabulary
 Key terms for this domain: arachnid characteristics, body plan, Chelicerata, hydraulic locomotion, hemolymph pressure, joint mechanics, ecdysis, exoskeleton growth, developmental stages, morphological diversity, ecological niches, functional anatomy, mechanoreception, trichobothria, vibration detection (and 61 more).

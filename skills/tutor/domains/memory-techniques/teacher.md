@@ -35,7 +35,7 @@ Difficulty peaks:
 
 - **Memory palaces in virtual reality** — VR applications for building and navigating 3D palaces. Early research shows promise for spatial memory training. Drop this in after lesson 9. Resource: Memory Palace Builder (VR app).
 
-- **Dual n-back traini
+- **Dual n-back training** — Working memory training game with mixed research results. Controversial whether it transfers to fluid intelligence. Drop this in after lesson 4 as a counterpoint to memory techniques. Resource: Gwern's analysis.
 
 ## Common Failure Modes
 1. **"You need special memory abilities"** — Students assume memory champions have innate talent. In reality, techniques work by leveraging universal cognitive processes (spatial navigation, emotional salience). Correct by showing research: memory athletes have normal baseline memory but trained skills. Reference: Maguire et al. (2003) "Routes to remembering."
@@ -44,7 +44,7 @@ Difficulty peaks:
 
 3. **"More reviews = better retention"** — Students often review too frequently, wasting time and reducing long-term retention (spacing effect). Correct by showing Ebbinghaus data: expanding intervals work better than constant cramming.
 
-4. **"Spaced repetition is jus
+4. **"Spaced repetition is just flashcards"** — Confusing the tool (Anki) with the technique (algorithmically scheduled retrieval). Correct by explaining interval calculation and showing how timing matters more than format.
 
 ## Vocabulary
 Key terms for this domain: forgetting curve, memory consolidation, interference, spatial memory, hippocampus, episodic encoding, encoding strength, vividness, emotion, novelty, metacognition, retrieval practice, self-experimentation, active recall, testing effect (and 58 more).
