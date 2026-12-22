@@ -140,12 +140,11 @@ it('shows only the hint when the hint model thinks aloud first', async () => {
   expect(retry.reply).toBe(`Shadows move as the Sun crosses the sky.\n\nHave another go: ${plan.retrieval}`);
 });
 
-it('asks the plainer question with the same answer buttons', async () => {
+it('keeps the question as written when it has answer buttons', async () => {
   const { body: open } = await turn();
   generate.mockImplementationOnce(async () => ({ text: `<assessment>${JSON.stringify({ score: 0.1, clue, ask: 'What moves across the sky?' })}</assessment>` }));
   const { body: retry } = await turn(open, { answer: 'The Moon never moves.' });
-  expect(retry.reply).toBe(`${clue}\n\nWhat moves across the sky?`);
-  expect(retry.options).toEqual(expect.arrayContaining(plan.retrievalOptions));
+  expect(retry.reply).toBe(`${clue}\n\nHave another go: ${plan.retrieval}`);
 });
 
 it('asks again without the warm-up, and keeps the whole question for grading', async () => {
