@@ -108,6 +108,30 @@ it('asks only the question of a long scenario again, and keeps the whole of it f
   } finally { plan.retrievalOptions = opts; plan.retrieval = question; }
 });
 
+it.each([
+  ['Focus on this detail in the question: the shadow changes direction during the day.'],
+  ["Ask yourself, 'What do I need to compare?' and look at the shadow."],
+])('keeps a real hint that only mentions the question: %s', async (hint) => {
+  const { body: open } = await turn();
+  generate.mockImplementationOnce(async () => ({ text: '<assessment>{"score":0.1}</assessment>' }));
+  generate.mockImplementationOnce(async () => ({ text: hint }));
+  const { body: retry } = await turn(open, { answer: 'The Moon never moves.' });
+  expect(retry.reply.startsWith(hint.replace(/ and look at the shadow\.$/, ''))).toBe(true);
+});
+
+it('keeps a long question whole when its last sentence starts after an abbreviation', async () => {
+  const opts = plan.retrievalOptions;
+  const question = plan.retrieval;
+  plan.retrievalOptions = null;
+  plan.retrieval = 'A patient asks about two treatments, each with different risks and recovery times, and wants a clear recommendation from the clinic. What would you advise Dr. Smith to consider before choosing a treatment?';
+  try {
+    const { body: open } = await turn();
+    respond(0.1);
+    const { body: retry } = await turn(open, { answer: 'Pick the cheaper one.' });
+    expect(retry.reply).toBe(`${clue}\n\nHave another go: What would you advise Dr. Smith to consider before choosing a treatment?`);
+  } finally { plan.retrievalOptions = opts; plan.retrieval = question; }
+});
+
 it('shows only the hint when the hint model thinks aloud first', async () => {
   const { body: open } = await turn();
   generate.mockImplementationOnce(async () => ({ text: '<assessment>{"score":0.1}</assessment>' }));
