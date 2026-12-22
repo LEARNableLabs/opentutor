@@ -44,6 +44,7 @@
     "lint": "eslint lib platforms scripts api",
     "bundle-report": "node scripts/bundle-report.js",
     "eval:lessons": "node scripts/eval-lessons/index.js",
+    "eval:personas": "node scripts/eval-personas/index.js",
     "test": "vitest run -c vitest.fast.config.js",
     "test:heavy": "vitest run -c vitest.heavy.config.js",
     "test:all": "vitest run",
