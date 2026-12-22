@@ -39,6 +39,7 @@ async function startServer() {
       OPENTUTOR_PORT: String(port),
       OPENTUTOR_DATA_DIR: data,
       OPENTUTOR_LLM: 'openai',
+      OPENTUTOR_TRIAL_LESSONS: '3',
       OPENAI_API_KEY: 'journey-model-fixture',
       OPENAI_BASE_URL: `${provider.origin}/v1`,
       SUPABASE_URL: provider.origin,
