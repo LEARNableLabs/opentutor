@@ -412,6 +412,44 @@ describe('what the tutor is sent', () => {
     expect(system).toMatch(/never what this lesson is about/);
   });
 
+  it('uses the model push question instead of the pre-planned application when diagnostic scores >= 0.85', async () => {
+    const start = await lessonTurn(ctx, { topicSlug: 'demo' });
+    // Standard mode starts on retrieval (step 0) -> diagnostic (step 1) -> followUp (step 2) -> application (step 3).
+    await lessonTurn(ctx, { topicSlug: 'demo', lessonId: start.body.lessonId, step: 0, answer: 'alpha is X' });
+    const pushed = 'If both firms commit before observing demand, does the same equilibrium survive?';
+    adapter.generate.mockResolvedValueOnce({
+      text: `<assessment>{"understanding":"full","score":0.92,"push":"${pushed}"}</assessment>\nYou nailed the base condition; the harder angle is commitment under uncertainty.`,
+    });
+    const diag = await lessonTurn(ctx, { topicSlug: 'demo', lessonId: start.body.lessonId, step: 1, answer: 'full answer' });
+    expect(diag.body.totalSteps).toBe(3);
+    expect(diag.body.reply).toBe(`You nailed the base condition; the harder angle is commitment under uncertainty.\n\n${pushed}`);
+    const saved = JSON.parse(state.readKV('web_lesson:demo'));
+    expect(saved.assessments.at(-1).push).toBeUndefined();
+    expect(saved.history.at(-1).content).toContain(pushed);
+  });
+
+  it('ignores push and keeps planned followUp when diagnostic scores below 0.85', async () => {
+    const start = await lessonTurn(ctx, { topicSlug: 'demo' });
+    await lessonTurn(ctx, { topicSlug: 'demo', lessonId: start.body.lessonId, step: 0, answer: 'alpha is X' });
+    adapter.generate.mockResolvedValueOnce({
+      text: '<assessment>{"understanding":"partial","score":0.6,"push":"Harder question that should not show?"}</assessment>\nPartially right.',
+    });
+    const diag = await lessonTurn(ctx, { topicSlug: 'demo', lessonId: start.body.lessonId, step: 1, answer: 'partial answer' });
+    expect(diag.body.totalSteps).toBe(4);
+    expect(diag.body.reply).toBe(`Partially right.\n\n${PLAN.followUp}`);
+  });
+
+  it('falls back to planned application when diagnostic scores >= 0.85 with an invalid push', async () => {
+    const start = await lessonTurn(ctx, { topicSlug: 'demo' });
+    await lessonTurn(ctx, { topicSlug: 'demo', lessonId: start.body.lessonId, step: 0, answer: 'alpha is X' });
+    adapter.generate.mockResolvedValueOnce({
+      text: '<assessment>{"understanding":"full","score":0.95,"push":"Too short."}</assessment>\nRight on.',
+    });
+    const diag = await lessonTurn(ctx, { topicSlug: 'demo', lessonId: start.body.lessonId, step: 1, answer: 'full answer' });
+    expect(diag.body.totalSteps).toBe(3);
+    expect(diag.body.reply).toBe(`Right on.\n\n${PLAN.application}`);
+  });
+
   it('answers with something neutral when the reply was only a broken grade', async () => {
     await lessonTurn(ctx, { topicSlug: 'demo' });
     adapter.generate.mockResolvedValueOnce({ text: '<assessment>{\n  "understanding": "partial",\n  "score": 0.8' });

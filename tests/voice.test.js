@@ -49,8 +49,17 @@ it('asks for no recall question on a first lesson with nothing to recall', () =>
 it('teaches plainly, closing included, when the student asked for that', () => {
   const close = buildSocraticResponsePrompt(PLAN, 'x', 'application', '', { final: true, markdown: true, plainTone: true }).system;
   expect(close).toContain('The student asked for plain teaching');
+  expect(close).toContain('Skip recapping what they already got right');
   expect(close).not.toContain('one short original aphorism');
   expect(buildSocraticResponsePrompt(PLAN, 'x', 'application', '', { final: true, markdown: true }).system).not.toContain('asked for plain teaching');
+});
+
+it('asks for a tailored push question when a web diagnostic can shorten, and calibrates plans for rigorous profiles', () => {
+  const pushPrompt = buildSocraticResponsePrompt(PLAN, 'x', 'diagnostic', '', { markdown: true, deferQuestion: true, canPush: true }).system;
+  expect(pushPrompt).toContain('"push":"0.85 or higher only');
+  expect(pushPrompt).toContain('Put a "push" string in the assessment');
+  expect(buildSocraticResponsePrompt(PLAN, 'x', 'diagnostic', '', { markdown: false, canPush: true }).system).not.toContain('"push"');
+  expect(buildLessonPlanPrompt(new Map(), PLAN, { web: true }).system).toContain('goal of rigorous understanding');
 });
 
 it('asks web feedback to lead with something new, answer a challenge first, and keep it plain', () => {
