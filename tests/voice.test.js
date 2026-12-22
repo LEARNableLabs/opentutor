@@ -31,6 +31,28 @@ it('grounds wit in shared experience and gives learner comfort priority', () => 
   expect(VOICE).toContain('plain, kind help immediately');
 });
 
+it('varies the opening between courses and keeps it for a course', () => {
+  const intro = (topicSlug) => buildLessonPlanPrompt(new Map(), PLAN, { firstLessonOfCourse: true, firstTimeEver: true, topicSlug })
+    .system.match(/"intro": "[^"]*?lines open with ([^(]+)\(/)[1];
+  const slugs = ['game-theory', 'sourdough-science', 'ethics', 'quantum-mechanics', 'poetry', 'epidemiology', 'plate-tectonics', 'jazz'];
+  expect(new Set(slugs.map(intro)).size).toBeGreaterThan(2);
+  expect(intro('ethics')).toBe(intro('ethics'));
+});
+
+it('asks for no recall question on a first lesson with nothing to recall', () => {
+  const plan = (options) => buildLessonPlanPrompt(new Map(), PLAN, { web: true, ...options }).system;
+  expect(plan({ firstLessonOfCourse: true })).toContain('"retrieval": null,');
+  expect(plan({ firstLessonOfCourse: true, priorConcept: 'set theory' })).toContain('30-second retrieval check');
+  expect(plan({})).toContain('30-second retrieval check');
+});
+
+it('teaches plainly, closing included, when the student asked for that', () => {
+  const close = buildSocraticResponsePrompt(PLAN, 'x', 'application', '', { final: true, markdown: true, plainTone: true }).system;
+  expect(close).toContain('The student asked for plain teaching');
+  expect(close).not.toContain('one short original aphorism');
+  expect(buildSocraticResponsePrompt(PLAN, 'x', 'application', '', { final: true, markdown: true }).system).not.toContain('asked for plain teaching');
+});
+
 it('uses a parallel as the worked example while protecting hints and source accuracy', () => {
   const { system } = buildLessonPlanPrompt(new Map(), { day: 1, title: 'Choices', concepts: ['tradeoffs'] }, { web: true });
   expect(system).toContain('explain the shared mechanism');
@@ -43,7 +65,7 @@ it('uses a parallel as the worked example while protecting hints and source accu
 
 it('opens a first lesson with the subject and leaves room for just the planned question', () => {
   const { system } = buildLessonPlanPrompt(new Map(), PLAN, { firstLessonOfCourse: true, firstTimeEver: true });
-  expect(system).toContain('concrete surprise from the subject');
+  expect(system).toContain('never announce it with a phrase like "here\'s a surprise"');
   expect(system).toContain('without asking a second question');
   expect(system).not.toContain('a knowledgeable friend who teaches by asking good questions');
 });

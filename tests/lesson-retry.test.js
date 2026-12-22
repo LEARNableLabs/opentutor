@@ -64,6 +64,34 @@ const respond = (score) => generate.mockImplementationOnce(async (_system, _mess
   return { text };
 });
 
+it('asks again without the warm-up, and keeps the whole question for grading', async () => {
+  const warm = plan.retrieval;
+  plan.retrieval = `Before we start — ${warm}`;
+  try {
+    const { body: open } = await turn();
+    respond(0.2);
+    const { body: retry } = await turn(open, { answer: 'The Moon never moves.' });
+    expect(retry.reply).toBe(`${clue}\n\nHave another go: ${warm}`);
+    await turn(retry, { answer: 'The sky' });
+    expect(generate.mock.calls.at(-1)[0]).toContain(`Before we start — ${warm}`);
+  } finally { plan.retrieval = warm; }
+});
+
+it('never ends a lesson on a question nobody can answer', async () => {
+  let body = (await turn()).body;
+  while (body.step < body.totalSteps - 1) body = (await turn(body, { answer: 'It tells time from the sky.' })).body;
+  generate.mockImplementationOnce(async () => ({ text: '<assessment>{"score":0.8}</assessment>You used the shadow well. So which one wins, and why?' }));
+  const { body: last } = await turn(body, { answer: 'The shadow shows the hour.' });
+  expect(last).toMatchObject({ done: true, reply: 'You used the shadow well.' });
+});
+
+it('keeps a request for plain teaching for the rest of the lesson', async () => {
+  const { body: open } = await turn();
+  const { body: second } = await turn(open, { answer: 'No jokes or stories, please. It tells time from the sky.' });
+  await turn(second, { answer: 'A stick and its shadow' });
+  expect(generate.mock.calls.at(-1)[0]).toContain('The student asked for plain teaching');
+});
+
 it.each([['The Moon never moves.', 0.2]])(
   'retries the visible question after %s, even when the tutor tries to move on', async (answer, score) => {
     const { body: open } = await turn();

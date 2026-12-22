@@ -13,7 +13,7 @@ it('gives the final web reply its own closing instructions', () => {
   const continuing = buildSocraticResponsePrompt({}, 'x', 'followUp', '', { markdown: true }).system;
   expect(final).not.toContain('A Sources footer may follow the prompt');
   expect(final).toContain('Summarize what the learner demonstrated');
-  expect(final).toContain('Explicitly close the exercise');
+  expect(final).toContain('Never announce it: no "the exercise is closed"');
   expect(final).toContain('Preview the next lesson in a declarative sentence');
   expect(continuing).toContain('A Sources footer may follow the prompt');
 });
