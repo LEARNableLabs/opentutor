@@ -61,6 +61,10 @@ it('asks web feedback to lead with something new, answer a challenge first, and 
   expect(web).toContain("Leave for the student what the lesson plan's later questions ask");
   expect(web).toContain('no idioms');
   expect(buildSocraticResponsePrompt(PLAN, 'x', 'followUp', '').system).not.toContain('Shape of your feedback');
+  // No step instruction may hand the web tutor the stock verdict the shape forbids (Codex on #651).
+  for (const step of ['retrieval', 'diagnostic', 'followUp', 'scaffolding', 'teachBack', 'application']) {
+    expect(buildSocraticResponsePrompt(PLAN, 'x', step, '', { markdown: true }).system).not.toMatch(/Solid — that's exactly right|Clear and accurate — you own this/);
+  }
 });
 
 it('saves the fill-in-the-blank frame for learners who need it', () => {
