@@ -39,7 +39,8 @@ This field covers mechanical watch repair, with applications across theory and p
    - **Correction**: Watch oil is applied in *microscopic* quantities. Excess oil migrates via capillary action, contaminates the escapement, and gums up over time. Show examples of over-oiled movements and the resulting problems. One drop on a needle tip lubricates multiple pivot points.
 
 3. **"Modern watches don't need servicing as often as vintage ones"**
-   - **Why students think 
+   - **Why students think this**: Improved materials and synthetic oils
+   - **Correction**: While modern lubricants last longer, all mechanical watches still need service every 3-5 years. Oil degrades, dust accumulates, and wear occurs. Show amplitude degradation over time on timing machines.
 
 ## Vocabulary
 Key terms for this domain: mainspring barrel, gear train, escapement, energy flow, manual wind movements, automatic winding, rotor mechanism, movement calibers, screwdrivers, tweezers, loupes, hand removers, case openers, workspace organization, lighting (and 100 more).

@@ -39,7 +39,7 @@ This field covers ancient greek philosophy, with applications across theory and 
 
 3. **"Plato's Forms are just abstract concepts or universals in our minds"**
    - Why students get this wrong: Modern students naturalize Forms as mental categories.
-   - How to correct: Stress the radical metaphysical cl
+   - How to correct: Stress the radical metaphysical claim: Forms exist independently, objectively, eternally in a separate realm. A triangle is imperfect because it *participates in* the perfect Form of Triangle that exists whether we think about it or not.
 
 ## Vocabulary
 Key terms for this domain: natural philosophy, cosmology, archē, Thales, Milesian school, material monism, flux, logos, unity of opposites, fire as archē, Parmenides, being vs. becoming, monism, logic, atomism (and 83 more).

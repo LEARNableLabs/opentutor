@@ -37,7 +37,9 @@ This field covers translation studies, with applications across theory and pract
    Why students get this wrong: Prescriptive language education and the desire for clear answers make students seek "the right translation."  
    How to correct it: Lesson 2 directly addresses this by showing how norms and contexts shape choices. Use comparative analysis (lesson 11) where students see multiple respected translations of the same text making different valid choices.
 
-3. **"Translators should b
+3. **"Translators should be invisible"**
+   Why students get this wrong: Mainstream publishing and literary culture valorize fluency and readability, leading students to assume transparency is always the goal.
+   How to correct it: Introduce Venuti's "The Translator's Invisibility" and foreignization strategies. Show examples where visible translation (footnotes, glosses, preserving foreign syntax) serves ethical or aesthetic purposes. Revisit in lesson 27.
 
 ## Vocabulary
 Key terms for this domain: translation quality, equivalence, source vs. target orientation, translation norms, decision-making, translator agency, linguistic turn, cultural turn, theoretical paradigms, translation shift, gain and loss, untranslatability, Holmes' map, pure vs. applied, translation studies branches (and 66 more).

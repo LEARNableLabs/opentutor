@@ -37,7 +37,7 @@ These are fascinating tangents worth exploring when the moment is right:
 
 - **Non-standard analysis connection** (Lesson 19) — surreal infinitesimals can be used for calculus, providing an alternative foundation to ε-δ methods. This was a major motivation historically.
 
-- **The universality theorem** (Lesson 21) — surreals are the "largest" ordered field in a precise sense. They contain every other ordered fi
+- **The universality theorem** (Lesson 21) — surreals are the "largest" ordered field in a precise sense. They contain every other ordered field as a subfield. This is a stunning result connecting algebra, logic, and set theory.
 
 ## Common Failure Modes
 1. **Confusing the set {L|R} with the number it represents** — students often write things like "1 = {0|}" and then try to manipulate the set directly. Emphasize that {L|R} is a *construction* of a number, not the number itself. The number is the equivalence class or the limit of this process.
@@ -46,7 +46,7 @@ These are fascinating tangents worth exploring when the moment is right:
 
 3. **Assuming commutativity/associativity before proving it** — students used to real numbers often forget that operations need to be proved to have nice properties. Make them verify commutativity of addition explicitly for a few examples.
 
-4. **Misunderstanding the well-formedness condition** — the condition "no x_L ≥ x_R" is subtle because it requires knowing the ordering relation. Emphasize this is *not* circular — it's a simultaneous recursive defi
+4. **Misunderstanding the well-formedness condition** — the condition "no x_L ≥ x_R" is subtle because it requires knowing the ordering relation. Emphasize this is *not* circular — it's a simultaneous recursive definition of numbers and ordering.
 
 ## Vocabulary
 Key terms for this domain: recursive definition, left and right sets, base cases, well-formedness, no-confusion condition, generation, integers, dyadic rationals, canonical forms, birthday, simplicity, construction practice, verification, synthesis, construction fundamentals (and 47 more).

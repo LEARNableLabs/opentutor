@@ -31,7 +31,7 @@ Difficulty peaks:
 
 - **Compliant Control & Impedance Matching** — introduce during lesson 10 (power transmission) or lesson 25 (industrial automation). "How does a robot arm pick up an egg without crushing it? It doesn't just control position — it controls *force*." Resources: [Impedance Control Explained](https://www.youtube.com/watch?v=3FVbXs7jZPI)
 
-- **Soft Robotics** — drop in lesson 27 (future of mechatronics). Show a video of a soft gripper or pneumatic actuator. "What if robots were made of rubber instead of metal?" Resources: [Soft Robotics Toolkit](https://softroboticstoolkit.com/), [Harvard soft g
+- **Soft Robotics** — drop in lesson 27 (future of mechatronics). Show a video of a soft gripper or pneumatic actuator. "What if robots were made of rubber instead of metal?" Resources: [Soft Robotics Toolkit](https://softroboticstoolkit.com/), [Harvard soft gripper](https://www.youtube.com/watch?v=sQZWN_cjUiU)
 
 ## Common Failure Modes
 1. **"I can learn mechatronics by mastering each domain separately"** — Many students come from single-discipline backgrounds (CS, ME, or EE) and try to sequester domains. Mechatronics is about *interfaces* and *integration*. A perfectly tuned PID controller fails if the sensor is noisy or the motor driver has deadband. Teach systems thinking from lesson 1.
@@ -40,7 +40,7 @@ Difficulty peaks:
 
 3. **"PID tuning is an exact science"** — Students expect a formula that yields optimal gains. In reality, tuning is empirical and domain-specific. Ziegler-Nichols is a starting point, not gospel. Teach students to *observe* system response (overshoot, settling time, steady-state error) and adjust methodically.
 
-4. **"F
+4. **"Faster sampling = better control"** — Students often crank up control loop rates without understanding Nyquist limits, computational constraints, or sensor bandwidth. A 1 kHz loop reading a 100 Hz sensor wastes CPU and can amplify noise. Teach matched sampling rates and real-time budgets.
 
 ## Vocabulary
 Key terms for this domain: system integration, interdisciplinary design, feedback loops, transducers, signal conditioning, analog-to-digital conversion, rotary encoders, quadrature encoding, resolution vs accuracy, proximity sensors, ultrasonic sensing, infrared sensing, capacitive sensing, pull-up resistors, debouncing (and 83 more).

@@ -33,7 +33,7 @@ Difficulty peaks:
 
 3. **Shattering glass with sound** — Resonance can build up amplitude until material failure. Opera singers and glass: myth or reality? Useful for lesson 8 to dramatize resonance's power.
 
-4. **The Doppler effect and musical glissandos** — Moving sources change perceived frequency. Connect to everyday experience (ambulance sirens) and to musical effects (slid
+4. **The Doppler effect and musical glissandos** — Moving sources change perceived frequency. Connect to everyday experience (ambulance sirens) and to musical effects (slide guitar, theremin). Can drop into lesson 1 or 23 as an aside.
 
 ## Common Failure Modes
 1. **"Sound is a transverse wave like light"** — Students visualize sine waves (which graph transversely) and assume sound propagates that way. Emphasize that sound in air is longitudinal: particles oscillate parallel to wave direction. Use animations showing compressions and rarefactions moving through air.
@@ -42,7 +42,7 @@ Difficulty peaks:
 
 3. **"Louder means higher amplitude, period"** — True physically, but perceptually loudness depends on frequency (equal-loudness contours). A 50 Hz tone needs much more amplitude than a 1000 Hz tone to sound equally loud.
 
-4. **"All instruments produce harmonic overtones"** — Only idealized systems (perfect strings, ideal air columns) have harmonic series. Real percussion instruments often have inharmonic partials, which is why bells and dru
+4. **"All instruments produce harmonic overtones"** — Only idealized systems (perfect strings, ideal air columns) have harmonic series. Real percussion instruments often have inharmonic partials, which is why bells and drums sound "unpitched" or metallic.
 
 ## Vocabulary
 Key terms for this domain: longitudinal waves, compression and rarefaction, frequency and amplitude, superposition principle, constructive interference, destructive interference, standing waves, nodes and antinodes, fundamental frequency, wave reflection, transmission, boundary conditions, phase relationships, beats, acoustic interference (and 81 more).

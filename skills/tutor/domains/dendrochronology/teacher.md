@@ -33,7 +33,7 @@ Difficulty peaks:
 
 3. **The 1628 BC volcanic eruption** — Dendro found a global frost ring event, constraining the Minoan Thera eruption date and challenging archaeological chronologies built on pottery styles. Shows dendro as an *independent* dating method that can overturn other evidence. Drop into Lesson 16 (pointer years and volcanic forcing).
 
-4. **Hidden fire history of the American West** — Dendro revealed that "pristine wilderness" actually burned every 5-15 years before 
+4. **Hidden fire history of the American West** — Dendro revealed that "pristine wilderness" actually burned every 5-15 years before fire suppression. This revolutionized forest management. Discuss in Lesson 22 (fire scars and fire regimes).
 
 ## Common Failure Modes
 1. **"Measuring is the same as dating"** — Students confuse accurate measurement with correct crossdating. The measurement can be precise but dated to the wrong years. Emphasize that crossdating comes *before* measurement matters. Visual skeleton plotting must come first; COFECHA validates, it doesn't create the dating.
@@ -42,7 +42,7 @@ Difficulty peaks:
 
 3. **"Wider rings mean better years for the tree"** — In moisture-limited sites, yes. In temperature-limited sites (high elevation, high latitude), wide rings may indicate warm-but-dry stress. The sign of the climate response depends on the limiting factor. Always start with site ecology.
 
-4. **"All trees at a site record the same signal"** — Individ
+4. **"All trees at a site record the same signal"** — Individual tree genetics, microsite variation (shading, soil depth), and competition create noise. That's why we need multiple trees and robust averaging. The "common signal" is what we extract *statistically*, not what we observe in every tree.
 
 ## Vocabulary
 Key terms for this domain: seasonal cambium activity, earlywood and latewood, annual growth cycles, limiting factors, temperature vs precipitation sensitivity, competition and disturbance, false rings, missing rings, cellular anatomy, microsections, species selection, ecological amplitude, site selection principles, increment borer technique, core mounting (and 90 more).

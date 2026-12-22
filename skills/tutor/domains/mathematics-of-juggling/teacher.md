@@ -35,7 +35,7 @@ Difficulty peaks:
 
 - **Change ringing and bell patterns** — Drop in Lesson 13 (Cayley graphs). English change ringing (church bell patterns) uses group theory and permutation constraints nearly identical to juggling state diagrams. A beautiful cross-domain connection.
 
-- **Siteswap world records** — Drop in Lesson 9 or 15. The "most compl
+- **Siteswap world records** — Drop in Lesson 9 or 15. The "most complex 3-ball pattern" or "highest ball-count pattern ever juggled" provides real-world stakes for enumeration and physical limits.
 
 ## Common Failure Modes
 1. **"You need to know how to juggle to understand the math"**
@@ -48,7 +48,7 @@ Difficulty peaks:
 
 3. **"Any sequence of integers is a valid siteswap"**
    - **Why students believe this**: Before learning the permutation test, notation seems unconstrained.
-   - **How to correct**: Use 442 as a counte
+   - **How to correct**: Use 442 as a counterexample early (Lesson 6-7). Show that (0+4) mod 3 = 1, (1+4) mod 3 = 2, (2+2) mod 3 = 1 — collision! Only sequences passing the permutation test avoid conflicts.
 
 ## Vocabulary
 Key terms for this domain: siteswap notation, throw heights, temporal encoding, beat counting, basic patterns, repetition, average theorem, ball counting, pattern classification, pattern design, constraints, experimentation, ladder diagrams, visualization, graphical notation (and 51 more).

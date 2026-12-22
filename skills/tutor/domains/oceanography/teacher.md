@@ -44,7 +44,11 @@ Difficulty peaks:
    - Mixing determines nutrient supply and heat transport
    - Still an active research area
 
-4. **The garbage patches** — when to mention: during lesso
+4. **The garbage patches** — when to mention: during lesson 7 (gyres)
+   - Subtropical gyres concentrate floating plastic in convergence zones
+   - Not solid islands of trash, but high concentrations of microplastics
+   - Biology, chemistry, and physics all interact
+   - Visualizing the invisible: how do we measure microplastics?
 
 ## Common Failure Modes
 1. **"The ocean is uniform and well-mixed"**
@@ -57,7 +61,7 @@ Difficulty peaks:
 
 3. **"The ocean is getting warmer everywhere equally"**
    - Why students think this: Global warming sounds global and uniform
-   - How to correct: Show SST anomaly maps. Ocean warming is patchy, with hotspots and cold spots. Explain ocean heat 
+   - How to correct: Show SST anomaly maps. Ocean warming is patchy, with hotspots and cold spots. Explain ocean heat uptake is controlled by circulation patterns.
 
 ## Vocabulary
 Key terms for this domain: ocean basins, hydrologic cycle, ocean volume, salinity, density, dissolved ions, conservative vs non-conservative properties, temperature-density relationship, thermal stratification, thermocline, CTD sensors, remote sensing, ocean observation methods, satellite altimetry, wind stress (and 83 more).

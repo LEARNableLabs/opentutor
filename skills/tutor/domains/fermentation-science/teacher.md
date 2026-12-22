@@ -40,7 +40,8 @@ Difficulty peaks:
    - *The connection*: Ecological succession in kimchi mirrors gut colonization — early colonizers change environment for later specialists, probiotic potential
 
 4. **The Great Oxidation Event and fermentation**
-   - *When to drop this in*: After lesson 2 (why cells ferment when oxygen r
+   - *When to drop this in*: After lesson 2 (why cells ferment when oxygen runs out)
+   - *The connection*: Before oxygen filled Earth's atmosphere, fermentation was the dominant metabolism — aerobic respiration evolved later
 
 ## Common Failure Modes
 1. **"Fermentation only happens without oxygen"**
@@ -53,7 +54,7 @@ Difficulty peaks:
 
 3. **"All lactic acid bacteria make the same product"**
    - *Why students get this wrong*: The name "lactic acid bacteria" suggests a single output
-   - *How to correct*: Differentiate homofermentative (only lactic acid) vs. heter
+   - *How to correct*: Differentiate homofermentative (only lactic acid) vs. heterofermentative (lactic acid + ethanol/CO2/acetic acid) LAB; connect to texture and flavor differences
 
 ## Vocabulary
 Key terms for this domain: fermentation definition, anaerobic metabolism, historical importance, aerobic vs anaerobic respiration, ATP production, electron acceptors, glycolysis pathway, NAD+ regeneration, pyruvate conversion, alcoholic fermentation, lactic acid fermentation, end products, substrate specificity, fermentation pathways, product prediction (and 80 more).

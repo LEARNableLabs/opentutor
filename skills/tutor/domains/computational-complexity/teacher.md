@@ -35,7 +35,7 @@ Difficulty peaks:
 
 - **Quantum computing and BQP** — Shor's algorithm breaks factoring (upends RSA) but probably doesn't solve NP-complete problems. BQP vs NP is open and fascinating.
 
-- **Natural proofs barrier** — Why is proving P ≠ NP so hard? Razborov-Rudich showed that a broad class of techniques can't work. Similarly, relativization (Baker-Gill-Solovay) and algebriza
+- **Natural proofs barrier** — Why is proving P ≠ NP so hard? Razborov-Rudich showed that a broad class of techniques can't work. Similarly, relativization (Baker-Gill-Solovay) and algebrization (Aaronson-Wigderson) block other approaches. The problem requires genuinely new ideas.
 
 ## Common Failure Modes
 1. **"NP means exponential time"** — Students conflate NP with intractability. Correction: NP is about polynomial-time *verification*, not solution time. Point out that P ⊆ NP, so many NP problems are actually easy. NP-*complete* problems are believed hard, but even that's unproven.
@@ -44,7 +44,7 @@ Difficulty peaks:
 
 3. **"If we reduce A to B, then A is harder than B"** — The reduction direction is counterintuitive. Correction: Reducing A to B means "B is at least as hard as A" (you're using B to solve A). Use the mantra: "If I can solve the target (B), I can solve the source (A)."
 
-4. **"P vs NP is about whether NP problems can be solved quickly"** — Vague formulation. Correction: P vs NP asks whether every
+4. **"P vs NP is about whether NP problems can be solved quickly"** — Vague formulation. Correction: P vs NP asks whether every problem with quickly checkable solutions also has quickly findable solutions. If P = NP, verification and computation are equivalent.
 
 ## Vocabulary
 Key terms for this domain: Turing machines, Church-Turing thesis, computational models, time complexity, space complexity, asymptotic analysis, polynomial vs exponential growth, efficient algorithms, problem size, decision problems, languages, encoding schemes, complexity classes, P definition, closure properties (and 82 more).

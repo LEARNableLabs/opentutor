@@ -34,7 +34,7 @@ Difficulty peaks:
 
 - **Laplace's Demon and Determinism** — when discussing burden of proof (Lesson 6), you can mention "absence of proof is not proof of absence" originated in discussions of determinism, not cryptids. Shows how aphorisms get misapplied.
 
-- **The Monty Hall Problem** — demonstrates how smart people (including mathematicians) can be wrong about probability. Use in Lesson 16 (why smart people believe) to show that intelli
+- **The Monty Hall Problem** — demonstrates how smart people (including mathematicians) can be wrong about probability. Use in Lesson 16 (why smart people believe) to show that intelligence doesn't protect against cognitive errors.
 
 ## Common Failure Modes
 1. **"Pseudoscience means fake science"** — Students often think pseudoscience is just deliberately fraudulent science. Reality: most pseudoscientists are sincere believers who use superficially scientific language. Pseudoscience isn't about intent; it's about methodology.
@@ -43,7 +43,7 @@ Difficulty peaks:
 
 3. **"The demarcation problem means there's no real difference between science and pseudoscience"** — Students may interpret the philosophical difficulty of drawing a bright line as "it's all subjective." Emphasize: the boundary is fuzzy, but there are clear cases on both sides, and we can use multiple criteria (falsifiability, peer review, reproducibility).
 
-4. **"If scientists can't 
+4. **"If scientists can't explain every sighting, Bigfoot must exist"** — This is an argument from ignorance. Unexplained ≠ unexplainable. Many sightings have prosaic explanations (misidentified bears, hoaxes, pareidolia); others are simply unknown. Unknown ≠ cryptid.
 
 ## Vocabulary
 Key terms for this domain: pseudoscience definition, demarcation problem, science vs non-science, falsifiability, Popper's criterion, testable hypotheses, boundary work, science in practice, gray areas, demarcation, critical analysis, evidence types, burden of proof, extraordinary claims, null hypothesis (and 50 more).

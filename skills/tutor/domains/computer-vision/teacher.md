@@ -37,7 +37,7 @@ Difficulty peaks:
 
 - **Image formation physics** — after camera models. Show how light reflects, how sensors work, why some things are hard to capture (shiny objects, transparent materials).
 
-- **Self-supervised learning** — after transfer learning. Show how to train without labels using pretext 
+- **Self-supervised learning** — after transfer learning. Show how to train without labels using pretext tasks (rotation prediction, colorization, contrastive learning).
 
 ## Common Failure Modes
 1. **"Convolution is just sliding a window"** — Students miss that it's a mathematical operation with specific properties (linearity, shift-invariance) that make it powerful for both filtering and learning. Correct by showing frequency domain interpretation and how these properties enable efficient computation and learning.
@@ -46,7 +46,7 @@ Difficulty peaks:
 
 3. **"More data always improves deep learning"** — Students assume more training images = better accuracy. Reality: diminishing returns, class imbalance, distribution shift, annotation quality all matter. Correct by showing examples where careful data curation beats brute-force collection.
 
-4. **"CNNs learn like humans"** — Students anthropomorphize networ
+4. **"CNNs learn like humans"** — Students anthropomorphize networks ("it recognized the cat"). CNNs learn correlations in training data, not semantic understanding. Correct by showing adversarial examples and texture bias experiments.
 
 ## Vocabulary
 Key terms for this domain: pixels, color spaces, image arrays, camera models, lens distortion, calibration, color transformations, HSV, LAB color space, image statistics, histograms, quality metrics, PSNR, convolution, kernels (and 81 more).

@@ -35,7 +35,7 @@ Difficulty peaks:
 
 - **Physics applications** — Topological quantum field theory, gauge theory, string theory all use category theory. Drop this in lesson 30 if student has physics background.
 
-- **Categorical logic** — Topoi as categorical models of logic, internal languages of categories. Advanced topic but fascinating
+- **Categorical logic** — Topoi as categorical models of logic, internal languages of categories. Advanced topic but fascinating. Mention if student is interested in logic.
 
 ## Common Failure Modes
 1. **"Objects have properties we can inspect"** — In category theory, objects are opaque. Only morphisms and relationships matter. Students trained in set theory want to "look inside" objects; redirect them to study arrows instead. Counter with: "an object is determined entirely by maps into and out of it" (this foreshadows Yoneda).
@@ -44,7 +44,7 @@ Difficulty peaks:
 
 3. **"Natural transformations are hard to visualize"** — Students get lost in the formalism. Draw pictures: a natural transformation is a "systematic way to convert one functor into another" with components at each object, and all naturality squares must commute. Programming analogy: polymorphic functions like `reverse : [a] → [a]` are natural transformations.
 
-4. **"Universal properties are about existence"**
+4. **"Universal properties are about existence"** — They're about uniqueness up to isomorphism. There might be many products, but they're all "the same" via unique isomorphism. Students confuse "unique" (there's only one) with "unique up to unique isomorphism" (there may be many, but they're canonically equivalent).
 
 ## Vocabulary
 Key terms for this domain: categories, objects, morphisms, composition, identity morphisms, associativity, category axioms, concrete categories, Set, Grp, Top, types as objects, functions as morphisms, programming examples, opposite categories (and 92 more).

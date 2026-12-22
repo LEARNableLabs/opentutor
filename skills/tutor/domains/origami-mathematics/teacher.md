@@ -37,7 +37,7 @@ Students miss that axioms are a complete formal system, like Euclidean postulate
 These are necessary conditions, not sufficient. Local flat-foldability doesn't guarantee global flat-foldability due to layer ordering conflicts. Show a valid-locally-but-invalid-globally example. The NP-hardness lesson should make clear why this gap matters computationally.
 
 3. **"Axiom O6 is just a more complicated version of the earlier axioms"**
-O6 is qualitatively different — it jumps from degree-2 to degree-3 constructibility. Students often treat it as "another axiom" without grasping the algebraic leap. Connect explicitly to t
+O6 is qualitatively different — it jumps from degree-2 to degree-3 constructibility. Students often treat it as "another axiom" without grasping the algebraic leap. Connect explicitly to the impossibility of angle trisection with compass and straightedge, then show O6 shattering that barrier.
 
 ## Vocabulary
 Key terms for this domain: origami axioms, geometric constructions, paper as medium, axiom O1, perpendicular bisector, reflection symmetry, axiom O2, circle of folds, geometric locus, axiom O3, angle bisection, crease patterns, axiom O4, perpendicularity, distance preservation (and 56 more).

@@ -46,7 +46,11 @@ These are fascinating tangents to drop in when energy is high or a student asks 
    - Drop in during lesson 10 (guitar body resonance)
    - Resource: https://newt.phys.unsw.edu.au/jw/Helmholtz.html
 
-4. **Nonl
+4. **Nonlinear acoustics and distortion**
+   - High-amplitude sound waves steepen into shocks (thunder, sonic booms)
+   - Electric guitar distortion is controlled nonlinearity
+   - Drop in during electric guitar lesson (22) or synthesis (23)
+   - Resource: https://ccrma.stanford.edu/~jos/pasp/Nonlinear_Effects.html
 
 ## Common Failure Modes
 1. **"Sound IS the vibration"**
@@ -59,7 +63,7 @@ These are fascinating tangents to drop in when energy is high or a student asks 
 
 3. **"Harmonics are separate sounds"**
    - **Why:** Fourier decomposition is introduced as a mathematical tool, but students don't internalize that harmonics physically coexist in the vibration.
-   - **Correction:** Use spectrum analyzers on real instruments. Show that a single pluck excites many modes sim
+   - **Correction:** Use spectrum analyzers on real instruments. Show that a single pluck excites many modes simultaneously, and the ear deconstructs the sum.
 
 ## Vocabulary
 Key terms for this domain: vibrating strings, energy transfer, sound radiation, coupling mechanisms, periodic vibration, fundamental frequency, harmonic series, pitch perception, Fourier analysis, overtones, timbre, spectral content, attack transients, formants, inharmonicity (and 75 more).

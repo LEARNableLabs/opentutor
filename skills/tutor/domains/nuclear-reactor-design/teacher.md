@@ -37,7 +37,7 @@ Difficulty peaks:
 
 - **Project Orion** — Nuclear pulse propulsion (bomb-powered spaceship). Extreme application of reactor physics. Drop in as a wild card for students interested in space.
 
-- **Chernobyl's positive void coefficient** — Design flaw that made the RBMK reactor unstable. Excelle
+- **Chernobyl's positive void coefficient** — Design flaw that made the RBMK reactor unstable. Excellent example of bad reactivity coefficients. Drop in during lesson 9 on reactivity coefficients.
 
 ## Common Failure Modes
 1. **"Critical" means dangerous** — Students confuse "critical" with "supercritical accident." In reality, all operating reactors are critical (k-eff = 1) by design. Supercritical means power is rising, subcritical means power is falling. Correct this by showing that criticality is the normal operating state and connecting k-eff to power level dynamics.
@@ -46,7 +46,7 @@ Difficulty peaks:
 
 3. **Fuel is "used up" after one cycle** — Students think discharged fuel has no fissile material left. In reality, typical burnup leaves 90%+ of uranium and produces plutonium. Correct by quantifying isotopic composition before and after burnup and explaining reprocessing economics.
 
-4. **Control rods generate power** — Students mis
+4. **Control rods generate power** — Students misinterpret "control" as "controlling the power source." Control rods only absorb neutrons; fuel generates power. Correct by emphasizing that rods control reactivity (rate of change of power) not power generation itself.
 
 ## Vocabulary
 Key terms for this domain: neutron multiplication, criticality, k-effective, neutron cross-sections, scattering vs absorption, energy spectrum, moderation, thermal spectrum, fast spectrum, diffusion theory, transport equation, flux, burnup, fission products, fuel depletion (and 62 more).

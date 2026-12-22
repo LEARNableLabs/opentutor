@@ -42,7 +42,10 @@ This field covers the history of anesthesia, with applications across theory and
    - Reality: debate within religious communities; Queen Victoria's use was influential
    - **Correction**: Opposition existed but wasn't monolithic; theological arguments evolved rapidly
 
-4. **"Chloroform replaced ether because it was sa
+4. **"Chloroform replaced ether because it was safer"**
+   - Actually the opposite: chloroform was more dangerous (cardiac toxicity)
+   - Chloroform succeeded because it was easier to administer and had a pleasant smell
+   - **Correction**: Medical adoption isn't always rational; convenience and patient preference matter
 
 ## Vocabulary
 Key terms for this domain: pre-anesthetic surgery, speed as surgical skill, mortality rates, opium, mandrake, alcohol anesthesia, mesmerism, surgical shock, patient restraint, amputation techniques, surgical boundaries, infection risk, patient tolerance, nitrous oxide, Humphry Davy (and 76 more).

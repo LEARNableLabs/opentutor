@@ -33,7 +33,7 @@ Difficulty peaks:
 
 3. **Historical lock evolution** — Ancient Egyptian pin tumblers, medieval warded locks, Bramah challenge lock (unpicked for 67 years), race between lock designers and pickers. *Drop during lesson 17 (high-security locks) to contextualize modern arms race.*
 
-4. **Covert entry and forensics** — How can locksmiths/forensics determine if a lock was picked vs. forced? What traces do techniques leave? 
+4. **Covert entry and forensics** — How can locksmiths/forensics determine if a lock was picked vs. forced? What traces do techniques leave? How do criminals avoid detection? *Drop during lesson 23 (vulnerabilities) for security-minded students.*
 
 ## Common Failure Modes
 1. **"I need to buy expensive tools to start"** — Students often think professional-grade picks are necessary. Reality: basic hooks and tension wrenches suffice; skill matters far more than tool quality. Corrective: Emphasize that BosnianBill and others often use homemade tools. Practice with basic gear first.
@@ -42,7 +42,7 @@ Difficulty peaks:
 
 3. **"All locks work the same way"** — Students learn pin tumblers and assume all locks are variations. Reality: Wafer, disc detainer, lever, and combination locks require completely different mental models and techniques. Corrective: Early exposure to lock diversity prevents overgeneralization.
 
-4. **"Security pins make locks unpickable"** — Intermediate students hit spool pins and think they'
+4. **"Security pins make locks unpickable"** — Intermediate students hit spool pins and think they've found an impossible lock. Reality: Security pins increase difficulty but remain vulnerable with technique adjustment. Corrective: Teach recognition of counter-rotation and false sets; show that SPP works with patience.
 
 ## Vocabulary
 Key terms for this domain: pin tumbler mechanism, shear line, driver and key pins, plug rotation, binding order, manufacturing tolerances, wafer mechanisms, spring pressure, lock variations, mechanical diversity, combination mechanisms, attack surface, security pins, sidebars, false gates (and 67 more).

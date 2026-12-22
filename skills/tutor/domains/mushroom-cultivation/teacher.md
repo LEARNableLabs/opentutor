@@ -30,7 +30,7 @@ Difficulty peaks:
 
 - **Psilocybin research and medical applications** (lesson 1 or 10) — If students are interested in lion's mane (nootropic), mention current clinical trials for psilocybin (depression, PTSD) and Turkey Tail (cancer adjuvant). Frame cultivation skills as foundation for emerging medicinal mushroom industry. Drop when discussing species diversity or scaling.
 
-- **Mycomaterials and bioengineering** (lesson 24) — Ecovative, MycoWorks, and other companies use mycelium to grow leather alternatives, packaging, even building materials. Drop in final lesson when discussing scaling: "Your fruiting chamber skills translate directly to
+- **Mycomaterials and bioengineering** (lesson 24) — Ecovative, MycoWorks, and other companies use mycelium to grow leather alternatives, packaging, even building materials. Drop in final lesson when discussing scaling: "Your fruiting chamber skills translate directly to biofabrication — same environmental control, different application."
 
 ## Common Failure Modes
 1. **"More spawn means faster fruiting"**  
@@ -42,7 +42,8 @@ Difficulty peaks:
    - **How to correct**: Build species comparison table early (lesson 3). Highlight that oyster fruits at 55-75°F, shiitake at 50-60°F, lion's mane needs <400 ppm CO₂ while oyster tolerates 1000 ppm. Frame each species as a different "ecological engineering problem."
 
 3. **"Contamination is random bad luck"**  
-   - **Why stu
+   - **Why students get this wrong**: They don't understand the relationship between substrate C:N ratio, preparation method, and contamination risk.
+   - **How to correct**: Teach that Trichoderma loves high-nitrogen substrates. Straw (C:N ~80:1) can be pasteurized; sawdust+bran (C:N ~30:1) must be sterilized. Contamination is **predictable** based on substrate design and technique.
 
 ## Vocabulary
 Key terms for this domain: fungal life cycle, mycelial growth, dikaryotic phase, saprophytic nutrition, enzymatic breakdown, lignocellulose, species ecology, wood-decay types, cultivation niches, C:N ratio, nutritional balance, mycelial metabolism, substrate preparation, pasteurization, moisture content (and 55 more).

@@ -38,7 +38,7 @@ This field covers number theory and cryptography, with applications across theor
 
 4. **"Factoring is impossible"** — Students overestimate the hardness of factoring after seeing the hype. Clarify: factoring is *computationally hard for large n*, not mathematically impossible. Small numbers factor instantly.
 
-5. **"The private key d is just the inverse of e"** — Students forget the modulus. Emphasize: 
+5. **"The private key d is just the inverse of e"** — Students forget the modulus. Emphasize: d is the inverse of e *modulo φ(n)*, not modulo n and not in the integers.
 
 ## Vocabulary
 Key terms for this domain: divisibility, division algorithm, greatest common divisor, Euclidean algorithm, extended Euclidean algorithm, Bezout's identity, prime numbers, fundamental theorem of arithmetic, prime factorization, Euclidean algorithm application, manual computation, congruences, modular arithmetic, residue classes, modular inverses (and 61 more).

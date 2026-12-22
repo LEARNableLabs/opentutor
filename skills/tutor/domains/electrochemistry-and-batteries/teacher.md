@@ -39,7 +39,8 @@ This field covers electrochemistry and batteries, with applications across theor
    - **Correction**: Nernst gives the reversible potential at any concentration — the thermodynamic driving force. Operating cells deviate from Nernst due to kinetic and transport overpotentials, not because Nernst is wrong.
 
 3. **"Overpotential and voltage are the same thing"**
-   - Confusing absolute voltage with overpoten
+   - Confusing absolute voltage with overpotential (deviation from reversible potential).
+   - **Correction**: Define overpotential as η = E - E_rev where E_rev comes from Nernst. Overpotential is always a loss term, reducing usable voltage in discharge or requiring extra voltage in charging.
 
 ## Vocabulary
 Key terms for this domain: galvanic cells, spontaneous redox reactions, chemical potential, standard reduction potentials, electrochemical series, electrode sign conventions, Nernst equation, activity, concentration effects on potential, Gibbs free energy, thermodynamic efficiency, reversible potential, double layer, Helmholtz layer, diffuse layer (and 83 more).

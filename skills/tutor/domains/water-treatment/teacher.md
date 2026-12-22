@@ -33,14 +33,14 @@ Difficulty peaks:
 
 - **Toilet-to-tap and public perception** — Singapore's NEWater and Orange County's GWRS are engineering successes but faced public resistance. The psychology of disgust vs. rational risk assessment is fascinating. Drop during lesson 23 (potable reuse) to explore the human dimension.
 
-- **The cholera-sanitation connection** — John Snow's 1854 Broad Street pump investigation is the origin story of both epidemiology and sanitation e
+- **The cholera-sanitation connection** — John Snow's 1854 Broad Street pump investigation is the origin story of both epidemiology and sanitation engineering. Great for historical context in lesson 1 or 2. Shows why clean water matters.
 
 ## Common Failure Modes
 1. **"Coagulation and flocculation are the same thing"** — Students often use these terms interchangeably. Coagulation is rapid mixing to destabilize particles (seconds); flocculation is gentle mixing to promote aggregation (minutes). The distinction matters for design. **Correction:** Show the two-stage process with different mixing intensities and time scales. Use a jar test demonstration.
 
 2. **"Higher chlorine dose always means better disinfection"** — Students miss the CT concept and think concentration alone determines inactivation. **Correction:** Introduce the Chick-Watson law early. Show examples where doubling time is equivalent to doubling concentration. Emphasize that disinfection is a rate process, not an equilibrium.
 
-3. **"BOD and COD are interchangeable measures"** — Students confuse biochemical oxygen demand (biodegradable organic matter, 5-day test) with chemical oxygen demand (total oxidizable matter, 2-hour test). **Correction:** Explain what each test actually meas
+3. **"BOD and COD are interchangeable measures"** — Students confuse biochemical oxygen demand (biodegradable organic matter, 5-day test) with chemical oxygen demand (total oxidizable matter, 2-hour test). **Correction:** Explain what each test actually measures and when each is useful. Show cases where BOD/COD ratio indicates treatability.
 
 ## Vocabulary
 Key terms for this domain: contaminant types, water quality parameters, regulatory standards, pathogen characteristics, chemical contaminants, treatment objectives, mass balance, reactor configurations, retention time, treatment train design, process selection, water characterization, coagulation, flocculation, particle destabilization (and 85 more).

@@ -37,7 +37,9 @@ Drop these in when students are engaged and ready for a wild card:
    **When:** After lesson 3 on decomposition ecology  
    **Hook:** Microbes (bacteria, fungi) decompose tissues and produce the VOCs that attract insects. Recent work sequences microbial communities on remains to estimate PMI independently of insects. The "necrobiome" is predictable, trainable with machine learning, and works when insects are absent (e.g., buried/submerged bodies). Could microbial forensics replace entomology someday?
 
-3. **Insects as
+3. **Insects as toxicologists — detecting poisoning when tissues are gone**
+   **When:** After lesson 10 on entomotoxicology
+   **Hook:** In advanced decomposition or skeletonized cases, traditional toxicology fails (no blood, no organs). But insects that fed on tissues bioaccumulate drugs/poisons in their bodies. Cocaine, heroin, morphine, pesticides all show up in larval tissues. Insects become the last witnesses to cause of death.
 
 ## Common Failure Modes
 1. **"Forensic entomology is just about time of death"**  
@@ -50,7 +52,7 @@ Drop these in when students are engaged and ready for a wild card:
 
 3. **"All maggots are the same"**  
    **Why:** Visual similarity of white, wriggling larvae  
-   **How to correct:** 
+   **How to correct:** Show high-resolution images of posterior spiracles under magnification. Different species have distinct spiracle patterns — like fingerprints. Use dichotomous keys early and often. Misidentification can shift PMI estimates by days.
 
 ## Vocabulary
 Key terms for this domain: decomposition stages, insect chemoreception, forensic timeline, indicator species, predictable development, Calliphoridae, Sarcophagidae, ecological succession, microbial activity, chemical changes, PMI minimum, development-based methods, succession-based methods, methodological limitations, chain of custody (and 80 more).

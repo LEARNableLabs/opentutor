@@ -33,7 +33,7 @@ Difficulty peaks:
 
 - **"Why does Linux have 5 different I/O schedulers?"** — Drop this during I/O lessons (lesson 16). Explore how SSDs killed the old elevator algorithms, leading to new schedulers (mq-deadline, BFQ, Kyber). This shows how hardware changes drive OS evolution.
 
-- **"The TLB flush that cost Google millions"** — Drop this during TLB lessons (lesson 9). Discuss meltdown/spectre mitigations (KPTI) that forc
+- **"The TLB flush that cost Google millions"** — Drop this during TLB lessons (lesson 9). Discuss meltdown/spectre mitigations (KPTI) that force TLB flushes on every syscall, causing 5-30% performance regression. Great example of security vs performance trade-offs.
 
 ## Common Failure Modes
 1. **"The kernel is just a big program that runs all the time"**
@@ -45,7 +45,8 @@ Difficulty peaks:
    - **How to correct it**: Reframe virtual memory as primarily about protection and isolation. Swapping is a side benefit of overcommitment, not the main purpose. Show that even systems with infinite RAM use virtual memory for process isolation.
 
 3. **"Page tables waste memory"**
-   - **Why students get this wrong**: They calculate (2^20 entries) × (4 bytes) = 4MB per
+   - **Why students get this wrong**: They calculate (2^20 entries) × (4 bytes) = 4MB per process and think it's huge.
+   - **How to correct it**: Introduce multi-level page tables immediately. Show that sparse address spaces only allocate pages for used regions. Compare actual memory usage (a few KB for typical process) vs. the naive single-level calculation.
 
 ## Vocabulary
 Key terms for this domain: process abstraction, address space, process state, time-sharing, context switch, process control block, fork system call, copy-on-write, parent-child relationships, FIFO, SJF, round-robin, scheduling metrics, CFS, virtual runtime (and 73 more).

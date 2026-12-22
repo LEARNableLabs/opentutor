@@ -46,7 +46,9 @@ This field covers soil ecology and regenerative agriculture, with applications a
    - **Why:** Missing the mycorrhizal partnership and network functions
    - **Correction:** Emphasize symbiosis first, decomposition second. Wood wide web metaphor.
 
-5. **"Compost a
+5. **"Compost and manure are the same"**
+   - **Why:** Both are organic amendments
+   - **Correction:** Explain composting process (C:N balance, thermophilic phase, pathogen kill). Show different nutrient release rates.
 
 ## Vocabulary
 Key terms for this domain: soil as ecosystem, biodiversity, soil layers, aggregation, exudates, microbial glues, soil architecture, microbial diversity, biomass, scale, organic matter, living vs dead systems, degradation, root exudates, chemical signaling (and 87 more).

@@ -39,7 +39,7 @@ These are fascinating tangents—drop them in when students show interest or whe
 
 5. **Digital methods and computational STS** — after lesson 22 (controversy mapping). Tools like Gephi, Cortext, networks analysis for studying science.
 
-6. **STS and design** — design justice, participatory design, values in design.
+6. **STS and design** — design justice, participatory design, values in design. Connects to embedded values and cyborg theory.
 
 ## Common Failure Modes
 1. **"Social construction means it's not real or just made up"**
@@ -48,7 +48,7 @@ These are fascinating tangents—drop them in when students show interest or whe
 
 2. **"ANT says scallops have agency like humans do"**
    - The symmetry principle is methodological, not ontological. Non-humans don't have intentions, but they do make a difference in networks—they enable and constrain action. A speed bump "acts" to slow cars without having will.
-   - Frame it as: follow the actors (human and non-human) and see what they do, rather than deciding in advance what can or can't be influ
+   - Frame it as: follow the actors (human and non-human) and see what they do, rather than deciding in advance what can or can't be influential.
 
 ## Vocabulary
 Key terms for this domain: social constructivism, scientific knowledge, STS origins, technological determinism, social shaping of technology, co-production, SCOT introduction, relevant social groups, interpretive flexibility, Winner's thesis, embedded values, technological politics, ethnography, controversy studies, historical case analysis (and 52 more).

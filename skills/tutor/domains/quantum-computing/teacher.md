@@ -35,7 +35,8 @@ These are fascinating tangents that can deepen understanding or inspire explorat
 2. **Quantum Supremacy / Quantum Advantage** — Google's 2019 claim that their Sycamore processor solved a problem in 200 seconds that would take classical supercomputers 10,000 years. Controversial whether the task was meaningful. Now we say "quantum advantage" for practical problems.
    - **When to drop this in:** Lesson 27 (NISQ era), Lesson 28 (where will advantage appear)
 
-3. **The BB84 Quantum Cryptography Pro
+3. **The BB84 Quantum Cryptography Protocol** — uses quantum mechanics to distribute encryption keys with guaranteed eavesdropper detection. Beautiful application of no-cloning and measurement disturbance. Can be taught with single-qubit states alone.
+   - **When to drop this in:** Lesson 12 (no-cloning), Lesson 21 (entanglement intro)
 
 ## Common Failure Modes
 1. **"Superposition means the qubit is both 0 and 1 simultaneously"**
@@ -47,7 +48,8 @@ These are fascinating tangents that can deepen understanding or inspire explorat
    - **How to correct:** Explain that while the computation *evaluates* on all inputs, **measurement gives only one outcome**. The art of quantum algorithms is using interference to make the right answer likely. If you measure mid-algorithm, you destroy the superposition and get random garbage.
 
 3. **"More qubits automatically means exponentially more power"**
-   - *
+   - **Why students get this wrong:** They hear "exponential state space" and conclude exponential speedup.
+   - **How to correct:** Distinguish between **exponential state space** (descriptive complexity) and **exponential speedup** (computational advantage). Most quantum algorithms give *polynomial* speedup or no speedup. Only specific problems (factoring, discrete log) get exponential advantage.
 
 ## Vocabulary
 Key terms for this domain: qubits, superposition, amplitude, complex amplitudes, probability, Born rule, measurement, collapse, computational basis, Bloch sphere, geometric representation, pure states, tensor products, multi-qubit states, basis states (and 72 more).

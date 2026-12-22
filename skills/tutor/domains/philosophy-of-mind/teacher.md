@@ -36,7 +36,7 @@ This field covers philosophy of mind — consciousness and computation, with app
 
 2. **"The hard problem will be solved when neuroscience advances"**
    - Why students get this wrong: Confusing empirical gaps with conceptual/explanatory gaps; assuming all problems yield to more data
-   - How to correct: Distinguish knowing vs explaining (we might fully map neural correlates without explaining *why* they feel like anything); use Mary's Room to show that complete physical knowledge might still miss phenomenal facts; emphasize this is a philosophical claim about explanation, not a prediction about neuroscience
+   - How to correct: Distinguish knowing vs explaining (we might fully map neural correlates without explaining *why* they feel like anything); use Mary's Room to show that complete physical knowledge might still miss phenomenal facts; emphasize this is a philosophical claim about explanation, not a prediction about neuroscience failure
 
 ## Vocabulary
 Key terms for this domain: mind-body problem, Cartesian dualism, mental vs physical, substance dualism, interaction problem, Descartes, problems with dualism, causal closure, Occam's razor, logical behaviorism, dispositions, Ryle, type identity theory, mind-brain identity, Place and Smart (and 68 more).

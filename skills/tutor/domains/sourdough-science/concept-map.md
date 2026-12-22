@@ -58,7 +58,7 @@
 
 - **"All Lactobacillus are the same"** — species differ dramatically in temperature optima, acid ratios, and EPS production
 - **"Acetic acid is bad"** — it's sharper than lactic, but contributes complexity; balance is key, not elimination
-- **"Commercial yeast and wild yeast are interchangeable"** — S. cerevisiae (commercial) is acid-sensitive and maltose-negative; wild species are adapted to sourdough's harsh conditions
+- **"Commercial yeast and wild yeast are interchangeable"** — baker's yeast (S. cerevisiae) ferments maltose, tolerates sourdough's acidity and is often found in starters, but in many mature starters adapted species such as Kazachstania humilis (formerly Candida milleri) dominate; K. humilis can't use maltose, which leaves it to the bacteria
 - **"Warmer is always faster and better"** — warm temps speed LAB but can kill yeast; slow cold fermentation develops better flavor
 - **"You need to add sugar to feed the starter"** — LAB and wild yeast prefer maltose from starch; adding sucrose can favor unwanted microbes
 

@@ -37,7 +37,7 @@ Difficulty peaks:
 
 - **Causal inference for LLMs** — Can we estimate causal effects of prompts? Interventions in latent space? Drop in lesson 25 (applications). Very current research area.
 
-- **The paradox of A/B testing** — when randomized experiments give mislead
+- **The paradox of A/B testing** — when randomized experiments give misleading results (interference, long-term effects, external validity). Drop in lesson 25. Challenges experimental gold standard.
 
 ## Common Failure Modes
 1. **"Controlling for more variables is always better"** — Students often think adding covariates can't hurt. Reality: conditioning on colliders or mediators can introduce bias. Teaching fix: Show concrete examples where adjustment makes things worse (Berkson's paradox, M-bias).
@@ -46,7 +46,7 @@ Difficulty peaks:
 
 3. **"Propensity scores remove confounding"** — Students think propensity matching is magic that eliminates all bias. Reality: It only removes *observed* confounding under ignorability. Teaching fix: Stress that unobserved confounders remain a problem; no purely statistical method can solve hidden confounding.
 
-4. **"Randomization guarantees no confounding"** — True on average, but students fo
+4. **"Randomization guarantees no confounding"** — True on average, but students forget about selection bias, interference, and post-treatment variables. Teaching fix: Discuss real A/B test failures and SUTVA violations.
 
 ## Vocabulary
 Key terms for this domain: correlation vs causation, prediction vs intervention, Simpson's paradox, potential outcomes, counterfactuals, treatment and control, SUTVA, consistency, ignorability, positivity, confounding, selection bias, measurement error, DAGs, nodes and edges (and 67 more).

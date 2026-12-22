@@ -37,7 +37,7 @@ Difficulty peaks:
 
 - **Barebow vs. sighted recurve** — Same equipment, different aiming, completely different anchor points and head positions. Biomechanics shapes technique. Relevant during lesson 18 on aiming strategies.
 
-- **Paraly
+- **Paralympic archery adaptations** — How archers without full skeletal chains adapt (armless archers using feet, mouth releases). Reveals what's essential vs. what's conventional. Relevant during lesson 2 on skeletal alignment.
 
 ## Common Failure Modes
 1. **"Archery is about arm strength"**
@@ -50,7 +50,7 @@ Difficulty peaks:
 
 3. **"The archer's paradox means arrows bend around the bow"**
    - **Why they believe it**: High-speed video shows dramatic arrow flexing
-   - **Correction**: Paradox is about lateral force application at release ca
+   - **Correction**: Paradox is about lateral force application at release causing initial sideways deflection. Arrow flexibility allows recovery, but the paradox would exist even with a rigid arrow (it would just fly sideways). The flex is the solution, not the problem.
 
 ## Vocabulary
 Key terms for this domain: kinematic chains, force transfer, proximal-to-distal sequencing, skeletal alignment, bone-on-bone structure, postural stability, muscle activation sequence, EMG patterns, rhomboids and trapezius, center of pressure, dynamic stability, force plate analysis, draw force curve, energy storage, limb geometry (and 67 more).

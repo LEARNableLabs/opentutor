@@ -33,7 +33,7 @@ Difficulty peaks:
 
 3. **Biofilm formation in starter crusts** — The dried layer on jar walls isn't waste; it's a biofilm. LAB form structured communities with extracellular matrix. Same biology as dental plaque or industrial biofouling. Drop this in around lesson 22 (exopolysaccharides).
 
-4. **Microbial terroir** — Does geography shape starter microbiomes? San Francisco fog, Belgian breweries, Italian air—romanticized but partially true. B
+4. **Microbial terroir** — Does geography shape starter microbiomes? San Francisco fog, Belgian breweries, Italian air—romanticized but partially true. Bran microbiota varies by region; airborne inoculation is real but less dramatic than lore suggests. Drop this in around lesson 2 (who lives in your starter) or lesson 4 (colonization).
 
 ## Common Failure Modes
 1. **"LAB and yeast compete for resources"** — Students often assume a zero-sum game. Reality: syntrophy means they help each other. LAB break down maltose that yeast can't use efficiently; yeast produce B vitamins LAB need. Correct by showing growth curves of monocultures vs co-cultures.
@@ -42,7 +42,7 @@ Difficulty peaks:
 
 3. **"All Lactobacillus species are interchangeable"** — Students treat LAB as monolithic. Reality: L. sanfranciscensis thrives at 30°C and produces mild lactic acid; L. brevis is heterofermentative and makes more acetic acid and CO2. Correct with species-specific temperature and metabolite profiles.
 
-4. **"Commercial yeast is just domesticated wild yeast"** — True for beer/wine strains, but commercial *baker's* y
+4. **"Commercial yeast is just domesticated wild yeast"** — True for beer/wine strains, but commercial *baker's* yeast (S. cerevisiae) is a strain bred for fast rising, and the same species is often found in starters: it tolerates sourdough's acidity. A mature starter often carries other species too, such as Kazachstania humilis (formerly Candida milleri) and K. exigua, which pair with the bacteria: K. humilis can't use maltose, leaving it to Fructilactobacillus sanfranciscensis. Added baker's yeast raises the next loaf, but over repeated feedings the adapted community tends to win. Correct by explaining ecological niches and competition, not by claiming baker's yeast can't survive acid.
 
 ## Vocabulary
 Key terms for this domain: wild fermentation, microbial diversity, spontaneous inoculation, lactic acid bacteria, wild yeast, microbial consortium, lactic acid, acetic acid, pH, acid production, ecological succession, niche construction, environmental sources, Lactobacillus sanfranciscensis, L. plantarum (and 84 more).

@@ -39,7 +39,7 @@ These are fascinating tangents to deploy strategically when students show curios
 
 - **Golden Rice and GMO controversies** — genetic engineering meets politics and ethics. Good tie-in for lesson 28 on ethics.
 
-- **Henrietta Lacks and HeLa cells**
+- **Henrietta Lacks and HeLa cells** — ethics of genetic research, informed consent, immortal cell lines. Connect to cancer genomics (lesson 27) or general ethics discussions.
 
 ## Common Failure Modes
 1. **Dominance means common** — Students often think dominant alleles are more frequent in populations, confusing dominance (a molecular/phenotypic relationship) with allele frequency (a population-level statistic). Correct this early by showing examples where recessive alleles are more common.
@@ -50,7 +50,7 @@ These are fascinating tangents to deploy strategically when students show curios
 
 4. **Epigenetics replaces genetics** — Some students think epigenetics is "beyond genes" or contradicts Mendelian inheritance. Emphasize it's an *additional layer* of regulation, not a replacement. DNA sequence still matters fundamentally.
 
-5. 
+5. **Mutations are always bad** — Pop culture and disease-focused education create this bias. Show neutral mutations (most) and beneficial mutations (rare but crucial for evolution and adaptation).
 
 ## Vocabulary
 Key terms for this domain: Mendelian inheritance, dominance, alleles, genotype vs phenotype, incomplete dominance, codominance, epistasis, pleiotropy, chromosomal theory, linkage, genetic mapping, recombination, sex-linked inheritance, X-inactivation, pedigree analysis (and 98 more).

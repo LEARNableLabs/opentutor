@@ -38,7 +38,7 @@ Difficulty peaks:
 
 - **Tactile graphics in art museums** — The Met, MoMA, and other museums creating touchable reproductions of paintings. Tie to lesson 24 (universal design in museums).
 
-- **Unicode Braille Pattern
+- **Unicode Braille Patterns** — U+2800 to U+28FF block allows visual rendering of Braille in digital text. Tie to lesson 10 (eight-dot Braille and computers).
 
 ## Common Failure Modes
 1. **"Braille is a language"**
@@ -51,7 +51,7 @@ Difficulty peaks:
 
 3. **"Audiobooks and screen readers make Braille obsolete"**
    - **Why students get this wrong**: Audio is cheaper, faster, and more convenient.
-   - **How to correct**: Audio is **passive consumption**; Braille enables **active literacy** — writin
+   - **How to correct**: Audio is **passive consumption**; Braille enables **active literacy** — writing, editing, spelling, proofreading, random access. Studies show Braille readers have higher employment rates and literacy outcomes. Dual-media literacy (Braille + audio) is the gold standard.
 
 ## Vocabulary
 Key terms for this domain: Charles Barbier, night writing, pre-Braille tactile systems, Louis Braille biography, 1824 invention, six-dot cell innovation, institutional resistance, standardization battles, adoption timeline, international variants, World Braille Council, Unified English Braille, six-dot cell, dot numbering, 63 possible combinations (and 65 more).

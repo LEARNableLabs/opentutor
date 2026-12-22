@@ -33,7 +33,7 @@ Difficulty peaks:
 
 - **Jewish pirates** — The Inquisition created Jewish pirate communities targeting Spanish ships (Samuel Pallache, Moses Cohen Henriques). Revenge + profit. Drop when discussing multi-ethnic crews (Lesson 21).
 
-- **Chinese pirate confederation** — Ching Shih commanded 40,000+ pirates (1807-1810), dwarfing Caribb
+- **Chinese pirate confederation** — Ching Shih commanded 40,000+ pirates (1807-1810), dwarfing Caribbean operations. Retired peacefully. Gender + scale comparison. Drop when discussing women pirates (Lesson 20).
 
 ## Common Failure Modes
 1. **"Pirates were freedom fighters or proto-revolutionaries"** — Students romanticize pirate democracy while ignoring the brutality, slave-trading, and murder. Correction: Emphasize that pirates created egalitarian spaces *for themselves* while often engaging in morally reprehensible acts. Democracy and cruelty coexisted.
@@ -42,7 +42,7 @@ Difficulty peaks:
 
 3. **"The Golden Age lasted centuries"** — Students blur time periods, thinking piracy was constant from Columbus to the American Revolution. Correction: Be precise about the three distinct periods (1650-1680, 1690s, 1715-1726) and the gaps between them. Geography shifted too.
 
-4. **"Pirates were more violent than naval/merchant ships"** — Students overestimate pirate brutality due to Blac
+4. **"Pirates were more violent than naval/merchant ships"** — Students overestimate pirate brutality due to Blackbeard myths. Correction: Show how pirates *used* the threat of violence (flags, reputation) to avoid actual fighting. Merchant and naval ships could be equally or more brutal.
 
 ## Vocabulary
 Key terms for this domain: colonial trade routes, Spanish treasure fleets, geographic factors, letters of marque, legal privateering, state-sponsored raiding, merchant marine wages, naval demobilization, unemployment cycles, ship design, navigation tools, weaponry, buccaneers, Spanish colonial monopoly, Tortuga haven (and 57 more).

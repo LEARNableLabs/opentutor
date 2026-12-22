@@ -42,7 +42,9 @@ Difficulty peaks:
    - Leads to: Lyapunov stability, port-Hamiltonian systems, power-preserving interconnections
 
 4. **The duality between controllability and observability**
-   - Drop in lesson 25 when introducing bo
+   - Drop in lesson 25 when introducing both concepts
+   - Connection: They're mathematical transposes of each other; designing an observer is like designing state feedback for the dual system
+   - Leads to: Deep structural insights; Kalman decomposition
 
 ## Common Failure Modes
 1. **"Higher gain always improves performance"**
@@ -57,7 +59,8 @@ Difficulty peaks:
 
 3. **"Poles and roots are different things"**
    - **Why students think this**: Terminology varies (poles of transfer function, roots of characteristic equation, eigenvalues of A matrix)
-   - **The reality**:
+   - **The reality**: They're all the same values that determine system dynamics
+   - **How to correct**: Explicitly unify terminology early; show the algebraic equivalence
 
 ## Vocabulary
 Key terms for this domain: dynamic systems, input-output behavior, modeling philosophy, transfer functions, Laplace domain, poles and zeros, feedback loops, open-loop vs closed-loop, disturbance rejection, physical modeling, linearization, block diagrams, time constants, exponential response, settling time (and 76 more).

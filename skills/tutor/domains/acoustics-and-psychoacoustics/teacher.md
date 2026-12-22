@@ -35,14 +35,14 @@ Difficulty peaks:
 
 - **Auditory illusions** — Shepard tones (infinitely ascending pitch), tritone paradox, McGurk effect (vision influences auditory perception). These are engaging "party tricks" that reveal processing principles. Sprinkle throughout for engagement.
 
-- **Binaural beats and auditory driving** — Presenting slig
+- **Binaural beats and auditory driving** — Presenting slightly different frequencies to each ear creates a perceived beat at the difference frequency, generated *in the brain*, not in the air. Connects to neural encoding (lesson 10) and binaural hearing (lesson 21).
 
 ## Common Failure Modes
 1. **"Pitch and frequency are the same thing"** — Students conflate the physical stimulus (frequency) with the perceptual response (pitch). The missing fundamental illusion is the best corrective: hearing a pitch at 200 Hz when only 400, 600, 800 Hz are present proves pitch is a constructed perception, not a direct readout of frequency. Emphasize that frequency is measurable with a microphone; pitch is what the brain computes.
 
 2. **"Doubling the intensity doubles the loudness"** — Linear intuitions about perception are pervasive. Demonstrate that a 10 dB increase (10× intensity) is perceived as roughly a doubling in loudness, not a 10× increase. Use the example of adding one more violin to a string section: you need to double the number of instruments (double the power) to get a 3 dB increase, which is barely noticeable.
 
-3. **"The cochlea is a passive microphone"** — Students initially imagine the ear as a simple transducer. Correct this by emphasizing the cochlea's active amplificat
+3. **"The cochlea is a passive microphone"** — Students initially imagine the ear as a simple transducer. Correct this by emphasizing the cochlea's active amplification (outer hair cells), nonlinear compression, and its role as a mechanical spectrum analyzer. The basilar membrane is not a sensor; it's a frequency decomposer.
 
 ## Vocabulary
 Key terms for this domain: sound waves, longitudinal waves, compression and rarefaction, harmonics, overtones, Fourier analysis, spectral content, decibels, sound pressure level, logarithmic scales, reference pressure, interference, constructive interference, destructive interference, standing waves (and 79 more).

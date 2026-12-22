@@ -174,9 +174,35 @@ function extractSection(text, ...keywords) {
   for (const kw of keywords) {
     const pattern = new RegExp(`##\\s*.*${kw}.*\\n([\\s\\S]*?)(?=\\n##|$)`, 'i');
     const match = text.match(pattern);
-    if (match) return match[1].trim().slice(0, 1000);
+    if (match) return clipAtItem(match[1].trim(), 1000);
   }
   return null;
+}
+
+// A section cut mid-sentence left misconceptions without their corrections in 169 domains ("commercial
+// *baker's* y"). A long section now ends after its last whole item that fits: an item is a top-level line
+// (a list marker, a number or plain text) with the indented or unmarked lines under it, so a
+// misconception keeps its correction. A first item longer than the limit is kept whole.
+function clipAtItem(text, max) {
+  const MARKED = /^(?:[-*+]|\d+[.)])\s/; // in here: the batch runs above, before module constants exist
+  if (text.length <= max) return text;
+  const items = [];
+  let previous = '';
+  for (const line of text.split('\n')) {
+    // A marked line starts an item unless the line before introduces it ("Correction:"), and so does
+    // unindented text after a blank line. Anything else continues the item above.
+    const starts = !items.length || (MARKED.test(line) && !previous.trimEnd().endsWith(':'))
+      || (previous.trim() === '' && /^\S/.test(line));
+    if (starts) items.push(line);
+    else items[items.length - 1] += `\n${line}`;
+    previous = line;
+  }
+  let out = items[0];
+  for (const item of items.slice(1)) {
+    if (`${out}\n${item}`.trimEnd().length > max) break;
+    out += `\n${item}`;
+  }
+  return out.trimEnd();
 }
 
 function readOpt(filePath) {

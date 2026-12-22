@@ -35,14 +35,14 @@ Difficulty peaks:
 
 - **The Rule of Five's siblings** — Lipinski's Rule has spawned many others (Rule of Three for fragments, Veber's rules for oral bioavailability, Pfizer's 3/75 rule). Introduce these when students are comfortable with the original.
 
-- **The rise and fall of docking** — historical perspective on how computational methods have cycled through hype an
+- **The rise and fall of docking** — historical perspective on how computational methods have cycled through hype and skepticism. Helps students think critically about tools.
 
 ## Common Failure Modes
 1. **"Bigger molecules bind better"** — Students often assume that adding more functional groups always increases binding affinity. Reality: binding affinity depends on complementarity, not size. Larger molecules have entropic penalties and may lose selectivity. Correct this by showing fragment-based discovery examples where tiny molecules bind with measurable affinity.
 
 2. **"Lipinski's Rule of Five is a strict requirement"** — Many students treat this as a pass/fail test. Reality: it's a statistical guideline for oral bioavailability; many approved drugs (antibiotics, natural products, PROTACs) violate it. Emphasize the "why" behind each rule (molecular weight affects permeability and solubility; H-bond donors/acceptors affect water solubility vs membrane crossing).
 
-3. **"High binding affinity = good drug"** — Students conflate tight binding with therapeutic efficacy. Reality: a drug must also have acceptable ADME properties, selectivity, and safety. Use examples like highly potent 
+3. **"High binding affinity = good drug"** — Students conflate tight binding with therapeutic efficacy. Reality: a drug must also have acceptable ADME properties, selectivity, and safety. Use examples like highly potent toxins that bind beautifully but aren't drugs. Teach the concept of "developability."
 
 ## Vocabulary
 Key terms for this domain: drug definition, drug-target interactions, therapeutic window, drug discovery pipeline, preclinical development, clinical trials, pharmacophore, molecular recognition, complementarity, SAR, acetylation mechanism, COX inhibition, hydrogen bonds, van der Waals forces, electrostatic interactions (and 91 more).

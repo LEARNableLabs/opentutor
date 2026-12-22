@@ -40,7 +40,7 @@ This field covers history of color — pigments, dyes, and cultural meaning, wit
 
 3. **"Synthetic colors are fake/inferior to natural ones"**
    - **Why**: Modern marketing around "natural" products creates a bias.
-   - **Correction**: Emphasize that synthetic alizarin is *chemically identical* to madder root extract — molecules don't know their origin. Discu
+   - **Correction**: Emphasize that synthetic alizarin is *chemically identical* to madder root extract — molecules don't know their origin. Discuss how synthetics actually enabled color fastness and safety (no toxic heavy metals).
 
 ## Vocabulary
 Key terms for this domain: pigments, dyes, binding mechanisms, material properties, ochres, iron oxides, cave paintings, ritual use, archaeometry, spectroscopy, pigment analysis, conservation, calcium copper silicate, synthesis, innovation (and 98 more).

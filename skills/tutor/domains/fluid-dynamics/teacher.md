@@ -35,7 +35,7 @@ Difficulty peaks:
 
 - **Why airplanes fly** — surprisingly contentious! Standard "longer path" explanation is wrong. Correct explanation involves circulation, Kutta condition, and starting vortex (or momentum deflection for simpler version). Great for lesson 20 or as a capstone discussion.
 
-- **Reynolds' original 1883 experiment** — visualizing laminar-to-turbulent transition w
+- **Reynolds' original 1883 experiment** — visualizing laminar-to-turbulent transition with dye in pipe flow. Foundational and visually stunning. Show during lesson 17.
 
 ## Common Failure Modes
 1. **"Pressure is force"** — Students often confuse pressure (force per unit area, a field variable) with the net force on an object. Pressure acts normal to surfaces; net force requires integration over the entire surface. Use Bernoulli's equation to show pressure changes along streamlines.
@@ -44,7 +44,7 @@ Difficulty peaks:
 
 3. **"Streamlines and pathlines are the same thing"** — True only in steady flow. In unsteady flow, streamlines (instantaneous flow direction) change with time, while pathlines (particle trajectories) trace historical paths. Show an example like oscillating flow to distinguish them.
 
-4. **"Turbulence is just randomness"** — Turbulence is deterministic chaos, not whi
+4. **"Turbulence is just randomness"** — Turbulence is deterministic chaos, not white noise. It has structure: coherent eddies, energy cascade from large to small scales, statistical predictability. Reynolds decomposition separates mean flow from fluctuations, which have patterns.
 
 ## Vocabulary
 Key terms for this domain: continuum hypothesis, fluid properties, length scales, Lagrangian description, Eulerian description, material derivative, streamlines, pathlines, streaklines, steady flow, convective acceleration, local acceleration, conservation of mass, continuity equation, incompressibility (and 74 more).

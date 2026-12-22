@@ -35,7 +35,7 @@ Difficulty peaks:
 
 - **Cymatics and sound visualization** — using audio analysis to drive visuals, connects generative art to music. Can drop in during motion/animation or feedback loops.
 
-- **Pen plotters and physical media** —AxiDraw, Scribit, vintage HP plotters. Generative art has deep roots in plotte
+- **Pen plotters and physical media** —AxiDraw, Scribit, vintage HP plotters. Generative art has deep roots in plotter art. Introduce during mastery phase or when discussing line-based work. (https://www.generativehut.com/)
 
 ## Common Failure Modes
 1. **"Randomness = creativity"** — Students often think adding `random()` everywhere makes work more interesting. In reality, **constraint and curation** are where artistry lives. Good generative art balances randomness with control.
@@ -46,7 +46,7 @@ Difficulty peaks:
 
 4. **"Physics simulations must be realistic"** — When using forces, springs, or gravity, students often worry about "correct" values. Generative work is aesthetically driven — if it looks good, the physics can be physically impossible.
 
-5. **"Grids are boring / a beginner thing"** — 
+5. **"Grids are boring / a beginner thing"** — Grids are foundational structures used by masters (Vera Molnár, Manfred Mohr). The artistry is in variation, breaking, and reinterpreting the grid, not abandoning it.
 
 ## Vocabulary
 Key terms for this domain: pseudorandomness, seeded randomness, controlled chance, Perlin noise, coherent noise, noise vs random, noise fields, temporal noise, animated noise, parameters, constraints, design space, probability distributions, weighted randomness, bias (and 74 more).

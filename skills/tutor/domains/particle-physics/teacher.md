@@ -36,7 +36,7 @@ This field covers particle physics — the standard model, with applications acr
 
 2. **"The Higgs field gives particles mass by making them heavier"**
    - Why students get this wrong: metaphors like "cosmic molasses" suggest the Higgs adds substance or weight
-   - How to correct it: The Higgs mechanism works through Yukawa couplings — particles that couple strongly to the Higgs field acquire large mass. Mass is resistance to acceleration, not weight. The Higgs doesn't "add" anything; it changes the
+   - How to correct it: The Higgs mechanism works through Yukawa couplings — particles that couple strongly to the Higgs field acquire large mass. Mass is resistance to acceleration, not weight. The Higgs doesn't "add" anything; it changes the relationship between energy and momentum for particles that interact with it.
 
 ## Vocabulary
 Key terms for this domain: symmetry principles, Noether's theorem, conservation laws, continuous symmetries, discrete symmetries, Poincaré group, internal symmetries, gauge groups, U(1) SU(2) SU(3), quantum numbers, symmetry representations, selection rules, classical fields, quantum fields, particle creation (and 78 more).

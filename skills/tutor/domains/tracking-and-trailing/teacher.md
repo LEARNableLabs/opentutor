@@ -42,7 +42,8 @@ This field covers tracking and trailing — reading animal signs, with applicati
 
 3. **"Scat shape alone identifies the species"**
    - Why: Beginner guides emphasize morphology
-   - Reality: Diet drastically changes scat appearance. A coyote eating berries produces scat resembling a b
+   - Reality: Diet drastically changes scat appearance. A coyote eating berries produces scat resembling a bear's
+   - Correction: Teach diet analysis first (lesson 13), then species ID as probabilistic, not deterministic (lesson 14)
 
 ## Vocabulary
 Key terms for this domain: track morphology, anatomical features, measurement basics, locomotion anatomy, toe patterns, pad structure, claws vs. retractable, canid family tracks, size scaling, negative space, toenail angles, felid family, asymmetric arrangement, retractable claws, lead toe dominance (and 78 more).

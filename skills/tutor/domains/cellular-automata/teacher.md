@@ -37,7 +37,7 @@ Difficulty peaks:
 
 - **Rule 110** — a 1D elementary CA that's also Turing-complete, despite being far simpler than Life. Great comparison point for universality discussion (lesson 20-23).
 
-- **Langton's Ant** — a
+- **Langton's Ant** — a different kind of CA (Turmite) that shows emergent "highway" behavior. Fun divergence to show CA variety (lesson 24-25).
 
 ## Common Failure Modes
 1. **"Cellular automata are just random simulations"** — Students often see chaotic patterns and assume randomness. Emphasize determinism: same initial state always produces same evolution. Chaos comes from sensitivity to initial conditions, not randomness in rules.
@@ -48,7 +48,7 @@ Difficulty peaks:
 
 4. **"You can always predict what will happen"** — Computational irreducibility means some patterns must be simulated to know their fate — no shortcut. Students used to closed-form solutions need to accept this limitation.
 
-5. **"Turing completeness makes
+5. **"Turing completeness makes Life practical for computation"** — Yes, you can build a computer in Life, but it's absurdly slow and impractical. Universality is a theoretical property, not an engineering recommendation.
 
 ## Vocabulary
 Key terms for this domain: cellular automata, discrete models, state transitions, neighborhoods, Moore neighborhood, von Neumann neighborhood, local rules, elementary CA, Wolfram rules, rule numbering, Wolfram classification, classes I-IV, complexity emergence, implementation, grid representation (and 80 more).

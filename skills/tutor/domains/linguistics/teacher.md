@@ -40,7 +40,7 @@ Difficulty peaks:
 3. **Austin's performatives: saying is doing**
    - Example: "I hereby pronounce you married" creates the marriage by being uttered
    - When to drop this in: Lesson 22 (speech acts)
-   - Why it's fascinating: 
+   - Why it's fascinating: Challenges truth-conditional semantics. Some sentences aren't evaluated as true/false but as felicitous/infelicitous. Led to entire field of speech act theory.
 
 ## Common Failure Modes
 1. **"Syntax is about correctness; linguists judge which sentences are wrong"**
@@ -52,7 +52,8 @@ Difficulty peaks:
    - **How to correct it**: Emphasize that trees make empirical claims. They predict constituency tests, movement possibilities, binding domains. Show how different tree structures for "old men and women" predict different meanings.
 
 3. **"Words have fixed meanings you look up in the dictionary"**
-   - **Why students get this wrong**: Everyday experience with dictionaries; conflating lex
+   - **Why students get this wrong**: Everyday experience with dictionaries; conflating lexical knowledge with encyclopedic knowledge
+   - **How to correct it**: Demonstrate sense vs reference (Frege's "morning star" and "evening star"). Show how context shifts reference ("I", "here", "now"). Explore semantic relations (synonymy, hyponymy) that go beyond definitions.
 
 ## Vocabulary
 Key terms for this domain: syntax vs semantics vs pragmatics, linguistic competence, meaning in language, structural ambiguity, constituency, hierarchical structure, grammaticality, semantic well-formedness, pragmatic felicity, constituency tests, substitution, movement, tree diagrams, phrase structure rules, X-bar theory (and 83 more).

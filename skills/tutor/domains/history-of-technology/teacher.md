@@ -35,7 +35,7 @@ Difficulty peaks:
 
 - **Appropriate technology movement** — E.F. Schumacher's "Small is Beautiful" and the 1970s movement for human-scale, democratic technology. Historical alternative to both technophobia and techno-optimism. Relevant for lesson 26 on future directions.
 
-- **Chinese scien
+- **Chinese science and technology** — Joseph Needham's question: why did China, despite centuries of technological leadership, not develop modern science and industry? Rich discussion of cultural, institutional, and historical factors. Complicates Euro-centric narratives.
 
 ## Common Failure Modes
 1. **"Technology is neutral, only its uses are good or bad"**  
@@ -48,7 +48,7 @@ Difficulty peaks:
    Many students want a clear "right answer." Resist this. Show how both offer insights. Technology constrains possibilities (determinism) while society shapes which possibilities are realized (construction). The dialectical view is most sophisticated.
 
 4. **"Heidegger is saying 'technology is bad, return to nature'"**  
-   This is a persistent misread
+   This is a persistent misreading. Heidegger critiques the essence of modern technology (enframing) as a particular way of revealing, not technology per se. He distinguishes modern technology from ancient techne. Emphasize the phenomenological dimension, not moralistic rejection.
 
 ## Vocabulary
 Key terms for this domain: technology definition, artifacts vs processes, technics, philosophy vs history, normative questions, essence of technology, human vs animal technology, intentionality, cultural transmission, Neolithic revolution, sedentism, surplus and specialization, social context of invention, labor and slavery, contingency in history (and 68 more).
