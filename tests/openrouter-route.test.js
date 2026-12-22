@@ -91,8 +91,11 @@ it('refuses a connection with no flow, another account\'s flow, or a code OpenRo
 
 it('reports the trial and the connection, and forgets the key on disconnect', async () => {
   expect((await call(request('GET'))).body).toEqual({
-    connected: false, trialLessons: 3, trialLessonsLeft: 3, limitRemaining: null, chat: { remaining: 10 },
+    connected: false, trialLessons: 10, trialLessonsLeft: 10, limitRemaining: null, chat: { remaining: 10 },
   });
+  vi.stubEnv('OPENTUTOR_TRIAL_LESSONS', '4');
+  expect((await call(request('GET'))).body).toMatchObject({ trialLessons: 4, trialLessonsLeft: 4 });
+  delete process.env.OPENTUTOR_TRIAL_LESSONS;
   await saveKey(aliceStore(), 'sk-or-student');
   expect((await call(request('GET'))).body).toMatchObject({ connected: true, limitRemaining: 5 });
   expect((await call(request('POST', { action: 'disconnect' }))).body).toEqual({ connected: false });

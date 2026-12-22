@@ -103,13 +103,30 @@ it('keeps the owner and admin-created students on the deployment key without rea
   expect(host.generate).toHaveBeenCalledTimes(2 * USES.length);
 });
 
-it('gives a self-signup account 3 lessons, then asks for its own key; a lesson in progress finishes', async () => {
+it('gives a self-signup account its free lessons, then asks for its own key; a lesson in progress finishes', async () => {
   const state = account();
   for (let i = 0; i < TRIAL_LESSONS; i++) await (await adapterFor({ state, use: 'lesson-start', host: () => host })).generate('plan', []);
   expect(host.generate).toHaveBeenCalledTimes(TRIAL_LESSONS);
   expect(await trialLessonsLeft(state)).toBe(0);
   expect(await outcome(adapterFor({ state, use: 'lesson-start', host: () => host }))).toBe('trial_used');
   expect(await outcome((await adapterFor({ state, use: 'lesson-continue', host: () => host })).generate('answer', []))).toBe('allowed');
+});
+
+it('honors OPENTUTOR_TRIAL_LESSONS for lessons, turns, and the refusal message', async () => {
+  vi.stubEnv('OPENTUTOR_TRIAL_LESSONS', '2');
+  try {
+    const state = account();
+    expect(await trialLessonsLeft(state)).toBe(2);
+    for (let i = 0; i < 2; i++) await (await adapterFor({ state, use: 'lesson-start', host: () => host })).generate('plan', []);
+    await expect(adapterFor({ state, use: 'lesson-start', host: () => host })).rejects.toThrow(/used your 2 free lessons/);
+    vi.stubEnv('OPENTUTOR_TRIAL_LESSONS', '0');
+    expect(await trialLessonsLeft(other())).toBe(0);
+    expect(await outcome(adapterFor({ state: other(), use: 'lesson-start', host: () => host }))).toBe('trial_used');
+    vi.stubEnv('OPENTUTOR_TRIAL_LESSONS', 'not-a-number');
+    expect(await trialLessonsLeft(other())).toBe(TRIAL_LESSONS);
+  } finally {
+    vi.unstubAllEnvs();
+  }
 });
 
 it('refuses custom topics without a key, and stops onboarding after 12 messages', async () => {
@@ -329,9 +346,10 @@ it.each([
   ['answers', 'lesson-continue', 'trial_used'],
   ['hints', 'lesson-hint', 'hint_limit'],
 ])('bounds trial %s even when they arrive at the same time', async (_kind, use, reason) => {
-  vi.stubEnv('OPENTUTOR_TRIAL_CALLS_PER_DAY', '30');
+  const burst = TRIAL_LESSONS * 4 + 10;
+  vi.stubEnv('OPENTUTOR_TRIAL_CALLS_PER_DAY', String(burst));
   const state = account();
-  const calls = await Promise.allSettled(Array.from({ length: 30 }, async () =>
+  const calls = await Promise.allSettled(Array.from({ length: burst }, async () =>
     (await adapterFor({ state, use, host: () => host })).generate('question', [])));
   expect(calls.filter((r) => r.status === 'fulfilled')).toHaveLength(TRIAL_LESSONS * 4);
   expect(await outcome(adapterFor({ state, use, host: () => host }))).toBe(reason);

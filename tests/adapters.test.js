@@ -245,6 +245,7 @@ describe('OpenAI-compatible generate()', () => {
   // #239, #538: the models OpenTutor runs on. A deployment missing the two env vars must not
   // quietly fall back to a far more expensive one, and every surface reads the same pair.
   it('OpenRouterAdapter defaults both roles to DeepSeek V4.1 Flash 1017', () => {
+    vi.stubEnv('OPENROUTER_MODEL', '');
     vi.stubEnv('OPENROUTER_CHEAP_MODEL', '');
     vi.stubEnv('OPENROUTER_STRONG_MODEL', '');
     const adapter = new OpenRouterAdapter({ apiKey: 'secret' });
@@ -254,6 +255,16 @@ describe('OpenAI-compatible generate()', () => {
     expect(adapter.strongModel).toBe('deepseek/deepseek-v4.1-flash-1017');
     // The 1017 snapshot takes images, so screenshots reach the reviewer (#287).
     expect(typeof adapter.withImages).toBe('function');
+  });
+
+  it('OPENROUTER_MODEL sets both roles when per-tier overrides are unset', () => {
+    vi.stubEnv('OPENROUTER_MODEL', 'deepseek/deepseek-v4.1-flash');
+    vi.stubEnv('OPENROUTER_CHEAP_MODEL', '');
+    vi.stubEnv('OPENROUTER_STRONG_MODEL', '');
+    expect(openRouterModels()).toEqual({ strong: 'deepseek/deepseek-v4.1-flash', cheap: 'deepseek/deepseek-v4.1-flash' });
+    vi.stubEnv('OPENROUTER_STRONG_MODEL', 'anthropic/claude-sonnet-5');
+    expect(openRouterModels()).toEqual({ strong: 'anthropic/claude-sonnet-5', cheap: 'deepseek/deepseek-v4.1-flash' });
+    vi.unstubAllEnvs();
   });
 
   it('OpenRouterAdapter and openRouterModels follow the same env variables', () => {

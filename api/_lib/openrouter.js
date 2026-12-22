@@ -3,7 +3,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { getState } from './init.js';
 import { authenticateRequest, authFailure } from './auth.js';
 import { cookies, originFor, setCookie, signFlow, readFlow } from '../../lib/core/accounts.js';
-import { saveKey, readKey, deleteKey, keyProviderName, validateProviderKey, trialLessonsLeft, trialChatStatus, TRIAL_LESSONS } from '../../lib/core/llm-access.js';
+import { saveKey, readKey, deleteKey, keyProviderName, validateProviderKey, trialLessons, trialLessonsLeft, trialChatStatus } from '../../lib/core/llm-access.js';
 import { RequestError } from '../../lib/core/errors.js';
 
 const FLOW = 'ot_openrouter';
@@ -41,7 +41,7 @@ export function openrouterHandler({ getStore = getState, fetchImpl = fetch } = {
         else if (status === 402 || (typeof limitRemaining === 'number' && limitRemaining <= 0)) reason = 'no_credits';
         const chat = key ? { remaining: null, ...(reason && { reason }) } : await trialChatStatus(state);
         return res.status(200).json({
-          connected: Boolean(key), ...(key && { provider: key.provider }), trialLessons: TRIAL_LESSONS,
+          connected: Boolean(key), ...(key && { provider: key.provider }), trialLessons: trialLessons(),
           trialLessonsLeft: await trialLessonsLeft(state), limitRemaining, chat,
         });
       }

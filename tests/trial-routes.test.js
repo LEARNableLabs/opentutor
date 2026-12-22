@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { TutorStore } from '../lib/core/store.js';
-import { saveKey, trialLessonsLeft } from '../lib/core/llm-access.js';
+import { saveKey, trialLessonsLeft, TRIAL_LESSONS } from '../lib/core/llm-access.js';
 import { formatPracticeFeedback } from '../lib/core/deliberate-practice.js';
 
 // Route wiring for #132 on the Vercel routes: a self-signup account, with the
@@ -76,21 +76,21 @@ async function startNewLessons(n) {
   }
 }
 
-it('gives a self-signup account 3 lessons on the deployment key, then asks for its own', async () => {
-  await startNewLessons(3);
+it('gives a self-signup account its free lessons on the deployment key, then asks for its own', async () => {
+  await startNewLessons(TRIAL_LESSONS);
   // The lesson in progress still finishes on the trial's budget of answers.
   expect((await call(lesson, { topicSlug: 'demo', answer: 'alpha comes first' })).statusCode).toBe(200);
   store.forStudent(ACCT).deleteKV('web_lesson:demo');
-  const fourth = await call(lesson, { topicSlug: 'demo' });
-  expect(fourth.statusCode).toBe(402);
-  expect(fourth.body).toMatchObject({ connect: true, reason: 'trial_used' });
-  expect(host.generate).toHaveBeenCalledTimes(4); // the refused start made no model call
+  const next = await call(lesson, { topicSlug: 'demo' });
+  expect(next.statusCode).toBe(402);
+  expect(next.body).toMatchObject({ connect: true, reason: 'trial_used' });
+  expect(host.generate).toHaveBeenCalledTimes(TRIAL_LESSONS + 1); // the refused start made no model call
 });
 
-// #159: reloading in the middle of the third free lesson answered 402, because the
+// #159: reloading in the middle of the last free lesson answered 402, because the
 // route checked the trial before it knew the student only wanted the lesson they were in.
 it('resumes the lesson in progress after the free lessons are used, without a model call', async () => {
-  await startNewLessons(3);
+  await startNewLessons(TRIAL_LESSONS);
   host.generate.mockClear();
   const resumed = await call(lesson, { topicSlug: 'demo' });
   expect(resumed.statusCode).toBe(200);
@@ -122,14 +122,14 @@ it('tells the browser to discard a streamed reply the provider rejected, and onl
 });
 
 it('streams the trial refusal for a new lesson as one error event, with headers written once', async () => {
-  await startNewLessons(3);
+  await startNewLessons(TRIAL_LESSONS);
   store.forStudent(ACCT).deleteKV('web_lesson:demo');
   const res = sseResponse();
   await lesson({ method: 'POST', headers: { accept: 'text/event-stream' }, body: { topicSlug: 'demo' } }, res);
   expect(res.statusCode).toBe(200);
   expect(res.events).toEqual([{ event: 'error', data: expect.objectContaining({ connect: true, reason: 'trial_used' }) }]);
   expect(res.ended).toBe(1);
-  expect(host.generate).toHaveBeenCalledTimes(3);
+  expect(host.generate).toHaveBeenCalledTimes(TRIAL_LESSONS);
 });
 
 it('runs a connected account on its own key, never on the deployment key', async () => {
@@ -195,7 +195,7 @@ it('starts a review lesson for an open BLOCK, as JSON and as one SSE event, with
   expect(res.events).toEqual([{ event: 'done', data: { ...json.body, lessonId: expect.any(String) } }]); // a new review, a new id
   expect(res.ended).toBe(1);
   expect(host.generate).not.toHaveBeenCalled();
-  expect(await trialLessonsLeft(student)).toBe(3);
+  expect(await trialLessonsLeft(student)).toBe(TRIAL_LESSONS);
 });
 
 it('refuses a custom topic without recording or enqueueing a build, and activates a shipped one', async () => {
@@ -237,7 +237,7 @@ it('streams only sanitized visuals and charges them to the Ask allowance (#533)'
   expect(refused.statusCode).toBe(402);
   expect(refused.body).toMatchObject({ connect: true, reason: 'chat_limit' });
   expect(host.generate).toHaveBeenCalledTimes(3);
-  expect(await trialLessonsLeft(store.forStudent(ACCT))).toBe(2);
+  expect(await trialLessonsLeft(store.forStudent(ACCT))).toBe(TRIAL_LESSONS - 1);
 });
 
 it('stops onboarding after 12 messages', async () => {
