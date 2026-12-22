@@ -335,5 +335,9 @@ describe('withoutClosingQuestion', () => {
     ['Your answer is correct — how would you explain it, and what comes next?', 'Your answer is correct.'],
     ['Nice work, you named the rule, which case breaks it?', 'Nice work, you named the rule.'],
     ['You used it well. So which one wins, and why?', 'You used it well.'],
+    ['The missing piece is the why. On the ward, which duty wins?', 'The missing piece is the why.'],
+    ["She feels torn. In Ross's terms, how should she weigh them?", 'She feels torn.'],
+    ["Using Ross's framework, which duties are in play?", ''],
+    ['In that case, you named the rule, so which case breaks it?', 'In that case, you named the rule.'],
   ])('%s', (text, kept) => expect(withoutClosingQuestion(text)).toBe(kept));
 });

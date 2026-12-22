@@ -416,7 +416,32 @@ describe('what the tutor is sent', () => {
     await lessonTurn(ctx, { topicSlug: 'demo' });
     adapter.generate.mockResolvedValueOnce({ text: '<assessment>{\n  "understanding": "partial",\n  "score": 0.8' });
     const { body } = await lessonTurn(ctx, { topicSlug: 'demo', answer: 'first answer' });
-    expect(body.reply).toBe("Thanks, noted. Let's keep going.");
+    expect(body.reply).toBe("Thanks, noted. Let's keep going.\n\nWhy does alpha matter?");
+  });
+
+  it('appends the planned next question when a mid-lesson reply ends without one, keeping Sources last', async () => {
+    const topicDir = path.join(root, 'skills', 'tutor', 'domains', 'demo');
+    fs.writeFileSync(path.join(topicDir, 'curriculum.json'), JSON.stringify({
+      topic: 'Demo',
+      lessons: [{ lesson: 1, module: 'Basics', title: 'Lesson 1', concepts: ['alpha'], status: 'pending', resources: ['https://eclipse.gsfc.nasa.gov/SEhelp/moonorbit.html'] }],
+    }));
+    await lessonTurn(ctx, { topicSlug: 'demo' });
+    adapter.generate.mockResolvedValueOnce({
+      text: '<assessment>{"understanding":"full","score":0.9}</assessment>\nSo what tips it? Not the tomatoes — the moment another choice enters.\n> 📚 Sources: [NASA](https://eclipse.gsfc.nasa.gov/SEhelp/moonorbit.html)',
+    });
+    const { body } = await lessonTurn(ctx, { topicSlug: 'demo', answer: 'watering tomatoes' });
+    expect(body.reply).toBe(
+      'So what tips it? Not the tomatoes — the moment another choice enters.\n\nWhy does alpha matter?\n> 📚 Sources: [NASA](https://eclipse.gsfc.nasa.gov/SEhelp/moonorbit.html)',
+    );
+  });
+
+  it('still appends the planned question when declarative prose uses words like "state" or "name" mid-sentence', async () => {
+    await lessonTurn(ctx, { topicSlug: 'demo' });
+    adapter.generate.mockResolvedValueOnce({
+      text: '<assessment>{"understanding":"full","score":0.9}</assessment>\nThe name of that duty is fidelity, and the state of the system stays balanced.',
+    });
+    const { body } = await lessonTurn(ctx, { topicSlug: 'demo', answer: 'fidelity' });
+    expect(body.reply).toBe('The name of that duty is fidelity, and the state of the system stays balanced.\n\nWhy does alpha matter?');
   });
 
   it('closes rather than invites more when the last reply was only a broken grade', async () => {
@@ -453,14 +478,14 @@ describe('what the tutor is sent', () => {
     it('grades a same-step answer once and resumes the reply that won', async () => {
       const { lessonId } = (await lessonTurn(ctx, { topicSlug: 'demo' })).body;
       let replies = 0;
-      adapter.generate.mockImplementation(async () => ({ text: `reply-${++replies}` }));
+      adapter.generate.mockImplementation(async () => ({ text: `reply-${++replies}?` }));
       ctx.getAdapter.mockClear();
       const answer = { topicSlug: 'demo', answer: 'first', lessonId, step: 0 };
       const results = await Promise.all([lessonTurn(ctx, answer), lessonTurn(ctx, answer)]);
-      expect(results.map((r) => [r.status, r.body.reply]).sort()).toEqual([[200, 'reply-1'], [409, undefined]]);
+      expect(results.map((r) => [r.status, r.body.reply]).sort()).toEqual([[200, 'reply-1?'], [409, undefined]]);
       expect(ctx.getAdapter).toHaveBeenCalledTimes(1);
       const resumed = await lessonTurn(ctx, { topicSlug: 'demo' });
-      expect(resumed.body).toMatchObject({ reply: 'reply-1', step: 1, resumed: true });
+      expect(resumed.body).toMatchObject({ reply: 'reply-1?', step: 1, resumed: true });
     });
 
     it('recovers an expired turn without letting its old worker overwrite the reply', async () => {
@@ -470,20 +495,20 @@ describe('what the tutor is sent', () => {
       adapter.generate.mockImplementationOnce(() => {
         started.resolve();
         return abandoned.promise;
-      }).mockResolvedValueOnce({ text: 'recovered reply' });
+      }).mockResolvedValueOnce({ text: 'recovered reply?' });
       const answer = { topicSlug: 'demo', answer: 'first', lessonId, step: 0 };
       const old = lessonTurn(ctx, answer);
       await started.promise;
       const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 10 * 60 * 1000);
       try {
         const retry = await lessonTurn(ctx, answer);
-        expect(retry.body).toMatchObject({ reply: 'recovered reply', step: 1 });
+        expect(retry.body).toMatchObject({ reply: 'recovered reply?', step: 1 });
       } finally {
-        abandoned.resolve({ text: 'late reply' });
+        abandoned.resolve({ text: 'late reply?' });
         clock.mockRestore();
       }
       expect((await old).status).toBe(409);
-      expect((await lessonTurn(ctx, { topicSlug: 'demo' })).body.reply).toBe('recovered reply');
+      expect((await lessonTurn(ctx, { topicSlug: 'demo' })).body.reply).toBe('recovered reply?');
     });
 
     it('records a lesson once when its last answer is sent twice at once', async () => {
