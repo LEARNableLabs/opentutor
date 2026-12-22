@@ -93,6 +93,29 @@ it.each([
   } finally { plan.retrievalOptions = opts; }
 });
 
+it('asks only the question of a long scenario again, and keeps the whole of it for grading', async () => {
+  const opts = plan.retrievalOptions;
+  const question = plan.retrieval;
+  plan.retrievalOptions = null;
+  plan.retrieval = 'Now take a situation with no other person: a gardener choosing which tomato variety to plant, where the only uncertainty is the weather that summer. Is the gardener playing a game?';
+  try {
+    const { body: open } = await turn();
+    respond(0.1);
+    const { body: retry } = await turn(open, { answer: 'The weather is the other player.' });
+    expect(retry.reply).toBe(`${clue}\n\nHave another go: Is the gardener playing a game?`);
+    await turn(retry, { answer: 'No, the weather has no choices.' });
+    expect(generate.mock.calls.at(-1)[0]).toContain('a gardener choosing which tomato variety');
+  } finally { plan.retrievalOptions = opts; plan.retrieval = question; }
+});
+
+it('shows only the hint when the hint model thinks aloud first', async () => {
+  const { body: open } = await turn();
+  generate.mockImplementationOnce(async () => ({ text: '<assessment>{"score":0.1}</assessment>' }));
+  generate.mockImplementationOnce(async () => ({ text: "The hint needs to stay at the question's level. Let me look at the question.\nQuestion: \"What is celestial timekeeping?\"\nShort Socratic hint: Shadows move as the Sun crosses the sky." }));
+  const { body: retry } = await turn(open, { answer: 'The Moon never moves.' });
+  expect(retry.reply).toBe(`Shadows move as the Sun crosses the sky.\n\nHave another go: ${plan.retrieval}`);
+});
+
 it('keeps the question as written when it has answer buttons', async () => {
   const { body: open } = await turn();
   generate.mockImplementationOnce(async () => ({ text: `<assessment>${JSON.stringify({ score: 0.1, clue, ask: 'What moves across the sky?' })}</assessment>` }));
