@@ -416,9 +416,9 @@ describe('what the tutor is sent', () => {
     const start = await lessonTurn(ctx, { topicSlug: 'demo' });
     // Standard mode starts on retrieval (step 0) -> diagnostic (step 1) -> followUp (step 2) -> application (step 3).
     await lessonTurn(ctx, { topicSlug: 'demo', lessonId: start.body.lessonId, step: 0, answer: 'alpha is X' });
-    const pushed = 'If both firms commit before observing demand, does the same equilibrium survive?';
+    const pushed = 'For s = "a  b",\nwhat is len(s) in Python?';
     adapter.generate.mockResolvedValueOnce({
-      text: `<assessment>{"understanding":"full","score":0.92,"push":"${pushed}"}</assessment>\nYou nailed the base condition; the harder angle is commitment under uncertainty.`,
+      text: `<assessment>{"understanding":"full","score":0.92,"push":${JSON.stringify(pushed)}}</assessment>\nYou nailed the base condition; the harder angle is commitment under uncertainty.`,
     });
     const diag = await lessonTurn(ctx, { topicSlug: 'demo', lessonId: start.body.lessonId, step: 1, answer: 'full answer' });
     expect(diag.body.totalSteps).toBe(3);
@@ -426,6 +426,24 @@ describe('what the tutor is sent', () => {
     const saved = JSON.parse(state.readKV('web_lesson:demo'));
     expect(saved.assessments.at(-1).push).toBeUndefined();
     expect(saved.history.at(-1).content).toContain(pushed);
+    // Answering the pushed application preserves concept attribution for alpha.
+    adapter.generate.mockResolvedValueOnce({
+      text: '<assessment>{"understanding":"partial","score":0.5}</assessment>\nClose — double spaces count as two characters.',
+    });
+    const done = await lessonTurn(ctx, { topicSlug: 'demo', lessonId: start.body.lessonId, step: 2, answer: '3' });
+    expect(done.body.done).toBe(true);
+    expect(state.readDomainFile('demo', 'learning.md')).toContain('["alpha",0.5]');
+  });
+
+  it('does not request or use push on the telegram surface', async () => {
+    const start = await lessonTurn(ctx, { topicSlug: 'demo' }, { surface: 'telegram' });
+    await lessonTurn(ctx, { topicSlug: 'demo', lessonId: start.body.lessonId, step: 0, answer: 'alpha is X' }, { surface: 'telegram' });
+    adapter.generate.mockResolvedValueOnce({
+      text: '<assessment>{"understanding":"full","score":0.92,"push":"Should not replace on Telegram?"}</assessment>\nSolid.',
+    });
+    const diag = await lessonTurn(ctx, { topicSlug: 'demo', lessonId: start.body.lessonId, step: 1, answer: 'full answer' }, { surface: 'telegram' });
+    expect(adapter.generate.mock.calls.at(-1)[0]).not.toContain('"push"');
+    expect(diag.body.reply).toBe(`Solid.\n\n${PLAN.application}`);
   });
 
   it('ignores push and keeps planned followUp when diagnostic scores below 0.85', async () => {
