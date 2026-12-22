@@ -72,7 +72,8 @@ it('asks web feedback to lead with something new, answer a challenge first, and 
 
 it('saves the fill-in-the-blank frame for learners who need it', () => {
   const { system } = buildLessonPlanPrompt(new Map(), PLAN, { web: true });
-  expect(system).toContain('For anyone else, ask the same why directly, with no blank');
+  expect(system).toContain('Ask the same why directly, with no blank, by default');
+  expect(system).toContain('only when the student model or profile explicitly shows a beginner');
   expect(buildSocraticResponsePrompt(PLAN, 'x', 'diagnostic', '', { markdown: true, retryBelow: 0.4 }).system).toContain('Also put an "ask" string in the assessment');
 });
 
