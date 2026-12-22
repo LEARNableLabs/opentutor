@@ -64,6 +64,89 @@ const respond = (score) => generate.mockImplementationOnce(async (_system, _mess
   return { text };
 });
 
+it('asks a missed question again in plainer words, and grades the answer against those', async () => {
+  const opts = plan.retrievalOptions;
+  plan.retrievalOptions = null;
+  try {
+    const { body: open } = await turn();
+    const ask = 'What does a stick\'s shadow tell you about the hour?';
+    generate.mockImplementationOnce(async () => ({ text: `<assessment>${JSON.stringify({ score: 0.1, clue, ask })}</assessment>` }));
+    const { body: retry } = await turn(open, { answer: 'The Moon never moves.' });
+    expect(retry.reply).toBe(`${clue}\n\n${ask}`);
+    await turn(retry, { answer: 'The time of day' });
+    expect(generate.mock.calls.at(-1)[0]).toContain(ask);
+  } finally { plan.retrievalOptions = opts; }
+});
+
+it.each([
+  ['the same words again', 'What is celestial timekeeping?'],
+  ['two questions', 'What moves? And when does it move?'],
+  ['no question at all', 'Think about the Sun.'],
+])('repeats the question as written when the plainer version is %s', async (_kind, ask) => {
+  const opts = plan.retrievalOptions;
+  plan.retrievalOptions = null;
+  try {
+    const { body: open } = await turn();
+    generate.mockImplementationOnce(async () => ({ text: `<assessment>${JSON.stringify({ score: 0.1, clue, ask })}</assessment>` }));
+    const { body: retry } = await turn(open, { answer: 'The Moon never moves.' });
+    expect(retry.reply).toBe(`${clue}\n\nHave another go: ${plan.retrieval}`);
+  } finally { plan.retrievalOptions = opts; }
+});
+
+it('asks only the question of a long scenario again, and keeps the whole of it for grading', async () => {
+  const opts = plan.retrievalOptions;
+  const question = plan.retrieval;
+  plan.retrievalOptions = null;
+  plan.retrieval = 'Now take a situation with no other person: a gardener choosing which tomato variety to plant, where the only uncertainty is the weather that summer. Is the gardener playing a game?';
+  try {
+    const { body: open } = await turn();
+    respond(0.1);
+    const { body: retry } = await turn(open, { answer: 'The weather is the other player.' });
+    expect(retry.reply).toBe(`${clue}\n\nHave another go: Is the gardener playing a game?`);
+    await turn(retry, { answer: 'No, the weather has no choices.' });
+    expect(generate.mock.calls.at(-1)[0]).toContain('a gardener choosing which tomato variety');
+  } finally { plan.retrievalOptions = opts; plan.retrieval = question; }
+});
+
+it.each([
+  ['Focus on this detail in the question: the shadow changes direction during the day.'],
+  ["Ask yourself, 'What do I need to compare?' and look at the shadow."],
+])('keeps a real hint that only mentions the question: %s', async (hint) => {
+  const { body: open } = await turn();
+  generate.mockImplementationOnce(async () => ({ text: '<assessment>{"score":0.1}</assessment>' }));
+  generate.mockImplementationOnce(async () => ({ text: hint }));
+  const { body: retry } = await turn(open, { answer: 'The Moon never moves.' });
+  expect(retry.reply.startsWith(hint.replace(/ and look at the shadow\.$/, ''))).toBe(true);
+});
+
+it('keeps a long question whole when its last sentence starts after an abbreviation', async () => {
+  const opts = plan.retrievalOptions;
+  const question = plan.retrieval;
+  plan.retrievalOptions = null;
+  plan.retrieval = 'A patient asks about two treatments, each with different risks and recovery times, and wants a clear recommendation from the clinic. What would you advise Dr. Smith to consider before choosing a treatment?';
+  try {
+    const { body: open } = await turn();
+    respond(0.1);
+    const { body: retry } = await turn(open, { answer: 'Pick the cheaper one.' });
+    expect(retry.reply).toBe(`${clue}\n\nHave another go: What would you advise Dr. Smith to consider before choosing a treatment?`);
+  } finally { plan.retrievalOptions = opts; plan.retrieval = question; }
+});
+
+it('shows only the hint when the hint model thinks aloud first', async () => {
+  const { body: open } = await turn();
+  generate.mockImplementationOnce(async () => ({ text: '<assessment>{"score":0.1}</assessment>' }));
+  generate.mockImplementationOnce(async () => ({ text: "The hint needs to stay at the question's level. Let me look at the question.\nQuestion: \"What is celestial timekeeping?\"\nShort Socratic hint: Shadows move as the Sun crosses the sky." }));
+  const { body: retry } = await turn(open, { answer: 'The Moon never moves.' });
+  expect(retry.reply).toBe(`Shadows move as the Sun crosses the sky.\n\nHave another go: ${plan.retrieval}`);
+});
+
+it('keeps the question as written when it has answer buttons', async () => {
+  const { body: open } = await turn();
+  generate.mockImplementationOnce(async () => ({ text: `<assessment>${JSON.stringify({ score: 0.1, clue, ask: 'What moves across the sky?' })}</assessment>` }));
+  const { body: retry } = await turn(open, { answer: 'The Moon never moves.' });
+  expect(retry.reply).toBe(`${clue}\n\nHave another go: ${plan.retrieval}`);
+});
+
 it('asks again without the warm-up, and keeps the whole question for grading', async () => {
   const warm = plan.retrieval;
   plan.retrieval = `Before we start — ${warm}`;
@@ -83,6 +166,28 @@ it('never ends a lesson on a question nobody can answer', async () => {
   generate.mockImplementationOnce(async () => ({ text: '<assessment>{"score":0.8}</assessment>You used the shadow well. So which one wins, and why?' }));
   const { body: last } = await turn(body, { answer: 'The shadow shows the hour.' });
   expect(last).toMatchObject({ done: true, reply: 'You used the shadow well.' });
+});
+
+it('grounds the plan and every reply in the lesson\'s reference excerpts', async () => {
+  vi.stubEnv('OPENTUTOR_REFERENCES', 'on');
+  vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ query: { pages: [{ title: 'Demo sundial', index: 1, extract: 'A sundial tells the time of day from the apparent position of the Sun, by the shadow it casts.' }] } }) })));
+  try {
+    const { body: open } = await turn();
+    await turn(open, { answer: 'It tells time from the sky.' });
+    const systems = generate.mock.calls.map(([system]) => system);
+    expect(systems[0]).toContain('## Lesson Planner');
+    for (const system of systems) expect(system).toContain('A sundial tells the time of day');
+  } finally { vi.unstubAllGlobals(); }
+});
+
+it('keeps a question out of the course intro, as the planned question follows it', async () => {
+  plan.intro = 'Welcome to shadow clocks. So before I say anything: what do you think moves?';
+  try {
+    const { body: open } = await turn();
+    expect(open.reply).toContain('Welcome to shadow clocks.');
+    expect(open.reply).not.toContain('what do you think moves');
+    expect(open.reply).toContain(plan.retrieval);
+  } finally { delete plan.intro; }
 });
 
 it('keeps a request for plain teaching for the rest of the lesson', async () => {

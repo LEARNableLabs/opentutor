@@ -1253,7 +1253,8 @@ describe('#291 adaptive lessons', () => {
       text: JSON.stringify({ ...PLAN, intro }),
     });
     const { body: opened } = await start();
-    expect(opened.reply.startsWith(`${intro}\n\n`)).toBe(true);
+    // The intro's own question goes: the planned question follows it.
+    expect(opened.reply.startsWith('Welcome to Demo — I am OpenTutor, your Socratic guide.\n\n')).toBe(true);
     expect(opened.reply).toContain(`**Goal:** ${PLAN.goal}`);
 
     // Lesson 2 (after Lesson 1 is completed) must NOT request or prepend the kickoff intro.

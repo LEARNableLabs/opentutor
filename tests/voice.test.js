@@ -53,6 +53,26 @@ it('teaches plainly, closing included, when the student asked for that', () => {
   expect(buildSocraticResponsePrompt(PLAN, 'x', 'application', '', { final: true, markdown: true }).system).not.toContain('asked for plain teaching');
 });
 
+it('asks web feedback to lead with something new, answer a challenge first, and keep it plain', () => {
+  const web = buildSocraticResponsePrompt(PLAN, 'x', 'followUp', '', { markdown: true }).system;
+  expect(web).toContain('never open on a stock verdict');
+  expect(web).toContain('answer the challenge first');
+  expect(web).toContain('State a definition or criterion in its standard form');
+  expect(web).toContain("Leave for the student what the lesson plan's later questions ask");
+  expect(web).toContain('no idioms');
+  expect(buildSocraticResponsePrompt(PLAN, 'x', 'followUp', '').system).not.toContain('Shape of your feedback');
+  // No step instruction may hand the web tutor the stock verdict the shape forbids (Codex on #651).
+  for (const step of ['retrieval', 'diagnostic', 'followUp', 'scaffolding', 'teachBack', 'application']) {
+    expect(buildSocraticResponsePrompt(PLAN, 'x', step, '', { markdown: true }).system).not.toMatch(/Solid — that's exactly right|Clear and accurate — you own this/);
+  }
+});
+
+it('saves the fill-in-the-blank frame for learners who need it', () => {
+  const { system } = buildLessonPlanPrompt(new Map(), PLAN, { web: true });
+  expect(system).toContain('For anyone else, ask the same why directly, with no blank');
+  expect(buildSocraticResponsePrompt(PLAN, 'x', 'diagnostic', '', { markdown: true, retryBelow: 0.4 }).system).toContain('Also put an "ask" string in the assessment');
+});
+
 it('uses a parallel as the worked example while protecting hints and source accuracy', () => {
   const { system } = buildLessonPlanPrompt(new Map(), { day: 1, title: 'Choices', concepts: ['tradeoffs'] }, { web: true });
   expect(system).toContain('explain the shared mechanism');
