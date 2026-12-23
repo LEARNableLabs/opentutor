@@ -9,6 +9,11 @@ import { sleep, retry } from '../helpers.js';
 import { normalizeTelegramText, stripTelegramHtml } from '../message.js';
 import { markdownToTelegramHTML } from '../markdown.js';
 
+// Built-in Telegram Bot API message_effect_id for private-chat celebrations (#623).
+export const EFFECT_CELEBRATE = '5046509860389126442';
+
+const isPrivateChat = (chatId) => (typeof chatId === 'number' ? chatId > 0 : !String(chatId).startsWith('-'));
+
 // #457: The bot only ever uses these, all in Telegram's free reaction set.
 const REACTIONS = new Set(['👀', '💯', '👍', '🤔', '🔥', '🎉']);
 
@@ -87,7 +92,7 @@ export class TelegramChannel extends BaseChannel {
 
   // ── Send methods ──────────────────────────────────────────
 
-  async sendMessage(chatId, text, { markdown = false, plainText = false, replyTo, ...options } = {}) {
+  async sendMessage(chatId, text, { markdown = false, plainText = false, replyTo, messageEffectId, ...options } = {}) {
     // #290: The caller opts in per message; current bot replies already contain Telegram HTML.
     const normalizedText = plainText ? String(text) : markdown ? markdownToTelegramHTML(text) : normalizeTelegramText(text);
     const body = {
@@ -98,6 +103,8 @@ export class TelegramChannel extends BaseChannel {
     };
     // #457: Quote the student's message. allow_sending_without_reply keeps a deleted original from failing the send.
     if (replyTo) body.reply_parameters = { message_id: replyTo, allow_sending_without_reply: true };
+    // #623: Message effects are only supported in private chats and must degrade cleanly if refused.
+    if (messageEffectId && isPrivateChat(chatId)) body.message_effect_id = messageEffectId;
     if (options.buttons) {
       body.reply_markup = { inline_keyboard: options.buttons };
       delete body.buttons;
@@ -118,17 +125,18 @@ export class TelegramChannel extends BaseChannel {
     }
   }
 
-  // #457: A refused quote must never cost the reply. The quoted attempt is tried once; any failure
-  // resends the message plain, with the usual retries. A parse error fails both and reaches the caller's fallback.
+  // #457 / #623: A refused quote or message_effect_id must never cost the reply. The decorated
+  // attempt is tried once; any non-parse failure resends the message plain, with the usual retries.
   async _send(body) {
-    if (!body.reply_parameters) return this._call('sendMessage', body);
+    if (!body.reply_parameters && !body.message_effect_id) return this._call('sendMessage', body);
     try {
       return await this._call('sendMessage', body, { attempts: 1 });
     } catch (err) {
       if (String(err.message).includes("can't parse entities")) throw err;
-      log.warn({ chat_id: body.chat_id }, 'telegram: quoted send failed, sending without the quote');
+      log.warn({ chat_id: body.chat_id }, 'telegram: decorated send failed, retrying plain');
       const plain = { ...body };
       delete plain.reply_parameters;
+      delete plain.message_effect_id;
       return this._call('sendMessage', plain);
     }
   }
