@@ -3,8 +3,9 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { TutorStore } from '../lib/core/store.js';
-import { evaluatePractice, formatPracticeFeedback, parseDirectives } from '../lib/core/deliberate-practice.js';
+import { applyDirectives, evaluatePractice, formatPracticeFeedback, parseDirectives, parseGateBlock, reviewLesson } from '../lib/core/deliberate-practice.js';
 import { lessonTurn } from '../lib/core/lesson-turn.js';
+import { markdownToTelegramHTML } from '../platforms/messaging/markdown.js';
 
 const PLAN = {
   goal: 'Master the gated concept',
@@ -145,6 +146,35 @@ describe('mastery gates (#620) — evaluatePractice', () => {
     expect(evaluatePractice(learning, curriculum, '').directives.filter((d) => d.type === 'BLOCK')).toEqual([]);
   });
 
+  it('parses gate metadata from BLOCK directives and surfaces it in reviewLesson and applyDirectives', () => {
+    const gateDirective = {
+      type: 'BLOCK',
+      priority: 'critical',
+      target: 'arrow notation',
+      reason: 'Mastery gate G1 not passed for "arrow notation" (3 consecutive mechanisms)',
+    };
+    const stalenessDirective = {
+      type: 'BLOCK',
+      priority: 'critical',
+      target: 'alpha',
+      reason: 'BLOCK advancement until "alpha" is retested — 5 lessons without addressing it',
+    };
+
+    const parsed = parseGateBlock(gateDirective);
+    expect(parsed).toEqual({ concept: 'arrow notation', id: 'G1', pass: '3 consecutive mechanisms' });
+    expect(parseGateBlock(stalenessDirective)).toBeNull();
+    expect(parseGateBlock({ type: 'REVISIT', target: 'alpha', reason: gateDirective.reason })).toBeNull();
+
+    expect(applyDirectives([gateDirective]).blockedGate).toEqual(parsed);
+    expect(applyDirectives([stalenessDirective]).blockedGate).toBeNull();
+
+    expect(reviewLesson('arrow notation', parsed).plan).toMatchObject({
+      goal: 'Pass Gate G1: 3 consecutive mechanisms',
+      concept: 'Mastery gate check (Gate G1): 3 consecutive mechanisms',
+    });
+    expect(reviewLesson('alpha').plan.goal).toBe('Demonstrate solid understanding of alpha');
+  });
+
   it('ships machine-readable gates G1-G6 on organic-chemistry curriculum', () => {
     const file = path.resolve('skills/tutor/domains/organic-chemistry/curriculum.json');
     const curriculum = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -226,9 +256,20 @@ describe('mastery gates (#620) — end-to-end lessonTurn enforcement and release
     await finishLesson();
     expect(blocks()).toEqual(['arrow notation']);
 
-    // 2. Next start holds the student in a review of the gated concept instead of advancing to lesson 2
+    // 2. Next start holds the student in a gate review surfacing gate id and pass criteria (Web & Telegram)
     const reviewStart = (await lessonTurn(ctx, { topicSlug: 'chem' })).body;
-    expect(reviewStart.lesson).toMatchObject({ review: true, title: 'Review: arrow notation' });
+    expect(reviewStart.lesson).toMatchObject({
+      review: true,
+      title: 'Gate G1 review: arrow notation',
+      gate: { id: 'G1', pass: '3 consecutive mechanisms' },
+    });
+    expect(reviewStart.note).toBe('Gate G1 check on arrow notation — pass this review to unlock the next lesson.');
+    expect(reviewStart.reply).toContain('**Goal:** Pass Gate G1: 3 consecutive mechanisms');
+
+    // Telegram shared-lesson delivery joins body.note + body.reply via markdownToTelegramHTML
+    const telegramHtml = markdownToTelegramHTML([reviewStart.note, reviewStart.reply].join('\n\n'));
+    expect(telegramHtml).toContain('Gate G1 check on arrow notation');
+    expect(telegramHtml).toContain('Pass Gate G1: 3 consecutive mechanisms');
 
     // 3. Pass the review retest
     score = 0.9;
