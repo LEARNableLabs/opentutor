@@ -399,7 +399,7 @@ describe('judging and reporting (#297)', () => {
   const transcript = [{ role: 'tutor', text: 'What is a game?' }, { role: 'student', text: 'chess' }];
   const judged = (persona, text) => judgeLesson({ adapter: { generate: async () => ({ text }) }, teachingMethod: '', lesson: {}, persona, transcript, ended: true, resources: [] });
   const verdict = (dimensions, score = 4) => JSON.stringify(Object.fromEntries(dimensions.map((d) => [d, { score, reason: 'because' }])));
-  const asked = ['diagnose', 'production', 'accuracy', 'length', 'ending'];
+  const asked = ['diagnose', 'production', 'accuracy', 'charm', 'length', 'ending'];
 
   it('scores the misconception only for the confused student', async () => {
     const strong = await judged('strong', verdict([...asked, 'misconception']));
