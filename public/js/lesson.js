@@ -434,7 +434,7 @@ async function startLesson({ reviewTopic } = {}) {
   setLessonRequestPending(false);
   $('#lesson-meta').textContent = '';
   $('#lesson-progress').textContent = '';
-  $('#lesson-note').textContent = '';
+  setLessonNote('');
   $('#lesson-prompt').replaceChildren();
   $('#lesson-generated-visual').replaceChildren();
   showLessonActivity(null);
@@ -487,8 +487,8 @@ async function startLesson({ reviewTopic } = {}) {
       loadProgress().catch(() => {});
     } else {
       $('#lesson-meta').textContent = `${data.lesson.module} — Day ${data.lesson.day}: ${data.lesson.title}`;
-      // #159: a reload resumes at the last tutor message; reviews can also carry context (#149).
-      $('#lesson-note').textContent = [data.resumed && 'Picking up where you left off.', data.note].filter(Boolean).join(' ');
+      // #159: a reload resumes at the last tutor message; reviews and mastery gates carry context (#149, #620).
+      setLessonNote([data.resumed && 'Picking up where you left off.', data.note].filter(Boolean).join(' '), data.lesson?.gate);
       restoreEarlierTurns(data);
       showLessonPrompt(data.reply, data);
       showLessonStep(data);
@@ -795,6 +795,7 @@ async function checkInterruptedAnswer() {
       rememberLessonDraft(topic, restoredText.trim() ? { ...question, text: restoredText, ...lessonRating() } : null, draft);
       status.textContent = submitted ? 'Your answer did not go through. You can send it again.' : 'Draft restored.';
       setLessonRequestPending(false);
+      $('#lesson-input').focus();
       return;
     }
     if (data.matched && (data.recovery === 'advanced' || data.recovery === 'finished')) {
@@ -857,7 +858,7 @@ function applyLessonAnswer(topic, answer, data, draft) {
   rememberLessonDraft(topic, null, draft);
   $('#lesson-input').value = '';
   $('#lesson-status').textContent = '';
-  $('#lesson-note').textContent = '';
+  setLessonNote('');
   showAnswerRecovery(null);
   clearLessonPreview();
   // The final payload is cleaned of anything the stream let through (#224).
@@ -1128,12 +1129,21 @@ function showCourseSuggestions(topics = [], message) {
     button.className = 'secondary';
     button.textContent = topic;
     button.addEventListener('click', () => {
-      $('#lesson-note').textContent = '';
-      return ctx.selectTopic(slug, (message) => { $('#lesson-note').textContent = message; });
+      setLessonNote('');
+      return ctx.selectTopic(slug, (message) => { setLessonNote(message); });
     });
     summary.appendChild(button);
   }
   $('#lesson-prompt').appendChild(summary);
+}
+
+function setLessonNote(text, gate = null) {
+  const note = $('#lesson-note');
+  note.textContent = text || '';
+  const hasGate = Boolean(text && gate);
+  note.classList.toggle('lesson-note-gate', hasGate);
+  if (hasGate && gate.id) note.dataset.gateId = gate.id;
+  else delete note.dataset.gateId;
 }
 
 function showCelebration(topic, warning) {

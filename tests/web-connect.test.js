@@ -2910,3 +2910,39 @@ it.each(['#new-topic', '#new-goal', '#new-skip'])('submits the custom topic form
     skip: 'Basic algebra',
   });
 });
+
+it('highlights #lesson-note as a mastery-gate callout when lesson.gate is present and clears it on next turn', async () => {
+  const gateLesson = {
+    ...LESSON_START,
+    lesson: {
+      day: 7,
+      module: 'Toolkit',
+      title: 'Gate G1 review: arrow notation',
+      review: true,
+      gate: { id: 'G1', pass: '3 consecutive mechanisms' },
+    },
+    note: 'Gate G1 check on arrow notation — pass this review to unlock the next lesson.',
+  };
+  const { $ } = frontend((url, init) => {
+    if (url === '/api/progress') return [200, { active_topics: ['demo'] }];
+    if (url !== '/api/lesson') return null;
+    const body = JSON.parse(init.body);
+    if (body.answer) return [200, { ...LESSON_START, step: 1, reply: 'Good explanation.' }];
+    return [200, gateLesson];
+  });
+  await settle();
+  await $('#btn-next').click();
+  await settle();
+
+  expect($('#lesson-note').textContent).toBe(gateLesson.note);
+  expect($('#lesson-note').classList.contains('lesson-note-gate')).toBe(true);
+  expect($('#lesson-note').dataset.gateId).toBe('G1');
+
+  $('#lesson-input').value = 'Arrows show electron movement.';
+  await $('#btn-lesson-answer').click();
+  await settle();
+
+  expect($('#lesson-note').textContent).toBe('');
+  expect($('#lesson-note').classList.contains('lesson-note-gate')).toBe(false);
+  expect($('#lesson-note').dataset.gateId).toBeUndefined();
+});
