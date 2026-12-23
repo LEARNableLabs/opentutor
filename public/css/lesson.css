@@ -218,9 +218,17 @@
 
 #lesson-input-area:not(.hidden) {
   margin-top: 16px;
-  padding: 12px 0 8px;
+  padding: 12px 0 max(10px, env(safe-area-inset-bottom));
   background: var(--surface);
   border-top: 1px solid var(--border);
+}
+
+@media (max-width: 767px) and (min-height: 520px) {
+  #lesson-input-area:not(.hidden) {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+  }
 }
 
 .lesson-answer-row {
@@ -232,6 +240,18 @@
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow-sm);
+}
+
+@media (max-width: 600px) {
+  .lesson-answer-row textarea,
+  .lesson-answer-row input {
+    font-size: max(16px, 1rem);
+  }
+
+  .lesson-answer-row button {
+    min-height: 44px;
+    min-width: 44px;
+  }
 }
 
 .lesson-answer-row:focus-within {

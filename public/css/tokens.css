@@ -35,10 +35,17 @@ i {
 #app {
   max-width: 720px;
   min-height: 100vh;
+  min-height: 100dvh;
   margin: 0 auto;
-  padding: 0 24px 28px;
+  padding: 0 24px max(28px, env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
+}
+
+@media (max-width: 600px) {
+  #app {
+    padding: 0 16px max(24px, env(safe-area-inset-bottom));
+  }
 }
 
 main {
