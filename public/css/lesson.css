@@ -223,14 +223,6 @@
   border-top: 1px solid var(--border);
 }
 
-@media (max-width: 767px) and (min-height: 520px) {
-  #lesson-input-area:not(.hidden) {
-    position: sticky;
-    bottom: 0;
-    z-index: 1;
-  }
-}
-
 .lesson-answer-row {
   display: flex;
   align-items: center;
