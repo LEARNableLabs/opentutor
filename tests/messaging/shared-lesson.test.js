@@ -132,10 +132,13 @@ it('keeps taps bound to the saved question and uses the shared key, completion a
   expect(active.assessments.find(({ step }) => step === 'diagnostic')).toMatchObject({ score: 1, assisted: true });
   expect(lastReply()[1]).toContain('**Feedback**');
 
-  for (let i = 0; i < 8 && buttons().length; i++) {
+  for (let i = 0; i < 8 && buttons().some((b) => b.callback_data?.startsWith('sl:')); i++) {
     await route(message(22, 'A considered response'), channel, skills);
   }
-  expect(lastReply()[2]).toEqual({ markdown: true });
+  expect(lastReply()[2]).toEqual({
+    markdown: true,
+    buttons: [[{ text: '▶️ Next lesson', callback_data: 'go:next' }, { text: '📊 Progress', callback_data: 'go:progress' }]],
+  });
   expect(state.getNextLesson(slug).lesson).toBe(2);
   expect(state.readProgress().history).toHaveLength(1);
   expect(state.readProgress().spaced_repetition['alpha::alpha'].reps).toBe(0);

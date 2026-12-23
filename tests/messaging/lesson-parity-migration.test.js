@@ -107,7 +107,9 @@ it('runs the same graded steps, retry, completion, learning events and SM-2 on w
     }
     expect(trace).toEqual(['retrieval', 'diagnostic', 'diagnostic', 'followUp', 'application']);
     expect(turn.body.done).toBe(true);
-    expect(channel.sendMessage.mock.lastCall[2]?.buttons).toBeUndefined();
+    expect(channel.sendMessage.mock.lastCall[2]?.buttons).toEqual([
+      [{ text: '▶️ Next lesson', callback_data: 'go:next' }, { text: '📊 Progress', callback_data: 'go:progress' }],
+    ]);
     expect(bot.readProgress().history).toEqual(web.readProgress().history);
     expect(bot.getNextLesson(slug).lesson).toBe(web.getNextLesson(slug).lesson);
     expect(bot.getNextLesson(slug).lesson).toBe(2);

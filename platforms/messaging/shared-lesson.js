@@ -83,6 +83,35 @@ function buildTurnButtons(body, selectedConfidence = null) {
   return { buttons, options, numbered };
 }
 
+function isPrivateChat(chatId) {
+  return typeof chatId === 'number' ? chatId > 0 : !String(chatId).startsWith('-');
+}
+
+function buildClosingButtons(body, chatId) {
+  if (!body?.done || body.safety || !isPrivateChat(chatId)) return [];
+  const rows = [];
+  if (Array.isArray(body.nextTopics)) {
+    for (const item of body.nextTopics.slice(0, 3)) {
+      const slug = typeof item === 'string' ? item : item?.slug;
+      const label = typeof item === 'string' ? item.replace(/-/g, ' ') : item?.topic || slug;
+      if (!validTopicSlug(slug) || !label || `go:topic:${slug}`.length > 64) continue;
+      rows.push([{ text: `📖 ${String(label).slice(0, 32)}`, callback_data: `go:topic:${slug}` }]);
+    }
+    rows.push([
+      { text: '📊 Progress', callback_data: 'go:progress' },
+      isScopedLessonChat(chatId)
+        ? { text: '📚 Topics', callback_data: 'go:topics' }
+        : { text: '➕ New topic', callback_data: 'go:add' },
+    ]);
+    return rows;
+  }
+  rows.push([
+    { text: '▶️ Next lesson', callback_data: 'go:next' },
+    { text: '📊 Progress', callback_data: 'go:progress' },
+  ]);
+  return rows;
+}
+
 function isMilestone(body) {
   if (!body?.done || body.skipped) return false;
   return Array.isArray(body.nextTopics)
@@ -95,7 +124,8 @@ async function showTurn(chatId, channel, { status, body }) {
     return;
   }
 
-  const { buttons, options, numbered } = buildTurnButtons(body);
+  const { buttons: turnButtons, options, numbered } = buildTurnButtons(body);
+  const buttons = turnButtons.length ? turnButtons : buildClosingButtons(body, chatId);
   const listedOptions = numbered && options.map((text, i) => `${i + 1}\\. ${escapeMarkdown(text)}`).join('\n');
   const visualLink = body.visual?.kind === 'video' && `[Watch the lesson video](https://www.youtube.com/watch?v=${body.visual.id})`;
   const reply = [body.hint && escapeMarkdown(body.hint), body.note, body.resourceFirst && visualLink, body.scene?.id === moonPhases.id && moonPhasesText,
@@ -107,7 +137,7 @@ async function showTurn(chatId, channel, { status, body }) {
   if (body.resourceFirst) await visual();
   await sendSceneCaptions(channel, chatId, body.visual);
   const chunks = splitReply(reply);
-  const celebrate = isMilestone(body) && (typeof chatId === 'number' ? chatId > 0 : !String(chatId).startsWith('-'));
+  const celebrate = isMilestone(body) && isPrivateChat(chatId);
   for (const [index, chunk] of chunks.entries()) {
     if (index === chunks.length - 1 && buttons.length) chunk.options.buttons = buttons;
     if (index === chunks.length - 1 && celebrate) chunk.options.messageEffectId = EFFECT_CELEBRATE;
