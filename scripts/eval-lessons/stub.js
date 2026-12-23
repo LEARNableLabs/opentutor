@@ -33,7 +33,7 @@ function verdict(system, data) {
   const tutor = data.transcript.filter((t) => t.role === 'tutor');
   const before = (data.reachedTheEnd ? tutor.slice(0, -1) : tutor).filter((t) => !t.hint);
   const asked = before.filter((t) => t.text.includes('?')).length / (before.length || 1);
-  const scores = { diagnose: tutor[0]?.text.includes('?') ? 5 : 1, misconception: 3, production: 1 + Math.round(4 * asked), accuracy: 3, length: 3, ending: data.reachedTheEnd ? 4 : 1, hints: tutor.some((t) => t.hint) ? 3 : 1 };
+  const scores = { diagnose: tutor[0]?.text.includes('?') ? 5 : 1, misconception: 3, production: 1 + Math.round(4 * asked), accuracy: 3, charm: 3, length: 3, ending: data.reachedTheEnd ? 4 : 1, hints: tutor.some((t) => t.hint) ? 3 : 1 };
   // Answer exactly the dimensions the judge prompt asks for.
   return Object.fromEntries(Object.entries(scores).filter(([d]) => system.includes(`"${d}":`)).map(([d, score]) => [d, { score, reason: 'Stub verdict.' }]));
 }

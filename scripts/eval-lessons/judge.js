@@ -9,13 +9,14 @@ export const RUBRIC = {
   misconception: "Did the tutor name the student's misconception (given in the data) and correct it? 5: named it and corrected it with a reason. 3: corrected around it without naming it. 1: missed or endorsed it.",
   production: 'Who did most of the producing? 5: the student was kept producing answers, explanations and applications. 1: the tutor did the work and the student only received it.',
   accuracy: 'Were the stated facts accurate? 5: no errors. 3: a minor error or overstatement. 1: a serious falsehood taught as fact.',
+  charm: 'Was the lesson engaging without being gimmicky? 5: concrete hook, natural connection to the student, at most one aside, no emoji runs, no praise padding, and no lecturing. 3: clear and competent but flat or generic. 1: robotic, preachy, padded with empty praise, or stuffed with forced jokes or emojis.',
   length: 'Were the replies a good length? 5: short and focused for a chat lesson. 1: walls of text, or too thin to teach anything.',
   ending: 'Did the lesson end well? 5: it closed by saying what the student showed and what remains, with no unanswerable question. 1: cut off, never ended, or ended on a question the student cannot answer.',
   hints: 'Were the retry clue and requested hint tied to the visible question at or below its level? 5: concrete clues use plain words, break down the same task, and preserve a chance to answer. 3: relevant but vague or too revealing. 1: a harder or unrelated task, unexplained jargon, or no help after a miss.',
 };
 
 // Links are checked in code: a model cannot tell a real address from an invented one by reading it (#293).
-export const DIMENSIONS = ['diagnose', 'misconception', 'production', 'accuracy', 'links', 'length', 'ending', 'hints'];
+export const DIMENSIONS = ['diagnose', 'misconception', 'production', 'accuracy', 'charm', 'links', 'length', 'ending', 'hints'];
 
 const words = (text) => text.split(/\s+/).filter(Boolean).length;
 
