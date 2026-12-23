@@ -135,6 +135,7 @@ await telegram.registerCommands([
   { command: 'topics', description: 'List your active topics' },
   { command: 'add', description: 'Add a new topic to learn' },
   { command: 'switch', description: 'Switch your default topic' },
+  { command: 'interests', description: 'View or edit your saved interests' },
   { command: 'help', description: 'Show available commands' },
 ]);
 logger.info('commands registered');
