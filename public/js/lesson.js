@@ -466,7 +466,7 @@ async function startLesson({ reviewTopic } = {}) {
       showLessonAction();
       $('#lesson-area').classList.remove('hidden');
       $('#lesson-input-area').classList.remove('hidden');
-      $('#lesson-input').value = draft.text;
+      $('#lesson-input').value = isControlCommand(draft.text) ? '' : draft.text;
       showAnswerRecovery(draft);
       await checkInterruptedAnswer();
       return current() ? 'opened' : null;
@@ -631,6 +631,7 @@ function setLessonRequestPending(pending) {
   ctx.lessonVoice.stop();
   $('#btn-lesson-voice').disabled = pending;
   $('#lesson-input').disabled = pending;
+  if (!pending) $('#lesson-input').readOnly = false;
   $('#btn-lesson-answer').disabled = pending;
   $('#btn-lesson-hint').disabled = pending;
   $('#btn-lesson-visual').disabled = pending;
@@ -643,6 +644,9 @@ function setLessonRequestPending(pending) {
 // #210: how sure the student is of the answer they are about to send. Optional, and a second tap
 // takes it back. It stays with the draft until the reply is committed.
 let lessonConfidence = null;
+const CONTROL_COMMANDS = new Set(['skip', 'move on', 'go deeper', 'explain more']);
+const isControlCommand = (text) => CONTROL_COMMANDS.has(String(text ?? '').trim().toLowerCase());
+
 function saveLessonInput() {
   if (ctx.lessonActive && !recoveryDraft && ctx.lessonAt.lessonId) {
     rememberLessonDraft(ctx.activeTopicSlug, { ...ctx.lessonAt, text: lessonInput.value, ...lessonRating() });
@@ -763,9 +767,10 @@ async function checkInterruptedAnswer() {
   try {
     const { lessonId, step, revision, text, submitted, confidence } = draft;
     const question = { lessonId, step, ...(revision && { revision }) };
+    const submittedAnswer = draft.action || text;
     // #194: check the claimed step without resending the turn. The next Send still
     // has to win the server's turn claim if another tab answers in the meantime.
-    const data = await streamLesson({ topicSlug: topic, ...question, recover: true, ...(submitted && { answer: text }) });
+    const data = await streamLesson({ topicSlug: topic, ...question, recover: true, ...(submitted && { answer: submittedAnswer }) });
     if (started !== lessonStart) return;
     if (data.lesson && (data.matched || data.recovery === 'ready' || data.recovery === 'pending')) {
       $('#lesson-meta').textContent = `${data.lesson.module} — Day ${data.lesson.day}: ${data.lesson.title}`;
@@ -777,19 +782,23 @@ async function checkInterruptedAnswer() {
       setLessonRequestPending(true);
     }
     if (data.recovery === 'pending') {
+      $('#lesson-input').disabled = false;
+      $('#lesson-input').readOnly = true;
       status.textContent = 'The tutor is still processing this question. Check again in a moment.';
       return;
     }
     if (data.recovery === 'ready') {
       clearLessonPreview();
       showAnswerRecovery(null);
-      rememberLessonDraft(topic, { ...question, text, ...lessonRating() }, draft);
+      const restoredText = isControlCommand(text) ? '' : text;
+      if (isControlCommand($('#lesson-input').value)) $('#lesson-input').value = '';
+      rememberLessonDraft(topic, restoredText.trim() ? { ...question, text: restoredText, ...lessonRating() } : null, draft);
       status.textContent = submitted ? 'Your answer did not go through. You can send it again.' : 'Draft restored.';
       setLessonRequestPending(false);
       return;
     }
     if (data.matched && (data.recovery === 'advanced' || data.recovery === 'finished')) {
-      applyLessonAnswer(topic, text, data, draft);
+      applyLessonAnswer(topic, submittedAnswer, data, draft);
       return;
     }
     showAnswerRecovery(draft, true);
@@ -797,7 +806,11 @@ async function checkInterruptedAnswer() {
     $('#lesson-input').readOnly = true;
     status.textContent = 'This question is no longer available. Copy your draft before opening the current lesson.';
   } catch {
-    if (started === lessonStart) status.textContent = 'Could not check your answer. Your draft is still here. Check again when connected.';
+    if (started === lessonStart) {
+      $('#lesson-input').disabled = false;
+      $('#lesson-input').readOnly = true;
+      status.textContent = 'Could not check your answer. Your draft is still here. Check again when connected.';
+    }
   } finally {
     if (started === lessonStart) {
       button.disabled = false;
@@ -888,6 +901,7 @@ async function sendLessonAnswer(text, choice = null) {
   const command = choice == null ? answer.trim().toLowerCase() : '';
   const deeper = command === 'go deeper' || command === 'explain more';
   const skip = command === 'skip' || command === 'move on';
+  const action = deeper || skip ? answer : undefined;
   companion(deeper ? 'deeper' : skip ? null : 'thinking');
   // #469: keep focus on the waiting status until the next prompt is ready to read.
   status.textContent = deeper ? 'Opening a deeper question…' : skip ? 'Skipping question…' : 'Sending answer…';
@@ -895,9 +909,18 @@ async function sendLessonAnswer(text, choice = null) {
   setLessonRequestPending(true);
 
   // Keep the draft until the committed reply is known (#364, #194).
+  // Control actions (skip / go deeper) preserve any typed draft instead of replacing it with the command.
   const topic = ctx.activeTopicSlug;
   const rated = !deeper && !skip && lessonRating();
-  const draft = { ...ctx.lessonAt, text: answer, submitted: true, ...rated, ...(deeper && { deeper }) };
+  const typedDraft = action ? (isControlCommand(input.value) ? '' : input.value) : answer;
+  const draft = {
+    ...ctx.lessonAt,
+    text: typedDraft,
+    ...(action && { action }),
+    submitted: true,
+    ...rated,
+    ...(deeper && { deeper }),
+  };
   rememberLessonDraft(topic, draft);
   const started = lessonStart;
   const request = new AbortController();
@@ -937,6 +960,8 @@ async function sendLessonAnswer(text, choice = null) {
       status.textContent = partial ? 'Tutor reply interrupted. The preview below is incomplete. Check your answer to continue.'
         : ['Answer interrupted.', err.message, 'Check your answer to continue.'].filter(Boolean).join(' ');
       showAnswerRecovery(draft);
+      $('#lesson-input').disabled = false;
+      $('#lesson-input').readOnly = true;
       if (document.activeElement === status) $('#btn-lesson-recover').focus();
     }
   } finally {
