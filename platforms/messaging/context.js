@@ -115,13 +115,17 @@ export function buildQuizPrompt(_skills, topicSlug, recentLessons, concepts = []
   return { system, model: 'strong', outputMode: 'json' };
 }
 
-export function buildChatPrompt(_skills) {
+export function buildChatPrompt(_skills, { interests = [] } = {}) {
+  const interestList = (Array.isArray(interests) ? interests : [])
+    .filter((item) => typeof item === 'string' && item.trim())
+    .map((item) => item.trim());
   const system = [
     TELEGRAM_TUTOR_PERSONA,
     SAFETY,
     TEXT_ONLY_LIMITS,
     buildUserContext(),
-    '## Chat Mode\n\nRespond naturally as OpenTutor. Keep ordinary replies to 1–3 short sentences. For a longer explanation, use at most three focused sections: 🧠 idea, 💡 example, and ❓ or ✏️ next step. Ask at most one question. If the student asks about an active topic, connect to their learning context.',
+    interestList.length ? untrustedData('learner-interests', JSON.stringify(interestList), 1_500) : '',
+    '## Chat Mode\n\nRespond naturally as OpenTutor. Keep ordinary replies to 1–3 short sentences. For a longer explanation, use at most three focused sections: 🧠 idea, 💡 example, and ❓ or ✏️ next step. Ask at most one question. If the student asks about an active topic, connect to their learning context. When learner-interests are present and one fits naturally, draw an example from their world without forcing it.',
   ].filter(Boolean).join('\n\n---\n\n');
 
   return { system, model: 'cheap', outputMode: 'student' };

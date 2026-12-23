@@ -11,8 +11,13 @@ vi.mock('../../platforms/messaging/session.js', () => ({
 vi.mock('../../platforms/messaging/logger.js', () => ({
   log: { info: vi.fn(), error: vi.fn() },
 }));
+const mockSharedState = { readKV: vi.fn(async () => null) };
+vi.mock('../../platforms/messaging/shared-lesson-state.js', () => ({
+  getSharedViewState: vi.fn(async () => mockSharedState),
+}));
 
 import { handleChat } from '../../platforms/messaging/chat.js';
+import { buildChatPrompt } from '../../platforms/messaging/context.js';
 import { generate } from '../../platforms/messaging/claude.js';
 import { getRecentHistory } from '../../platforms/messaging/session.js';
 
@@ -49,5 +54,23 @@ describe('handleChat', () => {
     expect(channel.sendMessage).toHaveBeenCalledExactlyOnceWith(
       42, '<b>Key idea:</b> use <code>a &lt; b</code> &amp; &lt;b&gt;not raw&lt;/b&gt;', {},
     );
+  });
+
+  it('passes saved private interests to buildChatPrompt in DMs and omits them in group chats', async () => {
+    mockSharedState.readKV.mockResolvedValue({
+      observations: [],
+      context: [{ text: 'Builds robot arms' }, { text: 'Bakes sourdough' }],
+    });
+    getRecentHistory.mockReturnValue([{ role: 'user', content: 'Hi' }]);
+    generate.mockResolvedValue({ text: 'Hey!' });
+    const channel = { sendTyping: vi.fn().mockResolvedValue(), sendMessage: vi.fn().mockResolvedValue() };
+
+    await handleChat('Hi', 42, channel, new Map());
+    expect(buildChatPrompt).toHaveBeenLastCalledWith(expect.any(Map), {
+      interests: ['Builds robot arms', 'Bakes sourdough'],
+    });
+
+    await handleChat('Hi group', -100123, channel, new Map());
+    expect(buildChatPrompt).toHaveBeenLastCalledWith(expect.any(Map), { interests: [] });
   });
 });
