@@ -147,6 +147,16 @@
         "Hammond postulate",
         "intermediate stability"
       ],
+      "gate": {
+        "id": "G1",
+        "concepts": [
+          "arrow notation",
+          "pKa reasoning",
+          "Hammond postulate",
+          "intermediate stability"
+        ],
+        "pass": "3 consecutive mechanisms that pass all deterministic checks"
+      },
       "difficulty": 2,
       "type": "review",
       "resources": [
@@ -269,6 +279,15 @@
         "solvent and nucleophile effects",
         "stereochemical outcomes"
       ],
+      "gate": {
+        "id": "G2",
+        "concepts": [
+          "substitution/elimination decision",
+          "solvent and nucleophile effects",
+          "stereochemical outcomes"
+        ],
+        "pass": "at least 4 of 5 substrate/conditions pairs classified correctly with justification"
+      },
       "difficulty": 3,
       "type": "review",
       "resources": [
@@ -537,6 +556,14 @@
         "acid vs base proton bookkeeping",
         "carbonyl review"
       ],
+      "gate": {
+        "id": "G3",
+        "concepts": [
+          "tetrahedral intermediate fate",
+          "acid vs base proton bookkeeping"
+        ],
+        "pass": "acid- and base-catalysed versions of one acetal or ester mechanism, both passing check 4"
+      },
       "difficulty": 2,
       "type": "review",
       "resources": [
@@ -781,6 +808,14 @@
         "ground- vs excited-state HOMO",
         "FMO interaction"
       ],
+      "gate": {
+        "id": "G4",
+        "concepts": [
+          "polyene π-MO node patterns",
+          "HOMO/LUMO symmetry"
+        ],
+        "pass": "draw the node patterns of allyl and butadiene and identify the HOMO and LUMO"
+      },
       "difficulty": 3,
       "type": "mini-lesson",
       "resources": [
@@ -856,6 +891,14 @@
         "FMO stereochemical prediction",
         "cycloaddition review"
       ],
+      "gate": {
+        "id": "G5",
+        "concepts": [
+          "component counting",
+          "FMO stereochemical prediction"
+        ],
+        "pass": "at least 4 of 5 reactions classified as allowed or forbidden, thermal or photochemical, with stereochemistry"
+      },
       "difficulty": 3,
       "type": "review",
       "resources": [
@@ -984,6 +1027,14 @@
         "elementary-step review",
         "pericyclic carry-over"
       ],
+      "gate": {
+        "id": "G6",
+        "concepts": [
+          "catalytic-cycle bookkeeping",
+          "elementary-step review"
+        ],
+        "pass": "oxidation state, d^n and electron count correct at every intermediate of a Suzuki cycle"
+      },
       "difficulty": 3,
       "type": "review",
       "resources": [
