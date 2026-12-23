@@ -91,7 +91,9 @@ async function cmdReview(chatId, channel, skills, args) {
   }
   const due = getDueReviews(topic, 3, progress);
   if (!due.length) {
-    await channel.sendMessage(chatId, "Nothing due for review right now: your memory is ahead of schedule. /next keeps the momentum.");
+    await channel.sendMessage(chatId, "Nothing due for review right now: your memory is ahead of schedule. /next keeps the momentum.", {
+      buttons: [[{ text: '▶️ Next lesson', callback_data: 'go:next' }]],
+    });
     return;
   }
 
@@ -142,7 +144,11 @@ async function cmdProgress(chatId, channel) {
     }
   }
 
-  await channel.sendMessage(chatId, text);
+  const scoped = isScopedLessonChat(chatId);
+  const due = scoped ? 0 : (getDueReviews(null, 99, progress) || []).length;
+  const row = [{ text: '▶️ Next lesson', callback_data: 'go:next' }];
+  if (due > 0) row.push({ text: `🔄 Review (${due})`, callback_data: 'go:review' });
+  await channel.sendMessage(chatId, text, { buttons: [row] });
 }
 
 async function cmdPause(chatId, channel, _skills) {
@@ -151,7 +157,9 @@ async function cmdPause(chatId, channel, _skills) {
     p.schedule.paused = true;
   });
   stopOwnerScheduler();
-  await channel.sendMessage(chatId, '⏸ Paused. I\'ll stay quiet until you send /resume.');
+  await channel.sendMessage(chatId, '⏸ Paused. I\'ll stay quiet until you send /resume.', {
+    buttons: [[{ text: '▶️ Resume', callback_data: 'go:resume_sched' }]],
+  });
 }
 
 async function cmdResume(chatId, channel, skills) {
@@ -160,7 +168,9 @@ async function cmdResume(chatId, channel, skills) {
     p.schedule.paused = false;
   });
   startScheduler(progress.schedule, channel, skills);
-  await channel.sendMessage(chatId, '▶️ Lessons resumed! See you at the next scheduled time, or now with /next.');
+  await channel.sendMessage(chatId, '▶️ Lessons resumed! See you at the next scheduled time, or now with /next.', {
+    buttons: [[{ text: '▶️ Next lesson', callback_data: 'go:next' }]],
+  });
 }
 
 async function cmdTopics(chatId, channel) {
@@ -174,14 +184,25 @@ async function cmdTopics(chatId, channel) {
   }
 
   let text = '📚 <b>Your Topics</b>\n';
+  const buttons = [];
   for (const slug of topics) {
     const curriculum = state && await state.readCurriculum(slug);
     const p = state ? curriculum && topicProgress(curriculum) : getTopicProgress(slug);
     if (!p) continue;
     text += `\n• <b>${p.topic}</b> — ${p.percent}% (${p.completed}/${p.total} lessons)`;
+    if (buttons.length < 8 && validTopicSlug(slug)) {
+      buttons.push({ text: `📖 ${p.topic.slice(0, 28)}`, callback_data: `go:topic:${slug}` });
+    }
   }
+  const rows = [];
+  for (let i = 0; i < buttons.length; i += 2) rows.push(buttons.slice(i, i + 2));
+  if (!isScopedLessonChat(chatId)) rows.push([{ text: '➕ New topic', callback_data: 'go:add' }]);
   // Telegram refuses a message over 4,096 characters; a long list goes in several.
-  await sendStructuredMessage(channel, chatId, text);
+  if (text.length <= 4000 && rows.length) {
+    await channel.sendMessage(chatId, text, { buttons: rows });
+  } else {
+    await sendStructuredMessage(channel, chatId, text);
+  }
 }
 
 function noTopicsMessage(chatId) {
@@ -233,6 +254,16 @@ async function cmdSwitch(chatId, channel, _skills, args) {
     await channel.sendMessage(chatId, "No topics to switch between yet. /add starts one.");
     return;
   }
+  if (!args.trim() && progress.active_topics.length > 1) {
+    const rows = [];
+    const btns = progress.active_topics.slice(0, 8).filter(validTopicSlug).map((slug) => ({
+      text: `📖 ${slug.replace(/-/g, ' ').slice(0, 28)}`,
+      callback_data: `go:switch:${slug}`,
+    }));
+    for (let i = 0; i < btns.length; i += 2) rows.push(btns.slice(i, i + 2));
+    await channel.sendMessage(chatId, 'Which topic would you like to make your default?', { buttons: rows });
+    return;
+  }
   const topic = resolveTopic(args, progress.active_topics);
   if (!topic) {
     await channel.sendMessage(chatId, NOT_FOUND);
@@ -250,12 +281,15 @@ async function cmdSwitch(chatId, channel, _skills, args) {
   };
   if (sharedState) await sharedState.updateProgress(moveFirst);
   if (!isScopedLessonChat(chatId)) updateProgress(moveFirst);
-  await channel.sendMessage(chatId, `Switched to ${topic} as your default topic.`);
+  await channel.sendMessage(chatId, `Switched to ${topic} as your default topic.`, {
+    buttons: [[{ text: '▶️ Next lesson', callback_data: 'go:next' }]],
+  });
 }
 
 async function cmdHelp(chatId, channel) {
   await channel.sendMessage(chatId, [
     '📖 <b>Commands</b>\n',
+    '/start — Home card and shortcuts',
     '/next — Get the next lesson now',
     '/quiz — Quick review quiz',
     '/review — Spaced repetition review',
@@ -266,8 +300,13 @@ async function cmdHelp(chatId, channel) {
     '/pause — Pause daily lessons',
     '/resume — Resume daily lessons',
     '/help — This message',
-    '\nOr just talk to me: "next lesson", "quiz me" and "I\'m stuck on X" all work.',
-  ].join('\n'));
+    '\nTap a button, use the / menu, or just talk to me: "next lesson", "quiz me" and "I\'m stuck on X" all work.',
+  ].join('\n'), {
+    buttons: [
+      [{ text: '▶️ Next lesson', callback_data: 'go:next' }, { text: '📊 Progress', callback_data: 'go:progress' }],
+      [{ text: '📚 Topics', callback_data: 'go:topics' }, { text: '➕ New topic', callback_data: 'go:add' }],
+    ],
+  });
 }
 
 async function cmdStart(chatId, channel, skills) {

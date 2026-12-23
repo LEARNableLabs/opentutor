@@ -125,6 +125,7 @@ if (process.env.BOT_DEV_MODE === '1' && TELEGRAM?.chatId > 0) {
 
 // Register slash commands
 await telegram.registerCommands([
+  { command: 'start', description: 'Show your home card and shortcuts' },
   { command: 'next', description: 'Get the next lesson now' },
   { command: 'quiz', description: 'Quick review quiz on recent material' },
   { command: 'review', description: 'Spaced repetition review of past concepts' },

@@ -15,6 +15,7 @@ vi.mock('../../platforms/messaging/shared-lesson-state.js', () => ({
   getSharedViewState: async () => null,
   isScopedLessonChat: () => scoped,
   usesSharedLessons: (id) => id > 0,
+  validTopicSlug: (s) => typeof s === 'string' && /^[a-z0-9][a-z0-9-]{0,79}$/.test(s),
 }));
 vi.mock('../../platforms/messaging/shared-lesson.js', () => ({ openLesson: async () => open, resendOpenLesson: vi.fn(async () => !!open) }));
 vi.mock('../../platforms/messaging/lesson.js', () => ({ deliverNextLesson: vi.fn() }));
@@ -139,6 +140,15 @@ describe('handleIntroButton', () => {
   it('runs a listed command, and nothing else', async () => {
     await handleIntroButton('progress', 42, {}, 'skills');
     await handleIntroButton('pause', 42, {}, 'skills');
-    expect(handleCommand.mock.calls).toEqual([['/progress', 42, {}, 'skills']]);
+    await handleIntroButton('topic:game-theory', 42, {}, 'skills');
+    await handleIntroButton('switch:ethics', 42, {}, 'skills');
+    await handleIntroButton('topic:../bad', 42, {}, 'skills');
+    await handleIntroButton('resume_sched', 42, {}, 'skills');
+    expect(handleCommand.mock.calls).toEqual([
+      ['/progress', 42, {}, 'skills'],
+      ['/next game-theory', 42, {}, 'skills'],
+      ['/switch ethics', 42, {}, 'skills'],
+      ['/resume', 42, {}, 'skills'],
+    ]);
   });
 });
