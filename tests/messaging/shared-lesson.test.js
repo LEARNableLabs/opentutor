@@ -539,6 +539,8 @@ it('supports owner /switch against shared SQLite active_topics (#295)', async ()
   const ownerState = await getSharedLessonState(11);
   await ownerState.updateProgress((p) => { p.active_topics = ['alpha', 'beta']; });
   await route(message(11, '/switch beta'), channel, skills);
-  expect(lastReply()).toEqual([11, 'Switched to beta as your default topic.']);
+  expect(lastReply()).toEqual([11, 'Switched to beta as your default topic.', {
+    buttons: [[{ text: '▶️ Next lesson', callback_data: 'go:next' }]],
+  }]);
   expect((await ownerState.readProgress()).active_topics[0]).toBe('beta');
 });

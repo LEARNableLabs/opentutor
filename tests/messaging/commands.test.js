@@ -114,6 +114,7 @@ describe('handleCommand', () => {
     expect(channel.sendMessage).toHaveBeenCalledWith(
       123,
       expect.stringContaining('Commands'),
+      expect.objectContaining({ buttons: expect.any(Array) }),
     );
   });
 
@@ -191,7 +192,42 @@ describe('handleCommand', () => {
     updateProgress.mockImplementation((fn) => { const p = { schedule: { paused: true } }; fn(p); return p; });
     await handleCommand('/resume', 123, channel, skills);
     expect(startScheduler).toHaveBeenCalledWith({ paused: false }, channel, skills);
-    expect(channel.sendMessage).toHaveBeenCalledWith(123, expect.stringContaining('Lessons resumed'));
+    expect(channel.sendMessage).toHaveBeenCalledWith(
+      123,
+      expect.stringContaining('Lessons resumed'),
+      expect.objectContaining({ buttons: [[{ text: '▶️ Next lesson', callback_data: 'go:next' }]] }),
+    );
+  });
+
+  it('offers tap-to-switch buttons when /switch is sent with no arguments and multiple topics', async () => {
+    readProgress.mockReturnValue({ active_topics: ['game-theory', 'ethics'] });
+    await handleCommand('/switch', 123, channel, new Map());
+    expect(channel.sendMessage).toHaveBeenCalledWith(
+      123,
+      expect.stringContaining('Which topic'),
+      {
+        buttons: [[
+          { text: '📖 game theory', callback_data: 'go:switch:game-theory' },
+          { text: '📖 ethics', callback_data: 'go:switch:ethics' },
+        ]],
+      },
+    );
+  });
+
+  it('attaches one-tap topic buttons on /topics', async () => {
+    readProgress.mockReturnValue({ active_topics: ['game-theory'] });
+    getTopicProgress.mockReturnValue({ topic: 'Game Theory', percent: 50, completed: 5, total: 10 });
+    await handleCommand('/topics', 123, channel, new Map());
+    expect(channel.sendMessage).toHaveBeenCalledWith(
+      123,
+      expect.stringContaining('Game Theory'),
+      {
+        buttons: [
+          [{ text: '📖 Game Theory', callback_data: 'go:topic:game-theory' }],
+          [{ text: '➕ New topic', callback_data: 'go:add' }],
+        ],
+      },
+    );
   });
 
   it('/topics lists the active topics only, as /help says', async () => {

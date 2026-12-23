@@ -10,7 +10,7 @@ import path from 'node:path';
 import { readProgress, readCurriculum, getTopicProgress } from './state.js';
 import { PATHS } from './config.js';
 import { getDueReviews } from './spaced-repetition.js';
-import { getSharedViewState, isScopedLessonChat, usesSharedLessons } from './shared-lesson-state.js';
+import { getSharedViewState, isScopedLessonChat, usesSharedLessons, validTopicSlug } from './shared-lesson-state.js';
 import { topicProgress } from '../../lib/core/progress.js';
 import { log } from './logger.js';
 
@@ -116,6 +116,17 @@ export async function handleIntroButton(action, chatId, channel, skills) {
     const { resendOpenLesson } = await import('./shared-lesson.js');
     if (await resendOpenLesson(chatId, channel)) return;
     return sendIntro(chatId, channel);
+  }
+  if (action === 'resume_sched') return handleCommand('/resume', chatId, channel, skills);
+  if (action.startsWith('topic:')) {
+    const slug = action.slice(6);
+    if (!validTopicSlug(slug)) return;
+    return handleCommand(`/next ${slug}`, chatId, channel, skills);
+  }
+  if (action.startsWith('switch:')) {
+    const slug = action.slice(7);
+    if (!validTopicSlug(slug)) return;
+    return handleCommand(`/switch ${slug}`, chatId, channel, skills);
   }
   if (!['next', 'review', 'progress', 'topics', 'add', 'help'].includes(action)) return;
   return handleCommand(`/${action}`, chatId, channel, skills);
