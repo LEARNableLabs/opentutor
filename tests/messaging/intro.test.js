@@ -64,6 +64,12 @@ describe('introCard', () => {
     expect(introCard({}).text).not.toContain('Back online');
   });
 
+  it('shows active streaks of 2+ days and hides 0 or 1 day streaks', () => {
+    expect(introCard({ streak: 4 }).text).toContain('🔥 4-day streak.');
+    expect(introCard({ streak: 1 }).text).not.toContain('streak');
+    expect(introCard({ streak: 0 }).text).not.toContain('streak');
+  });
+
   it('fits Telegram\'s description limits', () => {
     expect(BOT_DESCRIPTION.length).toBeLessThanOrEqual(512);
     expect(BOT_SHORT_DESCRIPTION.length).toBeLessThanOrEqual(120);

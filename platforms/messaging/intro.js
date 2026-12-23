@@ -12,6 +12,7 @@ import { PATHS } from './config.js';
 import { getDueReviews } from './spaced-repetition.js';
 import { getSharedViewState, isScopedLessonChat, usesSharedLessons, validTopicSlug } from './shared-lesson-state.js';
 import { topicProgress } from '../../lib/core/progress.js';
+import { streakDays } from '../../lib/core/progress-stats.js';
 import { log } from './logger.js';
 
 const HOURS_6 = 6 * 3_600_000;
@@ -31,7 +32,7 @@ export const BOT_SHORT_DESCRIPTION = 'A tutor that teaches by conversation: shor
  * total }`), `due` how many ideas are ready to review. A scoped chat gets only the buttons its
  * commands allow (#295).
  */
-export function introCard({ open, next, due = 0, scoped = false, restarted = false }) {
+export function introCard({ open, next, due = 0, streak = 0, scoped = false, restarted = false }) {
   const lines = [];
   if (restarted) lines.push('<i>Back online.</i>');
   lines.push('👋 <b>OpenTutor here.</b> I teach one idea at a time, in conversation: I ask, you think out loud, '
@@ -44,6 +45,7 @@ export function introCard({ open, next, due = 0, scoped = false, restarted = fal
   } else if (next) {
     status.push(`You’ve finished every lesson in <b>${escape(next.topic)}</b>.`);
   }
+  if (streak >= 2) status.push(`🔥 ${streak}-day streak.`);
   if (due > 0 && !scoped) status.push(`🧠 ${plural(due, 'idea')} ready for a quick review.`);
   if (status.length) lines.push(status.join('\n'));
   lines.push(scoped
@@ -83,7 +85,9 @@ export async function introFor(chatId, { restarted = false } = {}) {
     if (p) next = { topic: p.topic, title: p.current?.title, completed: p.completed, total: p.total };
   }
   const due = scoped ? 0 : getDueReviews(null, 99, progress).length;
-  return introCard({ open, next, due, scoped, restarted });
+  const history = [...(local.history || []), ...(stored.history || [])];
+  const streak = streakDays(history, progress.schedule?.timezone);
+  return introCard({ open, next, due, streak, scoped, restarted });
 }
 
 async function courseProgress(state, slug) {
