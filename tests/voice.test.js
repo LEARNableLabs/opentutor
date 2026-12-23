@@ -1,6 +1,6 @@
 import { it, expect, vi } from 'vitest';
 import fs from 'node:fs';
-import { buildSocraticResponsePrompt, buildLessonPlanPrompt, buildOnboardingPrompt, buildDemoPrompt, VOICE } from '../lib/core/prompts.js';
+import { buildSocraticResponsePrompt, buildLessonPlanPrompt, buildOnboardingPrompt, buildDemoPrompt, VOICE, teachingFallback } from '../lib/core/prompts.js';
 import { chatTurn } from '../api/chat.js';
 import { buildQuickStartPrompt } from '../lib/core/quick-start.js';
 
@@ -52,6 +52,22 @@ it('teaches plainly, closing included, when the student asked for that', () => {
   expect(close).toContain('Skip recapping what they already got right');
   expect(close).not.toContain('one short original aphorism');
   expect(buildSocraticResponsePrompt(PLAN, 'x', 'application', '', { final: true, markdown: true }).system).not.toContain('asked for plain teaching');
+});
+
+it('passes teaching fallbacks from curriculum notes to the planner and replies, but omits build-time notes (#619)', () => {
+  const joinery = JSON.parse(fs.readFileSync('skills/tutor/domains/traditional-joinery/curriculum.json', 'utf8'));
+  const l1 = joinery.lessons.find((l) => (l.day || l.lesson) === 1);
+  const l20 = joinery.lessons.find((l) => (l.day || l.lesson) === 20);
+  expect(teachingFallback(l1)).toBe('');
+  expect(teachingFallback(l20)).toMatch(/^Text fallback \(3D\)/);
+  expect(teachingFallback({ teach_fallback: 'Explicit fallback.' })).toBe('Explicit fallback.');
+  expect(buildLessonPlanPrompt(new Map(), l1, { web: true }).system).not.toContain('Search directions');
+  const plan20 = buildLessonPlanPrompt(new Map(), l20, { web: true }).system;
+  expect(plan20).toContain('teach_fallback');
+  expect(plan20).toContain('koshikake');
+  const reply20 = buildSocraticResponsePrompt(PLAN, 'x', 'diagnostic', '', { markdown: true, teachFallback: teachingFallback(l20) }).system;
+  expect(reply20).toContain('teaching-fallback');
+  expect(reply20).toContain('koshikake');
 });
 
 it('asks for a tailored push question when a web diagnostic can shorten, and calibrates plans for rigorous profiles', () => {

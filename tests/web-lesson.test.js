@@ -412,6 +412,21 @@ describe('what the tutor is sent', () => {
     expect(system).toMatch(/never what this lesson is about/);
   });
 
+  it('passes a lesson Text fallback in curriculum notes to both planner and reply prompts (#619)', async () => {
+    const topicDir = path.join(root, 'skills', 'tutor', 'domains', 'demo');
+    const fallback = 'Text fallback (3D). (a) Parts: a dovetail tenon (ari) above a seat (koshikake).';
+    fs.writeFileSync(path.join(topicDir, 'curriculum.json'), JSON.stringify({
+      topic: 'Demo',
+      lessons: [{ lesson: 1, module: 'Basics', title: 'Lesson 1', concepts: ['alpha'], status: 'pending', notes: fallback }],
+    }));
+    const start = await lessonTurn(ctx, { topicSlug: 'demo' });
+    expect(start.body.lesson.teachFallback).toBeUndefined();
+    expect(adapter.generate.mock.calls[0][0]).toContain('koshikake');
+    await lessonTurn(ctx, { topicSlug: 'demo', lessonId: start.body.lessonId, step: 0, answer: 'it drops into the seat' });
+    expect(adapter.generate.mock.calls.at(-1)[0]).toContain('teaching-fallback');
+    expect(adapter.generate.mock.calls.at(-1)[0]).toContain('koshikake');
+  });
+
   it('uses the model push question instead of the pre-planned application when diagnostic scores >= 0.85', async () => {
     const start = await lessonTurn(ctx, { topicSlug: 'demo' });
     // Standard mode starts on retrieval (step 0) -> diagnostic (step 1) -> followUp (step 2) -> application (step 3).
