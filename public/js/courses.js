@@ -1,4 +1,4 @@
-import { $, formatSlug, escapeHTML, counted, plural } from './state.js';
+import { $, formatSlug, escapeHTML, counted, plural, submitsOnEnter } from './state.js';
 import { courseBrowser } from '../course-browser.js';
 
 export function initCourses(ctx) {
@@ -9,6 +9,14 @@ let topicLimit = TOPICS_PAGE_SIZE;
 let selectedLevel = '';
 let shuffledTopics = null;
 $('#btn-add').addEventListener('click', addTopic);
+for (const selector of ['#new-topic', '#new-goal', '#new-skip']) {
+  $(selector)?.addEventListener('keydown', (e) => {
+    if (submitsOnEnter(e)) {
+      e.preventDefault();
+      addTopic();
+    }
+  });
+}
 $('#search-topics').addEventListener('input', () => { shuffledTopics = null; resetTopicFilter(); });
 $('#topic-category').addEventListener('change', () => { shuffledTopics = null; resetTopicFilter(); });
 $('#btn-surprise-course')?.addEventListener('click', () => {
@@ -184,8 +192,13 @@ async function selectTopic(slug, showError = (message) => { $('#topic-error').te
 }
 
 async function addTopic() {
+  if ($('#btn-add').disabled) return;
   const topic = $('#new-topic').value.trim();
-  if (!topic) return;
+  if (!topic) {
+    $('#topic-error').textContent = 'Enter a topic you want to learn.';
+    $('#new-topic').focus();
+    return;
+  }
 
   const level = $('#new-level').value;
   const goal = $('#new-goal')?.value.trim() || '';

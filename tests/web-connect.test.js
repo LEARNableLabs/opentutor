@@ -2762,3 +2762,151 @@ it('keeps progress while making unstarted courses discoverable by category and c
   expect(list.innerHTML).toContain('Counting');
   expect(list.innerHTML).not.toContain('Logic');
 });
+
+it.each([
+  ['#btn-lesson-skip', 'skip'],
+  ['#btn-lesson-deeper', 'go deeper'],
+])('preserves typed draft and never restores %s command text into #lesson-input on reload or recovery', async (button, command) => {
+  const saved = new Map();
+  const storage = { getItem: (k) => saved.get(k) ?? null, setItem: (k, v) => saved.set(k, v), removeItem: (k) => saved.delete(k) };
+  let recoveryResponse = { ...LESSON_START, recovery: 'ready' };
+  let failAnswer = true;
+  const open = () => frontend((url, init) => {
+    if (url === '/api/progress') return [200, { active_topics: ['demo'] }];
+    if (url !== '/api/lesson') return null;
+    const body = JSON.parse(init.body);
+    if (body.recover) return [200, recoveryResponse];
+    if (body.answer && failAnswer) throw new Error('Offline');
+    return [200, LESSON_START];
+  }, '', { storage });
+
+  const first = open();
+  await settle();
+  await first.$('#btn-next').click();
+  first.$('#lesson-input').value = 'My partial reasoning';
+  first.$('#lesson-input').dispatch('input');
+  await first.$(button).click();
+  expect(first.$('#lesson-input').value).toBe('My partial reasoning');
+
+  const reloadReady = open();
+  await settle();
+  expect(reloadReady.$('#lesson-input').value).toBe('My partial reasoning');
+  expect(reloadReady.$('#lesson-input').disabled).toBe(false);
+  expect(reloadReady.$('#lesson-input').readOnly).toBe(false);
+  const recoverCall = reloadReady.calls.filter(({ url }) => url === '/api/lesson').map(({ init }) => JSON.parse(init.body));
+  expect(recoverCall).toEqual([{ topicSlug: 'demo', lessonId: 'L1', step: 0, answer: command, recover: true }]);
+  expect(JSON.parse(saved.get('opentutor-lesson-drafts')).topics.demo).toEqual({ lessonId: 'L1', step: 0, text: 'My partial reasoning' });
+
+  // Also verify empty input + interrupted command recovers the command without putting command text into #lesson-input
+  reloadReady.$('#lesson-input').value = '';
+  reloadReady.$('#lesson-input').dispatch('input');
+  await reloadReady.$(button).click();
+  expect(reloadReady.$('#lesson-input').value).toBe('');
+
+  recoveryResponse = { ...LESSON_START, recovery: 'advanced', matched: true, step: 1, reply: 'Next question?' };
+  const reloadAdvanced = open();
+  await settle();
+  expect(reloadAdvanced.$('#lesson-input').value).toBe('');
+  expect(reloadAdvanced.$('#lesson-progress').textContent).toBe('Step 2');
+  expect(reloadAdvanced.$('#lesson-conversation').children.at(-1).innerHTML).toContain(command);
+});
+
+it('keeps #lesson-input selectable (disabled=false, readOnly=true) when recovery fails offline, then re-enables editing when recovered', async () => {
+  const saved = new Map();
+  const storage = { getItem: (k) => saved.get(k) ?? null, setItem: (k, v) => saved.set(k, v), removeItem: (k) => saved.delete(k) };
+  let offline = true;
+  const open = () => frontend((url, init) => {
+    if (url === '/api/progress') return [200, { active_topics: ['demo'] }];
+    if (url !== '/api/lesson') return null;
+    const body = JSON.parse(init.body);
+    if (body.recover) {
+      if (offline) throw new Error('Offline');
+      return [200, { ...LESSON_START, recovery: 'ready' }];
+    }
+    if (body.answer && offline) throw new Error('Offline');
+    return [200, LESSON_START];
+  }, '', { storage });
+
+  const first = open();
+  await settle();
+  await first.$('#btn-next').click();
+  first.$('#lesson-input').value = 'Draft to copy';
+  await first.$('#btn-lesson-answer').click();
+  expect(first.$('#lesson-input').disabled).toBe(false);
+  expect(first.$('#lesson-input').readOnly).toBe(true);
+  expect(first.$('#btn-lesson-answer').disabled).toBe(true);
+
+  const reloaded = open();
+  await settle();
+  expect(reloaded.$('#lesson-status').textContent).toBe('Could not check your answer. Your draft is still here. Check again when connected.');
+  expect(reloaded.$('#lesson-input').value).toBe('Draft to copy');
+  expect(reloaded.$('#lesson-input').disabled).toBe(false);
+  expect(reloaded.$('#lesson-input').readOnly).toBe(true);
+  expect(reloaded.$('#btn-lesson-answer').disabled).toBe(true);
+  expect(reloaded.$('#btn-lesson-recover').disabled).toBe(false);
+
+  offline = false;
+  await reloaded.$('#btn-lesson-recover').click();
+  expect(reloaded.$('#lesson-input').disabled).toBe(false);
+  expect(reloaded.$('#lesson-input').readOnly).toBe(false);
+  expect(reloaded.$('#btn-lesson-answer').disabled).toBe(false);
+  expect(reloaded.$('#lesson-input').value).toBe('Draft to copy');
+});
+
+it('validates empty #new-topic on Add click and Enter key, focusing #new-topic', async () => {
+  const { $, calls, focused } = frontend(() => null);
+  await settle();
+  await $('#btn-topics').click();
+  await settle();
+
+  $('#new-topic').value = '   ';
+  await $('#btn-add').click();
+  expect($('#topic-error').textContent).toBe('Enter a topic you want to learn.');
+  expect(focused()).toBe($('#new-topic'));
+  expect(calls.some((c) => c.url === '/api/add-topic')).toBe(false);
+
+  for (const selector of ['#new-topic', '#new-goal', '#new-skip']) {
+    $('#topic-error').textContent = '';
+    const preventDefault = vi.fn();
+    await $(selector).dispatch('keydown', { key: 'Enter', preventDefault });
+    expect(preventDefault).toHaveBeenCalledOnce();
+    expect($('#topic-error').textContent).toBe('Enter a topic you want to learn.');
+    expect(focused()).toBe($('#new-topic'));
+    expect(calls.some((c) => c.url === '/api/add-topic')).toBe(false);
+  }
+});
+
+it.each(['#new-topic', '#new-goal', '#new-skip'])('submits the custom topic form when pressing Enter in %s', async (selector) => {
+  const { $, calls } = frontend((url, init) => {
+    if (url === '/api/add-topic') return [200, { slug: 'orbital-mechanics', status: 'existing', lessonCount: 5 }];
+    if (url === '/api/progress') return [200, { active_topics: ['orbital-mechanics'] }];
+    if (url === '/api/topics') return [200, []];
+    if (url === '/api/lesson') return lessonReply(JSON.parse(init.body).topicSlug);
+    return null;
+  });
+  await settle();
+  await $('#btn-topics').click();
+  await settle();
+
+  $('#new-topic').value = 'Orbital mechanics';
+  $('#new-level').value = 'intermediate';
+  $('#new-goal').value = 'Understand Hohmann transfers';
+  $('#new-skip').value = 'Basic algebra';
+
+  // Shift+Enter or IME composition should not submit
+  await $(selector).dispatch('keydown', { key: 'Enter', shiftKey: true, preventDefault: vi.fn() });
+  await $(selector).dispatch('keydown', { key: 'Enter', isComposing: true, preventDefault: vi.fn() });
+  expect(calls.some((c) => c.url === '/api/add-topic')).toBe(false);
+
+  const preventDefault = vi.fn();
+  await $(selector).dispatch('keydown', { key: 'Enter', preventDefault });
+  await settle();
+  expect(preventDefault).toHaveBeenCalledOnce();
+  const addCall = calls.find((c) => c.url === '/api/add-topic');
+  expect(JSON.parse(addCall.init.body)).toEqual({
+    topic: 'Orbital mechanics',
+    level: 'intermediate',
+    goal: 'Understand Hohmann transfers',
+    skip: 'Basic algebra',
+  });
+});

@@ -73,7 +73,7 @@ export function rememberLessonDraft(topic, draft, expected) {
   if (stored && stored.owner !== ctx.draftOwner) return;
   const topics = lessonDrafts();
   if (expected && JSON.stringify(topics[topic]) !== JSON.stringify(expected)) return;
-  if (draft?.text.trim()) topics[topic] = draft;
+  if (draft?.text?.trim() || draft?.action) topics[topic] = draft;
   else delete topics[topic];
   saveLessonDrafts();
 }
