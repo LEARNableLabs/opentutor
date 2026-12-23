@@ -15,6 +15,8 @@ import { SCHEDULE } from './config.js';
 import { sendStructuredMessage, existingCourseMessage } from './message.js';
 import { topicProgress } from '../../lib/core/progress.js';
 import { getSharedLessonState, getSharedReviewState, getSharedViewState, isScopedLessonChat, validTopicSlug } from './shared-lesson-state.js';
+import { changeLearnerRecord, readLearnerRecord } from '../../lib/core/learner-record.js';
+import { cleanStatements, CONTEXT_MAX } from '../../lib/core/learner-context.js';
 
 const NOT_FOUND = 'I can\'t find that topic among yours. /topics shows the list.';
 
@@ -32,6 +34,7 @@ const handlers = {
   '/topics': cmdTopics,
   '/add': cmdAdd,
   '/switch': cmdSwitch,
+  '/interests': cmdInterests,
   '/help': cmdHelp,
   '/start': cmdStart,
 };
@@ -297,6 +300,7 @@ async function cmdHelp(chatId, channel) {
     '/topics — List your active topics',
     '/add — Start a new topic',
     '/switch — Switch your default topic',
+    '/interests — View or edit your saved interests',
     '/pause — Pause daily lessons',
     '/resume — Resume daily lessons',
     '/help — This message',
@@ -323,7 +327,99 @@ async function cmdStart(chatId, channel, skills) {
   await sendIntro(chatId, channel);
 }
 
+async function cmdInterests(chatId, channel, _skills, args) {
+  // Never expose or edit private interests in group chats (#623).
+  if (typeof chatId === 'number' && chatId < 0) {
+    await channel.sendMessage(chatId, 'Private interests are only available in a direct chat with me.');
+    return;
+  }
+  const state = await getSharedLessonState(chatId);
+  const trimmed = String(args || '').trim();
+  const [sub, ...rest] = trimmed ? trimmed.split(/\s+/) : [];
+  const action = sub?.toLowerCase();
+  const value = rest.join(' ').trim();
+
+  if (!action) {
+    const record = await readLearnerRecord(state);
+    const items = record?.context || [];
+    if (!items.length) {
+      await channel.sendMessage(chatId, [
+        '✨ <b>Your interests</b>',
+        '',
+        'None saved yet. Tell me what you work on or care about so I can ground examples in your world.',
+        '',
+        'Add one with: <code>/interests add Building a robot arm</code>',
+      ].join('\n'));
+      return;
+    }
+    const list = items.map((item, i) => `${i + 1}. ${escapeHtml(item.text)}`).join('\n');
+    await channel.sendMessage(chatId, [
+      '✨ <b>Your interests</b>',
+      '',
+      list,
+      '',
+      'Use <code>/interests add &lt;text&gt;</code>, <code>/interests remove &lt;number&gt;</code>, or <code>/interests clear</code>.',
+    ].join('\n'));
+    return;
+  }
+
+  if (action === 'add') {
+    if (!value) {
+      await channel.sendMessage(chatId, 'Tell me what to add, e.g. <code>/interests add Sourdough baking</code>.');
+      return;
+    }
+    const [cleaned] = cleanStatements([value]);
+    if (!cleaned) {
+      await channel.sendMessage(chatId, 'Keep it short (4–140 chars) and stick to goals, work, or hobbies — no links or private details.');
+      return;
+    }
+    let duplicate = false;
+    await changeLearnerRecord(state, (record) => {
+      const existing = record.context || [];
+      if (existing.some((c) => c.text.toLowerCase() === cleaned.toLowerCase())) {
+        duplicate = true;
+        return record;
+      }
+      return {
+        ...record,
+        context: [...existing, { text: cleaned, at: new Date().toISOString() }].slice(-CONTEXT_MAX),
+      };
+    });
+    await channel.sendMessage(chatId, duplicate
+      ? `Already on your list: ${escapeHtml(cleaned)}`
+      : `Saved to your interests: ${escapeHtml(cleaned)}`);
+    return;
+  }
+
+  if (action === 'remove' || action === 'del' || action === 'delete') {
+    const idx = Number.parseInt(value, 10) - 1;
+    let removed = null;
+    await changeLearnerRecord(state, (record) => {
+      const existing = record.context || [];
+      if (!Number.isInteger(idx) || idx < 0 || idx >= existing.length) return record;
+      removed = existing[idx].text;
+      return { ...record, context: existing.filter((_, i) => i !== idx) };
+    });
+    await channel.sendMessage(chatId, removed
+      ? `Removed: ${escapeHtml(removed)}`
+      : 'Give me a number from /interests to remove, e.g. <code>/interests remove 1</code>.');
+    return;
+  }
+
+  if (action === 'clear') {
+    await changeLearnerRecord(state, (record) => ({ ...record, context: [] }));
+    await channel.sendMessage(chatId, 'Cleared your saved interests.');
+    return;
+  }
+
+  await channel.sendMessage(chatId, 'Use <code>/interests</code>, <code>/interests add &lt;text&gt;</code>, <code>/interests remove &lt;number&gt;</code>, or <code>/interests clear</code>.');
+}
+
 // ── Helpers ─────────────────────────────────────────────────
+
+function escapeHtml(text) {
+  return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
 
 function resolveTopic(args, activeTopics) {
   if (!args) return activeTopics[0];

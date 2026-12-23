@@ -58,7 +58,7 @@ export async function deliverFlashcards(chatId, channel, skills, limit = 1) {
       }, state);
     } else {
       // Button-based card
-      await rememberReviewCard(card.id, reviewed, state);
+      await rememberReviewCard(card.id, { ...reviewed, ...(card.answer && { answer: card.answer }) }, state);
       await channel.sendMessage(chatId, card.question, {
         markdown: true, // #290
         buttons: card.buttons,
@@ -99,13 +99,44 @@ export async function handleFlashcardCallback(data, chatId, channel, messageId) 
   if (correct) {
     await channel.sendMessage(chatId, "✅ Got it! Moving on.");
   } else {
-    await channel.sendMessage(chatId, "❌ Not quite — we'll revisit this one soon.");
+    const reveal = card.answer ? `\n\nAnswer: ${escapeHtml(card.answer)}` : '';
+    await channel.sendMessage(chatId, `❌ Not quite — we'll revisit this one soon.${reveal}`);
   }
+}
+
+function escapeHtml(text) {
+  return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function toSpoiler(answer) {
+  return String(answer).replace(/\s+/g, ' ').trim().replace(/\\/g, '\\\\').replace(/\|/g, '\\|');
+}
+
+function formatButtonCard(questionText, answerText) {
+  const id = randomBytes(4).toString('hex');
+  const answer = String(answerText || '').replace(/\s+/g, ' ').trim();
+  const cleanQuestion = `🔁 ${String(questionText).replace(/^🔁\s*/, '').trim()}`;
+  const question = answer
+    ? `${cleanQuestion}\n\nAnswer (tap to reveal): ||${toSpoiler(answer)}||`
+    : cleanQuestion;
+
+  return {
+    type: 'buttons',
+    id,
+    question,
+    ...(answer && { answer }),
+    buttons: [
+      [
+        { text: '✅ Got it', callback_data: `fc::${id}::correct` },
+        { text: '❌ Forgot', callback_data: `fc::${id}::wrong` },
+      ],
+    ],
+  };
 }
 
 // ── Parse flashcard from Claude's response ─────────────────
 
-function parseFlashcard(text) {
+export function parseFlashcard(text) {
   // Try to detect poll format (JSON with question/options/correct)
   try {
     const data = parseFirstJson(text);
@@ -122,29 +153,26 @@ function parseFlashcard(text) {
           explanation: data.explanation || '',
         };
       }
+      if (data.question && (data.answer || data.explanation)) {
+        return formatButtonCard(data.question, data.answer || data.explanation);
+      }
     }
   } catch {
     // Not JSON — use as button card
   }
 
-  // Fallback: button-based multiple choice. The buttons carry a short id that state maps to the
-  // whole concept (#294): a slug of it was cut to 30 characters, and with a long topic slug the
-  // callback data still overran Telegram's 64 bytes.
-  const id = randomBytes(4).toString('hex');
+  // Fallback: button-based card with the answer hidden behind a Telegram spoiler (#623).
+  // The buttons carry a short id that state maps to the whole concept (#294): a slug of it was
+  // cut to 30 characters, and with a long topic slug the callback data still overran Telegram's 64 bytes.
+  const raw = String(text || '').trim();
+  const questionMatch = raw.match(/(?:🔁\s*)?(.+?\?)/s);
+  if (questionMatch) {
+    const remainder = raw.slice(questionMatch.index + questionMatch[0].length)
+      .replace(/^[\s\-—:]+/, '')
+      .replace(/^(?:answer|a)\s*[:\-—]\s*/i, '')
+      .trim();
+    return formatButtonCard(questionMatch[1], remainder);
+  }
 
-  // Extract question (first line or up to ?)
-  const questionMatch = text.match(/(?:🔁\s*)?(.+?\?)/s);
-  const question = questionMatch ? `🔁 ${questionMatch[1].trim()}` : `🔁 ${text.slice(0, 200).trim()}`;
-
-  return {
-    type: 'buttons',
-    id,
-    question,
-    buttons: [
-      [
-        { text: '✅ Got it', callback_data: `fc::${id}::correct` },
-        { text: '❌ Forgot', callback_data: `fc::${id}::wrong` },
-      ],
-    ],
-  };
+  return formatButtonCard(raw.slice(0, 200), '');
 }
