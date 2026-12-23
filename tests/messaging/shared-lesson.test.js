@@ -458,7 +458,10 @@ it('shows the four Moon positions before each authored question on Telegram', as
       '180° · Full Moon · 100% lit from Earth',
       '270° · Third quarter · 50% lit from Earth',
     ].join('\n'));
-    expect(messages.at(-1).reply_markup.inline_keyboard.flat().map(({ text }) => text)).toEqual(['Hint', 'Skip']);
+    const expectedButtons = question.startsWith('Compare 0°')
+      ? ['1/5', '2/5', '3/5', '4/5', '5/5', 'Hint', 'Skip']
+      : ['Hint', 'Skip'];
+    expect(messages.at(-1).reply_markup.inline_keyboard.flat().map(({ text }) => text)).toEqual(expectedButtons);
   }
 });
 

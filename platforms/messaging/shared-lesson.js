@@ -9,6 +9,7 @@ import { sendConceptPhoto, sendLessonGlossary, sendSceneCaptions, sendSceneAnima
 import { escapeMarkdown, markdownToTelegramHTML } from './markdown.js';
 import { stripTelegramHtml } from './message.js';
 import { reactToResult } from './ack.js';
+import { EFFECT_CELEBRATE } from './channels/telegram.js';
 import { log } from './logger.js';
 import { readProgress, updateProgress } from './state.js';
 
@@ -16,6 +17,9 @@ const ACTIVE_TOPIC = 'bot_active_lesson_topic';
 // #626: each topic's last "no course" notice day per schedule zone, so later slots that day stay quiet.
 const MISSING_COURSE_NOTICES = 'bot_missing_course_notices';
 const pending = new Map();
+// #623: optional 1–5 confidence tapped before answering, keyed by chat + question revision.
+const pendingConfidence = new Map();
+const MAX_PENDING_CONFIDENCE = 200;
 const PASSED = 'That question has passed. Type /next to see your current question.';
 const moonPhasesText = [
   `Earth is at the center, with 0° to its right and angles increasing counterclockwise. ${moonPhases.sunlight}`,
@@ -33,12 +37,27 @@ function buttonData(view, action) {
   return `sl:${key}:${action}`;
 }
 
-async function showTurn(chatId, channel, { status, body }) {
-  if (status !== 200) {
-    await channel.sendMessage(chatId, status === 409 && body.stale ? PASSED : body.error, { markdown: true });
-    return;
-  }
+function confidenceKey(chatId, view) {
+  return `${chatId}:${view.lessonId}:${view.step}:${view.revision}`;
+}
 
+function rememberConfidence(chatId, view, value) {
+  const key = confidenceKey(chatId, view);
+  pendingConfidence.delete(key);
+  pendingConfidence.set(key, value);
+  if (pendingConfidence.size > MAX_PENDING_CONFIDENCE) {
+    pendingConfidence.delete(pendingConfidence.keys().next().value);
+  }
+}
+
+function consumeConfidence(chatId, view) {
+  const key = confidenceKey(chatId, view);
+  const value = pendingConfidence.get(key);
+  pendingConfidence.delete(key);
+  return value;
+}
+
+function buildTurnButtons(body, selectedConfidence = null) {
   const showControls = !body.done && !body.safety;
   const options = showControls ? body.options || [] : [];
   const numbered = options.some((text) => text.length > 45);
@@ -46,6 +65,13 @@ async function showTurn(chatId, channel, { status, body }) {
     text: numbered ? String(index + 1) : text,
     callback_data: buttonData(body, index),
   }]);
+  if (showControls && body.askConfidence) {
+    // #623: optional 1–5 confidence row collected before feedback; typed form still works too.
+    buttons.push([1, 2, 3, 4, 5].map((n) => ({
+      text: selectedConfidence === n ? `✓ ${n}/5` : `${n}/5`,
+      callback_data: buttonData(body, `conf${n}`),
+    })));
+  }
   if (showControls) {
     const canGoDeeper = body.canGoDeeper !== false && !body.lesson?.review && !body.scene;
     buttons.push([
@@ -54,19 +80,37 @@ async function showTurn(chatId, channel, { status, body }) {
       { text: 'Skip', callback_data: buttonData(body, 'skip') },
     ]);
   }
+  return { buttons, options, numbered };
+}
+
+function isMilestone(body) {
+  if (!body?.done || body.skipped) return false;
+  return Array.isArray(body.nextTopics)
+    || Boolean(body.lesson?.review && body.lesson?.gate && body.mood === 'right');
+}
+
+async function showTurn(chatId, channel, { status, body }) {
+  if (status !== 200) {
+    await channel.sendMessage(chatId, status === 409 && body.stale ? PASSED : body.error, { markdown: true });
+    return;
+  }
+
+  const { buttons, options, numbered } = buildTurnButtons(body);
   const listedOptions = numbered && options.map((text, i) => `${i + 1}\\. ${escapeMarkdown(text)}`).join('\n');
   const visualLink = body.visual?.kind === 'video' && `[Watch the lesson video](https://www.youtube.com/watch?v=${body.visual.id})`;
   const reply = [body.hint && escapeMarkdown(body.hint), body.note, body.resourceFirst && visualLink, body.scene?.id === moonPhases.id && moonPhasesText,
     body.resourceSummary && `**Text version:** ${escapeMarkdown(body.resourceSummary)}`, body.reply, !body.resourceFirst && visualLink,
     explainerText(body.explainer), listedOptions,
-    !body.done && body.askConfidence && 'Optionally include your confidence, for example “4/5”, with your answer.',
+    !body.done && body.askConfidence && 'Optionally tap your confidence (1–5) before answering, or include e.g. “4/5” in your reply.',
     body.message, body.warning].filter(Boolean).join('\n\n');
   const visual = () => sendConceptPhoto(channel, chatId, body.visual);
   if (body.resourceFirst) await visual();
   await sendSceneCaptions(channel, chatId, body.visual);
   const chunks = splitReply(reply);
+  const celebrate = isMilestone(body) && (typeof chatId === 'number' ? chatId > 0 : !String(chatId).startsWith('-'));
   for (const [index, chunk] of chunks.entries()) {
     if (index === chunks.length - 1 && buttons.length) chunk.options.buttons = buttons;
+    if (index === chunks.length - 1 && celebrate) chunk.options.messageEffectId = EFFECT_CELEBRATE;
     if (visualLink && chunk.text.includes('youtube.com/watch?v=')) chunk.options.disablePreview = false;
     await channel.sendMessage(chatId, chunk.text, chunk.options);
   }
@@ -290,7 +334,14 @@ async function answer(text, chatId, channel, { callbackData, messageId } = {}) {
     }
     if (action === 'hint') hint = true;
     else if (action === 'skip' || action === 'deeper') text = action === 'skip' ? 'skip' : 'go deeper';
-    else if (/^[0-4]$/.test(action) && active.options?.[Number(action)]) {
+    else if (/^conf([1-5])$/.test(action) && active.askConfidence) {
+      const rating = Number(action.slice(4));
+      rememberConfidence(chatId, active, rating);
+      try {
+        await channel.editMessageButtons(chatId, messageId, buildTurnButtons(active, rating).buttons);
+      } catch { /* message may be too old to edit */ }
+      return true;
+    } else if (/^[0-4]$/.test(action) && active.options?.[Number(action)]) {
       choice = Number(action);
       text = active.options[choice];
     } else {
@@ -307,9 +358,11 @@ async function answer(text, chatId, channel, { callbackData, messageId } = {}) {
   await channel.sendTyping(chatId);
   const progress = await state.readProgress();
   const timeZone = progress.schedule?.timezone || SCHEDULE.timezone;
+  const tappedConfidence = !hint && active.askConfidence ? consumeConfidence(chatId, active) : undefined;
+  const typedConfidence = !hint && active.askConfidence && choice == null ? statedConfidence(answer) : undefined;
   const result = await lessonTurn({ state, getAdapter, timeZone }, {
     topicSlug, answer, choice, hint, lessonId: active.lessonId, step: active.step, revision: active.revision,
-    confidence: !hint && active.askConfidence && choice == null ? statedConfidence(answer) : undefined,
+    confidence: typedConfidence ?? tappedConfidence,
   }, { surface: 'telegram' });
   if (hint && result.status === 200) {
     result.body = { ...active, ...result.body };
