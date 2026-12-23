@@ -171,6 +171,15 @@
   margin-top: 8px;
 }
 
+#lesson-note.lesson-note-gate {
+  padding: 10px 12px;
+  border-radius: 8px;
+  border-left: 3px solid var(--accent);
+  background: var(--accent-soft, rgba(45, 106, 79, 0.08));
+  color: var(--ink);
+  font-size: 0.94rem;
+}
+
 #lesson-prompt {
   margin-top: 20px;
   scroll-margin: 12px;
