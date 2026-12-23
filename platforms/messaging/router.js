@@ -16,6 +16,13 @@ import { readVoice } from './voice.js';
 import { getSharedReviewState, isScopedLessonChat, LegacyLessonStateError, sharedGroupChatAllowed, usesSharedGroup, usesSharedLessons } from './shared-lesson-state.js';
 import { handleSharedGroupCommand } from './shared-group.js';
 
+const UNSUPPORTED_MEDIA_TYPES = ['photo', 'document', 'audio', 'video', 'sticker', 'animation', 'video_note'];
+const UNSUPPORTED_ATTACHMENT_MESSAGE = "Attachments aren't supported yet — I can't read photos, files, or other media. Please type your message or send a voice note instead.";
+
+function isMediaAttachment(message) {
+  return UNSUPPORTED_MEDIA_TYPES.some((type) => message?.[type] != null);
+}
+
 export async function route(update, channel, skills, devMode) {
   return runWithReqId(async () => {
     try {
@@ -86,13 +93,22 @@ async function dispatch(update, channel, skills, devMode) {
     return;
   }
 
-  // Text or voice message
-  if (!message?.text && !message?.voice) return;
-
-  const chatId = message.chat.id;
+  const chatId = message?.chat?.id;
+  if (!chatId) return;
   const userId = message.from?.id;
   const sharedLessons = usesSharedLessons(chatId);
   if (sharedLessons && userId !== chatId) return;
+
+  // Text or voice message
+  if (!message.text && !message.voice) {
+    const isPrivateChat = (!message.chat.type || message.chat.type === 'private') && !isGroupChat(chatId, userId);
+    if (isPrivateChat && (isMediaAttachment(message) || message.caption?.trim())) {
+      const replyChannel = replyingTo(channel, message);
+      markSeen(replyChannel);
+      await replyChannel.sendMessage(chatId, UNSUPPORTED_ATTACHMENT_MESSAGE);
+    }
+    return;
+  }
   // #457: React to the message at once (a voice message too), and let the first reply quote it.
   // Voice notices and the transcript echo go out on the plain channel, so the answer is what quotes.
   const rawChannel = channel;
@@ -113,15 +129,16 @@ async function dispatch(update, channel, skills, devMode) {
     return handleCommand(text, chatId, channel, skills);
   }
 
+  // Onboarding flow (if active) — check before active lessons for non-scoped chats
+  // so onboarding replies are not intercepted as answers to an earlier lesson.
+  if (!isScopedLessonChat(chatId) && isOnboarding()) {
+    return handleOnboarding(text, chatId, channel, skills);
+  }
+
   // Active Socratic lesson — route free-text answers to shared lessonTurn handler (#295).
   if (sharedLessons) {
     if (await handleLessonAnswer(text, chatId, channel)) return;
     if (isScopedLessonChat(chatId)) return channel.sendMessage(chatId, 'Type /next followed by a topic slug to start a lesson.');
-  }
-
-  // Onboarding flow (if active)
-  if (isOnboarding()) {
-    return handleOnboarding(text, chatId, channel, skills);
   }
 
   // General chat
