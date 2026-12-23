@@ -95,9 +95,40 @@ describe('Telegram confidence buttons & milestone message effects (#623)', () =>
       { surface: 'telegram' },
     );
 
-    // Course completion milestone in private chat attaches EFFECT_CELEBRATE
+    // Course completion milestone in private chat attaches EFFECT_CELEBRATE and next-topic buttons
     const finalOpts = channel.sendMessage.mock.calls.at(-1)[2];
     expect(finalOpts.messageEffectId).toBe(EFFECT_CELEBRATE);
+    expect(finalOpts.buttons).toEqual([
+      [{ text: '📖 algebra', callback_data: 'go:topic:algebra' }],
+      [{ text: '📊 Progress', callback_data: 'go:progress' }, { text: '➕ New topic', callback_data: 'go:add' }],
+    ]);
+  });
+
+  it('shows Next lesson and Progress buttons after finishing a regular lesson in private chat, and omits them in groups', async () => {
+    mockLessonTurn.mockResolvedValueOnce({
+      status: 200,
+      body: { done: true, reply: 'Great wrap-up!' },
+    });
+    await deliverSharedLesson('demo', 123, channel, new Map());
+    expect(channel.sendMessage.mock.calls.at(-1)[2].buttons).toEqual([
+      [{ text: '▶️ Next lesson', callback_data: 'go:next' }, { text: '📊 Progress', callback_data: 'go:progress' }],
+    ]);
+
+    mockLessonTurn.mockResolvedValueOnce({
+      status: 200,
+      body: { done: true, reply: 'Course done!', nextTopics: [{ slug: 'game-theory', topic: 'Game Theory' }] },
+    });
+    await deliverSharedLesson('demo', 123, channel, new Map());
+    expect(channel.sendMessage.mock.calls.at(-1)[2].buttons[0]).toEqual([
+      { text: '📖 Game Theory', callback_data: 'go:topic:game-theory' },
+    ]);
+
+    mockLessonTurn.mockResolvedValueOnce({
+      status: 200,
+      body: { done: true, reply: 'Group lesson done!' },
+    });
+    await deliverSharedLesson('demo', -100999, channel, new Map(), -100999);
+    expect(channel.sendMessage.mock.calls.at(-1)[2].buttons).toBeUndefined();
   });
 
   it('does not attach messageEffectId in group chats or on skipped completions', async () => {
