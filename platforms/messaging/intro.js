@@ -121,6 +121,15 @@ export async function handleIntroButton(action, chatId, channel, skills) {
     if (await resendOpenLesson(chatId, channel)) return;
     return sendIntro(chatId, channel);
   }
+  if (action === 'debrief') {
+    if (isScopedLessonChat(chatId)) return;
+    await channel.sendMessage(
+      chatId,
+      '✦ <b>Tutor here.</b> How did that class feel? Ask anything that’s still fuzzy, tell me if the pace felt off, or tap Next lesson when you’re ready.',
+      { buttons: [[{ text: '▶️ Next lesson', callback_data: 'go:next' }, { text: '📊 Progress', callback_data: 'go:progress' }]] },
+    );
+    return;
+  }
   if (action === 'resume_sched') return handleCommand('/resume', chatId, channel, skills);
   if (action.startsWith('topic:')) {
     const slug = action.slice(6);

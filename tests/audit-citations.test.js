@@ -284,6 +284,22 @@ describe('build verification budget (#301)', () => {
     const missing = await verifyBibliography(research, resources);
     expect(missing.map((citation) => citation.title)).toEqual(['Second Novel']);
   }, 12_000);
+
+  it('verifies more than 16 bibliography entries by default without silent truncation', async () => {
+    const manyBooks = '## Books\n' + Array.from({ length: 20 }, (_, i) => `- **Book Number ${i + 1}** by Ada Smith`).join('\n');
+    const seen = new Set();
+    vi.stubGlobal('fetch', vi.fn(async (url) => {
+      const title = new URL(url).searchParams.get('title');
+      seen.add(title);
+      return Response.json({ docs: [{ title, author_name: ['Ada Smith'] }] });
+    }));
+    const checked = new Map();
+    const missing = await verifyBibliography('', manyBooks, checked, { concurrency: 4, sleep: async () => {} });
+    expect(missing).toEqual([]);
+    expect(checked.size).toBe(20);
+    expect(seen.has('Book Number 17')).toBe(true);
+    expect(seen.has('Book Number 20')).toBe(true);
+  });
 });
 
 describe('matching (#301)', () => {

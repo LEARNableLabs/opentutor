@@ -70,6 +70,16 @@ describe('introCard', () => {
     expect(introCard({ streak: 0 }).text).not.toContain('streak');
   });
 
+  it('handles go:debrief by opening the Advisor/Tutor check-in prompt in private chats', async () => {
+    const channel = { sendMessage: vi.fn(async () => {}) };
+    await handleIntroButton('debrief', 42, channel, new Map());
+    expect(channel.sendMessage).toHaveBeenCalledWith(
+      42,
+      expect.stringContaining('Tutor here.'),
+      expect.objectContaining({ buttons: [[{ text: '▶️ Next lesson', callback_data: 'go:next' }, { text: '📊 Progress', callback_data: 'go:progress' }]] }),
+    );
+  });
+
   it('fits Telegram\'s description limits', () => {
     expect(BOT_DESCRIPTION.length).toBeLessThanOrEqual(512);
     expect(BOT_SHORT_DESCRIPTION.length).toBeLessThanOrEqual(120);
