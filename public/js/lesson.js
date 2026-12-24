@@ -645,7 +645,8 @@ function setLessonRequestPending(pending) {
 // takes it back. It stays with the draft until the reply is committed.
 let lessonConfidence = null;
 const CONTROL_COMMANDS = new Set(['skip', 'move on', 'go deeper', 'explain more']);
-const isControlCommand = (text) => CONTROL_COMMANDS.has(String(text ?? '').trim().toLowerCase());
+const normalizeControl = (text) => String(text ?? '').trim().toLowerCase().replace(/\s+/g, ' ').replace(/[.!?]+$/, '').trim();
+const isControlCommand = (text) => CONTROL_COMMANDS.has(normalizeControl(text));
 
 function saveLessonInput() {
   if (ctx.lessonActive && !recoveryDraft && ctx.lessonAt.lessonId) {
@@ -899,7 +900,7 @@ async function sendLessonAnswer(text, choice = null) {
     return;
   }
 
-  const command = choice == null ? answer.trim().toLowerCase() : '';
+  const command = choice == null ? normalizeControl(answer) : '';
   const deeper = command === 'go deeper' || command === 'explain more';
   const skip = command === 'skip' || command === 'move on';
   const action = deeper || skip ? answer : undefined;

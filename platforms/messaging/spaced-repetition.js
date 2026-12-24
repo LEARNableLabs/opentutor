@@ -29,9 +29,14 @@ export function recordReview(topicSlug, concept, quality, cardId) {
   });
 }
 
-/** Concepts due for review today, optionally for one topic. */
+/** Concepts due for review today, optionally for one topic. Rotates across topics when unfiltered. */
 export function getDueReviews(topicSlug, limit = 3, progress = readProgress()) {
-  return dueConcepts(progress.spaced_repetition ?? undefined, { topicSlug, limit, timeZone: reviewTimeZone(progress) });
+  return dueConcepts(progress.spaced_repetition ?? undefined, {
+    topicSlug,
+    limit,
+    timeZone: reviewTimeZone(progress),
+    diversify: !topicSlug,
+  });
 }
 
 export function getRepetitionSummary(topicSlug, progress = readProgress()) {
