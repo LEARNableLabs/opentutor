@@ -251,6 +251,7 @@ describe('web lesson turn', () => {
         done: false,
         lesson: { day: 1, title: 'Lesson 1', module: 'Basics', concepts: ['alpha'] },
         lessonId: expect.any(String),
+        teacher: expect.objectContaining({ name: expect.any(String), role: 'Demo teacher' }),
       },
     });
   });
@@ -337,7 +338,7 @@ describe('web lesson turn', () => {
     adapter.generate.mockClear();
     expect(await lessonTurn(ctx, { topicSlug: 'demo' })).toEqual({
       status: 200,
-      body: { reply: 'Nice — and what follows from that?', step: 1, totalSteps: 4, done: false, lesson: answered.body.lesson, lessonId: start.body.lessonId, resumed: true,
+      body: { reply: 'Nice — and what follows from that?', step: 1, totalSteps: 4, done: false, lesson: answered.body.lesson, lessonId: start.body.lessonId, teacher: start.body.teacher, resumed: true,
         earlier: [{ role: 'tutor', text: start.body.reply }, { role: 'student', text: 'a1' }] },
     });
     expect(ctx.getAdapter).not.toHaveBeenCalled();
