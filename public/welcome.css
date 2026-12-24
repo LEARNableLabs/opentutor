@@ -1777,3 +1777,42 @@ body.auth-page .brand-accent {
     max-width: 100%;
   }
 }
+
+/* ── Calm pacing & minimal section transitions ──────── */
+html {
+  scroll-behavior: smooth;
+}
+body.landing-page #bg-canvas {
+  opacity: 0.45;
+}
+body.landing-page .hero {
+  padding: 28px 0 96px;
+}
+body.landing-page .how-section,
+body.landing-page .catalog-section {
+  padding: 104px 0;
+}
+body.landing-page .reveal-item {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 540ms cubic-bezier(0.22, 1, 0.36, 1), transform 540ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+body.landing-page .reveal-item.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+body.landing-page .steps article.reveal-item:nth-child(2) { transition-delay: 60ms; }
+body.landing-page .steps article.reveal-item:nth-child(3) { transition-delay: 120ms; }
+body.landing-page .steps article.reveal-item:nth-child(4) { transition-delay: 180ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  body.landing-page .reveal-item {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}

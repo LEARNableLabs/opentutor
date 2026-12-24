@@ -784,3 +784,24 @@ demoForm.addEventListener('submit', async (event) => {
   syncDemoLimitControls();
   demoNext.hidden = false;
 });
+
+// Minimal, calm scroll-reveal transitions for below-the-fold sections (no flash on visible content,
+// completely skipped under prefers-reduced-motion).
+if (canAnimate && typeof IntersectionObserver === 'function') {
+  const targets = [...document.querySelectorAll('.how-section, .catalog-section, .steps article')];
+  const fold = window.innerHeight || 900;
+  const belowFold = targets.filter((el) => el.getBoundingClientRect().top > fold * 0.92);
+  if (belowFold.length) {
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.classList.add('is-visible');
+        observer.unobserve(entry.target);
+      }
+    }, { threshold: 0.08, rootMargin: '0px 0px -32px 0px' });
+    for (const el of belowFold) {
+      el.classList.add('reveal-item');
+      observer.observe(el);
+    }
+  }
+}
