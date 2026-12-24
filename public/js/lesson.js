@@ -234,9 +234,11 @@ function updateThreadHeader() {
   if (subEl) {
     const completed = info?.completed || 0;
     const total = info?.total || 0;
-    subEl.textContent = total
+    const teacherPart = ctx.activeTeacher?.slug === slug && ctx.activeTeacher?.name ? `with ${ctx.activeTeacher.name}` : '';
+    const progressPart = total
       ? `${completed}/${total} lessons${ctx.unfinished.has(slug) ? ' · in progress' : ''}`
       : (ctx.unfinished.has(slug) ? 'in progress' : '');
+    subEl.textContent = [teacherPart, progressPart].filter(Boolean).join(' · ');
   }
   header.classList.remove('hidden');
 }
@@ -487,6 +489,8 @@ async function startLesson({ reviewTopic } = {}) {
       loadProgress().catch(() => {});
     } else {
       $('#lesson-meta').textContent = `${data.lesson.module} — Day ${data.lesson.day}: ${data.lesson.title}`;
+      ctx.activeTeacher = data.teacher?.name ? { slug, ...data.teacher } : null;
+      updateThreadHeader();
       // #159: a reload resumes at the last tutor message; reviews and mastery gates carry context (#149, #620).
       setLessonNote([data.resumed && 'Picking up where you left off.', data.note].filter(Boolean).join(' '), data.lesson?.gate);
       restoreEarlierTurns(data);
@@ -881,7 +885,7 @@ function applyLessonAnswer(topic, answer, data, draft) {
       if (data.warning) $('#lesson-status').textContent = data.warning;
       loadProgress().catch(() => {});
     } else {
-      showCelebration(topic, data.warning);
+      showCelebration(topic, data.warning, ctx.activeTeacher?.slug === topic ? ctx.activeTeacher : null);
     }
   } else {
     showLessonStep(data);
@@ -1147,7 +1151,7 @@ function setLessonNote(text, gate = null) {
   else delete note.dataset.gateId;
 }
 
-function showCelebration(topic, warning) {
+function showCelebration(topic, warning, teacher = null) {
   const summary = document.createElement('div');
   summary.className = warning ? 'lesson-finished' : 'lesson-celebration';
   const status = document.createElement('span');
@@ -1240,6 +1244,20 @@ function showCelebration(topic, warning) {
     });
     summary.appendChild(remindBtn);
   }
+  // Hand back to OpenTutor's Advisor/Tutor thread to debrief how the class went or adjust what's next.
+  const debriefBtn = document.createElement('button');
+  debriefBtn.type = 'button';
+  debriefBtn.className = 'secondary lesson-debrief-btn';
+  debriefBtn.textContent = 'Check in with Tutor';
+  debriefBtn.addEventListener('click', () => {
+    ctx.openTool?.('chat', debriefBtn);
+    const contextEl = $('#chat-context');
+    if (contextEl) {
+      const courseName = formatSlug(topic);
+      contextEl.textContent = `Just finished a ${courseName} class${teacher?.name ? ` with ${teacher.name}` : ''} — ask questions, tell Tutor how it went, or adjust what's next.`;
+    }
+  });
+  summary.appendChild(debriefBtn);
   $('#lesson-prompt').appendChild(summary);
 
   if (warning) return;
