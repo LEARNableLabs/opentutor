@@ -1,5 +1,7 @@
 // Whisper-quiet Celestial Knowledge Map canvas for the landing page.
-// Adapts to light (#FAF9F6) and dark (#0C0D0D) themes and renders a static frame under reduced motion.
+// Adapts to light (#FAF9F6) and dark (#0C0D0D) themes; renders a static frame by default
+// and only animates when explicitly opted in (`data-bg-motion="on"` or `localStorage['opentutor-bg-motion'] = 'on'`)
+// and reduced motion is not preferred.
 export function initCelestialBg() {
   const canvas = document.querySelector?.('#bg-canvas');
   if (!canvas || typeof canvas.getContext !== 'function') return;
@@ -8,6 +10,15 @@ export function initCelestialBg() {
 
   const motionMedia = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   let reducedMotion = !!motionMedia?.matches;
+  const readBgMotionPref = () => {
+    try {
+      return window.localStorage?.getItem?.('opentutor-bg-motion') === 'on';
+    } catch {
+      return false;
+    }
+  };
+  const shouldAnimate = () => !reducedMotion
+    && (document.documentElement?.getAttribute?.('data-bg-motion') === 'on' || readBgMotionPref());
   let rafId = 0;
   const darkMedia = window.matchMedia?.('(prefers-color-scheme: dark)');
   const isDarkTheme = () => {
@@ -85,7 +96,7 @@ export function initCelestialBg() {
     canvas.height = h * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     initNodes();
-    if (reducedMotion) draw(0);
+    if (!shouldAnimate()) draw(0);
   }
 
   function drawMiniSpark(x, y, size, color) {
@@ -114,7 +125,8 @@ export function initCelestialBg() {
 
     const isDark = isDarkTheme();
     const rgb = isDark ? '108, 199, 154' : '0, 105, 62';
-    const time = reducedMotion ? 0 : t;
+    const animating = shouldAnimate();
+    const time = animating ? t : 0;
     mouse.smoothX += (mouse.x - mouse.smoothX) * 0.08;
     mouse.smoothY += (mouse.y - mouse.smoothY) * 0.08;
 
@@ -218,14 +230,25 @@ export function initCelestialBg() {
     ctx.fillStyle = veil;
     ctx.fillRect(0, 0, w, h);
 
-    if (!reducedMotion && typeof window.requestAnimationFrame === 'function') {
+    if (animating && typeof window.requestAnimationFrame === 'function') {
       rafId = window.requestAnimationFrame(draw);
     } else {
       rafId = 0;
     }
   }
 
+  function syncAnimation() {
+    if (!shouldAnimate()) {
+      if (rafId && typeof window.cancelAnimationFrame === 'function') window.cancelAnimationFrame(rafId);
+      rafId = 0;
+      draw(0);
+    } else if (!rafId && typeof window.requestAnimationFrame === 'function') {
+      rafId = window.requestAnimationFrame(draw);
+    }
+  }
+
   window.addEventListener?.('pointermove', (e) => {
+    if (!shouldAnimate()) return;
     mouse.x = e.clientX;
     mouse.y = e.clientY;
     if (mouse.smoothX < -500) {
@@ -236,27 +259,21 @@ export function initCelestialBg() {
   window.addEventListener?.('resize', resize);
   if (typeof MutationObserver === 'function') {
     new MutationObserver(() => {
-      if (reducedMotion) draw(0);
+      syncAnimation();
     }).observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ['data-theme'],
+      attributeFilter: ['data-theme', 'data-bg-motion'],
     });
   }
   darkMedia?.addEventListener?.('change', () => {
-    if (reducedMotion) draw(0);
+    if (!shouldAnimate()) draw(0);
   });
   motionMedia?.addEventListener?.('change', (e) => {
     reducedMotion = !!e.matches;
-    if (reducedMotion) {
-      if (rafId && typeof window.cancelAnimationFrame === 'function') window.cancelAnimationFrame(rafId);
-      rafId = 0;
-      draw(0);
-    } else if (!rafId && typeof window.requestAnimationFrame === 'function') {
-      rafId = window.requestAnimationFrame(draw);
-    }
+    syncAnimation();
   });
   resize();
-  if (!reducedMotion && typeof window.requestAnimationFrame === 'function') {
+  if (shouldAnimate() && typeof window.requestAnimationFrame === 'function') {
     rafId = window.requestAnimationFrame(draw);
   }
 }
