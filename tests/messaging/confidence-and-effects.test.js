@@ -104,14 +104,32 @@ describe('Telegram confidence buttons & milestone message effects (#623)', () =>
     ]);
   });
 
-  it('shows Next lesson and Progress buttons after finishing a regular lesson in private chat, and omits them in groups', async () => {
+  it('shows teacher header on step 0, Next lesson + Tutor + Progress buttons after finishing a regular lesson in private chat, and omits them in groups', async () => {
+    mockLessonTurn.mockResolvedValueOnce({
+      status: 200,
+      body: {
+        done: false,
+        step: 0,
+        lessonId: 'les-t',
+        reply: 'Let us begin.',
+        teacher: { name: 'Elena', role: 'Game Theory teacher' },
+        lesson: { day: 1, title: 'Payoffs' },
+      },
+    });
+    await deliverSharedLesson('demo', 123, channel, new Map());
+    expect(channel.sendMessage.mock.calls.at(-1)[1]).toContain('👩‍🏫 **Elena** · Game Theory teacher');
+
     mockLessonTurn.mockResolvedValueOnce({
       status: 200,
       body: { done: true, reply: 'Great wrap-up!' },
     });
     await deliverSharedLesson('demo', 123, channel, new Map());
     expect(channel.sendMessage.mock.calls.at(-1)[2].buttons).toEqual([
-      [{ text: '▶️ Next lesson', callback_data: 'go:next' }, { text: '📊 Progress', callback_data: 'go:progress' }],
+      [
+        { text: '▶️ Next lesson', callback_data: 'go:next' },
+        { text: '💬 Tutor', callback_data: 'go:debrief' },
+        { text: '📊 Progress', callback_data: 'go:progress' },
+      ],
     ]);
 
     mockLessonTurn.mockResolvedValueOnce({

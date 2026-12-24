@@ -107,6 +107,7 @@ function buildClosingButtons(body, chatId) {
   }
   rows.push([
     { text: '▶️ Next lesson', callback_data: 'go:next' },
+    ...(!isScopedLessonChat(chatId) ? [{ text: '💬 Tutor', callback_data: 'go:debrief' }] : []),
     { text: '📊 Progress', callback_data: 'go:progress' },
   ]);
   return rows;
@@ -128,7 +129,10 @@ async function showTurn(chatId, channel, { status, body }) {
   const buttons = turnButtons.length ? turnButtons : buildClosingButtons(body, chatId);
   const listedOptions = numbered && options.map((text, i) => `${i + 1}\\. ${escapeMarkdown(text)}`).join('\n');
   const visualLink = body.visual?.kind === 'video' && `[Watch the lesson video](https://www.youtube.com/watch?v=${body.visual.id})`;
-  const reply = [body.hint && escapeMarkdown(body.hint), body.note, body.resourceFirst && visualLink, body.scene?.id === moonPhases.id && moonPhasesText,
+  const teacherHeader = !body.done && body.step === 0 && !body.hint && !body.lesson?.review && body.teacher?.name
+    ? `👩‍🏫 **${escapeMarkdown(body.teacher.name)}** · ${escapeMarkdown(body.teacher.role || 'Course teacher')}`
+    : null;
+  const reply = [teacherHeader, body.hint && escapeMarkdown(body.hint), body.note, body.resourceFirst && visualLink, body.scene?.id === moonPhases.id && moonPhasesText,
     body.resourceSummary && `**Text version:** ${escapeMarkdown(body.resourceSummary)}`, body.reply, !body.resourceFirst && visualLink,
     explainerText(body.explainer), listedOptions,
     !body.done && body.askConfidence && 'Optionally tap your confidence (1–5) before answering, or include e.g. “4/5” in your reply.',
