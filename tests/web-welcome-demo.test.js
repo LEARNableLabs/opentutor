@@ -85,10 +85,15 @@ async function answer(page, text) {
 }
 const bubbles = (page) => page.$('#demo-thread').children.map((n) => (n.children.length ? n.children.at(-1).textContent : n.textContent));
 
-it('links directly to the Game Theory demo from the homepage hero (#355)', () => {
+it('introduces OpenTutor above the live Game Theory demo without redundant hero CTAs (#355, #680)', () => {
   const html = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
-  expect(html.match(/<div class="actions">\s*(<a[^>]*>[^<]+<\/a>)/)?.[1]).toBe('<a class="button" href="#demo">Try the demo</a>');
-  expect(html.includes('id="demo" class="lesson-preview"')).toBe(true);
+  const introIdx = html.indexOf('id="demo-intro" class="hero-lead-in"');
+  const demoIdx = html.indexOf('id="demo" class="lesson-preview"');
+  expect(introIdx).toBeGreaterThan(-1);
+  expect(demoIdx).toBeGreaterThan(introIdx);
+  expect(html).not.toContain('class="hero-description"');
+  expect(html).not.toContain('<div class="actions">');
+  expect(html).not.toContain('id="hero-signup"');
 });
 
 it('shows the exact guest exchange after signup once, with no additional model call (#355, #555)', async () => {
@@ -345,10 +350,8 @@ it('points every account call to action at the learning app once the visitor is 
   const catalog = [{ slug: 'game-theory', topic: 'Game theory', total: 29, preview: ['What is a game?'] }];
   const page = landing(() => Response.json({}), {}, '', { user: { id: 'acct-1' }, catalog });
   await settle();
-  for (const id of ['#account-link', '#hero-signup']) {
-    expect(page.$(id).href, id).toBe('/learn.html');
-    expect(page.$(id).textContent, id).toBe('Continue learning');
-  }
+  expect(page.$('#account-link').href, '#account-link').toBe('/learn.html');
+  expect(page.$('#account-link').textContent, '#account-link').toBe('Continue learning');
   expect(page.$('#demo-signup').href).toBe('/learn.html?topic=game-theory&demo=1');
   const start = page.created.filter((n) => n.textContent === 'Start this topic').at(-1);
   expect(start.href).toBe('/learn.html?topic=game-theory');
