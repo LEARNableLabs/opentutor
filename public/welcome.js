@@ -343,10 +343,10 @@ fetch('/api/account')
   .then((data) => {
     if (data?.user) {
       signedIn = true;
-      for (const id of ['#account-link', '#hero-signup']) {
-        const link = document.querySelector(id);
-        link.href = learnLink();
-        link.textContent = 'Continue learning';
+      const accountLink = document.querySelector('#account-link');
+      if (accountLink) {
+        accountLink.href = learnLink();
+        accountLink.textContent = 'Continue learning';
       }
       const demo = document.querySelector('#demo-signup'); // continues the example's topic
       const card = DEMO_CARDS[activeDemoTopic] || DEMO_CARDS['game-theory'];
@@ -374,7 +374,6 @@ const demoForm = document.querySelector('#demo-form'),
   demoNext = document.querySelector('#demo-next'),
   demoSignup = document.querySelector('#demo-signup'),
   demoTopicTitle = document.querySelector('#demo-topic-title'),
-  demoIntroText = document.querySelector('#demo-intro-text'),
   demoQuestionText = document.querySelector('#demo-question-text'),
   demoTopicPills = document.querySelector('#demo-topic-pills'),
   demoReset = document.querySelector('#demo-reset'),
@@ -386,12 +385,6 @@ const demoForm = document.querySelector('#demo-form'),
   DEMO_LEGACY_LIMIT = 6,
   // The server reads only the last exchanges of a topic's thread, so the page sends no more.
   DEMO_HISTORY_PAIRS = 8;
-
-const DEMO_INTROS = [
-  'Hi, I’m OpenTutor — I’ll ask questions and help you work through your ideas. Let’s try one together:',
-  'Hi, I’m OpenTutor — instead of lecturing, I’ll ask questions and build from how you think. Let’s try one:',
-  'Hi, I’m OpenTutor — I’ll ask what you think first and help you reason from there. Let’s try one together:',
-];
 
 const DEMO_CARDS = {
   'game-theory': {
@@ -597,13 +590,10 @@ function applyDemoCard(slug, { animate = false } = {}) {
   const card = DEMO_CARDS[slug] || DEMO_CARDS['game-theory'];
   activeDemoTopic = slug;
   if (demoTopicTitle) demoTopicTitle.textContent = card.title;
-  const intro = canAnimate ? DEMO_INTROS[Math.floor(Math.random() * DEMO_INTROS.length)] : DEMO_INTROS[0];
   finishStreamsNow();
   if (animate && canAnimate) {
-    streamText(demoIntroText, intro, { delayMs: 120, wordMs: 55 });
-    streamText(demoQuestionText, card.question, { delayMs: 1450, wordMs: 60 });
+    streamText(demoQuestionText, card.question, { delayMs: 120, wordMs: 55 });
   } else {
-    if (demoIntroText) demoIntroText.textContent = intro;
     if (demoQuestionText) demoQuestionText.textContent = card.question;
   }
   demoAnswer.placeholder = card.placeholder;
