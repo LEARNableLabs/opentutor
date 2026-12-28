@@ -66,7 +66,7 @@
   - https://www.ncbi.nlm.nih.gov/labs/virus/
 
 - **MicrobeWiki** (Kenyon College) — student-edited encyclopedia of microbiology
-  - https://microbewiki.kenyon.edu/index.php/MicrobeWiki
+
 
 - **PhagesDB** — database of sequenced bacteriophage genomes
   - https://phagesdb.org/

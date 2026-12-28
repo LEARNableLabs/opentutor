@@ -192,8 +192,7 @@
       "difficulty": 3,
       "type": "teach-back",
       "resources": [
-        "https://www.rcsb.org/structure/1IEP",
-        "https://www.pymol.org/tutorials/"
+        "https://www.rcsb.org/structure/1IEP"
       ],
       "status": "pending"
     },

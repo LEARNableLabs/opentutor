@@ -183,7 +183,7 @@
   - Instagram: https://www.instagram.com/jondoessickthings
 
 - **Sasha DiGiulian** — Competition climber, route reading and mental training insights
-  - Website: https://www.sashadigiulian.com
+  - Website:
   - Instagram: https://www.instagram.com/sashadigiulian
 
 - **Eva López-Rivera** — Researcher and coach, finger strength and periodization expert

@@ -674,7 +674,7 @@ Links carried over from the previous revision were found by web search. Links ad
 - 📄 [Value at risk (Wikipedia)](https://en.wikipedia.org/wiki/Value_at_risk) — Background on VaR definitions.
 
 ### Lesson 14: What makes a risk measure coherent?
-- 📑 [Coherent Measures of Risk \(Artzner, Delbaen, Eber, Heath, 1998 working paper\)](https://risknet.de/elibrary/paper/coherent-measures-of-risk) — The paper that set out the coherence axioms, and its opening pages explain in plain words why each axiom is a demand a regulator would make\.
+- 📑 Coherent Measures of Risk \(Artzner, Delbaen, Eber, Heath, 1998 working paper\) — The paper that set out the coherence axioms, and its opening pages explain in plain words why each axiom is a demand a regulator would make\.
 - ▶ [AHL Explains: Risk \(Man Group\)](https://www.man.com/insights/ahl-explains-risk) — Practitioners at a large quant fund explain why they look past VaR to expected shortfall, which shows the axioms matter outside the textbook\.
 - 📄 [The estimation of Value at Risk and Expected Shortfall \(R-bloggers\)](https://www.r-bloggers.com/the-estimation-of-value-at-risk-and-expected-shortfall/) — It computes historical VaR and ES on S&P 500 returns with PerformanceAnalytics, which gives you numbers to check your own empirical results against\.
 - 📑 [On the coherence of Expected Shortfall \(Acerbi & Tasche\)](https://arxiv.org/pdf/cond-mat/0104295) — It shows the naive definition of 'average loss beyond VaR' quietly breaks coherence for discrete losses, and how to fix it\.
@@ -761,7 +761,7 @@ Links carried over from the previous revision were found by web search. Links ad
 ### Lesson 30: Why does correlation lie about joint risk?
 - ▶ [Zero correlation, yet dependent? A simple counterexample](https://www.youtube.com/shorts/dkClO4OgVVw) — In under a minute, Y is completely determined by X and the correlation still comes out at exactly zero\.
 - ▶ [Copulas 1: A Gentle Introduction](https://www.youtube.com/watch?v=mhsTeZgip_k) — It takes on a common correlation misconception and has you try the Fréchet–Hoeffding bounds yourself, which is where attainable correlations come from\.
-- 📑 [Embrechts, McNeil & Straumann, Correlation and Dependence in Risk Management: Properties and Pitfalls](https://risknet.de/fileadmin/eLibrary/Embrechts-Correlations-1999-ETH-Paper.pdf) — This is the source of this lesson's fallacies, including two lognormals that can never reach correlation 1, written by the people who named them\.
+- 📑 Embrechts, McNeil & Straumann, Correlation and Dependence in Risk Management: Properties and Pitfalls — This is the source of this lesson's fallacies, including two lognormals that can never reach correlation 1, written by the people who named them\.
 - 📄 [Same Stats, Different Graphs: The Datasaurus Dozen \(Autodesk Research\)](https://www.research.autodesk.com/publications/same-stats-different-graphs/) — A dinosaur turns into a star and then into parallel lines while the means, SDs and correlation stay the same, a memorable proof that summary statistics don't pin down the joint distribution\.
 
 ### Lesson 31: How does Sklar's theorem split marginals from dependence?

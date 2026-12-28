@@ -9,7 +9,7 @@
 - **Jonathan Glover, *Choosing Children*** — Focused on reproductive ethics and genetic selection. Philosophically sophisticated but accessible.
 
 ### Online Courses & Open Educational Resources
-- **Harvard's Justice with Michael Sandel**: https://www.edx.org/course/justice — Includes bioethics modules on abortion, genetic enhancement. Sandel's teaching style is engaging and dialectical. Free audit option.
+- **Harvard's Justice with Michael Sandel**:  — Includes bioethics modules on abortion, genetic enhancement. Sandel's teaching style is engaging and dialectical. Free audit option.
 - **Georgetown Bioethics online programs**: https://bioethics.georgetown.edu/online-learning/ — Kennedy Institute runs certificate programs. More advanced than this curriculum but excellent for going deeper.
 - **MIT OpenCourseWare — Brains, Minds and Machines**: https://ocw.mit.edu/courses/res-9-003-brains-minds-and-machines-summer-course-summer-2015/ — For AI ethics, neuroscience, and BCIs (lessons 14-18, 32).
 - **Coursera Medical Humanities** — Pairs ethics with literature and history. Broader than pure philosophy.

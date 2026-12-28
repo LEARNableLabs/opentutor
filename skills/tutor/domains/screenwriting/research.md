@@ -42,7 +42,7 @@ Screenwriting is the craft of writing scripts for film and television, with dram
 - **University of Oregon** — [Screenwriting Course](https://darkwing.uoregon.edu/~jlesage/Juliafolder/screenwriting/screenwritingsyllbus.htm) — emphasizes dramatic formula and structure
 - **UT Dallas** — [Introduction to Screenwriting](https://dox.utdallas.edu/syl27282) — story structure, character, conflict, scene writing
 - **University of Utah Film 4820** — structure as "heart of screenwriting", feature development via workshops
-- **UCLA TV Writing** — [syllabus](https://r.summer.ucla.edu/pdf/2019_FTVSI_Syllabus_TVWriting.pdf) — one-hour and half-hour dramatic structure, A/B/C storylines
+- **UCLA TV Writing** — syllabus — one-hour and half-hour dramatic structure, A/B/C storylines
 
 ### Foundational Textbooks
 - **Screenplay** by Syd Field (1979) — codified three-act structure for a generation

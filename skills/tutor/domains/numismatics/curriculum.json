@@ -37,8 +37,7 @@
       "difficulty": 2,
       "type": "question",
       "resources": [
-        "https://numismatics.org/digitallibrary/",
-        "https://www.doaks.org/resources/online-exhibits/byzantine-coins"
+        "https://numismatics.org/digitallibrary/"
       ],
       "status": "pending"
     },

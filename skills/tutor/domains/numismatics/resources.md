@@ -38,7 +38,7 @@
 
 - **Coinage of the Roman Republic Online (CRRO)** (http://numismatics.org/crro/) — Companion to OCRE for Republican period. Die studies and iconographic analysis.
 
-- **Dumbarton Oaks Byzantine Coin Database** (https://www.doaks.org/resources/online-exhibits/byzantine-coins) — Byzantine numismatics with excellent iconographic detail.
+- **Dumbarton Oaks Byzantine Coin Database** — Byzantine numismatics with excellent iconographic detail.
 
 - **Sylloge Nummorum Graecorum** (various institutions) — Standardized publications of Greek coin collections. Check ANS, British Museum, and other institutional SNGs online.
 

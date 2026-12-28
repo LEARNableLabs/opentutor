@@ -64,7 +64,7 @@
 - **Carol Browner** (former EPA Administrator) — practitioner perspective on environmental regulation
 
 ### Unexpected Connections (wild cards)
-- **Environmental law and artificial intelligence** — AI for environmental monitoring (satellite imagery for deforestation, water quality sensors), algorithmic enforcement (predicting violations). See https://www.weforum.org/agenda/2018/01/ai-can-help-us-fight-climate-change-heres-how/
+- **Environmental law and artificial intelligence** — AI for environmental monitoring (satellite imagery for deforestation, water quality sensors), algorithmic enforcement (predicting violations). See
 - **Blockchain and environmental compliance** — distributed ledgers for carbon credits, supply chain transparency for ESA-listed timber. See https://www.iucn.org/resources/issues-briefs/blockchain-and-biodiversity
 - **Environmental law and space law** — regulation of space debris, planetary protection (avoiding contamination of celestial bodies). Overlap with environmental precautionary principle. See https://www.unoosa.org/oosa/en/ourwork/spacelaw/index.html
 - **The Anthropocene and legal personhood** — Ecuador and New Zealand granting rivers legal rights; implications for standing, environmental governance. See https://www.theguardian.com/world/2017/mar/16/new-zealand-river-granted-same-legal-rights-as-human-being

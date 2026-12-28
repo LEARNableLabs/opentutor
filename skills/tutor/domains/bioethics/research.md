@@ -85,7 +85,7 @@ Bioethics at the intersection of technology and moral boundaries, covering:
 - *From Chance to Choice: Genetics and Justice* by Buchanan et al.
 
 ### Online Courses
-- **Harvard's Justice with Michael Sandel**: https://www.edx.org/course/justice (includes bioethics modules)
+- **Harvard's Justice with Michael Sandel**:  (includes bioethics modules)
 - **Georgetown Bioethics online programs**: https://bioethics.georgetown.edu/online-learning/
 - **Coursera Medical Ethics**
 

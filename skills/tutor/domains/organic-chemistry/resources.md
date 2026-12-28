@@ -240,7 +240,7 @@ Found by web search; every link was checked.
 - 🕹 [Hammond's Postulate and Selectivity in Free Radical Halogenation (Wolfram Demonstrations)](https://demonstrations.wolfram.com/HammondsPostulateAndSelectivityInFreeRadicalHalogenation/) — You can drag the energy diagrams yourself and watch an early transition state hide the difference between 1° and 3° radicals while a late one makes it large.
 
 ### Lesson 34: Polar or radical? Aromatic or carbonyl? Can you sort a mixed set before drawing a single arrow?
-- 🕹 [Interactive Organic Mechanisms (University of Oxford)](https://vrchemistry.chem.ox.ac.uk/iom/default.html) — You place the curly arrows yourself across many reaction types, which is the best practice for deciding whether a reaction is polar or radical before you commit.
+- 🕹 Interactive Organic Mechanisms (University of Oxford) — You place the curly arrows yourself across many reaction types, which is the best practice for deciding whether a reaction is polar or radical before you commit.
 - 🕹 [OrgChem101 – Organic Mechanisms: Mastering the Arrows (uOttawa, free)](https://orgchem101.uottawa.ca/) — A free module from uOttawa that has been studied in the classroom: students showed measurable gains in mechanism reasoning after about an hour.
 - ▶ [Introduction to Radical Reactions/Mechanisms in Organic Chemistry](https://www.youtube.com/watch?v=o-mHSTqwwzg) — It contrasts fishhook arrows with full arrows and the conditions that give a radical away (light, peroxides, NBS), so you have a checklist for sorting a mixed set.
 

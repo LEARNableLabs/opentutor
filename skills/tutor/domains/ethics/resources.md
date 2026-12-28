@@ -11,7 +11,7 @@
 - **MIT OpenCourseWare: 24.231 Ethics** — https://ocw.mit.edu/courses/24-231-ethics-fall-2009/ — Complete course materials including lecture notes, readings, and assignments. Intermediate/advanced level.
 - **Yale Open Courses: Justice with Michael Sandel (Phil 181)** — https://oyc.yale.edu/political-science/plsc-118 — Famous course on justice and ethics. Video lectures, transcripts, readings. Very accessible and engaging.
 - **Coursera: Introduction to Philosophy (University of Edinburgh)** — https://www.coursera.org/learn/philosophy — Weeks 3-4 cover ethics. Free to audit.
-- **edX: Justice (Harvard, Michael Sandel)** — https://www.edx.org/course/justice — Same material as Yale course, different platform.
+- **edX: Justice (Harvard, Michael Sandel)** — Same material as Yale course, different platform.
 
 ### Primary Texts (read with guidance)
 All three are challenging but essential for intermediate students:
@@ -49,7 +49,7 @@ All three are challenging but essential for intermediate students:
 - **Wireless Philosophy (Wi-Phi)** — https://www.wi-phi.com
   - Short (5-8 min) animated videos by professional philosophers
   - Kant's Categorical Imperative:
-  - Aristotle's Virtue Ethics: https://www.wi-phi.com/video/aristotles-virtue-ethics
+  - Aristotle's Virtue Ethics:
   - Moral Disagreement:
   - The Repugnant Conclusion:
 

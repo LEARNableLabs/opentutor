@@ -48,8 +48,7 @@
       "difficulty": 2,
       "type": "mini-lesson",
       "resources": [
-        "https://plato.stanford.edu/entries/justice-distributive/",
-        "https://www.edx.org/course/justice"
+        "https://plato.stanford.edu/entries/justice-distributive/"
       ],
       "status": "pending"
     },
@@ -168,8 +167,7 @@
       "difficulty": 4,
       "type": "question",
       "resources": [
-        "https://plato.stanford.edu/entries/feminism-autonomy/",
-        "https://www.edx.org/course/justice"
+        "https://plato.stanford.edu/entries/feminism-autonomy/"
       ],
       "status": "pending"
     },
@@ -284,8 +282,7 @@
       "difficulty": 3,
       "type": "question",
       "resources": [
-        "https://plato.stanford.edu/entries/justice-distributive/",
-        "https://www.edx.org/course/justice"
+        "https://plato.stanford.edu/entries/justice-distributive/"
       ],
       "status": "pending"
     },
@@ -374,8 +371,7 @@
       "difficulty": 4,
       "type": "question",
       "resources": [
-        "https://plato.stanford.edu/entries/euthanasia-voluntary/",
-        "https://www.edx.org/course/justice"
+        "https://plato.stanford.edu/entries/euthanasia-voluntary/"
       ],
       "status": "pending"
     },

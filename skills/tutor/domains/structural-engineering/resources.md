@@ -154,7 +154,7 @@
 - **Frei Otto's tensile structures** — German architect-engineer who pioneered lightweight membrane structures. His hanging chain models found optimal compression forms (inverted = tension structures).
 
 - **Antonio Gaudí's funicular models** — Gaudí used weighted strings to find optimal arch shapes for the Sagrada Família. Pure geometry derived from physical forces.
-  - Resource: https://calatravasantiago.wordpress.com/2011/04/05/gaudi-and-his-use-of-catenary-curve/
+  - Resource:
 
 ### Extreme Engineering
 

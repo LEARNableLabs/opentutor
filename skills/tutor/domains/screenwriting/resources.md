@@ -47,7 +47,7 @@
   - Best for: Iterative development approach (pitch → outline → draft)
 
 - **UCLA — TV Writing Course**
-  - https://r.summer.ucla.edu/pdf/2019_FTVSI_Syllabus_TVWriting.pdf
+
   - Covers: One-hour and half-hour dramatic structure, A/B/C storylines, TV-specific beats
   - Best for: Students interested in television writing (different from feature structure)
 

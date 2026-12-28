@@ -230,7 +230,7 @@
 
 ### For Machine Learning on Graphs
 - **PyTorch Geometric** — graph neural networks
-- **DGL (Deep Graph Library)** — https://www.dgl.ai/
+- **DGL (Deep Graph Library)**
 - **NetworkX** — feature engineering for traditional ML
 
 ## Recommended Learning Path Supplements

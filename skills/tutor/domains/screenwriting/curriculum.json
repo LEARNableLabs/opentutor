@@ -154,8 +154,7 @@
       "difficulty": 2,
       "type": "question",
       "resources": [
-        "https://courses.videoschool.com/p/screenwriting",
-        "https://r.summer.ucla.edu/pdf/2019_FTVSI_Syllabus_TVWriting.pdf"
+        "https://courses.videoschool.com/p/screenwriting"
       ],
       "status": "pending"
     },
@@ -205,9 +204,7 @@
       "concepts": ["A-story vs B-story", "thematic subplot", "relationship subplot", "parallel narrative"],
       "difficulty": 3,
       "type": "mini-lesson",
-      "resources": [
-        "https://r.summer.ucla.edu/pdf/2019_FTVSI_Syllabus_TVWriting.pdf"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {

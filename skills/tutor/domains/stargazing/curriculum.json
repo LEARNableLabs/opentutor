@@ -327,7 +327,6 @@
       "type": "resource-drop",
       "resources": [
         "https://www.skyandtelescope.com/astronomy-resources/how-professional-astronomers-observe/",
-        "https://public.nrao.edu/telescopes/",
         "https://www.eso.org/public/teles-instr/"
       ],
       "status": "pending"

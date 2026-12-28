@@ -58,9 +58,7 @@
       "concepts": ["museum conservation", "commercial practice", "artistic taxidermy", "rogue taxidermy"],
       "difficulty": 2,
       "type": "question",
-      "resources": [
-        "https://www.taxidermy.net/forum/"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {

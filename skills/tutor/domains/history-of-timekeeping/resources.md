@@ -66,7 +66,7 @@
 
 - **Atomic Clock Visualizations**
   - https://www.nist.gov/pml/time-and-frequency-division — NIST Time and Frequency Division (current research, webcam of atomic clocks)
-  - https://www.ptb.de/cms/en.html — PTB (Germany) atomic clock research
+  — PTB (Germany) atomic clock research
   - Bureau International des Poids et Mesures (international time coordination)
 
 - **GPS & Relativity Calculators**
