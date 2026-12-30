@@ -155,33 +155,49 @@ function listColumns(prefix) {
 const LINK_LABEL = String.raw`\[((?:\\.|[^\]\\])+)\]`;
 const LINK_TITLE = String.raw`(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\((?:\\.|[^()\\])*\))`;
 
+const LIST_PREFIX = /^([ \t]*(?:[-*+]|\d+[.)])[ \t]+)/;
+const EMPTY_LABEL = /^(?:\*{0,2}(?:url|website|resource|link|access):?\*{0,2}):?[ \t]*$/i;
+
 /** Unlink a dead-only resource row while retaining its name and explanatory text. */
 export function removeDeadMarkdownLinks(text, cache) {
   return text.split('\n').flatMap((line, index, lines) => {
     const urls = extractUrls(line);
     // Mixed live/unknown rows and prose need manual review rather than collateral removal.
     if (!/^\s*[-*+|\d]/.test(line) || !urls.length || !urls.every((u) => isDead(cache, u))) return [line];
-    let out = line;
-    for (const url of urls) {
+    const cr = line.endsWith('\r') ? '\r' : '';
+    const raw = cr ? line.slice(0, -1) : line;
+    const prefix = raw.match(LIST_PREFIX)?.[1] ?? '';
+    let body = raw.slice(prefix.length);
+    for (const url of [...new Set(urls)].sort((a, b) => b.length - a.length)) {
       const literal = url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const link = new RegExp(String.raw`${LINK_LABEL}\([ \t]*(?:<${literal}>|${literal})(?:[ \t]+${LINK_TITLE})?[ \t]*\)`, 'g');
-      out = out.replace(link, '$1')
+      const trailingLeadIn = new RegExp(String.raw`(?<=[.!?])[ \t]+(?:See|Access|Available at):?[ \t]+${literal}(?=[ \t]*$)`, 'gi');
+      body = body.replace(link, '$1')
+        .replace(trailingLeadIn, '')
         .replaceAll(`<${url}>`, '')
         .replaceAll(` (${url})`, '')
         .replaceAll(`: ${url})`, ')')
+        .replaceAll(`**${url}**`, '')
+        .replaceAll(`, ${url}**`, '**')
+        .replaceAll(`: ${url}`, '')
         .replaceAll(` — ${url}`, '')
         .replaceAll(` - ${url}`, '')
         .replaceAll(url, '');
     }
-    if (!/^[ \t]*(?:[-*+]|\d+[.)])[ \t]*\r?$/.test(out)) return [out.trimEnd()];
+    if (prefix) {
+      // Removing a URL that led a bullet can leave a leading separator (" — Note", " - Note", ": Note").
+      body = body.replace(/^[ \t]*(?:[—–:-])[ \t]+/, '').trimEnd();
+    } else {
+      body = body.trimEnd();
+    }
+    if (!prefix || (body.trim() && !EMPTY_LABEL.test(body.trim()))) return [prefix + body + cr];
 
     // Keep the item's place when its content continues on an indented line.
-    const prefix = line.match(/^[ \t]*(?:[-*+]|\d+[.)])[ \t]+/)?.[0];
     let next = index + 1;
     while (next < lines.length && !lines[next].trim()) next++;
     const indent = lines[next]?.match(/^[ \t]*/)[0] ?? '';
-    return prefix && listColumns(indent) >= listColumns(prefix)
-      ? [prefix + 'Unavailable resource' + (line.endsWith('\r') ? '\r' : '')] : [];
+    return listColumns(indent) >= listColumns(prefix)
+      ? [prefix + 'Unavailable resource' + cr] : [];
   }).join('\n');
 }
 

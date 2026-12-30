@@ -158,3 +158,82 @@ it.each([
 it('still trims prose delimiters when an angle bracket is never closed', () => {
   expect(extractUrls('(a <https://example.org/a) b')).toEqual(['https://example.org/a']);
 });
+
+// #683: URLs containing apostrophes, SICI DOI `<...>` segments, or sitting inside bold spans
+// must be extracted whole without swallowing closing Markdown emphasis delimiters.
+it.each([
+  [
+    "- 📄 [Hund's Rule \\(LibreTexts\\)](https://chem.libretexts.org/02%3A_Atomic_Structure/2.36%3A_Hund's_Rule) — notes",
+    "https://chem.libretexts.org/02%3A_Atomic_Structure/2.36%3A_Hund's_Rule",
+  ],
+  [
+    "Source: https://en.wikipedia.org/wiki/Goodhart's_law",
+    "https://en.wikipedia.org/wiki/Goodhart's_law",
+  ],
+  [
+    "- https://www.researchgate.net/publication/318041820_'Narrative_Discourse'_Theory",
+    "https://www.researchgate.net/publication/318041820_'Narrative_Discourse'_Theory",
+  ],
+  [
+    "See 'https://example.org/Hund's_Rule'.",
+    "https://example.org/Hund's_Rule",
+  ],
+  [
+    "('[Guide](https://example.org/a)')",
+    'https://example.org/a',
+  ],
+])('keeps apostrophes inside URLs while trimming wrapping single quotes (%s)', (text, url) => {
+  expect(extractUrls(text)).toEqual([url]);
+});
+
+it('keeps SICI DOI angle-bracket segments whole without swallowing HTML tags (#683)', () => {
+  const sici = 'https://doi.org/10.1002/(SICI)1234-981X(199707)5:3<305::AID-EURO184>3.0.CO;2-4';
+  expect(extractUrls(sici)).toEqual([sici]);
+  expect(extractUrls(`- **Strathern (1997)** — notes. ${sici}`)).toEqual([sici]);
+  expect(plan(sici).url).toBe('https://doi.org/api/handles/10.1002/(SICI)1234-981X(199707)5:3%3C305::AID-EURO184%3E3.0.CO;2-4');
+  // HTML tags after a DOI or ordinary URL still terminate the URL.
+  expect(extractUrls('<p>https://doi.org/10.1002/abc</p>')).toEqual(['https://doi.org/10.1002/abc']);
+  expect(extractUrls('https://doi.org/10.1002/abc<br>next')).toEqual(['https://doi.org/10.1002/abc']);
+});
+
+it.each([
+  [
+    '- **Stanford Encyclopedia of Philosophy, "Prisoner\'s Dilemma", https://plato.stanford.edu/entries/prisoner-dilemma/** — game theory',
+    'https://plato.stanford.edu/entries/prisoner-dilemma/',
+  ],
+  [
+    '- **Petigura et al. 2013, https://doi.org/10.1073/pnas.1319909110** — planets.',
+    'https://doi.org/10.1073/pnas.1319909110',
+  ],
+  [
+    '- **See [Guide](https://example.test/guide?filter=*)** — notes.',
+    'https://example.test/guide?filter=*',
+  ],
+  [
+    '- (See **https://example.test/a**).',
+    'https://example.test/a',
+  ],
+  [
+    '- **https://example.test/a**',
+    'https://example.test/a',
+  ],
+  [
+    '- _https://example.test/a_',
+    'https://example.test/a',
+  ],
+  [
+    '- **([Manual](https://example.test/manual?))**',
+    'https://example.test/manual?',
+  ],
+  [
+    '* https://example.test/search?q=*',
+    'https://example.test/search?q=*',
+  ],
+  [
+    '- foo_bar https://example.test/a_b_',
+    'https://example.test/a_b_',
+  ],
+])('strips only unclosed Markdown emphasis around URLs (%s)', (text, url) => {
+  expect(extractUrls(text)).toEqual([url]);
+});
+
