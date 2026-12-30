@@ -71,6 +71,13 @@ async function showGreeting() {
 
 function welcomeCourse({ slug, topic, completed, total, next, inFlight }, lead) {
   const item = document.createElement('li');
+  const pct = Number.isFinite(completed) && Number.isFinite(total) && total > 0
+    ? Math.max(0, Math.min(100, Math.round((completed / total) * 100)))
+    : null;
+  if (pct !== null) {
+    item.dataset.progress = String(pct);
+    item.style?.setProperty?.('--course-progress', `${pct}%`);
+  }
   const about = document.createElement('div');
   const name = document.createElement('strong');
   name.textContent = topic.split(/\s+[—–]\s+/)[0]; // "Amateur radio — propagation, …" is "Amateur radio"

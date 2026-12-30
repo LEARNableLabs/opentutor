@@ -1,7 +1,7 @@
 import {
   $, storage, LESSON_DRAFTS, storedLessonDrafts, lessonDrafts, rememberLessonDraft,
   streamLesson, appendToBubble, md, bindGlossary, fitBubbles, formatSlug, escapeHTML,
-  submitsOnEnter, counted, plural, TURN_LIMIT, tooLong, speakerPrefix, autoResizeField,
+  submitsOnEnter, counted, plural, TURN_LIMIT, tooLong, speakerPrefix, autoResizeField, updateCharCounter,
 } from './state.js';
 import { attachVoiceInput } from '../voice-input.js';
 import { attachPreview } from '../resource-preview.js';
@@ -19,6 +19,18 @@ let recoveryDraft;
 let recoveryUnavailable = false;
 let answerRequest;
 let answerPicker = null;
+
+const syncLessonInput = (el = $('#lesson-input')) => {
+  autoResizeField(el);
+  updateCharCounter(el, $('#lesson-char-count'));
+};
+
+function updateLessonHistorySummary() {
+  const summary = $('#lesson-history-summary');
+  if (!summary) return;
+  const count = $('#lesson-conversation')?.children?.length || 0;
+  summary.textContent = count > 0 ? `Earlier turns (${count})` : 'Earlier turns';
+}
 
 $('#btn-next').addEventListener('click', () => startLesson());
 $('#btn-review').addEventListener('click', () => {
@@ -127,7 +139,7 @@ for (const [view, id] of Object.entries(companionIds)) {
 const lessonInput = $('#lesson-input');
 if (lessonInput) {
   lessonInput.addEventListener('input', () => {
-    autoResizeField(lessonInput);
+    syncLessonInput(lessonInput);
     if (lessonInput.value.trim()) companion(null);
     saveLessonInput();
   });
@@ -142,11 +154,11 @@ if (lessonInput) {
 // #25: dictated text counts as typed: the companion steps back and the lesson draft is kept.
 ctx.lessonVoice = attachVoiceInput({
   view: window, field: $('#lesson-input'), button: $('#btn-lesson-voice'), status: $('#lesson-voice-status'),
-  onText: () => { autoResizeField($('#lesson-input')); companion(null); saveLessonInput(); },
+  onText: () => { syncLessonInput(); companion(null); saveLessonInput(); },
 });
 ctx.chatVoice = attachVoiceInput({
   view: window, field: $('#chat-input'), button: $('#btn-chat-voice'), status: $('#chat-voice-status'),
-  onText: () => { autoResizeField($('#chat-input')); companion(null, 'chat'); },
+  onText: () => { autoResizeField($('#chat-input')); updateCharCounter($('#chat-input'), $('#chat-char-count')); companion(null, 'chat'); },
 });
 function stopVoice() {
   ctx.lessonVoice.stop();
@@ -437,7 +449,7 @@ async function startLesson({ reviewTopic } = {}) {
   showOptions(null);
   $('#lesson-input-area').classList.add('hidden');
   $('#lesson-input').value = '';
-  autoResizeField($('#lesson-input'));
+  syncLessonInput();
   setLessonRequestPending(false);
   $('#lesson-meta').textContent = '';
   $('#lesson-progress').textContent = '';
@@ -450,6 +462,7 @@ async function startLesson({ reviewTopic } = {}) {
   $('#lesson-conversation').replaceChildren();
   $('#lesson-history').open = false;
   $('#lesson-history').classList.add('hidden');
+  updateLessonHistorySummary();
   $('#lesson-loading-detail').textContent = 'The tutor is planning your questions. This can take a few seconds.';
   // #469: move off the starting control before it is disabled or hidden.
   loading.classList.remove('hidden');
@@ -474,7 +487,7 @@ async function startLesson({ reviewTopic } = {}) {
       $('#lesson-area').classList.remove('hidden');
       $('#lesson-input-area').classList.remove('hidden');
       $('#lesson-input').value = isControlCommand(draft.text) ? '' : draft.text;
-      autoResizeField($('#lesson-input'));
+      syncLessonInput();
       showAnswerRecovery(draft);
       await checkInterruptedAnswer();
       return current() ? 'opened' : null;
@@ -540,6 +553,7 @@ function restoreEarlierTurns({ earlier, linkResources } = {}) {
   }
   $('#lesson-history').open = false;
   $('#lesson-history').classList.toggle('hidden', !history.children.length);
+  updateLessonHistorySummary();
 }
 
 function showLessonStep(data, confidence) {
@@ -805,7 +819,7 @@ async function checkInterruptedAnswer() {
       showAnswerRecovery(null);
       const restoredText = isControlCommand(text) ? '' : text;
       if (isControlCommand($('#lesson-input').value)) $('#lesson-input').value = '';
-      autoResizeField($('#lesson-input'));
+      syncLessonInput();
       rememberLessonDraft(topic, restoredText.trim() ? { ...question, text: restoredText, ...lessonRating() } : null, draft);
       status.textContent = submitted ? 'Your answer did not go through. You can send it again.' : 'Draft restored.';
       setLessonRequestPending(false);
@@ -868,10 +882,11 @@ function applyLessonAnswer(topic, answer, data, draft, pickerAtSend = $('#active
     appendLessonMsg('student', answer, history);
   }
   $('#lesson-history').classList.remove('hidden');
+  updateLessonHistorySummary();
   if (draft.deeper) $('#lesson-history').open = false; // #464: only the new question belongs in view
   rememberLessonDraft(topic, null, draft);
   $('#lesson-input').value = '';
-  autoResizeField($('#lesson-input'));
+  syncLessonInput();
   $('#lesson-status').textContent = '';
   setLessonNote('');
   showAnswerRecovery(null);
@@ -901,7 +916,7 @@ function applyLessonAnswer(topic, answer, data, draft, pickerAtSend = $('#active
       }
     }
     if (Array.isArray(data.nextTopics)) {
-      showCourseSuggestions(data.nextTopics, data.reply && data.message);
+      showCourseSuggestions(data.nextTopics, data.reply && data.message, debrief);
       loadProgress().catch(() => {});
     } else if (data.skipped) {
       if (data.warning) $('#lesson-status').textContent = data.warning;
@@ -968,7 +983,7 @@ async function sendLessonAnswer(text, choice = null) {
       // #514: Keep the original question available without moving the disclosure into lesson history.
       rememberLessonDraft(topic, null, draft);
       input.value = '';
-      autoResizeField(input);
+      syncLessonInput(input);
       clearLessonPreview();
       companion(null);
       status.textContent = data.reply;
@@ -1011,7 +1026,7 @@ function showOptions(options) {
     option.textContent = text;
     option.addEventListener('click', () => {
       $('#lesson-input').value = text;
-      autoResizeField($('#lesson-input'));
+      syncLessonInput();
       return sendLessonAnswer(text, choice);
     });
     return option;
@@ -1146,13 +1161,28 @@ function appendLessonVideo(container, { kind, id, start, caption }) {
   container.appendChild(card);
 }
 
-function showCourseSuggestions(topics = [], message) {
-  if (!topics.length && !message) return;
+function createDebriefButton(debriefRecord) {
+  // Hand back to OpenTutor's Advisor/Tutor thread to debrief how the class went or adjust what's next.
+  const debriefBtn = document.createElement('button');
+  debriefBtn.type = 'button';
+  debriefBtn.className = 'secondary lesson-debrief-btn';
+  debriefBtn.textContent = 'Check in with Tutor';
+  debriefBtn.addEventListener('click', () => {
+    ctx.lastDebrief = debriefRecord;
+    ctx.debriefSent = Boolean(debriefRecord.sent);
+    ctx.showChatContext?.();
+    ctx.openTool?.('chat', debriefBtn);
+  });
+  return debriefBtn;
+}
+
+function showCourseSuggestions(topics = [], message, debrief = null) {
+  if (!topics.length && !message && !debrief) return;
   // #213: the next courses stay beside the closing feedback in the current-question panel.
   const summary = document.createElement('div');
   summary.className = 'lesson-celebration';
   const label = document.createElement('strong');
-  label.textContent = [message, topics.length && 'Continue with'].filter(Boolean).join(' ');
+  label.textContent = [message, topics.length && 'Continue with'].filter(Boolean).join(' ') || 'Course complete.';
   summary.appendChild(label);
   for (const { slug, topic } of topics) {
     const button = document.createElement('button');
@@ -1165,6 +1195,7 @@ function showCourseSuggestions(topics = [], message) {
     });
     summary.appendChild(button);
   }
+  if (debrief) summary.appendChild(createDebriefButton(debrief));
   $('#lesson-prompt').appendChild(summary);
 }
 
@@ -1276,18 +1307,7 @@ function showCelebration(topic, warning, teacher = null, debrief = null, activat
     });
     summary.appendChild(remindBtn);
   }
-  // Hand back to OpenTutor's Advisor/Tutor thread to debrief how the class went or adjust what's next.
-  const debriefBtn = document.createElement('button');
-  debriefBtn.type = 'button';
-  debriefBtn.className = 'secondary lesson-debrief-btn';
-  debriefBtn.textContent = 'Check in with Tutor';
-  debriefBtn.addEventListener('click', () => {
-    ctx.lastDebrief = debriefRecord;
-    ctx.debriefSent = Boolean(debriefRecord.sent);
-    ctx.showChatContext?.();
-    ctx.openTool?.('chat', debriefBtn);
-  });
-  summary.appendChild(debriefBtn);
+  summary.appendChild(createDebriefButton(debriefRecord));
   $('#lesson-prompt').appendChild(summary);
 
   if (warning) return;

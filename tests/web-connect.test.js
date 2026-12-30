@@ -3186,3 +3186,127 @@ it('does not record an interrupted answer recovery as global Tutor debrief after
   expect($('#chat-debrief-prompts').classList.contains('hidden')).toBe(true);
 });
 
+it('shows approaching-limit char counters on lesson and chat composers and clears them on send (#687)', async () => {
+  const html = fs.readFileSync(new URL('../public/learn.html', import.meta.url), 'utf8');
+  expect(html).toContain('Enter to send · Shift+Enter for new line');
+  expect(html).toContain('id="lesson-char-count"');
+  expect(html).toContain('id="chat-char-count"');
+
+  const { $ } = frontend((url, init) => {
+    if (url === '/api/lesson') {
+      const body = JSON.parse(init.body);
+      if (body.answer) return [200, { ...LESSON_START, step: 1, reply: 'Next question.' }];
+      return [200, LESSON_START];
+    }
+    if (url === '/api/chat') return [200, { reply: 'Got it.' }];
+    return null;
+  });
+  await settle();
+  $('#active-topic').value = 'demo';
+  await $('#btn-next').click();
+  await settle();
+
+  const lessonInput = $('#lesson-input');
+  const lessonCount = $('#lesson-char-count');
+  lessonInput.value = 'a'.repeat(3199);
+  lessonInput.dispatch('input');
+  expect(lessonCount.classList.contains('hidden')).toBe(true);
+
+  lessonInput.value = 'a'.repeat(3200);
+  lessonInput.dispatch('input');
+  expect(lessonCount.classList.contains('hidden')).toBe(false);
+  expect(lessonCount.textContent).toBe('3,200 / 4,000');
+  expect(lessonCount.classList.contains('is-over-limit')).toBe(false);
+
+  lessonInput.value = 'a'.repeat(4001);
+  lessonInput.dispatch('input');
+  expect(lessonCount.textContent).toBe('4,001 / 4,000');
+  expect(lessonCount.classList.contains('is-over-limit')).toBe(true);
+
+  lessonInput.value = 'a'.repeat(3500);
+  lessonInput.dispatch('input');
+  await $('#btn-lesson-answer').click();
+  await settle();
+  expect(lessonCount.classList.contains('hidden')).toBe(true);
+  expect(lessonCount.textContent).toBe('');
+
+  // Chat composer mirrors the same threshold and clears after sending.
+  await $('#btn-ask').click();
+  await settle();
+  const chatInput = $('#chat-input');
+  const chatCount = $('#chat-char-count');
+  chatInput.value = 'b'.repeat(3300);
+  chatInput.dispatch('input');
+  expect(chatCount.classList.contains('hidden')).toBe(false);
+  expect(chatCount.textContent).toBe('3,300 / 4,000');
+
+  await $('#btn-send').click();
+  await settle();
+  expect(chatCount.classList.contains('hidden')).toBe(true);
+  expect(chatCount.textContent).toBe('');
+});
+
+it('displays earlier turn counts in #lesson-history-summary and resets them on a new lesson (#687)', async () => {
+  const { $ } = frontend((url, init) => {
+    if (url === '/api/lesson') {
+      const body = JSON.parse(init.body);
+      if (body.answer) return [200, { ...LESSON_START, step: 1, reply: 'Second question.' }];
+      if (body.topicSlug === 'beta') return [200, { ...LESSON_START, lessonId: 'B1', reply: 'Beta Q1.' }];
+      return [200, LESSON_START];
+    }
+    return null;
+  });
+  await settle();
+  $('#active-topic').value = 'demo';
+  await $('#btn-next').click();
+  await settle();
+  expect($('#lesson-history-summary').textContent).toBe('Earlier turns');
+
+  $('#lesson-input').value = 'First answer.';
+  await $('#btn-lesson-answer').click();
+  await settle();
+  expect($('#lesson-history-summary').textContent).toBe('Earlier turns (2)');
+
+  $('#active-topic').value = 'beta';
+  await $('#btn-next').click();
+  await settle();
+  expect($('#lesson-history-summary').textContent).toBe('Earlier turns');
+});
+
+it('renders Check in with Tutor on final-course completion even with empty nextTopics and attaches welcome card progress (#687)', async () => {
+  const { $ } = frontend((url, init) => {
+    if (url === '/api/user') return [200, { hasProfile: true, onboarded: true, welcome: WELCOME }];
+    if (url === '/api/progress') return [200, { active_topics: ['game-theory'] }];
+    if (url === '/api/lesson') {
+      const body = JSON.parse(init.body);
+      if (body.answer) return [200, { ...LESSON_START, done: true, nextTopics: [], reply: 'Course finished!' }];
+      return [200, { ...LESSON_START, teacher: { name: 'Dr. Elena Rostova', role: 'Game Theory Teacher' } }];
+    }
+    return null;
+  });
+  await settle();
+
+  // Welcome course cards expose progress percentages without adding child DOM nodes.
+  const [first, second] = $('#welcome-courses').children;
+  expect(first.dataset.progress).toBe('7');
+  expect(second.dataset.progress).toBe('0');
+
+  await first.children[1].click();
+  await settle();
+  $('#lesson-input').value = 'Final course answer.';
+  await $('#btn-lesson-answer').click();
+  await settle();
+
+  const celebration = $('#lesson-prompt').children.find((n) => n.className === 'lesson-celebration');
+  expect(celebration).toBeDefined();
+  expect(celebration.children[0].textContent).toBe('Course complete.');
+  const debriefBtn = celebration.children.find((n) => n.textContent === 'Check in with Tutor');
+  expect(debriefBtn).toBeDefined();
+
+  await debriefBtn.click();
+  await settle();
+  expect($('#view-chat').open).toBe(true);
+  expect($('#chat-context').textContent).toContain('Just finished Game Theory');
+  expect($('#chat-debrief-prompts').classList.contains('hidden')).toBe(false);
+});
+

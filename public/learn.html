@@ -94,7 +94,7 @@
               </div>
               <p id="lesson-note" class="dim"></p>
               <details id="lesson-history" class="hidden">
-                <summary>Earlier turns</summary>
+                <summary id="lesson-history-summary">Earlier turns</summary>
                 <div id="lesson-conversation"></div>
               </details>
               <div id="lesson-prompt" tabindex="-1" aria-live="polite"></div>
@@ -112,6 +112,10 @@
                   <!-- #25: shown by voice-input.js only where the browser can recognise speech. -->
                   <button type="button" id="btn-lesson-voice" class="secondary voice-button hidden" aria-label="Dictate your answer" title="Dictate your answer" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
                   <button id="btn-lesson-answer" class="primary">Send</button>
+                </div>
+                <div class="composer-meta">
+                  <span class="composer-shortcut-hint">Enter to send · Shift+Enter for new line</span>
+                  <span id="lesson-char-count" class="composer-char-count hidden"></span>
                 </div>
                 <p id="lesson-voice-status" class="voice-status" role="status"></p>
                 <div id="answer-options" class="hidden" role="group" aria-label="Suggested answers"></div>
@@ -296,6 +300,10 @@
           <textarea id="chat-input" rows="1" placeholder="Ask me anything" aria-label="Your message" disabled></textarea>
           <button type="button" id="btn-chat-voice" class="secondary voice-button hidden" aria-label="Dictate your message" title="Dictate your message" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
           <button id="btn-send" class="primary" disabled>Send</button>
+        </div>
+        <div class="composer-meta">
+          <span class="composer-shortcut-hint">Enter to send · Shift+Enter for new line</span>
+          <span id="chat-char-count" class="composer-char-count hidden"></span>
         </div>
         <p id="chat-voice-status" class="voice-status" role="status"></p>
       </dialog>
