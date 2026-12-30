@@ -1,7 +1,7 @@
 import {
   $, storage, LESSON_DRAFTS, storedLessonDrafts, lessonDrafts, rememberLessonDraft,
   streamLesson, appendToBubble, md, bindGlossary, fitBubbles, formatSlug, escapeHTML,
-  submitsOnEnter, counted, plural, TURN_LIMIT, tooLong, speakerPrefix,
+  submitsOnEnter, counted, plural, TURN_LIMIT, tooLong, speakerPrefix, autoResizeField,
 } from './state.js';
 import { attachVoiceInput } from '../voice-input.js';
 import { attachPreview } from '../resource-preview.js';
@@ -18,6 +18,7 @@ let topicPicked = false;
 let recoveryDraft;
 let recoveryUnavailable = false;
 let answerRequest;
+let answerPicker = null;
 
 $('#btn-next').addEventListener('click', () => startLesson());
 $('#btn-review').addEventListener('click', () => {
@@ -126,6 +127,7 @@ for (const [view, id] of Object.entries(companionIds)) {
 const lessonInput = $('#lesson-input');
 if (lessonInput) {
   lessonInput.addEventListener('input', () => {
+    autoResizeField(lessonInput);
     if (lessonInput.value.trim()) companion(null);
     saveLessonInput();
   });
@@ -140,11 +142,11 @@ if (lessonInput) {
 // #25: dictated text counts as typed: the companion steps back and the lesson draft is kept.
 ctx.lessonVoice = attachVoiceInput({
   view: window, field: $('#lesson-input'), button: $('#btn-lesson-voice'), status: $('#lesson-voice-status'),
-  onText: () => { companion(null); saveLessonInput(); },
+  onText: () => { autoResizeField($('#lesson-input')); companion(null); saveLessonInput(); },
 });
 ctx.chatVoice = attachVoiceInput({
   view: window, field: $('#chat-input'), button: $('#btn-chat-voice'), status: $('#chat-voice-status'),
-  onText: () => companion(null, 'chat'),
+  onText: () => { autoResizeField($('#chat-input')); companion(null, 'chat'); },
 });
 function stopVoice() {
   ctx.lessonVoice.stop();
@@ -423,6 +425,8 @@ async function startLesson({ reviewTopic } = {}) {
   };
   ctx.activeTopicSlug = slug;
   ctx.lessonActive = false;
+  ctx.lastDebrief = null;
+  ctx.debriefSent = false;
   showAnswerRecovery(null);
   $('#btn-lesson-recover').disabled = false;
   $('#lesson-input').readOnly = false;
@@ -433,6 +437,7 @@ async function startLesson({ reviewTopic } = {}) {
   showOptions(null);
   $('#lesson-input-area').classList.add('hidden');
   $('#lesson-input').value = '';
+  autoResizeField($('#lesson-input'));
   setLessonRequestPending(false);
   $('#lesson-meta').textContent = '';
   $('#lesson-progress').textContent = '';
@@ -469,6 +474,7 @@ async function startLesson({ reviewTopic } = {}) {
       $('#lesson-area').classList.remove('hidden');
       $('#lesson-input-area').classList.remove('hidden');
       $('#lesson-input').value = isControlCommand(draft.text) ? '' : draft.text;
+      autoResizeField($('#lesson-input'));
       showAnswerRecovery(draft);
       await checkInterruptedAnswer();
       return current() ? 'opened' : null;
@@ -751,6 +757,7 @@ function clearLessonPreview() {
 function showAnswerRecovery(draft, unavailable = false) {
   recoveryDraft = draft;
   recoveryUnavailable = unavailable;
+  if (!draft) answerPicker = null;
   const button = $('#btn-lesson-recover');
   button.textContent = unavailable ? 'Open current lesson' : 'Check answer';
   button.classList.toggle('hidden', !draft);
@@ -773,6 +780,7 @@ async function checkInterruptedAnswer() {
     const { lessonId, step, revision, text, submitted, confidence } = draft;
     const question = { lessonId, step, ...(revision && { revision }) };
     const submittedAnswer = draft.action || text;
+    const pickerAtSend = answerPicker ?? $('#active-topic').value;
     // #194: check the claimed step without resending the turn. The next Send still
     // has to win the server's turn claim if another tab answers in the meantime.
     const data = await streamLesson({ topicSlug: topic, ...question, recover: true, ...(submitted && { answer: submittedAnswer }) });
@@ -797,6 +805,7 @@ async function checkInterruptedAnswer() {
       showAnswerRecovery(null);
       const restoredText = isControlCommand(text) ? '' : text;
       if (isControlCommand($('#lesson-input').value)) $('#lesson-input').value = '';
+      autoResizeField($('#lesson-input'));
       rememberLessonDraft(topic, restoredText.trim() ? { ...question, text: restoredText, ...lessonRating() } : null, draft);
       status.textContent = submitted ? 'Your answer did not go through. You can send it again.' : 'Draft restored.';
       setLessonRequestPending(false);
@@ -804,7 +813,7 @@ async function checkInterruptedAnswer() {
       return;
     }
     if (data.matched && (data.recovery === 'advanced' || data.recovery === 'finished')) {
-      applyLessonAnswer(topic, submittedAnswer, data, draft);
+      applyLessonAnswer(topic, submittedAnswer, data, draft, pickerAtSend);
       return;
     }
     showAnswerRecovery(draft, true);
@@ -848,7 +857,7 @@ function keepReadingPlace(place) {
   else if (top < 0) prompt.scrollIntoView({ block: 'start', behavior: 'instant' });
 }
 
-function applyLessonAnswer(topic, answer, data, draft) {
+function applyLessonAnswer(topic, answer, data, draft, pickerAtSend = $('#active-topic').value) {
   const place = readingPlace();
   const history = $('#lesson-conversation');
   const previous = $('#lesson-prompt').children[0];
@@ -862,6 +871,7 @@ function applyLessonAnswer(topic, answer, data, draft) {
   if (draft.deeper) $('#lesson-history').open = false; // #464: only the new question belongs in view
   rememberLessonDraft(topic, null, draft);
   $('#lesson-input').value = '';
+  autoResizeField($('#lesson-input'));
   $('#lesson-status').textContent = '';
   setLessonNote('');
   showAnswerRecovery(null);
@@ -878,6 +888,18 @@ function applyLessonAnswer(topic, answer, data, draft) {
     $('#lesson-input-area').classList.add('hidden');
     showOptions(null);
     showConfidence(false);
+    const teacher = ctx.activeTeacher?.slug === topic ? ctx.activeTeacher : null;
+    const samePicker = $('#active-topic').value === pickerAtSend;
+    let debrief = null;
+    if (!data.skipped) {
+      const completedTitle = data.lesson?.title || $('#lesson-meta').textContent || '';
+      debrief = { topic, title: completedTitle, teacherName: teacher?.name || '', sent: false };
+      if (samePicker) {
+        ctx.lastDebrief = debrief;
+        ctx.debriefSent = false;
+        ctx.showChatContext?.();
+      }
+    }
     if (Array.isArray(data.nextTopics)) {
       showCourseSuggestions(data.nextTopics, data.reply && data.message);
       loadProgress().catch(() => {});
@@ -885,7 +907,7 @@ function applyLessonAnswer(topic, answer, data, draft) {
       if (data.warning) $('#lesson-status').textContent = data.warning;
       loadProgress().catch(() => {});
     } else {
-      showCelebration(topic, data.warning, ctx.activeTeacher?.slug === topic ? ctx.activeTeacher : null);
+      showCelebration(topic, data.warning, teacher, debrief, samePicker);
     }
   } else {
     showLessonStep(data);
@@ -917,6 +939,8 @@ async function sendLessonAnswer(text, choice = null) {
   // Keep the draft until the committed reply is known (#364, #194).
   // Control actions (skip / go deeper) preserve any typed draft instead of replacing it with the command.
   const topic = ctx.activeTopicSlug;
+  const pickerAtSend = $('#active-topic').value;
+  answerPicker = pickerAtSend;
   const rated = !deeper && !skip && lessonRating();
   const typedDraft = action ? (isControlCommand(input.value) ? '' : input.value) : answer;
   const draft = {
@@ -944,13 +968,14 @@ async function sendLessonAnswer(text, choice = null) {
       // #514: Keep the original question available without moving the disclosure into lesson history.
       rememberLessonDraft(topic, null, draft);
       input.value = '';
+      autoResizeField(input);
       clearLessonPreview();
       companion(null);
       status.textContent = data.reply;
       setLessonRequestPending(false);
       return;
     }
-    applyLessonAnswer(topic, answer, data, draft);
+    applyLessonAnswer(topic, answer, data, draft, pickerAtSend);
     if (document.activeElement === status) focusLessonPrompt({ preventScroll: true });
   } catch (err) {
     if (current()) {
@@ -986,6 +1011,7 @@ function showOptions(options) {
     option.textContent = text;
     option.addEventListener('click', () => {
       $('#lesson-input').value = text;
+      autoResizeField($('#lesson-input'));
       return sendLessonAnswer(text, choice);
     });
     return option;
@@ -1151,7 +1177,13 @@ function setLessonNote(text, gate = null) {
   else delete note.dataset.gateId;
 }
 
-function showCelebration(topic, warning, teacher = null) {
+function showCelebration(topic, warning, teacher = null, debrief = null, activateDebrief = true) {
+  const debriefRecord = debrief || { topic, title: '', teacherName: teacher?.name || '', sent: false };
+  if (activateDebrief && ctx.lastDebrief !== debriefRecord) {
+    ctx.lastDebrief = debriefRecord;
+    ctx.debriefSent = Boolean(debriefRecord.sent);
+    ctx.showChatContext?.();
+  }
   const summary = document.createElement('div');
   summary.className = warning ? 'lesson-finished' : 'lesson-celebration';
   const status = document.createElement('span');
@@ -1162,7 +1194,7 @@ function showCelebration(topic, warning, teacher = null) {
   // #353, #364: the closing feedback and continuation belong together, even if the picker changed.
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'secondary';
+  button.className = warning ? 'secondary' : 'primary';
   button.textContent = 'Next lesson';
   button.addEventListener('click', () => {
     $('#active-topic').value = topic;
@@ -1250,12 +1282,10 @@ function showCelebration(topic, warning, teacher = null) {
   debriefBtn.className = 'secondary lesson-debrief-btn';
   debriefBtn.textContent = 'Check in with Tutor';
   debriefBtn.addEventListener('click', () => {
+    ctx.lastDebrief = debriefRecord;
+    ctx.debriefSent = Boolean(debriefRecord.sent);
+    ctx.showChatContext?.();
     ctx.openTool?.('chat', debriefBtn);
-    const contextEl = $('#chat-context');
-    if (contextEl) {
-      const courseName = formatSlug(topic);
-      contextEl.textContent = `Just finished a ${courseName} class${teacher?.name ? ` with ${teacher.name}` : ''} — ask questions, tell Tutor how it went, or adjust what's next.`;
-    }
   });
   summary.appendChild(debriefBtn);
   $('#lesson-prompt').appendChild(summary);

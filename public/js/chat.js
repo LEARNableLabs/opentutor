@@ -1,10 +1,20 @@
-import { $, md, fitBubbles, formatSlug, submitsOnEnter, speakerPrefix, TUTOR_CHAT_DRAFT } from './state.js';
+import { $, md, fitBubbles, formatSlug, submitsOnEnter, speakerPrefix, TUTOR_CHAT_DRAFT, autoResizeField } from './state.js';
 
 export function initChat(ctx) {
 // ── Chat view ───────────────────────────────────────────────
 
-$('#btn-send').addEventListener('click', sendChat);
-$('#chat-input').addEventListener('input', () => { if ($('#chat-input').value.trim()) ctx.companion(null, 'chat'); });
+const DEBRIEF_PROMPTS = [
+  'That clicked — make the next one harder',
+  'Explain that idea another way',
+  'Connect this to a real-world example',
+];
+
+$('#btn-send').addEventListener('click', () => sendChat());
+$('#chat-input').addEventListener('input', () => {
+  const input = $('#chat-input');
+  autoResizeField(input);
+  if (input.value.trim()) ctx.companion(null, 'chat');
+});
 $('#chat-input').addEventListener('keydown', (e) => {
   if (submitsOnEnter(e)) {
     e.preventDefault();
@@ -15,12 +25,43 @@ $('#chat-input').addEventListener('keydown', (e) => {
 // #460: the current question is carried through the existing history format. Unsent answers
 // and partial streamed replies stay on the lesson page.
 function chatContextLabel() {
+  if (!ctx.lessonActive && ctx.lastDebrief) {
+    const { topic, title, teacherName } = ctx.lastDebrief;
+    const courseName = formatSlug(topic);
+    const titlePart = title && !title.toLowerCase().includes(courseName.toLowerCase()) ? ` (${title})` : title ? ` — ${title}` : '';
+    const teacherPart = teacherName ? ` with ${teacherName}` : '';
+    return `Just finished ${courseName}${titlePart}${teacherPart} — ask questions, tell Tutor how it went, or adjust what's next.`;
+  }
   const slug = (ctx.lessonActive && ctx.activeTopicSlug) || $('#active-topic').value;
   if (!slug) return '';
   const step = ctx.lessonActive && Number.isInteger(ctx.lessonAt.step)
     ? $('#lesson-progress').textContent || `Step ${ctx.lessonAt.step + 1}` : '';
   const lesson = step && $('#lesson-meta').textContent;
   return [formatSlug(slug), lesson, step].filter(Boolean).join(' · ');
+}
+
+function renderDebriefPrompts() {
+  const box = $('#chat-debrief-prompts');
+  if (!box?.replaceChildren) return;
+  const show = Boolean(!ctx.lessonActive && ctx.lastDebrief && !ctx.debriefSent && canChat() && !chatSending);
+  if (!show) {
+    box.replaceChildren();
+    box.classList.add('hidden');
+    return;
+  }
+  const buttons = DEBRIEF_PROMPTS.map((text) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'chat-debrief-chip';
+    btn.textContent = text;
+    btn.addEventListener('click', () => {
+      if (document.activeElement === btn) $('#chat-input').focus({ preventScroll: true });
+      sendChat(text);
+    });
+    return btn;
+  });
+  box.replaceChildren(...buttons);
+  box.classList.remove('hidden');
 }
 
 function renderWorkstreamCards() {
@@ -73,6 +114,7 @@ function renderWorkstreamCards() {
 function showChatContext() {
   $('#chat-context').textContent = chatContextLabel();
   renderWorkstreamCards();
+  renderDebriefPrompts();
   restoreTutorChat();
 }
 
@@ -108,6 +150,7 @@ function renderChatAccess() {
   $('#btn-send').disabled = !allowed || chatSending;
   if (allowed && (focused === notice || focused === action)) $('#chat-input').focus({ preventScroll: true });
   if (!allowed) ctx.chatVoice.stop();
+  renderDebriefPrompts();
   ctx.showCompanion('chat');
 }
 
@@ -152,9 +195,10 @@ function restoreTutorChat() {
     }
   } catch { /* storage refused or malformed */ }
 }
-async function sendChat() {
+async function sendChat(overrideMessage) {
   const input = $('#chat-input');
-  const message = input.value.trim();
+  const override = typeof overrideMessage === 'string' ? overrideMessage : null;
+  const message = (override ?? input.value).trim();
   // One message at a time: Enter waits for the reply, as the disabled Send button does (#269).
   if (!message || !canChat() || chatSending) return;
 
@@ -164,18 +208,32 @@ async function sendChat() {
     role: 'user',
     content: `Current learning context: ${context}${question ? `\nCurrent question: ${question}` : ''}`.slice(0, 4000),
   }] : chatHistory;
+  const debriefTarget = !ctx.lessonActive && ctx.lastDebrief && !ctx.lastDebrief.sent ? ctx.lastDebrief : null;
+  if (debriefTarget) {
+    debriefTarget.sent = true;
+    ctx.debriefSent = true;
+  }
   ctx.companion('chat-thinking', 'chat'); // first: it takes room from the messages, which then scroll past it
   ctx.chatVoice.stop(); // #25: a late result must not refill the box
-  input.value = '';
+  if (override === null) {
+    input.value = '';
+    autoResizeField(input);
+  }
   if (document.activeElement === $('#btn-send')) input.focus({ preventScroll: true });
   const wasTrial = Number.isInteger(ctx.chatAccess.remaining);
   chatSending = true;
   $('#btn-send').disabled = true;
+  renderDebriefPrompts();
 
   const userMsg = appendChat('user', message, false);
   const typing = appendChat('assistant typing', 'Thinking...', true);
 
   let refused = false;
+  const restoreDebrief = () => {
+    if (!debriefTarget) return;
+    debriefTarget.sent = false;
+    if (ctx.lastDebrief === debriefTarget) ctx.debriefSent = false;
+  };
   try {
     const res = await fetch('/api/chat', {
       method: 'POST',
@@ -189,8 +247,9 @@ async function sendChat() {
         // Another tab or trial account can spend the last slot while a question is being written.
         // Keep the draft and show the action in Ask, without adding a failed turn to the thread.
         refused = true;
+        restoreDebrief();
         userMsg.remove();
-        if (!input.value) input.value = message;
+        if (override === null && !input.value) { input.value = message; autoResizeField(input); }
         const reason = Object.hasOwn(chatUnavailable, data.reason) ? data.reason : 'reconnect';
         ctx.keyStatusSeq++;
         setChatAccess({ reason });
@@ -204,6 +263,7 @@ async function sendChat() {
     if (data.course) offerCourse(data.course);
     if (data.lesson) offerLesson(data.lesson);
   } catch (err) {
+    restoreDebrief();
     typing.remove();
     appendChat('assistant', `Error: ${err.message}`);
   } finally {

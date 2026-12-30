@@ -2946,3 +2946,243 @@ it('highlights #lesson-note as a mastery-gate callout when lesson.gate is presen
   expect($('#lesson-note').classList.contains('lesson-note-gate')).toBe(false);
   expect($('#lesson-note').dataset.gateId).toBeUndefined();
 });
+
+it('uses multi-line textarea composers with auto-resize and keeps Shift+Enter from submitting (#685)', async () => {
+  const html = fs.readFileSync(new URL('../public/learn.html', import.meta.url), 'utf8');
+  expect(html).toMatch(/<textarea[^>]*id="lesson-input"[^>]*rows="1"/);
+  expect(html).toMatch(/<textarea[^>]*id="chat-input"[^>]*rows="1"/);
+
+  const { $, calls } = frontend((url) => url === '/api/lesson' ? [200, LESSON_START] : null);
+  await settle();
+  $('#active-topic').value = 'demo';
+  await $('#btn-next').click();
+  await settle();
+
+  const input = $('#lesson-input');
+  input.scrollHeight = 96;
+  input.value = 'Line one\nLine two';
+  input.dispatch('input');
+  expect(input.style.height).toBe('96px');
+
+  // Shift+Enter inserts a newline instead of sending the answer.
+  const preventDefault = vi.fn();
+  await input.dispatch('keydown', { key: 'Enter', shiftKey: true, preventDefault });
+  expect(preventDefault).not.toHaveBeenCalled();
+  expect(calls.filter((c) => c.url === '/api/lesson')).toHaveLength(1);
+
+  // Clearing the field resets height cleanly.
+  input.value = '';
+  input.dispatch('input');
+  expect(input.style.height).toBe('');
+});
+
+it('elevates Next lesson to primary and passes completed lesson context & one-tap debrief chips to Tutor chat (#685)', async () => {
+  const chatBodies = [];
+  const { $, focused } = frontend((url, init) => {
+    if (url === '/api/progress') return [200, { active_topics: ['game-theory', 'physics'] }];
+    if (url === '/api/lesson') {
+      const body = JSON.parse(init.body);
+      if (body.answer) return [200, { ...LESSON_START, done: true, reply: 'Nicely done.' }];
+      return [200, { ...LESSON_START, teacher: { name: 'Dr. Elena Rostova', role: 'Game Theory Teacher' } }];
+    }
+    if (url === '/api/chat') {
+      chatBodies.push(JSON.parse(init.body));
+      return [200, { reply: 'Glad it clicked! We can raise the difficulty next.' }];
+    }
+    return null;
+  });
+  await settle();
+  $('#active-topic').value = 'game-theory';
+  await $('#btn-next').click();
+  await settle();
+
+  $('#lesson-input').value = 'Players pick mutual best responses.';
+  await $('#btn-lesson-answer').click();
+  await settle();
+
+  const celebration = $('#lesson-prompt').children.find((n) => n.className === 'lesson-celebration');
+  const nextBtn = celebration.children.find((n) => n.textContent === 'Next lesson');
+  const debriefBtn = celebration.children.find((n) => n.textContent === 'Check in with Tutor');
+  expect(nextBtn.className).toBe('primary');
+
+  // Switching the course picker clears global debrief state, but clicking the celebration's debrief button restores it.
+  $('#active-topic').value = 'physics';
+  $('#active-topic').dispatch('change');
+  await settle();
+
+  await debriefBtn.click();
+  await settle();
+
+  expect($('#chat-context').textContent).toContain('Just finished Game Theory');
+  expect($('#chat-context').textContent).toContain('Dr. Elena Rostova');
+  const chips = $('#chat-debrief-prompts').children;
+  expect($('#chat-debrief-prompts').classList.contains('hidden')).toBe(false);
+  expect(chips.length).toBe(3);
+
+  // Unsent draft in #chat-input is preserved when tapping a debrief chip.
+  $('#chat-input').value = 'My unsent question draft';
+  chips[0].focus();
+  await chips[0].click();
+  await settle();
+
+  expect(focused()).toBe($('#chat-input'));
+  expect($('#chat-input').value).toBe('My unsent question draft');
+  expect(chatBodies).toHaveLength(1);
+  expect(chatBodies[0].message).toBe(chips[0].textContent);
+  expect(chatBodies[0].history.at(-1).content).toContain('Just finished Game Theory');
+  expect(chatBodies[0].history.at(-1).content).toContain('Dr. Elena Rostova');
+  expect($('#chat-debrief-prompts').classList.contains('hidden')).toBe(true);
+
+  // Reopening Check in with Tutor after a completed debrief does not re-show the starter chips.
+  await debriefBtn.click();
+  await settle();
+  expect($('#chat-debrief-prompts').classList.contains('hidden')).toBe(true);
+});
+
+it('records Tutor debrief on final-course completion (nextTopics) and restores starter chips if a debrief send fails (#685)', async () => {
+  let mode = '500';
+  const chatBodies = [];
+  const { $ } = frontend((url, init) => {
+    if (url === '/api/progress') return [200, { active_topics: ['game-theory'] }];
+    if (url === '/api/lesson') {
+      const body = JSON.parse(init.body);
+      if (body.answer) return [200, { ...LESSON_START, done: true, nextTopics: [], reply: 'Course complete!' }];
+      return [200, { ...LESSON_START, teacher: { name: 'Dr. Elena Rostova', role: 'Game Theory Teacher' } }];
+    }
+    if (url === '/api/chat') {
+      chatBodies.push(JSON.parse(init.body));
+      if (mode === '500') return [500, { error: 'Temporary outage' }];
+      if (mode === 'network') throw new Error('Network down');
+      if (mode === '402') return [402, { connect: true, reason: 'chat_limit' }];
+      return [200, { reply: 'Happy to review what is next.' }];
+    }
+    return null;
+  });
+  await settle();
+  $('#active-topic').value = 'game-theory';
+  await $('#btn-next').click();
+  await settle();
+
+  $('#lesson-input').value = 'Final course answer.';
+  await $('#btn-lesson-answer').click();
+  await settle();
+
+  await $('#btn-ask').click();
+  await settle();
+  expect($('#chat-context').textContent).toContain('Just finished Game Theory');
+  expect($('#chat-debrief-prompts').classList.contains('hidden')).toBe(false);
+
+  // Failed debrief sends (5xx and network error) restore the starter chips so the learner can retry.
+  await $('#chat-debrief-prompts').children[0].click();
+  await settle();
+  expect(chatBodies).toHaveLength(1);
+  expect($('#chat-debrief-prompts').classList.contains('hidden')).toBe(false);
+
+  mode = 'network';
+  await $('#chat-debrief-prompts').children[0].click();
+  await settle();
+  expect(chatBodies).toHaveLength(2);
+  expect($('#chat-debrief-prompts').classList.contains('hidden')).toBe(false);
+
+  // 402 refusal also leaves debrief unsent (chips hide while chat is blocked, then reappear once access returns).
+  mode = '402';
+  $('#chat-input').value = 'Keep my draft';
+  await $('#chat-debrief-prompts').children[0].click();
+  await settle();
+  expect(chatBodies).toHaveLength(3);
+  expect($('#chat-input').value).toBe('Keep my draft');
+  expect($('#chat-debrief-prompts').classList.contains('hidden')).toBe(true);
+
+  // Restoring access via a saved provider key brings the starter chips back because the 402 send never succeeded.
+  $('#key-input').value = 'sk-or-test';
+  await $('#key-form').dispatch('submit');
+  await settle();
+  expect($('#chat-debrief-prompts').classList.contains('hidden')).toBe(false);
+
+  // Succeeding hides the chips, and a later failed follow-up does not bring them back.
+  mode = 'ok';
+  await $('#chat-debrief-prompts').children[0].click();
+  await settle();
+  expect(chatBodies).toHaveLength(4);
+  expect($('#chat-debrief-prompts').classList.contains('hidden')).toBe(true);
+
+  mode = '500';
+  $('#chat-input').value = 'Follow-up question';
+  await $('#btn-send').click();
+  await settle();
+  expect($('#chat-debrief-prompts').classList.contains('hidden')).toBe(true);
+});
+
+it('does not record a late completed answer as global Tutor debrief after switching courses (#685)', async () => {
+  const pendingAnswer = deferred();
+  const { $ } = frontend((url, init) => {
+    if (url === '/api/progress') return [200, { active_topics: ['game-theory', 'physics'] }];
+    if (url === '/api/lesson') {
+      const body = JSON.parse(init.body);
+      if (body.answer) return pendingAnswer.promise;
+      return [200, { ...LESSON_START, teacher: { name: 'Dr. Elena Rostova', role: 'Game Theory Teacher' } }];
+    }
+    return null;
+  });
+  await settle();
+  $('#active-topic').value = 'game-theory';
+  await $('#btn-next').click();
+  await settle();
+
+  $('#lesson-input').value = 'Mutual best responses.';
+  const answering = $('#btn-lesson-answer').click();
+
+  // Switch the picker to Physics before the in-flight Game Theory answer completes.
+  $('#active-topic').value = 'physics';
+  $('#active-topic').dispatch('change');
+  await settle();
+
+  pendingAnswer.resolve([200, { ...LESSON_START, done: true, reply: 'Nicely done.' }]);
+  await answering;
+  await settle();
+
+  await $('#btn-ask').click();
+  await settle();
+  expect($('#chat-context').textContent).toBe('Physics');
+  expect($('#chat-debrief-prompts').classList.contains('hidden')).toBe(true);
+});
+
+it('does not record an interrupted answer recovery as global Tutor debrief after switching courses (#685)', async () => {
+  let rejectAnswer;
+  const pendingAnswer = new Promise((_, reject) => { rejectAnswer = reject; });
+  const { $ } = frontend((url, init) => {
+    if (url === '/api/progress') return [200, { active_topics: ['game-theory', 'physics'] }];
+    if (url === '/api/lesson') {
+      const body = JSON.parse(init.body);
+      if (body.recover) return [200, { ...LESSON_START, done: true, matched: true, recovery: 'finished', reply: 'Nicely done.' }];
+      if (body.answer) return pendingAnswer;
+      return [200, { ...LESSON_START, teacher: { name: 'Dr. Elena Rostova', role: 'Game Theory Teacher' } }];
+    }
+    return null;
+  });
+  await settle();
+  $('#active-topic').value = 'game-theory';
+  await $('#btn-next').click();
+  await settle();
+
+  $('#lesson-input').value = 'Mutual best responses.';
+  const answering = $('#btn-lesson-answer').click();
+
+  // Switch the picker to Physics before the in-flight Game Theory answer drops.
+  $('#active-topic').value = 'physics';
+  $('#active-topic').dispatch('change');
+  await settle();
+
+  rejectAnswer(new Error('Network dropped'));
+  await answering;
+  await settle();
+
+  await $('#btn-lesson-recover').click();
+  await settle();
+
+  await $('#btn-ask').click();
+  await settle();
+  expect($('#chat-context').textContent).toBe('Physics');
+  expect($('#chat-debrief-prompts').classList.contains('hidden')).toBe(true);
+});
+

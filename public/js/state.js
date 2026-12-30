@@ -22,6 +22,8 @@ export const ctx = {
   lessonVoice: null,
   chatVoice: null,
   exportButton: null,
+  lastDebrief: null,
+  debriefSent: false,
 };
 
 export const $ = (s) => document.querySelector(s);
@@ -58,6 +60,8 @@ export function saveLessonDrafts() {
 }
 export function clearLessonDrafts() {
   ctx.draftOwner = null;
+  ctx.lastDebrief = null;
+  ctx.debriefSent = false;
   draftAccount = null;
   storage.remove(LESSON_DRAFTS);
   clearTutorChat();
@@ -447,3 +451,10 @@ export function speakerPrefix(speaker) {
   return `<span class="visually-hidden">${speaker}: </span>`;
 }
 export function escapeHTML(value) { return String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+export function autoResizeField(el, maxHeight = 160) {
+  if (!el?.style) return;
+  if (!el.value) { el.style.height = ''; return; }
+  if (!Number.isFinite(el.scrollHeight)) return;
+  el.style.height = 'auto';
+  if (el.scrollHeight > 0) el.style.height = `${Math.min(el.scrollHeight, maxHeight)}px`;
+}
