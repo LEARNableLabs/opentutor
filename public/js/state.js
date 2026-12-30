@@ -458,3 +458,18 @@ export function autoResizeField(el, maxHeight = 160) {
   el.style.height = 'auto';
   if (el.scrollHeight > 0) el.style.height = `${Math.min(el.scrollHeight, maxHeight)}px`;
 }
+const CHAR_COUNT_WARN_AT = Math.floor(TURN_LIMIT * 0.8);
+export function updateCharCounter(el, counterEl) {
+  if (!counterEl?.classList) return;
+  const len = String(el?.value ?? '').trim().length;
+  if (len < CHAR_COUNT_WARN_AT) {
+    counterEl.textContent = '';
+    counterEl.classList.add('hidden');
+    counterEl.classList.remove('is-over-limit');
+    return;
+  }
+  counterEl.textContent = `${len.toLocaleString('en-US')} / ${TURN_LIMIT.toLocaleString('en-US')}`;
+  counterEl.classList.remove('hidden');
+  counterEl.classList.toggle('is-over-limit', len > TURN_LIMIT);
+}
+

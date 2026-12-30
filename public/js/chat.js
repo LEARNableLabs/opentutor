@@ -1,4 +1,4 @@
-import { $, md, fitBubbles, formatSlug, submitsOnEnter, speakerPrefix, TUTOR_CHAT_DRAFT, autoResizeField } from './state.js';
+import { $, md, fitBubbles, formatSlug, submitsOnEnter, speakerPrefix, TUTOR_CHAT_DRAFT, autoResizeField, updateCharCounter } from './state.js';
 
 export function initChat(ctx) {
 // ── Chat view ───────────────────────────────────────────────
@@ -9,10 +9,15 @@ const DEBRIEF_PROMPTS = [
   'Connect this to a real-world example',
 ];
 
+const syncChatInput = (input = $('#chat-input')) => {
+  autoResizeField(input);
+  updateCharCounter(input, $('#chat-char-count'));
+};
+
 $('#btn-send').addEventListener('click', () => sendChat());
 $('#chat-input').addEventListener('input', () => {
   const input = $('#chat-input');
-  autoResizeField(input);
+  syncChatInput(input);
   if (input.value.trim()) ctx.companion(null, 'chat');
 });
 $('#chat-input').addEventListener('keydown', (e) => {
@@ -217,7 +222,7 @@ async function sendChat(overrideMessage) {
   ctx.chatVoice.stop(); // #25: a late result must not refill the box
   if (override === null) {
     input.value = '';
-    autoResizeField(input);
+    syncChatInput(input);
   }
   if (document.activeElement === $('#btn-send')) input.focus({ preventScroll: true });
   const wasTrial = Number.isInteger(ctx.chatAccess.remaining);
@@ -249,7 +254,7 @@ async function sendChat(overrideMessage) {
         refused = true;
         restoreDebrief();
         userMsg.remove();
-        if (override === null && !input.value) { input.value = message; autoResizeField(input); }
+        if (override === null && !input.value) { input.value = message; syncChatInput(input); }
         const reason = Object.hasOwn(chatUnavailable, data.reason) ? data.reason : 'reconnect';
         ctx.keyStatusSeq++;
         setChatAccess({ reason });

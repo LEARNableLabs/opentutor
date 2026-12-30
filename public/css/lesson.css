@@ -74,13 +74,36 @@
 }
 
 #welcome-courses li {
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 14px 16px;
+  padding: 14px 16px 17px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
+}
+
+#welcome-courses li[data-progress]::before,
+#welcome-courses li[data-progress]::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  pointer-events: none;
+}
+
+#welcome-courses li[data-progress]::before {
+  width: 100%;
+  background: var(--border);
+  opacity: 0.6;
+}
+
+#welcome-courses li[data-progress]::after {
+  width: var(--course-progress, 0%);
+  background: var(--accent);
 }
 
 #welcome-courses li > div {
@@ -249,6 +272,38 @@
   overflow-y: auto;
   max-height: 160px;
   line-height: 1.45;
+}
+
+.composer-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 6px;
+  font-family: var(--sans);
+  font-size: 0.78rem;
+  color: var(--text-dim);
+}
+
+.composer-char-count {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.composer-char-count.is-over-limit {
+  color: var(--danger, #b42318);
+  font-weight: 600;
+}
+
+@media (pointer: coarse) {
+  .composer-shortcut-hint {
+    display: none;
+  }
+
+  .composer-meta:not(:has(.composer-char-count:not(.hidden))) {
+    display: none;
+  }
 }
 
 @media (max-width: 600px) {

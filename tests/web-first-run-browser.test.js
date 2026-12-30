@@ -1130,5 +1130,59 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
     await page.locator('.lesson-debrief-btn').click();
     expect(await page.locator('#chat-debrief-prompts').isHidden()).toBe(true);
   });
+
+  it('shows welcome card progress, live char counter, earlier-turns count, and final-course Tutor handoff (#687)', async () => {
+    let step = 0;
+    await open({
+      routes: {
+        '/api/user': {
+          hasProfile: true,
+          onboarded: true,
+          welcome: {
+            name: 'Aisha',
+            courses: [{ slug, topic: 'Game Theory', completed: 5, total: 10, next: { day: 6, title: 'Signaling' }, inFlight: null }],
+          },
+        },
+        '/api/lesson': (request) => {
+          const body = request.postDataJSON();
+          if (body?.answer && step === 0) {
+            step = 1;
+            return { ...question('Last course question?', 1, 2), done: false };
+          }
+          if (body?.answer) {
+            return { lessonId: 'l1', step: 1, totalSteps: 2, done: true, nextTopics: [], reply: 'Course complete!' };
+          }
+          return { ...question('First question?', 0, 2), teacher: { name: 'Dr. Elena Rostova', role: 'Game Theory Teacher' } };
+        },
+      },
+    });
+
+    await shown('#welcome-courses li[data-progress="50"]');
+    expect(await page.locator('#welcome-courses li').first().evaluate((el) => el.style.getPropertyValue('--course-progress'))).toBe('50%');
+
+    await start();
+    expect(await page.locator('#lesson-history-summary').textContent()).toBe('Earlier turns');
+
+    // Live character counter stays hidden below 80%, warns at >=80%, and highlights over limit.
+    await page.locator('#lesson-input').fill('x'.repeat(3500));
+    expect(await page.locator('#lesson-char-count').isVisible()).toBe(true);
+    expect(await page.locator('#lesson-char-count').textContent()).toBe('3,500 / 4,000');
+
+    await page.locator('#lesson-input').fill('x'.repeat(4005));
+    expect(await page.locator('#lesson-char-count').evaluate((el) => el.classList.contains('is-over-limit'))).toBe(true);
+
+    // Submitting a normal answer advances, clears the counter, and updates Earlier turns count.
+    await submit('#lesson-input', 'Signals must be costly to fake.');
+    await page.getByText('Last course question?', { exact: true }).waitFor();
+    expect(await page.locator('#lesson-char-count').isHidden()).toBe(true);
+    expect(await page.locator('#lesson-history-summary').textContent()).toBe('Earlier turns (2)');
+
+    // Final-course completion with empty nextTopics offers Check in with Tutor.
+    await submit('#lesson-input', 'Separating equilibrium holds.');
+    await page.getByText('Course complete!', { exact: true }).waitFor();
+    await page.locator('.lesson-debrief-btn').click();
+    await page.locator('#chat-debrief-prompts .chat-debrief-chip').first().waitFor();
+    expect(await page.locator('#chat-context').textContent()).toContain('Just finished Game Theory');
+  });
 });
 
