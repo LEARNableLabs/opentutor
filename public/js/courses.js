@@ -178,6 +178,8 @@ async function selectTopic(slug, showError = (message) => { $('#topic-error').te
     await ctx.loadActiveTopics({ choice: mine });
     if (mine !== ctx.latestChoice) return;
     $('#active-topic').value = slug;
+    ctx.lastDebrief = null;
+    ctx.debriefSent = false;
     $('#topic-select').classList.add('course-picked');
     $('#demo-recap').hidden = true;
     if (ctx.openPanel === 'topics') ctx.closeTool({ returnToLesson: true });
@@ -233,6 +235,8 @@ let buildTimer;
 // Also used for a link to one of the student's own courses (#593).
 ctx.activeTopicChanged = () => {
   ctx.newChoice();
+  ctx.lastDebrief = null;
+  ctx.debriefSent = false;
   ctx.showLessonAction();
   watchTopicBuild($('#active-topic').value);
   $('#topic-select').classList.add('course-picked');

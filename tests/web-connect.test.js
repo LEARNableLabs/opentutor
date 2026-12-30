@@ -2946,3 +2946,81 @@ it('highlights #lesson-note as a mastery-gate callout when lesson.gate is presen
   expect($('#lesson-note').classList.contains('lesson-note-gate')).toBe(false);
   expect($('#lesson-note').dataset.gateId).toBeUndefined();
 });
+
+it('uses multi-line textarea composers with auto-resize and keeps Shift+Enter from submitting (#685)', async () => {
+  const html = fs.readFileSync(new URL('../public/learn.html', import.meta.url), 'utf8');
+  expect(html).toMatch(/<textarea[^>]*id="lesson-input"[^>]*rows="1"/);
+  expect(html).toMatch(/<textarea[^>]*id="chat-input"[^>]*rows="1"/);
+
+  const { $, calls } = frontend((url) => url === '/api/lesson' ? [200, LESSON_START] : null);
+  await settle();
+  $('#active-topic').value = 'demo';
+  await $('#btn-next').click();
+  await settle();
+
+  const input = $('#lesson-input');
+  input.scrollHeight = 96;
+  input.value = 'Line one\nLine two';
+  input.dispatch('input');
+  expect(input.style.height).toBe('96px');
+
+  // Shift+Enter inserts a newline instead of sending the answer.
+  const preventDefault = vi.fn();
+  await input.dispatch('keydown', { key: 'Enter', shiftKey: true, preventDefault });
+  expect(preventDefault).not.toHaveBeenCalled();
+  expect(calls.filter((c) => c.url === '/api/lesson')).toHaveLength(1);
+
+  // Clearing the field resets height cleanly.
+  input.value = '';
+  input.dispatch('input');
+  expect(input.style.height).toBe('');
+});
+
+it('elevates Next lesson to primary and passes completed lesson context & one-tap debrief chips to Tutor chat (#685)', async () => {
+  const chatBodies = [];
+  const { $ } = frontend((url, init) => {
+    if (url === '/api/progress') return [200, { active_topics: ['game-theory'] }];
+    if (url === '/api/lesson') {
+      const body = JSON.parse(init.body);
+      if (body.answer) return [200, { ...LESSON_START, done: true, reply: 'Nicely done.' }];
+      return [200, { ...LESSON_START, teacher: { name: 'Dr. Elena Rostova', role: 'Game Theory Teacher' } }];
+    }
+    if (url === '/api/chat') {
+      chatBodies.push(JSON.parse(init.body));
+      return [200, { reply: 'Glad it clicked! We can raise the difficulty next.' }];
+    }
+    return null;
+  });
+  await settle();
+  $('#active-topic').value = 'game-theory';
+  await $('#btn-next').click();
+  await settle();
+
+  $('#lesson-input').value = 'Players pick mutual best responses.';
+  await $('#btn-lesson-answer').click();
+  await settle();
+
+  const celebration = $('#lesson-prompt').children.find((n) => n.className === 'lesson-celebration');
+  const nextBtn = celebration.children.find((n) => n.textContent === 'Next lesson');
+  const debriefBtn = celebration.children.find((n) => n.textContent === 'Check in with Tutor');
+  expect(nextBtn.className).toBe('primary');
+
+  await debriefBtn.click();
+  await settle();
+
+  expect($('#chat-context').textContent).toContain('Just finished Game Theory');
+  expect($('#chat-context').textContent).toContain('Dr. Elena Rostova');
+  const chips = $('#chat-debrief-prompts').children;
+  expect($('#chat-debrief-prompts').classList.contains('hidden')).toBe(false);
+  expect(chips.length).toBe(3);
+
+  await chips[0].click();
+  await settle();
+
+  expect(chatBodies).toHaveLength(1);
+  expect(chatBodies[0].message).toBe(chips[0].textContent);
+  expect(chatBodies[0].history.at(-1).content).toContain('Just finished Game Theory');
+  expect(chatBodies[0].history.at(-1).content).toContain('Dr. Elena Rostova');
+  expect($('#chat-debrief-prompts').classList.contains('hidden')).toBe(true);
+});
+

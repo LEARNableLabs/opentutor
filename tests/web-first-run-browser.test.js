@@ -1068,4 +1068,51 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
     expect(await page.locator('#view-threads').evaluate((el) => el.open)).toBe(false);
     expect(await page.locator('#thread-title').textContent()).toBe('Bread Chemistry');
   });
+
+  it('grows the multi-line lesson composer with Shift+Enter and runs one-tap Tutor debrief after completion (#685)', async () => {
+    const chatRequests = [];
+    await open({
+      routes: {
+        '/api/lesson': (request) => {
+          const body = request.postDataJSON();
+          if (body?.answer) return { lessonId: 'l1', step: 0, totalSteps: 1, done: true, reply: 'Strong equilibrium reasoning.' };
+          return { ...question('Why is defection dominant?', 0, 1), teacher: { name: 'Dr. Elena Rostova', role: 'Game Theory Teacher' } };
+        },
+        '/api/chat': (request) => {
+          chatRequests.push(request.postDataJSON());
+          return { reply: 'Great — we will dial up the challenge next lesson.' };
+        },
+      },
+    });
+    await start();
+
+    const beforeHeight = await page.locator('#lesson-input').evaluate((el) => el.getBoundingClientRect().height);
+    await page.locator('#lesson-input').click();
+    await page.keyboard.type('First point about payoffs.');
+    await page.keyboard.press('Shift+Enter');
+    await page.keyboard.type('Second point about best responses.');
+    await page.keyboard.press('Shift+Enter');
+    await page.keyboard.type('Third line of reasoning.');
+    const afterHeight = await page.locator('#lesson-input').evaluate((el) => el.getBoundingClientRect().height);
+    expect(afterHeight).toBeGreaterThan(beforeHeight);
+    expect(await page.locator('#lesson-input').inputValue()).toContain('\n');
+
+    await page.keyboard.press('Enter');
+    await page.getByText('Strong equilibrium reasoning.', { exact: true }).waitFor();
+    expect(await page.locator('.lesson-celebration button.primary').textContent()).toBe('Next lesson');
+
+    await page.locator('.lesson-debrief-btn').click();
+    await page.locator('#chat-debrief-prompts .chat-debrief-chip').first().waitFor();
+    expect(await page.locator('#chat-context').textContent()).toContain('Just finished Game Theory');
+    expect(await page.locator('#chat-context').textContent()).toContain('Dr. Elena Rostova');
+    expect(await page.locator('#chat-debrief-prompts .chat-debrief-chip').count()).toBe(3);
+
+    await page.locator('#chat-debrief-prompts .chat-debrief-chip').first().click();
+    await page.getByText('Great — we will dial up the challenge next lesson.', { exact: true }).waitFor();
+    expect(chatRequests).toHaveLength(1);
+    expect(chatRequests[0].history.at(-1).content).toContain('Just finished Game Theory');
+    expect(chatRequests[0].history.at(-1).content).toContain('Dr. Elena Rostova');
+    expect(await page.locator('#chat-debrief-prompts').isHidden()).toBe(true);
+  });
 });
+
