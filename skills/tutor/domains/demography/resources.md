@@ -66,7 +66,6 @@
 - **US Census Bureau — International Database**
   - Population data, pyramids, and projections for all countries
 
-
 - **US Census Bureau — Domestic Data**
   - Detailed US demographic data, vital statistics
   - https://www.census.gov/programs-surveys/decennial-census.html

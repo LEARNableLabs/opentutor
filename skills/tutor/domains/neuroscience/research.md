@@ -78,7 +78,6 @@
 ### Research Institutions & Online Resources
 - Simons Foundation — Online resources for systems and computational neuroscience
 
-
 ## Notes for Curriculum Design
 
 - **Intermediate level requires**: Basic biology knowledge, some chemistry (especially for ion channels), comfort with graphs and quantitative thinking

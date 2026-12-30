@@ -78,7 +78,6 @@
 - **OSA (Optica) Educational Videos**
   - Tutorials on optical concepts and technologies
 
-
 ### Interactive Tools
 
 - **RP Photonics Encyclopedia**

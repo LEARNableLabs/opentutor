@@ -160,7 +160,6 @@
 ### Blogs and Commentary
 
 - **Fed Watch (Tim Duy)**
-  - URL:
   - Real-time Fed policy analysis
 
 - **Macro and Markets (Tim Taylor)**

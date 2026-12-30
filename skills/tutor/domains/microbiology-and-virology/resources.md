@@ -67,7 +67,6 @@
 
 - **MicrobeWiki** (Kenyon College) — student-edited encyclopedia of microbiology
 
-
 - **PhagesDB** — database of sequenced bacteriophage genomes
   - https://phagesdb.org/
 

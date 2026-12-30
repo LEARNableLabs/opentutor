@@ -23,7 +23,6 @@
 
 - **IAP Differential Geometry Notes** — Concise toolbox for Riemannian geometry concepts with interpretations and tips for applying abstract concepts to physics.
 
-
 - **ArXiv GR Lecture Notes (gr-qc/9712019)** — Classic lecture notes on general relativity covering mathematical foundations through applications.
   - https://arxiv.org/pdf/gr-qc/9712019
 

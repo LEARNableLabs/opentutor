@@ -84,7 +84,7 @@
 
 - **StudySmarter** — flashcards, interactive explanations, and study materials for ergodic theory. Useful for memorizing definitions and theorems. Access: https://www.studysmarter.co.uk/explanations/math/geometry/ergodic-theory/
 
-- **Vaia** — similar to StudySmarter; offers structured learning materials for ergodic theory concepts. Access:
+- **Vaia** — similar to StudySmarter; offers structured learning materials for ergodic theory concepts.
 
 ## Problem Sets and Exercises
 
