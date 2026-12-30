@@ -3147,3 +3147,42 @@ it('does not record a late completed answer as global Tutor debrief after switch
   expect($('#chat-debrief-prompts').classList.contains('hidden')).toBe(true);
 });
 
+it('does not record an interrupted answer recovery as global Tutor debrief after switching courses (#685)', async () => {
+  let rejectAnswer;
+  const pendingAnswer = new Promise((_, reject) => { rejectAnswer = reject; });
+  const { $ } = frontend((url, init) => {
+    if (url === '/api/progress') return [200, { active_topics: ['game-theory', 'physics'] }];
+    if (url === '/api/lesson') {
+      const body = JSON.parse(init.body);
+      if (body.recover) return [200, { ...LESSON_START, done: true, matched: true, recovery: 'finished', reply: 'Nicely done.' }];
+      if (body.answer) return pendingAnswer;
+      return [200, { ...LESSON_START, teacher: { name: 'Dr. Elena Rostova', role: 'Game Theory Teacher' } }];
+    }
+    return null;
+  });
+  await settle();
+  $('#active-topic').value = 'game-theory';
+  await $('#btn-next').click();
+  await settle();
+
+  $('#lesson-input').value = 'Mutual best responses.';
+  const answering = $('#btn-lesson-answer').click();
+
+  // Switch the picker to Physics before the in-flight Game Theory answer drops.
+  $('#active-topic').value = 'physics';
+  $('#active-topic').dispatch('change');
+  await settle();
+
+  rejectAnswer(new Error('Network dropped'));
+  await answering;
+  await settle();
+
+  await $('#btn-lesson-recover').click();
+  await settle();
+
+  await $('#btn-ask').click();
+  await settle();
+  expect($('#chat-context').textContent).toBe('Physics');
+  expect($('#chat-debrief-prompts').classList.contains('hidden')).toBe(true);
+});
+

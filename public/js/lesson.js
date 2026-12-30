@@ -18,6 +18,7 @@ let topicPicked = false;
 let recoveryDraft;
 let recoveryUnavailable = false;
 let answerRequest;
+let answerPicker = null;
 
 $('#btn-next').addEventListener('click', () => startLesson());
 $('#btn-review').addEventListener('click', () => {
@@ -756,6 +757,7 @@ function clearLessonPreview() {
 function showAnswerRecovery(draft, unavailable = false) {
   recoveryDraft = draft;
   recoveryUnavailable = unavailable;
+  if (!draft) answerPicker = null;
   const button = $('#btn-lesson-recover');
   button.textContent = unavailable ? 'Open current lesson' : 'Check answer';
   button.classList.toggle('hidden', !draft);
@@ -778,7 +780,7 @@ async function checkInterruptedAnswer() {
     const { lessonId, step, revision, text, submitted, confidence } = draft;
     const question = { lessonId, step, ...(revision && { revision }) };
     const submittedAnswer = draft.action || text;
-    const pickerAtSend = $('#active-topic').value;
+    const pickerAtSend = answerPicker ?? $('#active-topic').value;
     // #194: check the claimed step without resending the turn. The next Send still
     // has to win the server's turn claim if another tab answers in the meantime.
     const data = await streamLesson({ topicSlug: topic, ...question, recover: true, ...(submitted && { answer: submittedAnswer }) });
@@ -938,6 +940,7 @@ async function sendLessonAnswer(text, choice = null) {
   // Control actions (skip / go deeper) preserve any typed draft instead of replacing it with the command.
   const topic = ctx.activeTopicSlug;
   const pickerAtSend = $('#active-topic').value;
+  answerPicker = pickerAtSend;
   const rated = !deeper && !skip && lessonRating();
   const typedDraft = action ? (isControlCommand(input.value) ? '' : input.value) : answer;
   const draft = {
