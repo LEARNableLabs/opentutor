@@ -217,8 +217,10 @@ it.each([
 it('keeps SICI DOI angle-bracket segments whole without swallowing HTML/XML tags or backtracking (#683)', () => {
   const sici = 'https://doi.org/10.1002/(SICI)1234-981X(199707)5:3<305::AID-EURO184>3.0.CO;2-4';
   const letterSici = 'https://doi.org/10.1002/(SICI)1234-981X(199707)5:3<L305::AID-EURO184>3.0.CO;2-4';
+  const singleColonSici = 'https://doi.org/10.1002/(SICI)1234-981X(199707)5:3<305:TITLE>2.0.CO;2-X';
   expect(extractUrls(sici)).toEqual([sici]);
   expect(extractUrls(letterSici)).toEqual([letterSici]);
+  expect(extractUrls(singleColonSici)).toEqual([singleColonSici]);
   expect(extractUrls(`- **Strathern (1997)** — notes. ${sici}`)).toEqual([sici]);
   expect(plan(sici).url).toBe('https://doi.org/api/handles/10.1002/(SICI)1234-981X(199707)5:3%3C305::AID-EURO184%3E3.0.CO;2-4');
   // HTML/XML tags (including numbered headings and digit-containing namespaces) terminate the URL.
@@ -227,6 +229,7 @@ it('keeps SICI DOI angle-bracket segments whole without swallowing HTML/XML tags
   expect(extractUrls('https://doi.org/10.1000/182<h2>References</h2>')).toEqual(['https://doi.org/10.1000/182']);
   expect(extractUrls('https://doi.org/10.1000/182<svg:path>next')).toEqual(['https://doi.org/10.1000/182']);
   expect(extractUrls('- https://doi.org/10.1000/182<ns0:note>text</ns0:note>')).toEqual(['https://doi.org/10.1000/182']);
+  expect(extractUrls('- https://doi.org/10.1000/(SICI)182<ns0:note>text</ns0:note>')).toEqual(['https://doi.org/10.1000/(SICI)182']);
   // Unterminated `<` with many digits/colons must run in linear time.
   const start = performance.now();
   expect(extractUrls(`See https://doi.org/10.1000/a<${'1'.repeat(20000)}`)).toEqual(['https://doi.org/10.1000/a']);
