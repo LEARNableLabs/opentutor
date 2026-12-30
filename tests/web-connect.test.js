@@ -3040,7 +3040,7 @@ it('elevates Next lesson to primary and passes completed lesson context & one-ta
 });
 
 it('records Tutor debrief on final-course completion (nextTopics) and restores starter chips if a debrief send fails (#685)', async () => {
-  let failChat = true;
+  let mode = '500';
   const chatBodies = [];
   const { $ } = frontend((url, init) => {
     if (url === '/api/progress') return [200, { active_topics: ['game-theory'] }];
@@ -3051,7 +3051,9 @@ it('records Tutor debrief on final-course completion (nextTopics) and restores s
     }
     if (url === '/api/chat') {
       chatBodies.push(JSON.parse(init.body));
-      if (failChat) return [500, { error: 'Temporary outage' }];
+      if (mode === '500') return [500, { error: 'Temporary outage' }];
+      if (mode === 'network') throw new Error('Network down');
+      if (mode === '402') return [402, { connect: true, reason: 'chat_limit' }];
       return [200, { reply: 'Happy to review what is next.' }];
     }
     return null;
@@ -3070,22 +3072,78 @@ it('records Tutor debrief on final-course completion (nextTopics) and restores s
   expect($('#chat-context').textContent).toContain('Just finished Game Theory');
   expect($('#chat-debrief-prompts').classList.contains('hidden')).toBe(false);
 
-  // Failed debrief send restores the starter chips so the learner can retry.
+  // Failed debrief sends (5xx and network error) restore the starter chips so the learner can retry.
   await $('#chat-debrief-prompts').children[0].click();
   await settle();
   expect(chatBodies).toHaveLength(1);
   expect($('#chat-debrief-prompts').classList.contains('hidden')).toBe(false);
 
-  // Succeeding hides the chips, and a later failed follow-up does not bring them back.
-  failChat = false;
+  mode = 'network';
   await $('#chat-debrief-prompts').children[0].click();
   await settle();
+  expect(chatBodies).toHaveLength(2);
+  expect($('#chat-debrief-prompts').classList.contains('hidden')).toBe(false);
+
+  // 402 refusal also leaves debrief unsent (chips hide while chat is blocked, then reappear once access returns).
+  mode = '402';
+  $('#chat-input').value = 'Keep my draft';
+  await $('#chat-debrief-prompts').children[0].click();
+  await settle();
+  expect(chatBodies).toHaveLength(3);
+  expect($('#chat-input').value).toBe('Keep my draft');
   expect($('#chat-debrief-prompts').classList.contains('hidden')).toBe(true);
 
-  failChat = true;
+  // Restoring access via a saved provider key brings the starter chips back because the 402 send never succeeded.
+  $('#key-input').value = 'sk-or-test';
+  await $('#key-form').dispatch('submit');
+  await settle();
+  expect($('#chat-debrief-prompts').classList.contains('hidden')).toBe(false);
+
+  // Succeeding hides the chips, and a later failed follow-up does not bring them back.
+  mode = 'ok';
+  await $('#chat-debrief-prompts').children[0].click();
+  await settle();
+  expect(chatBodies).toHaveLength(4);
+  expect($('#chat-debrief-prompts').classList.contains('hidden')).toBe(true);
+
+  mode = '500';
   $('#chat-input').value = 'Follow-up question';
   await $('#btn-send').click();
   await settle();
+  expect($('#chat-debrief-prompts').classList.contains('hidden')).toBe(true);
+});
+
+it('does not record a late completed answer as global Tutor debrief after switching courses (#685)', async () => {
+  const pendingAnswer = deferred();
+  const { $ } = frontend((url, init) => {
+    if (url === '/api/progress') return [200, { active_topics: ['game-theory', 'physics'] }];
+    if (url === '/api/lesson') {
+      const body = JSON.parse(init.body);
+      if (body.answer) return pendingAnswer.promise;
+      return [200, { ...LESSON_START, teacher: { name: 'Dr. Elena Rostova', role: 'Game Theory Teacher' } }];
+    }
+    return null;
+  });
+  await settle();
+  $('#active-topic').value = 'game-theory';
+  await $('#btn-next').click();
+  await settle();
+
+  $('#lesson-input').value = 'Mutual best responses.';
+  const answering = $('#btn-lesson-answer').click();
+
+  // Switch the picker to Physics before the in-flight Game Theory answer completes.
+  $('#active-topic').value = 'physics';
+  $('#active-topic').dispatch('change');
+  await settle();
+
+  pendingAnswer.resolve([200, { ...LESSON_START, done: true, reply: 'Nicely done.' }]);
+  await answering;
+  await settle();
+
+  await $('#btn-ask').click();
+  await settle();
+  expect($('#chat-context').textContent).toBe('Physics');
   expect($('#chat-debrief-prompts').classList.contains('hidden')).toBe(true);
 });
 

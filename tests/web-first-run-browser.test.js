@@ -1071,6 +1071,7 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
 
   it('grows the multi-line lesson composer with Shift+Enter and runs one-tap Tutor debrief after completion (#685)', async () => {
     const chatRequests = [];
+    let chatAttempts = 0;
     await open({
       routes: {
         '/api/lesson': (request) => {
@@ -1080,6 +1081,8 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
         },
         '/api/chat': (request) => {
           chatRequests.push(request.postDataJSON());
+          chatAttempts += 1;
+          if (chatAttempts === 1) return { __status: 500, body: { error: 'Temporary outage' } };
           return { reply: 'Great — we will dial up the challenge next lesson.' };
         },
       },
@@ -1107,11 +1110,24 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
     expect(await page.locator('#chat-context').textContent()).toContain('Dr. Elena Rostova');
     expect(await page.locator('#chat-debrief-prompts .chat-debrief-chip').count()).toBe(3);
 
+    // An unsent draft in #chat-input stays intact, and a 5xx debrief failure restores the starter chips.
+    await page.locator('#chat-input').fill('Draft note to keep');
+    await page.locator('#chat-debrief-prompts .chat-debrief-chip').first().click();
+    await page.getByText('Error: Temporary outage', { exact: true }).waitFor();
+    expect(await page.locator('#chat-input').inputValue()).toBe('Draft note to keep');
+    expect(await page.locator('#chat-debrief-prompts').isHidden()).toBe(false);
+
+    // Retrying succeeds, preserves the draft, and keeps starter chips hidden when reopening Check in with Tutor.
     await page.locator('#chat-debrief-prompts .chat-debrief-chip').first().click();
     await page.getByText('Great — we will dial up the challenge next lesson.', { exact: true }).waitFor();
-    expect(chatRequests).toHaveLength(1);
-    expect(chatRequests[0].history.at(-1).content).toContain('Just finished Game Theory');
-    expect(chatRequests[0].history.at(-1).content).toContain('Dr. Elena Rostova');
+    expect(await page.locator('#chat-input').inputValue()).toBe('Draft note to keep');
+    expect(chatRequests).toHaveLength(2);
+    expect(chatRequests[1].history.at(-1).content).toContain('Just finished Game Theory');
+    expect(chatRequests[1].history.at(-1).content).toContain('Dr. Elena Rostova');
+    expect(await page.locator('#chat-debrief-prompts').isHidden()).toBe(true);
+
+    await page.keyboard.press('Escape');
+    await page.locator('.lesson-debrief-btn').click();
     expect(await page.locator('#chat-debrief-prompts').isHidden()).toBe(true);
   });
 });
