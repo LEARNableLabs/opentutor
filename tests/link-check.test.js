@@ -158,3 +158,140 @@ it.each([
 it('still trims prose delimiters when an angle bracket is never closed', () => {
   expect(extractUrls('(a <https://example.org/a) b')).toEqual(['https://example.org/a']);
 });
+
+// #683: URLs containing apostrophes, SICI DOI `<...>` segments, or sitting inside bold spans
+// must be extracted whole without swallowing closing Markdown emphasis delimiters.
+it.each([
+  [
+    "- 📄 [Hund's Rule \\(LibreTexts\\)](https://chem.libretexts.org/02%3A_Atomic_Structure/2.36%3A_Hund's_Rule) — notes",
+    "https://chem.libretexts.org/02%3A_Atomic_Structure/2.36%3A_Hund's_Rule",
+  ],
+  [
+    "Source: https://en.wikipedia.org/wiki/Goodhart's_law",
+    "https://en.wikipedia.org/wiki/Goodhart's_law",
+  ],
+  [
+    "- https://www.researchgate.net/publication/318041820_'Narrative_Discourse'_Theory",
+    "https://www.researchgate.net/publication/318041820_'Narrative_Discourse'_Theory",
+  ],
+  [
+    "See 'https://example.org/a'.",
+    'https://example.org/a',
+  ],
+  [
+    "- 'See https://example.org/a'.",
+    'https://example.org/a',
+  ],
+  [
+    "<img src='https://example.org/a'/>",
+    'https://example.org/a',
+  ],
+  [
+    "- [Guide](https://example.org/a)'s introduction",
+    'https://example.org/a',
+  ],
+  [
+    '- [A ) symbol](https://example.org/a)',
+    'https://example.org/a',
+  ],
+  [
+    '1) [Guide](https://example.org/a)',
+    'https://example.org/a',
+  ],
+  [
+    "- [Wiki](https://en.wikipedia.org/wiki/Parsing_(linguistics))'s overview",
+    'https://en.wikipedia.org/wiki/Parsing_(linguistics)',
+  ],
+  [
+    "(see https://example.org/a)'s notes",
+    'https://example.org/a',
+  ],
+  [
+    "('[Guide](https://example.org/a)')",
+    'https://example.org/a',
+  ],
+])('keeps apostrophes inside URLs while respecting enclosing quote and paren boundaries (%s)', (text, url) => {
+  expect(extractUrls(text)).toEqual([url]);
+});
+
+it('keeps SICI DOI angle-bracket segments whole without swallowing HTML/XML tags or backtracking (#683)', () => {
+  const sici = 'https://doi.org/10.1002/(SICI)1234-981X(199707)5:3<305::AID-EURO184>3.0.CO;2-4';
+  const letterSici = 'https://doi.org/10.1002/(SICI)1234-981X(199707)5:3<L305::AID-EURO184>3.0.CO;2-4';
+  const singleColonSici = 'https://doi.org/10.1002/(SICI)1234-981X(199707)5:3<305:TITLE>2.0.CO;2-X';
+  expect(extractUrls(sici)).toEqual([sici]);
+  expect(extractUrls(letterSici)).toEqual([letterSici]);
+  expect(extractUrls(singleColonSici)).toEqual([singleColonSici]);
+  expect(extractUrls(`- **Strathern (1997)** — notes. ${sici}`)).toEqual([sici]);
+  expect(plan(sici).url).toBe('https://doi.org/api/handles/10.1002/(SICI)1234-981X(199707)5:3%3C305::AID-EURO184%3E3.0.CO;2-4');
+  // HTML/XML tags (including numbered headings and digit-containing namespaces) terminate the URL.
+  expect(extractUrls('<p>https://doi.org/10.1002/abc</p>')).toEqual(['https://doi.org/10.1002/abc']);
+  expect(extractUrls('https://doi.org/10.1002/abc<br>next')).toEqual(['https://doi.org/10.1002/abc']);
+  expect(extractUrls('https://doi.org/10.1000/182<h2>References</h2>')).toEqual(['https://doi.org/10.1000/182']);
+  expect(extractUrls('https://doi.org/10.1000/182<svg:path>next')).toEqual(['https://doi.org/10.1000/182']);
+  expect(extractUrls('- https://doi.org/10.1000/182<ns0:note>text</ns0:note>')).toEqual(['https://doi.org/10.1000/182']);
+  expect(extractUrls('- https://doi.org/10.1000/(SICI)182<ns0:note>text</ns0:note>')).toEqual(['https://doi.org/10.1000/(SICI)182']);
+  // Unterminated `<` with many digits/colons must run in linear time.
+  const start = performance.now();
+  expect(extractUrls(`See https://doi.org/10.1000/a<${'1'.repeat(20000)}`)).toEqual(['https://doi.org/10.1000/a']);
+  expect(extractUrls(`See https://doi.org/10.1000/a<${'1:'.repeat(10000)}`)).toEqual(['https://doi.org/10.1000/a']);
+  expect(extractUrls(`See https://doi.org/10.1000/(SICI)a<${'1:'.repeat(10000)}`)).toEqual(['https://doi.org/10.1000/(SICI)a']);
+  expect(performance.now() - start).toBeLessThan(200);
+});
+
+it.each([
+  [
+    '- **Stanford Encyclopedia of Philosophy, "Prisoner\'s Dilemma", https://plato.stanford.edu/entries/prisoner-dilemma/** — game theory',
+    'https://plato.stanford.edu/entries/prisoner-dilemma/',
+  ],
+  [
+    '- **Petigura et al. 2013, https://doi.org/10.1073/pnas.1319909110** — planets.',
+    'https://doi.org/10.1073/pnas.1319909110',
+  ],
+  [
+    '- **See [Guide](https://example.test/guide?filter=*)** — notes.',
+    'https://example.test/guide?filter=*',
+  ],
+  [
+    '- (See **https://example.test/a**).',
+    'https://example.test/a',
+  ],
+  [
+    '- **https://example.test/a**',
+    'https://example.test/a',
+  ],
+  [
+    '- _https://example.test/a_',
+    'https://example.test/a',
+  ],
+  [
+    '- **([Manual](https://example.test/manual?))**',
+    'https://example.test/manual?',
+  ],
+  [
+    '* https://example.test/search?q=*',
+    'https://example.test/search?q=*',
+  ],
+  [
+    '- foo_bar https://example.test/a_b_',
+    'https://example.test/a_b_',
+  ],
+  [
+    '- café_bar https://example.org/a_',
+    'https://example.org/a_',
+  ],
+  [
+    '- A*; https://example.org/search?q=*',
+    'https://example.org/search?q=*',
+  ],
+  [
+    '- `*` https://example.org/search?q=*',
+    'https://example.org/search?q=*',
+  ],
+  [
+    '| *col | https://example.org/search?q=* |',
+    'https://example.org/search?q=*',
+  ],
+])('strips only unclosed Markdown emphasis around URLs (%s)', (text, url) => {
+  expect(extractUrls(text)).toEqual([url]);
+});
+
