@@ -3019,15 +3019,73 @@ it('elevates Next lesson to primary and passes completed lesson context & one-ta
   expect($('#chat-debrief-prompts').classList.contains('hidden')).toBe(false);
   expect(chips.length).toBe(3);
 
+  // Unsent draft in #chat-input is preserved when tapping a debrief chip.
+  $('#chat-input').value = 'My unsent question draft';
   chips[0].focus();
   await chips[0].click();
   await settle();
 
   expect(focused()).toBe($('#chat-input'));
+  expect($('#chat-input').value).toBe('My unsent question draft');
   expect(chatBodies).toHaveLength(1);
   expect(chatBodies[0].message).toBe(chips[0].textContent);
   expect(chatBodies[0].history.at(-1).content).toContain('Just finished Game Theory');
   expect(chatBodies[0].history.at(-1).content).toContain('Dr. Elena Rostova');
+  expect($('#chat-debrief-prompts').classList.contains('hidden')).toBe(true);
+
+  // Reopening Check in with Tutor after a completed debrief does not re-show the starter chips.
+  await debriefBtn.click();
+  await settle();
+  expect($('#chat-debrief-prompts').classList.contains('hidden')).toBe(true);
+});
+
+it('records Tutor debrief on final-course completion (nextTopics) and restores starter chips if a debrief send fails (#685)', async () => {
+  let failChat = true;
+  const chatBodies = [];
+  const { $ } = frontend((url, init) => {
+    if (url === '/api/progress') return [200, { active_topics: ['game-theory'] }];
+    if (url === '/api/lesson') {
+      const body = JSON.parse(init.body);
+      if (body.answer) return [200, { ...LESSON_START, done: true, nextTopics: [], reply: 'Course complete!' }];
+      return [200, { ...LESSON_START, teacher: { name: 'Dr. Elena Rostova', role: 'Game Theory Teacher' } }];
+    }
+    if (url === '/api/chat') {
+      chatBodies.push(JSON.parse(init.body));
+      if (failChat) return [500, { error: 'Temporary outage' }];
+      return [200, { reply: 'Happy to review what is next.' }];
+    }
+    return null;
+  });
+  await settle();
+  $('#active-topic').value = 'game-theory';
+  await $('#btn-next').click();
+  await settle();
+
+  $('#lesson-input').value = 'Final course answer.';
+  await $('#btn-lesson-answer').click();
+  await settle();
+
+  await $('#btn-ask').click();
+  await settle();
+  expect($('#chat-context').textContent).toContain('Just finished Game Theory');
+  expect($('#chat-debrief-prompts').classList.contains('hidden')).toBe(false);
+
+  // Failed debrief send restores the starter chips so the learner can retry.
+  await $('#chat-debrief-prompts').children[0].click();
+  await settle();
+  expect(chatBodies).toHaveLength(1);
+  expect($('#chat-debrief-prompts').classList.contains('hidden')).toBe(false);
+
+  // Succeeding hides the chips, and a later failed follow-up does not bring them back.
+  failChat = false;
+  await $('#chat-debrief-prompts').children[0].click();
+  await settle();
+  expect($('#chat-debrief-prompts').classList.contains('hidden')).toBe(true);
+
+  failChat = true;
+  $('#chat-input').value = 'Follow-up question';
+  await $('#btn-send').click();
+  await settle();
   expect($('#chat-debrief-prompts').classList.contains('hidden')).toBe(true);
 });
 

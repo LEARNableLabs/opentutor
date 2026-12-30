@@ -9,7 +9,7 @@ const DEBRIEF_PROMPTS = [
   'Connect this to a real-world example',
 ];
 
-$('#btn-send').addEventListener('click', sendChat);
+$('#btn-send').addEventListener('click', () => sendChat());
 $('#chat-input').addEventListener('input', () => {
   const input = $('#chat-input');
   autoResizeField(input);
@@ -55,11 +55,8 @@ function renderDebriefPrompts() {
     btn.className = 'chat-debrief-chip';
     btn.textContent = text;
     btn.addEventListener('click', () => {
-      const input = $('#chat-input');
-      if (document.activeElement === btn) input.focus({ preventScroll: true });
-      input.value = text;
-      autoResizeField(input);
-      sendChat();
+      if (document.activeElement === btn) $('#chat-input').focus({ preventScroll: true });
+      sendChat(text);
     });
     return btn;
   });
@@ -198,9 +195,10 @@ function restoreTutorChat() {
     }
   } catch { /* storage refused or malformed */ }
 }
-async function sendChat() {
+async function sendChat(overrideMessage) {
   const input = $('#chat-input');
-  const message = input.value.trim();
+  const override = typeof overrideMessage === 'string' ? overrideMessage : null;
+  const message = (override ?? input.value).trim();
   // One message at a time: Enter waits for the reply, as the disabled Send button does (#269).
   if (!message || !canChat() || chatSending) return;
 
@@ -210,12 +208,17 @@ async function sendChat() {
     role: 'user',
     content: `Current learning context: ${context}${question ? `\nCurrent question: ${question}` : ''}`.slice(0, 4000),
   }] : chatHistory;
-  const wasDebrief = Boolean(!ctx.lessonActive && ctx.lastDebrief);
-  if (wasDebrief) ctx.debriefSent = true;
+  const debriefTarget = !ctx.lessonActive && ctx.lastDebrief && !ctx.lastDebrief.sent ? ctx.lastDebrief : null;
+  if (debriefTarget) {
+    debriefTarget.sent = true;
+    ctx.debriefSent = true;
+  }
   ctx.companion('chat-thinking', 'chat'); // first: it takes room from the messages, which then scroll past it
   ctx.chatVoice.stop(); // #25: a late result must not refill the box
-  input.value = '';
-  autoResizeField(input);
+  if (override === null) {
+    input.value = '';
+    autoResizeField(input);
+  }
   if (document.activeElement === $('#btn-send')) input.focus({ preventScroll: true });
   const wasTrial = Number.isInteger(ctx.chatAccess.remaining);
   chatSending = true;
@@ -226,6 +229,11 @@ async function sendChat() {
   const typing = appendChat('assistant typing', 'Thinking...', true);
 
   let refused = false;
+  const restoreDebrief = () => {
+    if (!debriefTarget) return;
+    debriefTarget.sent = false;
+    if (ctx.lastDebrief === debriefTarget) ctx.debriefSent = false;
+  };
   try {
     const res = await fetch('/api/chat', {
       method: 'POST',
@@ -239,9 +247,9 @@ async function sendChat() {
         // Another tab or trial account can spend the last slot while a question is being written.
         // Keep the draft and show the action in Ask, without adding a failed turn to the thread.
         refused = true;
-        if (wasDebrief) ctx.debriefSent = false;
+        restoreDebrief();
         userMsg.remove();
-        if (!input.value) { input.value = message; autoResizeField(input); }
+        if (override === null && !input.value) { input.value = message; autoResizeField(input); }
         const reason = Object.hasOwn(chatUnavailable, data.reason) ? data.reason : 'reconnect';
         ctx.keyStatusSeq++;
         setChatAccess({ reason });
@@ -255,6 +263,7 @@ async function sendChat() {
     if (data.course) offerCourse(data.course);
     if (data.lesson) offerLesson(data.lesson);
   } catch (err) {
+    restoreDebrief();
     typing.remove();
     appendChat('assistant', `Error: ${err.message}`);
   } finally {

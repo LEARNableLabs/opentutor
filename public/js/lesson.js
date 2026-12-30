@@ -885,6 +885,15 @@ function applyLessonAnswer(topic, answer, data, draft) {
     $('#lesson-input-area').classList.add('hidden');
     showOptions(null);
     showConfidence(false);
+    const teacher = ctx.activeTeacher?.slug === topic ? ctx.activeTeacher : null;
+    let debrief = null;
+    if (!data.skipped) {
+      const completedTitle = data.lesson?.title || $('#lesson-meta').textContent || '';
+      debrief = { topic, title: completedTitle, teacherName: teacher?.name || '', sent: false };
+      ctx.lastDebrief = debrief;
+      ctx.debriefSent = false;
+      ctx.showChatContext?.();
+    }
     if (Array.isArray(data.nextTopics)) {
       showCourseSuggestions(data.nextTopics, data.reply && data.message);
       loadProgress().catch(() => {});
@@ -892,8 +901,7 @@ function applyLessonAnswer(topic, answer, data, draft) {
       if (data.warning) $('#lesson-status').textContent = data.warning;
       loadProgress().catch(() => {});
     } else {
-      const completedTitle = data.lesson?.title || $('#lesson-meta').textContent || '';
-      showCelebration(topic, data.warning, ctx.activeTeacher?.slug === topic ? ctx.activeTeacher : null, completedTitle);
+      showCelebration(topic, data.warning, teacher, debrief);
     }
   } else {
     showLessonStep(data);
@@ -1161,11 +1169,13 @@ function setLessonNote(text, gate = null) {
   else delete note.dataset.gateId;
 }
 
-function showCelebration(topic, warning, teacher = null, lessonTitle = '') {
-  const debrief = { topic, title: lessonTitle, teacherName: teacher?.name || '' };
-  ctx.lastDebrief = debrief;
-  ctx.debriefSent = false;
-  ctx.showChatContext?.();
+function showCelebration(topic, warning, teacher = null, debrief = null) {
+  const debriefRecord = debrief || { topic, title: '', teacherName: teacher?.name || '', sent: false };
+  if (ctx.lastDebrief !== debriefRecord) {
+    ctx.lastDebrief = debriefRecord;
+    ctx.debriefSent = Boolean(debriefRecord.sent);
+    ctx.showChatContext?.();
+  }
   const summary = document.createElement('div');
   summary.className = warning ? 'lesson-finished' : 'lesson-celebration';
   const status = document.createElement('span');
@@ -1264,8 +1274,8 @@ function showCelebration(topic, warning, teacher = null, lessonTitle = '') {
   debriefBtn.className = 'secondary lesson-debrief-btn';
   debriefBtn.textContent = 'Check in with Tutor';
   debriefBtn.addEventListener('click', () => {
-    ctx.lastDebrief = debrief;
-    ctx.debriefSent = false;
+    ctx.lastDebrief = debriefRecord;
+    ctx.debriefSent = Boolean(debriefRecord.sent);
     ctx.showChatContext?.();
     ctx.openTool?.('chat', debriefBtn);
   });
