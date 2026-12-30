@@ -48,7 +48,6 @@
 ### Individual Lectures and Talks
 
 - **Chaos Theory - Strogatz CH 1-2 (Lecture 1)**
-  - URL: https://www.youtube.com/watch?v=vswYpRciuoc
   - Good introduction to the overall framework
 
 - **Steven Strogatz - Nonlinear Dynamics and Chaos: Part 1**

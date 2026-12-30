@@ -26,8 +26,7 @@
       "difficulty": 2,
       "type": "mini-lesson",
       "resources": [
-        "https://plato.stanford.edu/entries/epistemology/",
-        "https://www.wi-phi.com/video/what-is-epistemology"
+        "https://plato.stanford.edu/entries/epistemology/"
       ],
       "status": "pending"
     },
@@ -88,8 +87,7 @@
       "difficulty": 2,
       "type": "real-world",
       "resources": [
-        "https://plato.stanford.edu/entries/perception-episprob/",
-        "https://www.wi-phi.com/video/perception-and-knowledge"
+        "https://plato.stanford.edu/entries/perception-episprob/"
       ],
       "status": "pending"
     },

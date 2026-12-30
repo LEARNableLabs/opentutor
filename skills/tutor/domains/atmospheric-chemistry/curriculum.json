@@ -62,7 +62,6 @@
       "difficulty": 2,
       "type": "resource-drop",
       "resources": [
-        "https://www.epa.gov/outdoor-air-quality-data/air-data-basic-information",
         "https://worldview.earthdata.nasa.gov/",
         "https://waqi.info/"
       ],
@@ -353,8 +352,7 @@
       "difficulty": 2,
       "type": "question",
       "resources": [
-        "https://www.airnow.gov/aqi/aqi-basics/",
-        "https://www.epa.gov/outdoor-air-quality-data/air-quality-index-daily-values-report"
+        "https://www.airnow.gov/aqi/aqi-basics/"
       ],
       "status": "pending"
     },

@@ -10,7 +10,6 @@
 
 
 - **Taxidermy.net Forums** — Long-running community with thousands of threads on techniques, troubleshooting, legal questions, and critiques. Searchable archive dating back 20+ years.
-  - https://www.taxidermy.net/forum/
 
 ### Specialized Texts
 - **"Home Book of Taxidermy and Tanning" by Gerald J. Grantz** — Comprehensive technical manual covering mammals, birds, fish, and reptiles. Strong on traditional techniques and chemistry. Available through taxidermy suppliers and used bookstores.

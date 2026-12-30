@@ -50,9 +50,7 @@
       "concepts": ["promoters", "ribosome binding sites", "terminators", "transcription control"],
       "difficulty": 3,
       "type": "mini-lesson",
-      "resources": [
-        "https://2020.igem.org/Resources/Getting_Started"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
@@ -318,8 +316,7 @@
       "difficulty": 2,
       "type": "mini-lesson",
       "resources": [
-        "https://www.nature.com/articles/s41589-019-0244-3",
-        "https://2019.igem.org/Team:Heidelberg"
+        "https://www.nature.com/articles/s41589-019-0244-3"
       ],
       "status": "pending"
     },

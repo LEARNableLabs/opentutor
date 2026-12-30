@@ -183,9 +183,7 @@
       "concepts": ["Monod kinetics", "substrate utilization", "biomass yield", "specific growth rate"],
       "difficulty": 4,
       "type": "mini-lesson",
-      "resources": [
-        "https://www.iwapublishing.com/news/biological-wastewater-treatment-principles-modelling-and-design"
-      ],
+      "resources": [],
       "status": "pending"
     },
     {
