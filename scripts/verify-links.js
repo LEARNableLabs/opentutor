@@ -157,6 +157,7 @@ const LINK_TITLE = String.raw`(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\((?:\\.|[^
 
 const LIST_PREFIX = /^([ \t]*(?:[-*+]|\d+[.)])[ \t]+)/;
 const EMPTY_LABEL = /^(?:\*{0,2}(?:url|website|resource|link|access):?\*{0,2}):?[ \t]*$/i;
+const EMPHASIS_MARKERS = ['***', '___', '**', '__', '*', '_'];
 
 /** Unlink a dead-only resource row while retaining its name and explanatory text. */
 export function removeDeadMarkdownLinks(text, cache) {
@@ -176,10 +177,16 @@ export function removeDeadMarkdownLinks(text, cache) {
         .replace(trailingLeadIn, '')
         .replaceAll(`<${url}>`, '')
         .replaceAll(` (${url})`, '')
-        .replaceAll(`: ${url})`, ')')
-        .replaceAll(`**${url}**`, '')
-        .replaceAll(`, ${url}**`, '**')
-        .replaceAll(`: ${url}`, '')
+        .replaceAll(`: ${url})`, ')');
+      for (const m of EMPHASIS_MARKERS) {
+        body = body.replaceAll(` (${m}${url}${m})`, '')
+          .replaceAll(` — ${m}${url}${m}`, '')
+          .replaceAll(`${m}${url}${m}`, '')
+          .replaceAll(`, ${url}${m}`, m)
+          .replaceAll(`: ${url}${m}`, m)
+          .replaceAll(` — ${url}${m}`, m);
+      }
+      body = body.replaceAll(`: ${url}`, '')
         .replaceAll(` — ${url}`, '')
         .replaceAll(` - ${url}`, '')
         .replaceAll(url, '');

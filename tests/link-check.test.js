@@ -175,25 +175,48 @@ it.each([
     "https://www.researchgate.net/publication/318041820_'Narrative_Discourse'_Theory",
   ],
   [
-    "See 'https://example.org/Hund's_Rule'.",
-    "https://example.org/Hund's_Rule",
+    "See 'https://example.org/a'.",
+    'https://example.org/a',
+  ],
+  [
+    "<img src='https://example.org/a'/>",
+    'https://example.org/a',
+  ],
+  [
+    "- [Guide](https://example.org/a)'s introduction",
+    'https://example.org/a',
+  ],
+  [
+    "- [Wiki](https://en.wikipedia.org/wiki/Parsing_(linguistics))'s overview",
+    'https://en.wikipedia.org/wiki/Parsing_(linguistics)',
+  ],
+  [
+    "(see https://example.org/a)'s notes",
+    'https://example.org/a',
   ],
   [
     "('[Guide](https://example.org/a)')",
     'https://example.org/a',
   ],
-])('keeps apostrophes inside URLs while trimming wrapping single quotes (%s)', (text, url) => {
+])('keeps apostrophes inside URLs while respecting enclosing quote and paren boundaries (%s)', (text, url) => {
   expect(extractUrls(text)).toEqual([url]);
 });
 
-it('keeps SICI DOI angle-bracket segments whole without swallowing HTML tags (#683)', () => {
+it('keeps SICI DOI angle-bracket segments whole without swallowing HTML tags or backtracking (#683)', () => {
   const sici = 'https://doi.org/10.1002/(SICI)1234-981X(199707)5:3<305::AID-EURO184>3.0.CO;2-4';
   expect(extractUrls(sici)).toEqual([sici]);
   expect(extractUrls(`- **Strathern (1997)** — notes. ${sici}`)).toEqual([sici]);
   expect(plan(sici).url).toBe('https://doi.org/api/handles/10.1002/(SICI)1234-981X(199707)5:3%3C305::AID-EURO184%3E3.0.CO;2-4');
-  // HTML tags after a DOI or ordinary URL still terminate the URL.
+  // HTML/XML tags (including numbered headings like <h2>) still terminate the URL.
   expect(extractUrls('<p>https://doi.org/10.1002/abc</p>')).toEqual(['https://doi.org/10.1002/abc']);
   expect(extractUrls('https://doi.org/10.1002/abc<br>next')).toEqual(['https://doi.org/10.1002/abc']);
+  expect(extractUrls('https://doi.org/10.1000/182<h2>References</h2>')).toEqual(['https://doi.org/10.1000/182']);
+  expect(extractUrls('https://doi.org/10.1000/182<svg:path>next')).toEqual(['https://doi.org/10.1000/182']);
+  // Unterminated `<` with many digits/colons must run in linear time.
+  const start = performance.now();
+  expect(extractUrls(`See https://doi.org/10.1000/a<${'1'.repeat(20000)}`)).toEqual(['https://doi.org/10.1000/a']);
+  expect(extractUrls(`See https://doi.org/10.1000/a<${'1:'.repeat(10000)}`)).toEqual(['https://doi.org/10.1000/a']);
+  expect(performance.now() - start).toBeLessThan(200);
 });
 
 it.each([

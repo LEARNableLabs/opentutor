@@ -256,6 +256,27 @@ it('preserves list bullets and cleans leftover separators and empty label sub-bu
   ].join('\n'));
 });
 
+it('removes empty emphasis wrappers for every marker and keeps indented continuations (#683)', () => {
+  const input = [
+    '- *https://dead.example/a*',
+    '- _https://dead.example/a_',
+    '- **https://dead.example/a**',
+    '- __https://dead.example/a__',
+    '- ***https://dead.example/a***',
+    '- ___https://dead.example/a___',
+    '- *https://dead.example/b*',
+    '  - Indented note',
+    '- _Paper, https://dead.example/a_ — Notes.',
+    '',
+  ].join('\n');
+  expect(removeDeadMarkdownLinks(input, cache)).toBe([
+    '- Unavailable resource',
+    '  - Indented note',
+    '- _Paper_ — Notes.',
+    '',
+  ].join('\n'));
+});
+
 it('keeps live apostrophe, SICI DOI, and bold-wrapped URLs intact through check and apply (#683)', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ot-link-683-test-'));
   try {
