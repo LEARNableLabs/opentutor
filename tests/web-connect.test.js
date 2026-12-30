@@ -2978,8 +2978,8 @@ it('uses multi-line textarea composers with auto-resize and keeps Shift+Enter fr
 
 it('elevates Next lesson to primary and passes completed lesson context & one-tap debrief chips to Tutor chat (#685)', async () => {
   const chatBodies = [];
-  const { $ } = frontend((url, init) => {
-    if (url === '/api/progress') return [200, { active_topics: ['game-theory'] }];
+  const { $, focused } = frontend((url, init) => {
+    if (url === '/api/progress') return [200, { active_topics: ['game-theory', 'physics'] }];
     if (url === '/api/lesson') {
       const body = JSON.parse(init.body);
       if (body.answer) return [200, { ...LESSON_START, done: true, reply: 'Nicely done.' }];
@@ -3005,6 +3005,11 @@ it('elevates Next lesson to primary and passes completed lesson context & one-ta
   const debriefBtn = celebration.children.find((n) => n.textContent === 'Check in with Tutor');
   expect(nextBtn.className).toBe('primary');
 
+  // Switching the course picker clears global debrief state, but clicking the celebration's debrief button restores it.
+  $('#active-topic').value = 'physics';
+  $('#active-topic').dispatch('change');
+  await settle();
+
   await debriefBtn.click();
   await settle();
 
@@ -3014,9 +3019,11 @@ it('elevates Next lesson to primary and passes completed lesson context & one-ta
   expect($('#chat-debrief-prompts').classList.contains('hidden')).toBe(false);
   expect(chips.length).toBe(3);
 
+  chips[0].focus();
   await chips[0].click();
   await settle();
 
+  expect(focused()).toBe($('#chat-input'));
   expect(chatBodies).toHaveLength(1);
   expect(chatBodies[0].message).toBe(chips[0].textContent);
   expect(chatBodies[0].history.at(-1).content).toContain('Just finished Game Theory');

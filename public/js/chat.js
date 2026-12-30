@@ -56,6 +56,7 @@ function renderDebriefPrompts() {
     btn.textContent = text;
     btn.addEventListener('click', () => {
       const input = $('#chat-input');
+      if (document.activeElement === btn) input.focus({ preventScroll: true });
       input.value = text;
       autoResizeField(input);
       sendChat();

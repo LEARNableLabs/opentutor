@@ -1162,7 +1162,8 @@ function setLessonNote(text, gate = null) {
 }
 
 function showCelebration(topic, warning, teacher = null, lessonTitle = '') {
-  ctx.lastDebrief = { topic, title: lessonTitle, teacherName: teacher?.name || '' };
+  const debrief = { topic, title: lessonTitle, teacherName: teacher?.name || '' };
+  ctx.lastDebrief = debrief;
   ctx.debriefSent = false;
   ctx.showChatContext?.();
   const summary = document.createElement('div');
@@ -1263,6 +1264,7 @@ function showCelebration(topic, warning, teacher = null, lessonTitle = '') {
   debriefBtn.className = 'secondary lesson-debrief-btn';
   debriefBtn.textContent = 'Check in with Tutor';
   debriefBtn.addEventListener('click', () => {
+    ctx.lastDebrief = debrief;
     ctx.debriefSent = false;
     ctx.showChatContext?.();
     ctx.openTool?.('chat', debriefBtn);
