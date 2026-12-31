@@ -1956,7 +1956,7 @@ body.landing-page .reply-chip {
   padding: 7px 14px;
   border-color: color-mix(in srgb, var(--border) 80%, transparent);
   background: transparent;
-  color: var(--text-dim);
+  color: var(--text);
   font-size: 0.84rem;
 }
 body.landing-page .demo-form {
