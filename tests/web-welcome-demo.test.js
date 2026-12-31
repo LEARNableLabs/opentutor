@@ -85,12 +85,14 @@ async function answer(page, text) {
 }
 const bubbles = (page) => page.$('#demo-thread').children.map((n) => (n.children.length ? n.children.at(-1).textContent : n.textContent));
 
-it('introduces OpenTutor above the live Game Theory demo without redundant hero CTAs (#355, #680)', () => {
+it('introduces OpenTutor above the live Game Theory demo without redundant hero CTAs (#355, #680, #689)', () => {
   const html = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
   const introIdx = html.indexOf('id="demo-intro" class="hero-lead-in"');
   const demoIdx = html.indexOf('id="demo" class="lesson-preview"');
   expect(introIdx).toBeGreaterThan(-1);
   expect(demoIdx).toBeGreaterThan(introIdx);
+  expect(html).toContain('class="lead-in-greeting"');
+  expect(html).toContain('class="lead-in-body"');
   expect(html).not.toContain('class="hero-description"');
   expect(html).not.toContain('<div class="actions">');
   expect(html).not.toContain('id="hero-signup"');
