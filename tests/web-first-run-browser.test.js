@@ -1184,5 +1184,77 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
     await page.locator('#chat-debrief-prompts .chat-debrief-chip').first().waitFor();
     expect(await page.locator('#chat-context').textContent()).toContain('Just finished Game Theory');
   });
+
+  it('renders Concept Cards with watchOut, styled callouts/spoilers, and closing Memory Cards with SM-2 intervals (#693)', async () => {
+    let step = 0;
+    const explainer = {
+      paragraph: 'A Nash equilibrium holds when no player improves their payoff by switching alone.',
+      keyPoints: [
+        'Hold other choices fixed.',
+        'Check unilateral switches for every player.',
+        'Stability does not guarantee joint optimality.',
+      ],
+      watchOut: 'Mutual stability can still trap both players in a worse outcome.',
+    };
+    await open({
+      routes: {
+        '/api/lesson': (request) => {
+          const body = request.postDataJSON();
+          if (body?.answer && step === 0) {
+            step = 1;
+            return {
+              ...question(
+                'Good instinct.\n\n:::key Core test\nNo player wants to move alone.\n:::\n\nQuick check: ||both defect|| is stable.\n\nHow does that apply to two competing cafes?',
+                1,
+                2,
+              ),
+              explainer,
+            };
+          }
+          if (body?.answer) {
+            return {
+              lessonId: 'l1',
+              step: 2,
+              totalSteps: 2,
+              done: true,
+              lesson: { day: 1, title: 'Nash Equilibrium', module: 'Foundations', concepts: ['Nash equilibrium', 'best response'] },
+              reply: 'You nailed the unilateral-switch test.',
+              memoryCard: {
+                title: 'Nash Equilibrium',
+                concepts: ['Nash equilibrium', 'best response'],
+                ...explainer,
+              },
+              retention: [
+                { concept: 'Nash equilibrium', status: 'learning', interval: 3, nextReview: '2027-01-03', reps: 2, streak: 2, quality: 'easy' },
+                { concept: 'best response', status: 'new', interval: 1, nextReview: '2027-01-01', reps: 0, streak: 0 },
+              ],
+            };
+          }
+          return question('Two firms set prices at once. When is an outcome stable?', 0, 2);
+        },
+      },
+    });
+
+    await start();
+    await submit('#lesson-input', 'When neither firm gains by changing alone.');
+
+    // Concept Card, callout block, and spoiler reveal render inside the tutor turn.
+    await page.locator('.lesson-explainer .lesson-card-eyebrow').waitFor();
+    expect(await page.locator('.lesson-explainer .lesson-card-eyebrow').textContent()).toBe('Concept card');
+    expect(await page.locator('.lesson-explainer .lesson-card-watchout').textContent()).toContain('Mutual stability can still trap both players');
+    expect(await page.locator('.md-callout-key .md-callout-title').textContent()).toBe('Core test');
+    await page.locator('.md-answer summary').click();
+    expect(await page.locator('.md-answer').evaluate((el) => el.open)).toBe(true);
+
+    // Completing the lesson displays the Memory Card with SM-2 review intervals and Key takeaway above Lesson complete.
+    await submit('#lesson-input', 'Both cafes cut prices because cutting alone grabs foot traffic.');
+    await page.locator('.lesson-memory-card').waitFor();
+    expect(await page.locator('.memory-card-badge').textContent()).toBe('Schedule updated');
+    const pills = await page.locator('.memory-retention-item').allTextContents();
+    expect(pills).toEqual(['Nash equilibriumNext in 3 days', 'best responseReview tomorrow']);
+    expect(await page.locator('.memory-card-details').evaluate((el) => el.open)).toBe(true);
+    expect(await page.locator('.memory-card-body').textContent()).toContain(explainer.paragraph);
+  });
 });
+
 
