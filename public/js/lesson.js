@@ -1134,8 +1134,14 @@ function appendMemoryCard(container, { memoryCard, retention } = {}) {
   section.className = 'lesson-memory-card';
   section.setAttribute('aria-label', 'Memory card');
 
-  const isReview = Boolean(memoryCard?.review) || items.some((entry) => Boolean(entry.quality));
-  const badge = isReview ? 'Schedule updated' : 'Added to memory deck';
+  const hasScheduleUpdate = items.some((entry) => Boolean(entry.quality));
+  const badge = hasScheduleUpdate
+    ? 'Schedule updated'
+    : items.length
+      ? 'Added to memory deck'
+      : memoryCard?.review
+        ? 'Review takeaway'
+        : 'Lesson takeaway';
   let html = `<div class="memory-card-head"><span class="lesson-card-eyebrow">Memory card</span><span class="memory-card-badge">${escapeHTML(badge)}</span></div>`;
 
   if (items.length) {

@@ -189,5 +189,43 @@ describe('agentic concept cards and explanatory delivery (#693)', () => {
       expect(done.body.retention).toBeUndefined();
       expect(done.body.memoryCard).toBeUndefined();
     });
+
+    it('derives retention status from the preserved newer SM-2 record instead of an obsolete retest quality', async () => {
+      const { completeLesson } = await import('../lib/core/lesson-completion.js');
+      store.writeCurriculum('demo', {
+        topic: 'Game Theory',
+        lessons: [{ day: 2, title: 'Dominance', module: 'Basics', concepts: ['dominance'], status: 'pending' }],
+      });
+      const earlier = Date.parse('2026-06-01T10:00:00Z');
+      const newer = Date.parse('2026-06-02T10:00:00Z');
+      store.updateProgress((p) => {
+        p.active_topics = ['demo'];
+        p.spaced_repetition = registerConcepts({}, 'demo', ['Nash equilibrium'], '2026-05-01');
+        const key = conceptKey('demo', 'Nash equilibrium');
+        p.spaced_repetition[key].reps = 5;
+        p.spaced_repetition[key].streak = 5;
+        p.spaced_repetition[key].interval = 21;
+        p.spaced_repetition[key].next_review = '2026-06-23';
+        p.spaced_repetition[key].reviewed_at = newer;
+        p.spaced_repetition[key].last_retest_id = 'newer-review-id';
+      });
+
+      const completed = await completeLesson({
+        state: store,
+        topicSlug: 'demo',
+        lesson: { day: 2, lesson: 2, title: 'Dominance', concepts: ['dominance'] },
+        session: {
+          id: 'older-attempt-id',
+          history: [{ role: 'user', content: 'My answer' }],
+          assessments: [{ step: 'diagnostic', score: 0.9 }],
+          retrievalReview: { concept: 'Nash equilibrium', quality: 'wrong', answeredAt: earlier },
+        },
+        answeredAt: newer,
+      });
+
+      const nash = completed.retention.find((r) => r.concept === 'Nash equilibrium');
+      expect(nash).toMatchObject({ status: 'mastered', interval: 21, reps: 5, streak: 5 });
+      expect(nash.quality).toBeUndefined();
+    });
   });
 });
