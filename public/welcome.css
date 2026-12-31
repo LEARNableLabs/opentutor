@@ -1807,11 +1807,196 @@ body.landing-page #bg-canvas {
   opacity: 0.45;
 }
 body.landing-page .hero {
-  padding: 28px 0 96px;
+  padding: 44px 0 92px;
+}
+body.landing-page .hero-lead-in {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 540px;
+  margin: 24px auto 26px;
+  padding: 0 12px;
+  text-align: center;
+}
+body.landing-page .lead-in-greeting {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 5px 14px 5px 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-family: var(--sans);
+  font-size: 0.92rem;
+  line-height: 1.25;
+}
+body.landing-page .hero-lead-in .tutor-dot {
+  width: 22px;
+  height: 22px;
+  margin-top: 0;
+  font-size: 10px;
+}
+body.landing-page .hero-lead-in .lead-in-name {
+  color: var(--text);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+body.landing-page .lead-in-body {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: clamp(0.98rem, 0.94rem + 0.18vw, 1.06rem);
+  line-height: 1.6;
+  color: var(--text-dim);
+  text-wrap: balance;
+}
+body.landing-page .lesson-preview {
+  max-width: 660px;
+  border-radius: 22px;
+  border-color: var(--border);
+  box-shadow: 0 18px 48px rgb(0 0 0 / 7%), 0 2px 8px rgb(0 0 0 / 4%);
+}
+body.landing-page .chat-bar {
+  padding: 14px 18px;
+  background: var(--surface-2);
+}
+body.landing-page .chat-bar-left {
+  gap: 11px;
+}
+body.landing-page .chat-bar-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  flex: none;
+}
+body.landing-page .chat-bar-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+body.landing-page .preview-top {
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+body.landing-page .chat-bar-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--sans);
+  font-size: 0.74rem;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--text-dim);
+}
+body.landing-page .chat-reset-btn {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 0.78rem;
+}
+body.landing-page .chat-body {
+  padding: 20px 20px 18px;
+  background: var(--bg);
+}
+body.landing-page .conversation {
+  align-items: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+body.landing-page .conversation .tutor-dot {
+  width: 26px;
+  height: 26px;
+  margin-top: 0;
+  margin-bottom: 2px;
+  font-size: 11px;
+}
+body.landing-page .conversation:not(.greeting) p {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 18px 18px 18px 4px;
+  padding: 12px 16px;
+  font-family: var(--sans);
+  font-size: 1rem;
+  line-height: 1.55;
+  max-width: 85%;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
+}
+body.landing-page .sample-answer {
+  background: var(--accent-soft);
+  color: var(--text);
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border));
+  border-radius: 18px 18px 4px 18px;
+  font-family: var(--sans);
+  font-size: 0.96rem;
+  font-weight: 400;
+  line-height: 1.5;
+  padding: 10px 15px;
+  margin: 14px 0 14px auto;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 3%);
+}
+body.landing-page .quick-replies {
+  gap: 8px;
+  margin: 14px 0 2px 34px;
+}
+body.landing-page .reply-chip {
+  padding: 7px 14px;
+  border-color: var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 0.84rem;
+}
+body.landing-page .demo-form {
+  padding: 10px 14px;
+  background: var(--surface-2);
+  gap: 8px;
+}
+body.landing-page .demo-form input {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.55em 1.05em;
+  font-size: 1rem;
+}
+body.landing-page .demo-form input:focus {
+  border-color: var(--accent);
+}
+body.landing-page .demo-form .button {
+  border-radius: 999px;
+  padding: 0.5em 1.25em;
+}
+body.landing-page .demo-topic-pills {
+  margin-top: 18px;
+  gap: 8px;
 }
 body.landing-page .how-section,
 body.landing-page .catalog-section {
-  padding: 104px 0;
+  padding: 112px 0;
+}
+body.landing-page .steps {
+  margin-top: 40px;
+  gap: 20px;
+}
+body.landing-page .steps article {
+  padding: 24px;
+  border-radius: 18px;
+}
+body.landing-page .catalog-grid {
+  gap: 18px;
+}
+body.landing-page .catalog-card {
+  border-radius: 16px;
+  padding: 18px 20px;
 }
 body.landing-page .reveal-item {
   opacity: 0;

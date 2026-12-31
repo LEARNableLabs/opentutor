@@ -1247,25 +1247,308 @@
 
 #lesson-progress {
   font-family: var(--mono);
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   letter-spacing: 0.02em;
   color: var(--text-dim);
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  margin-top: 0;
+}
+
+/* ── Modern Telegram / WhatsApp messenger layout (#689) ──── */
+#lesson-stage {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 4px 0 0;
+}
+
+.lesson-stage-head {
+  align-items: center;
+  padding-bottom: 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+}
+
+#lesson-meta {
+  font-size: clamp(1.2rem, 1.05rem + 0.55vw, 1.48rem);
+  line-height: 1.25;
+}
+
+#lesson-history {
+  margin-top: 14px;
+  text-align: center;
+}
+
+#lesson-history summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 auto;
+  padding: 5px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-dim);
+  font: 500 0.78rem / 1.2 var(--sans);
+  list-style: none;
+}
+
+#lesson-history summary::-webkit-details-marker {
+  display: none;
+}
+
+#lesson-history summary:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+#lesson-conversation {
+  margin-top: 14px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  text-align: left;
+}
+
+#lesson-prompt {
+  margin-top: 16px;
+}
+
+.lesson-msg,
+.chat-msg {
+  margin-bottom: 14px;
+}
+
+.lesson-msg.tutor,
+.chat-msg.assistant {
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.chat-msg.assistant {
+  flex-wrap: wrap;
+}
+
+.lesson-msg.tutor > div,
+.chat-msg.assistant > div:not(.chat-report-actions) {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 18px 18px 18px 4px;
+  padding: 12px 16px;
+  max-width: min(88%, 38em);
+  font-family: var(--sans);
+  font-size: 1rem;
+  line-height: 1.55;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
+}
+
+.chat-msg.assistant > .chat-report-actions {
+  flex-basis: 100%;
+  padding-left: 36px;
+  margin-top: 2px;
+}
+
+#lesson-prompt .tutor {
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+.lesson-msg.tutor .tutor-avatar,
+.chat-msg.assistant .tutor-avatar {
+  margin-top: 0;
+  margin-bottom: 2px;
+}
+
+.lesson-msg.student,
+.chat-msg.user {
+  max-width: min(82%, 30em);
+  padding: 10px 15px;
+  background: var(--accent-soft);
+  color: var(--text);
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border));
+  border-radius: 18px 18px 4px 18px;
+  font-family: var(--sans);
+  font-size: 1rem;
+  line-height: 1.5;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 3%);
+}
+
+#lesson-preview {
+  margin-top: 10px;
+  margin-left: 36px;
+  padding: 12px 16px;
+  max-width: min(calc(88% - 36px), 38em);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 18px 18px 18px 4px;
+  font-family: var(--sans);
+  font-size: 1rem;
+  line-height: 1.55;
+  color: var(--text);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
+}
+
+#lesson-preview::before {
+  top: auto;
+  bottom: 2px;
+  left: -36px;
+}
+
+.lesson-celebration,
+.lesson-finished {
+  border-radius: 16px;
+  padding: 14px 16px;
+  margin-top: 14px;
+}
+
+#lesson-input-area:not(.hidden) {
+  margin-top: 14px;
+  padding: 12px 0 max(8px, env(safe-area-inset-bottom));
+  background: transparent;
+  border: 0;
+  border-top: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+  border-radius: 0;
+}
+
+.lesson-answer-row,
+#chat-input-area {
+  padding: 5px 6px 5px 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 4%);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.lesson-answer-row:focus-within,
+#chat-input-area:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+#lesson-input,
+#chat-input {
+  border: 0;
+  background: transparent;
+  padding: 7px 4px;
+  min-block-size: 2.25rem;
+}
+
+#lesson-input:disabled,
+#chat-input:disabled {
+  border: 0;
+  background: transparent;
+}
+
+#btn-lesson-answer,
+#btn-send {
+  border-radius: 999px;
+  padding: 0 18px;
+  min-block-size: 2.35rem;
+}
+
+.lesson-answer-row .voice-button,
+#chat-input-area .voice-button {
+  border-radius: 50%;
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-dim);
+  min-block-size: 2.35rem;
+  min-inline-size: 2.35rem;
+  padding: 0;
+}
+
+.lesson-answer-row .voice-button:hover:not(:disabled),
+#chat-input-area .voice-button:hover:not(:disabled) {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.lesson-secondary-actions {
+  margin-top: 10px;
+  gap: 8px;
+}
+
+#btn-lesson-hint,
+#btn-lesson-visual,
+#btn-lesson-skip,
+#btn-lesson-deeper {
+  min-block-size: 2.15rem;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  --action-fill: transparent;
+  --action-border: var(--border);
+}
+
+#lesson-more > summary {
+  min-height: 2.15rem;
+  min-width: 2.15rem;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border-color: var(--border);
+  font-size: 0.82rem;
+}
+
+#lesson-help {
+  margin-top: 8px;
+}
+
+#lesson-help summary {
+  color: var(--text-dim);
+  font-size: 0.82rem;
+}
+
+.composer-meta {
+  padding-inline: 8px;
+}
+
+@media (pointer: coarse) {
+  #btn-lesson-answer,
+  #btn-send,
+  .lesson-answer-row .voice-button,
+  #chat-input-area .voice-button,
+  #btn-lesson-hint,
+  #btn-lesson-visual,
+  #btn-lesson-skip,
+  #btn-lesson-deeper,
+  #lesson-more > summary,
+  #lesson-help summary,
+  #lesson-history summary {
+    min-block-size: 44px;
+    min-inline-size: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+@media (max-width: 320px) {
+  .lesson-answer-row,
+  #chat-input-area {
+    padding: 4px 4px 4px 10px;
+    border-radius: 18px;
+  }
 }
 
 @media (min-width: 640px) {
   #lesson-stage {
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 24px 28px;
-  }
-
-  #lesson-input-area {
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 14px;
-    margin-top: 18px;
+    border-radius: 20px;
+    padding: 20px 24px 14px;
+    box-shadow: 0 10px 30px rgb(0 0 0 / 4%);
+  }
+
+  #lesson-input-area:not(.hidden) {
+    background: var(--surface);
+    border: 0;
+    border-top: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+    border-radius: 0;
+    padding: 12px 0 4px;
+    margin-top: auto;
   }
 }
 
