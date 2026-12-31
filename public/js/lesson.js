@@ -1100,7 +1100,24 @@ function appendLessonExplainer(container, { paragraph, keyPoints, watchOut, quot
 
 const RETENTION_STATUSES = new Set(['new', 'learning', 'reviewing', 'mastered', 'relearning']);
 
+function daysUntilDate(isoDate) {
+  if (typeof isoDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return null;
+  const now = new Date();
+  const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const [y, m, d] = isoDate.split('-').map(Number);
+  const dueUtc = Date.UTC(y, m - 1, d);
+  return Math.round((dueUtc - todayUtc) / 86_400_000);
+}
+
 function formatReviewInterval(entry) {
+  const daysUntil = daysUntilDate(entry?.nextReview);
+  if (daysUntil != null) {
+    if (daysUntil <= 0) return 'Due now';
+    if (entry?.status === 'mastered' && daysUntil > 1) return `Mastered · ${daysUntil}d`;
+    if (entry?.status === 'relearning' && daysUntil === 1) return 'Revisit tomorrow';
+    if (daysUntil === 1) return 'Review tomorrow';
+    return `Next in ${daysUntil} days`;
+  }
   const days = Number(entry?.interval);
   if (entry?.status === 'mastered' && Number.isFinite(days) && days > 1) return `Mastered · ${days}d`;
   if (entry?.status === 'relearning') return 'Revisit tomorrow';

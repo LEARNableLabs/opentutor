@@ -1224,10 +1224,19 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
                 concepts: ['Nash equilibrium', 'best response'],
                 ...explainer,
               },
-              retention: [
-                { concept: 'Nash equilibrium', status: 'learning', interval: 3, nextReview: '2027-01-03', reps: 2, streak: 2, quality: 'easy' },
-                { concept: 'best response', status: 'new', interval: 1, nextReview: '2027-01-01', reps: 0, streak: 0 },
-              ],
+              retention: (() => {
+                const offsetDate = (days) => {
+                  const dt = new Date();
+                  dt.setDate(dt.getDate() + days);
+                  const pad = (n) => String(n).padStart(2, '0');
+                  return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
+                };
+                return [
+                  { concept: 'Nash equilibrium', status: 'learning', interval: 3, nextReview: offsetDate(3), reps: 2, streak: 2, quality: 'easy' },
+                  { concept: 'best response', status: 'new', interval: 1, nextReview: offsetDate(1), reps: 0, streak: 0 },
+                  { concept: 'dominant strategy', status: 'learning', interval: 3, nextReview: offsetDate(-2), reps: 1, streak: 1 },
+                ];
+              })(),
             };
           }
           return question('Two firms set prices at once. When is an outcome stable?', 0, 2);
@@ -1251,7 +1260,7 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
     await page.locator('.lesson-memory-card').waitFor();
     expect(await page.locator('.memory-card-badge').textContent()).toBe('Schedule updated');
     const pills = await page.locator('.memory-retention-item').allTextContents();
-    expect(pills).toEqual(['Nash equilibriumNext in 3 days', 'best responseReview tomorrow']);
+    expect(pills).toEqual(['Nash equilibriumNext in 3 days', 'best responseReview tomorrow', 'dominant strategyDue now']);
     expect(await page.locator('.memory-card-details').evaluate((el) => el.open)).toBe(true);
     expect(await page.locator('.memory-card-body').textContent()).toContain(explainer.paragraph);
   });
