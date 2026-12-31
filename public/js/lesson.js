@@ -915,6 +915,9 @@ function applyLessonAnswer(topic, answer, data, draft, pickerAtSend = $('#active
         ctx.showChatContext?.();
       }
     }
+    if (!data.skipped && (data.memoryCard || data.retention?.length)) {
+      appendMemoryCard($('#lesson-prompt'), data);
+    }
     if (Array.isArray(data.nextTopics)) {
       showCourseSuggestions(data.nextTopics, data.reply && data.message, debrief);
       loadProgress().catch(() => {});
@@ -1072,10 +1075,16 @@ function appendLessonMsg(classes, text, container, { visual, glossary, explainer
   fitBubbles([div]);
 }
 
-function appendLessonExplainer(container, { paragraph, keyPoints, quote }, visual, sources, linkResources) {
+function appendLessonExplainer(container, { paragraph, keyPoints, watchOut, quote }, visual, sources, linkResources) {
   const card = document.createElement('section');
   card.className = 'lesson-explainer';
-  card.innerHTML = `<p>${escapeHTML(paragraph)}</p><ul>${keyPoints.map((point) => `<li>${escapeHTML(point)}</li>`).join('')}</ul>`;
+  const points = Array.isArray(keyPoints) && keyPoints.length
+    ? `<ul>${keyPoints.map((point) => `<li>${escapeHTML(point)}</li>`).join('')}</ul>`
+    : '';
+  card.innerHTML = `<div class="lesson-card-eyebrow">Concept card</div><p>${escapeHTML(paragraph)}</p>${points}`;
+  if (watchOut) {
+    card.innerHTML += `<p class="lesson-card-watchout"><strong>Watch out:</strong> ${escapeHTML(watchOut)}</p>`;
+  }
   if (quote && /^https?:\/\//.test(quote.source.url)) {
     const { title, url } = quote.source;
     card.innerHTML += `<figure class="md-quote"><blockquote>${escapeHTML(quote.text)}</blockquote><figcaption><cite><a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer">${escapeHTML(title)}</a></cite></figcaption></figure>`;
@@ -1087,6 +1096,73 @@ function appendLessonExplainer(container, { paragraph, keyPoints, quote }, visua
     card.appendChild(footer);
   }
   container.appendChild(card);
+}
+
+const RETENTION_STATUSES = new Set(['new', 'learning', 'reviewing', 'mastered', 'relearning']);
+
+function daysUntilDate(isoDate) {
+  if (typeof isoDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return null;
+  const now = new Date();
+  const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const [y, m, d] = isoDate.split('-').map(Number);
+  const dueUtc = Date.UTC(y, m - 1, d);
+  return Math.round((dueUtc - todayUtc) / 86_400_000);
+}
+
+function formatReviewInterval(entry) {
+  const daysUntil = daysUntilDate(entry?.nextReview);
+  if (daysUntil != null) {
+    if (daysUntil <= 0) return 'Due now';
+    if (entry?.status === 'mastered' && daysUntil > 1) return `Mastered · ${daysUntil}d`;
+    if (entry?.status === 'relearning' && daysUntil === 1) return 'Revisit tomorrow';
+    if (daysUntil === 1) return 'Review tomorrow';
+    return `Next in ${daysUntil} days`;
+  }
+  const days = Number(entry?.interval);
+  if (entry?.status === 'mastered' && Number.isFinite(days) && days > 1) return `Mastered · ${days}d`;
+  if (entry?.status === 'relearning') return 'Revisit tomorrow';
+  if (!Number.isFinite(days) || days <= 1) return 'Review tomorrow';
+  return `Next in ${days} days`;
+}
+
+function appendMemoryCard(container, { memoryCard, retention } = {}) {
+  const items = Array.isArray(retention) ? retention.filter((entry) => typeof entry?.concept === 'string' && entry.concept.trim()) : [];
+  const hasTakeaway = Boolean(memoryCard?.paragraph);
+  if (!items.length && !hasTakeaway) return;
+
+  const section = document.createElement('section');
+  section.className = 'lesson-memory-card';
+  section.setAttribute('aria-label', 'Memory card');
+
+  const hasScheduleUpdate = items.some((entry) => Boolean(entry.quality));
+  const badge = hasScheduleUpdate
+    ? 'Schedule updated'
+    : items.length
+      ? 'Added to memory deck'
+      : memoryCard?.review
+        ? 'Review takeaway'
+        : 'Lesson takeaway';
+  let html = `<div class="memory-card-head"><span class="lesson-card-eyebrow">Memory card</span><span class="memory-card-badge">${escapeHTML(badge)}</span></div>`;
+
+  if (items.length) {
+    html += `<ul class="memory-retention-list">${items.map((entry) => {
+      const status = RETENTION_STATUSES.has(entry.status) ? entry.status : 'learning';
+      return `<li class="memory-retention-item"><span class="memory-concept-name">${escapeHTML(entry.concept)}</span><span class="memory-concept-due memory-status-${status}">${escapeHTML(formatReviewInterval(entry))}</span></li>`;
+    }).join('')}</ul>`;
+  }
+
+  if (hasTakeaway) {
+    const points = Array.isArray(memoryCard.keyPoints) && memoryCard.keyPoints.length
+      ? `<ul>${memoryCard.keyPoints.map((point) => `<li>${escapeHTML(point)}</li>`).join('')}</ul>`
+      : '';
+    const watchOut = memoryCard.watchOut
+      ? `<p class="lesson-card-watchout"><strong>Watch out:</strong> ${escapeHTML(memoryCard.watchOut)}</p>`
+      : '';
+    html += `<details class="memory-card-details" open><summary>Key takeaway</summary><div class="memory-card-body"><p>${escapeHTML(memoryCard.paragraph)}</p>${points}${watchOut}</div></details>`;
+  }
+
+  section.innerHTML = html;
+  container.appendChild(section);
 }
 
 function appendLessonVisual(container, visual) {
