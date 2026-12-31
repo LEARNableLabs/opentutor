@@ -195,7 +195,7 @@ it('swaps the sample for a form, sends the answer, allows one follow-up answer, 
   const reply1 = '<img src=x onerror=alert(1)>What would make them trust each other?';
   const reply2 = 'Putting the rota on the gate makes skipping visible — classic mechanism design.';
   let turn = 0;
-  const page = landing(() => Response.json({ reply: ++turn === 1 ? reply1 : reply2 }));
+  const page = landing(() => Response.json(++turn === 1 ? { reply: reply1, final: false } : { reply: reply2, final: true }));
   await settle();
   expect(page.$('#demo-sample').hidden).toBe(true);
   expect(page.$('#demo-form').hidden).toBe(false);
@@ -492,10 +492,10 @@ it('keeps remaining demo turns open across tabs and locks New topic after 6 turn
   expect(returning.$('#demo-form').hidden).toBe(false);
   expect(returning.$('#demo-reset').hidden).toBe(false);
 
-  // Visitor who finished all 6 turns is locked cleanly with #demo-reset hidden.
+  // Visitor who finished all 60 turns is locked cleanly with #demo-reset hidden.
   const exhausted = landing(
     () => { throw new Error('must not call /api/demo'); },
-    { 'opentutor-demo-used': JSON.stringify({ day: today, count: 6 }) },
+    { 'opentutor-demo-used': JSON.stringify({ day: today, count: 60 }) },
   );
   await settle();
   expect(exhausted.$('#demo-form').hidden).toBe(true);
@@ -514,13 +514,44 @@ it('keeps an exhausted demo closed after a reload, even when the last reply aske
     answer: 'About 90%', reply: 'Interesting. Why?', followUpAnswer: 'The test is good', followUpReply: asking,
   })]]);
   const page = landing(() => { throw new Error('must not call /api/demo'); },
-    { 'opentutor-demo-used': JSON.stringify({ day: today, count: 6 }) }, '', { draft });
+    { 'opentutor-demo-used': JSON.stringify({ day: today, count: 60 }) }, '', { draft });
   await settle();
   expect(bubbles(page).at(-1)).toBe(asking);
   expect(page.$('#demo-form').hidden).toBe(true);
   expect(page.$('#demo-next').hidden).toBe(false);
   expect(page.$('#demo-reset').hidden).toBe(true);
   expect(page.$('#demo-signup').textContent).toBe('Save my progress and continue');
+});
+
+it('keeps intro chat open after declarative replies, renders 14 random course pills, and updates the witty intro per card (#695)', async () => {
+  let remaining = 60;
+  const page = landing(() => Response.json({
+    reply: 'Good eye — notice how both neighbours benefit only if defection stays visible.',
+    final: false,
+    limit: 60,
+    remaining: --remaining,
+  }));
+  await settle();
+
+  // 14 random topic pills + 1 shuffle control render below the intro chat.
+  const pills = page.$('#demo-topic-pills').children;
+  expect(pills).toHaveLength(15);
+  expect(pills[0].dataset.demoTopic).toBe('game-theory');
+  expect(pills.at(-1).textContent).toContain('More topics');
+  const firstIntro = page.$('#demo-intro-text').textContent;
+  expect(firstIntro).toContain('stalemate');
+
+  // Switching to another rendered topic pill updates the tutor intro to match that card.
+  const otherPill = pills[1];
+  otherPill.click();
+  expect(page.$('#demo-intro-text').textContent).not.toBe(firstIntro);
+
+  // Even when a tutor reply has no question mark, the input stays open for multi-round chat.
+  await answer(page, 'My first thought');
+  expect(page.$('#demo-form').hidden).toBe(false);
+  await answer(page, 'My second thought');
+  expect(page.$('#demo-form').hidden).toBe(false);
+  expect(page.calls.filter((c) => c.url === '/api/demo')).toHaveLength(2);
 });
 
 it('marks the final reply and a capped follow-up closed so a reload keeps the form hidden (#632)', async () => {
