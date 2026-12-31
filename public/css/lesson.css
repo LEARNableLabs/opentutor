@@ -1460,10 +1460,17 @@
   padding: 0;
 }
 
-.lesson-answer-row .voice-button:hover:not(:disabled),
-#chat-input-area .voice-button:hover:not(:disabled) {
+.lesson-answer-row .voice-button:hover:not(:disabled):not([aria-pressed='true']),
+#chat-input-area .voice-button:hover:not(:disabled):not([aria-pressed='true']) {
   background: var(--accent-soft);
   color: var(--accent);
+}
+
+.lesson-answer-row .voice-button[aria-pressed='true'],
+#chat-input-area .voice-button[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
 }
 
 .lesson-secondary-actions {
