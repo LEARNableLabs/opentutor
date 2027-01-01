@@ -78,7 +78,7 @@ it('runs the same graded steps, retry, completion, learning events and SM-2 on w
     return active.plan ? { question: active.steps[active.step], step: active.step, retry: !!active.retry, grades: active.assessments } : null;
   };
   const schedule = (state) => Object.fromEntries(Object.entries(state.readProgress().spaced_repetition)
-    .map(([concept, { last_retest_id: _id, ...record }]) => [concept, record]));
+    .map(([concept, { last_retest_id: _id, last_lesson_id: _lessonId, ...record }]) => [concept, record]));
   const events = (state, surface) => state.readLearningEvents().map(({ data: { attempt_id, surface: actual, ...details }, ...event }) => {
     if (event.event === 'recall_checked') expect(actual).toBe(surface);
     return { ...event, data: details };

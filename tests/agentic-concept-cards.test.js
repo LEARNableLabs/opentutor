@@ -227,5 +227,134 @@ describe('agentic concept cards and explanatory delivery (#693)', () => {
       expect(nash).toMatchObject({ status: 'mastered', interval: 21, reps: 5, streak: 5 });
       expect(nash.quality).toBeUndefined();
     });
+
+    it('calibrates concept schedules idempotently with Again/Hard/Good/Easy without inflating reps (#697)', async () => {
+      const { adjustConceptSchedule, recordReviewResult } = await import('../lib/core/spaced-repetition.js');
+      const records = registerConcepts({}, 'demo', ['Nash equilibrium'], '2026-06-01');
+      const key = conceptKey('demo', 'Nash equilibrium');
+
+      // On a fresh concept (interval=1, reps=0), toggling ratings re-computes from the same baseline.
+      const easy = adjustConceptSchedule(records, 'demo', 'Nash equilibrium', 'easy', { lessonId: 'l1', now: '2026-06-01' });
+      expect(easy).toMatchObject({ concept: 'Nash equilibrium', interval: 5, nextReview: '2026-06-06', reps: 0, rating: 'easy' });
+
+      const good = adjustConceptSchedule(records, 'demo', 'Nash equilibrium', 'good', { lessonId: 'l1', now: '2026-06-01' });
+      expect(good).toMatchObject({ interval: 3, nextReview: '2026-06-04', reps: 0, rating: 'good' });
+
+      const again = adjustConceptSchedule(records, 'demo', 'Nash equilibrium', 'again', { lessonId: 'l1', now: '2026-06-01' });
+      expect(again).toMatchObject({ status: 'relearning', interval: 1, nextReview: '2026-06-02', reps: 0, streak: 0, rating: 'again' });
+
+      // Clicking Easy again on the same lessonId produces the exact same 5-day interval (no compounding).
+      const easyAgain = adjustConceptSchedule(records, 'demo', 'Nash equilibrium', 'easy', { lessonId: 'l1', now: '2026-06-01' });
+      expect(easyAgain).toMatchObject({ interval: 5, nextReview: '2026-06-06', reps: 0, rating: 'easy' });
+
+      // A later real review clears calibration_base, invalidates earlier lessonIds, and starts a fresh baseline.
+      recordReviewResult(records, 'demo', 'Nash equilibrium', 'wrong', '2026-06-06');
+      expect(records[key].calibration_base).toBeUndefined();
+      expect(records[key].reps).toBe(1);
+      expect(records[key].streak).toBe(0);
+      expect(records[key].interval).toBe(1);
+
+      // Clicking Easy on the superseded l1 card must NOT overwrite the newer failed review!
+      const staleClick = adjustConceptSchedule(records, 'demo', 'Nash equilibrium', 'easy', { lessonId: 'l1', now: '2026-06-06' });
+      expect(staleClick).toEqual({ stale: true });
+      expect(records[key].interval).toBe(1);
+      expect(records[key].streak).toBe(0);
+
+      // Once completeLesson stamps the new review's lessonId ('rev2'), calibrating 'rev2' works as expected.
+      records[key].last_lesson_id = 'rev2';
+      records[key].interval = 8;
+      records[key].streak = 3;
+      expect(adjustConceptSchedule(records, 'demo', 'Nash equilibrium', 'good', { lessonId: 'rev2', now: '2026-06-06' })).toMatchObject({ interval: 8 });
+      expect(adjustConceptSchedule(records, 'demo', 'Nash equilibrium', 'hard', { lessonId: 'rev2', now: '2026-06-06' })).toMatchObject({ interval: 5 });
+      expect(adjustConceptSchedule(records, 'demo', 'Nash equilibrium', 'easy', { lessonId: 'rev2', now: '2026-06-06' })).toMatchObject({ interval: 12 });
+    });
+
+    it('handles rateRecall in lessonTurn with strict validation, stale-card rejection, and atomic persistence (#697)', async () => {
+      const { recordReviewResult } = await import('../lib/core/spaced-repetition.js');
+      store.updateProgress((p) => {
+        p.active_topics = ['demo'];
+        p.spaced_repetition = registerConcepts({}, 'demo', ['Nash equilibrium'], '2026-06-01');
+      });
+      const ctx = { state: store, skills: new Map(), getAdapter: async () => { throw new Error('no model needed'); } };
+
+      const conflict = await lessonTurn(ctx, { topicSlug: 'demo', review: true, rateRecall: { concept: 'Nash equilibrium', rating: 'easy' } });
+      expect(conflict.status).toBe(400);
+
+      const badRating = await lessonTurn(ctx, { topicSlug: 'demo', rateRecall: { concept: 'Nash equilibrium', rating: 'perfect' } });
+      expect(badRating.status).toBe(400);
+
+      const missing = await lessonTurn(ctx, { topicSlug: 'demo', rateRecall: { concept: 'Unknown concept', rating: 'good' } });
+      expect(missing.status).toBe(404);
+
+      const ok = await lessonTurn(ctx, { topicSlug: 'demo', rateRecall: { concept: 'Nash equilibrium', rating: 'easy', lessonId: 'l1' } });
+      expect(ok.status).toBe(200);
+      expect(ok.body).toMatchObject({
+        ok: true,
+        retention: { concept: 'Nash equilibrium', interval: 5, rating: 'easy' },
+      });
+      const saved = store.readProgress().spaced_repetition[conceptKey('demo', 'Nash equilibrium')];
+      expect(saved.interval).toBe(5);
+
+      // A newer failed review in another tab supersedes l1; re-clicking l1 returns 409 stale and preserves streak 0.
+      store.updateProgress((p) => {
+        recordReviewResult(p.spaced_repetition, 'demo', 'Nash equilibrium', 'wrong', '2026-06-02');
+      });
+      const superseded = await lessonTurn(ctx, { topicSlug: 'demo', rateRecall: { concept: 'Nash equilibrium', rating: 'easy', lessonId: 'l1' } });
+      expect(superseded.status).toBe(409);
+      expect(superseded.body.stale).toBe(true);
+      const preserved = store.readProgress().spaced_repetition[conceptKey('demo', 'Nash equilibrium')];
+      expect(preserved.interval).toBe(1);
+      expect(preserved.streak).toBe(0);
+    });
+
+    it('launches a targeted due concept when reviewConcept is passed, rejects stale targets with 409, and exposes active memoryDeck in progressView (#697)', async () => {
+      const { progressView } = await import('../lib/core/reporting/progress-stats.js');
+      store.writeCurriculum('demo', {
+        topic: 'Game Theory',
+        lessons: [{ day: 1, title: 'Foundations', module: 'Basics', concepts: ['Nash equilibrium', 'Pareto efficiency'], status: 'completed' }],
+      });
+      store.updateProgress((p) => {
+        p.active_topics = ['demo'];
+        p.spaced_repetition = {
+          ...registerConcepts({}, 'demo', ['Nash equilibrium', 'Pareto efficiency'], '2026-01-01'),
+          ...registerConcepts({}, 'archived', ['Old concept'], '2025-01-01'),
+        };
+        p.spaced_repetition[conceptKey('demo', 'Nash equilibrium')].next_review = '2026-01-02';
+        p.spaced_repetition[conceptKey('demo', 'Pareto efficiency')].next_review = '2026-01-05';
+        p.spaced_repetition[conceptKey('archived', 'Old concept')].next_review = '2025-01-02';
+      });
+
+      const view = await progressView(store, 'UTC', Date.parse('2026-06-01T12:00:00Z'));
+      expect(view.memoryDeck).toMatchObject({ total: 2, due: 2, mastered: 0 });
+      expect(view.memoryDeck.dueCards.map((c) => [c.topicSlug, c.topic, c.concept])).toEqual([
+        ['demo', 'Game Theory', 'Nash equilibrium'],
+        ['demo', 'Game Theory', 'Pareto efficiency'],
+      ]);
+
+      const reviewPlan = {
+        goal: 'Apply Pareto efficiency.',
+        diagnostic: 'When can one person be made better off without hurting another?',
+        explainer: EXPLAINER,
+        followUp: 'How does that differ from Nash equilibrium?',
+        application: 'Compare two trade outcomes.',
+      };
+      const adapter = { generate: vi.fn(async () => ({ text: JSON.stringify(reviewPlan) })) };
+      const ctx = { state: store, skills: new Map(), getAdapter: async () => adapter };
+
+      const badTarget = await lessonTurn(ctx, { topicSlug: 'demo', review: true, reviewConcept: '   ' });
+      expect(badTarget.status).toBe(400);
+
+      // Requesting a concept that is no longer due returns 409 stale without calling the planner or opening another concept.
+      const staleTarget = await lessonTurn(ctx, { topicSlug: 'demo', review: true, reviewConcept: 'Already reviewed concept' });
+      expect(staleTarget.status).toBe(409);
+      expect(staleTarget.body.stale).toBe(true);
+      expect(adapter.generate).not.toHaveBeenCalled();
+
+      // Even though Nash equilibrium is more overdue, requesting Pareto efficiency opens Pareto efficiency.
+      const opened = await lessonTurn(ctx, { topicSlug: 'demo', review: true, reviewConcept: 'Pareto efficiency' });
+      expect(opened.status).toBe(200);
+      expect(opened.body.lesson.title).toBe('Review: Pareto efficiency');
+      expect(opened.body.lesson.concepts).toEqual(['Pareto efficiency']);
+    });
   });
 });
