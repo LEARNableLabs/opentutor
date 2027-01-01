@@ -1397,6 +1397,106 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
       { topicSlug: 'game-theory', rateRecall: { concept: 'Pareto efficiency', rating: 'again', lessonId: 'rev-1' } },
     ]);
   });
+
+  it('renders interactive parameterized code-video scenes and multi-node dashboards in Chromium (#699)', async () => {
+    const paramScene = {
+      axes: { x: [-4, 4], y: [-4, 4], grid: true },
+      params: [{ name: 'a', label: 'Amplitude', min: 0.5, max: 3, step: 0.5, value: 1 }],
+      objects: [{ id: 'wave', type: 'curve', expression: 'a*sin(x+t)' }],
+      timeline: [
+        { type: 'create', target: 'wave', caption: 'Drag Amplitude to see the wave stretch.' },
+        { type: 'highlight', target: 'wave', caption: 'Higher amplitude doubles the crest height.' },
+      ],
+    };
+    const dashboard = {
+      title: 'Thermostat Feedback Loop',
+      subtitle: 'Click nodes or switch states to trace the loop.',
+      nodes: [
+        { id: 'sensor', label: 'Sensor', role: 'input', summary: 'Reads current room temperature.', metric: '21.0 °C', x: 16, y: 50 },
+        { id: 'controller', label: 'Controller', role: 'decision', summary: 'Computes the gap from setpoint.', metric: '0.0 °C', x: 50, y: 26 },
+        { id: 'heater', label: 'Heater', role: 'process', summary: 'Supplies heat proportional to error.', metric: '12%', x: 84, y: 50 },
+      ],
+      edges: [
+        { from: 'sensor', to: 'controller', label: 'reading', polarity: 'neutral' },
+        { from: 'controller', to: 'heater', label: 'drive', polarity: 'positive' },
+        { from: 'heater', to: 'sensor', label: 'warmth', polarity: 'negative' },
+      ],
+      views: [
+        {
+          id: 'steady',
+          label: 'Steady state',
+          caption: 'Room is on target; heater idles.',
+          activeNodes: ['sensor', 'controller'],
+          activeEdges: ['sensor->controller'],
+          metrics: { sensor: '21.0 °C', heater: '12%' },
+          kpis: [{ label: 'Error', value: '0.0 °C' }],
+        },
+        {
+          id: 'cold',
+          label: 'Cold draft',
+          caption: 'Room cools; controller ramps heater power.',
+          activeNodes: ['sensor', 'controller', 'heater'],
+          activeEdges: ['sensor->controller', 'controller->heater'],
+          metrics: { sensor: '17.0 °C', heater: '92%' },
+          kpis: [{ label: 'Error', value: '+4.0 °C' }],
+        },
+      ],
+    };
+
+    let step = 0;
+    await open({
+      routes: {
+        '/api/lesson': (request) => {
+          const body = request.postDataJSON();
+          if (body?.answer && step === 0) {
+            step = 1;
+            return {
+              ...question('Now trace what happens when a cold draft hits the room.', 1, 2),
+              explainer: {
+                paragraph: 'Negative feedback measures error and drives the actuator to cancel it.',
+                keyPoints: ['Sensor detects drift.', 'Controller computes error.', 'Heater restores setpoint.'],
+              },
+              visual: { kind: 'dashboard', dashboard },
+            };
+          }
+          return {
+            ...question('How does changing amplitude reshape a sine wave?', 0, 2),
+            visual: { kind: 'scene', scene: paramScene },
+          };
+        },
+      },
+    });
+
+    await start();
+    // Opener renders the interactive code-video scene with slider and scrubber controls.
+    await page.locator('.lesson-scene .scene-param-slider').waitFor();
+    const curveBefore = await page.locator('.lesson-scene .scene-curve').getAttribute('d');
+    await page.locator('.lesson-scene .scene-param-slider').evaluate((el) => {
+      el.value = '3';
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const curveAfter = await page.locator('.lesson-scene .scene-curve').getAttribute('d');
+    expect(curveAfter).not.toBe(curveBefore);
+    expect(await page.locator('.lesson-scene .scene-param-value').textContent()).toBe('3.0');
+    await page.locator('.lesson-scene .scene-dot').nth(1).click();
+    expect(await page.locator('.lesson-scene figcaption').textContent()).toContain('Higher amplitude');
+
+    // Advancing reveals the Concept Card with the interactive multi-node dashboard.
+    await submit('#lesson-input', 'Amplitude scales the vertical height of every crest and trough.');
+    await page.locator('.lesson-dashboard .dashboard-node[data-node-id="heater"]').waitFor();
+    expect(await page.locator('.lesson-dashboard .dashboard-kpi-value').textContent()).toBe('0.0 °C');
+
+    // Click Heater node -> inspector updates to Heater summary.
+    await page.locator('.lesson-dashboard .dashboard-node[data-node-id="heater"]').click();
+    expect(await page.locator('.lesson-dashboard .dashboard-inspector-name').textContent()).toBe('Heater');
+    expect(await page.locator('.lesson-dashboard .dashboard-inspector-summary').textContent()).toContain('Supplies heat');
+
+    // Switch scenario tab to Cold draft -> KPI, caption, and node metric update live.
+    await page.locator('.lesson-dashboard .dashboard-view-btn[data-view-id="cold"]').click();
+    expect(await page.locator('.lesson-dashboard .dashboard-kpi-value').textContent()).toBe('+4.0 °C');
+    expect(await page.locator('.lesson-dashboard .dashboard-caption').textContent()).toContain('ramps heater power');
+    expect(await page.locator('.lesson-dashboard .dashboard-node[data-node-id="heater"] .dashboard-node-metric').textContent()).toBe('92%');
+  });
 });
 
 

@@ -94,14 +94,19 @@ it('shows a diagram at the opener when there is no explainer (#287)', async () =
   expect((await turn()).body).toMatchObject({ visual, resumed: true });
 });
 
-it('only offers and accepts new diagrams in enabled pilot lessons on the web (#287)', async () => {
+it('enables interactive visuals on web by default and disables them when OPENTUTOR_VISUALS=off or off-web (#287, #699)', async () => {
   const visual = { kind: 'scene', scene };
-  for (const [flag, topicSlug] of [['', 'probability-theory'], ['scene', 'archaeoastronomy']]) {
-    vi.stubEnv('OPENTUTOR_VISUALS', flag);
-    const { turn, generate } = setup(visual, { topicSlug });
-    expect((await turn()).body.visual).toBeUndefined();
-    expect(generate.mock.calls[0][0]).not.toContain('"kind":"scene"');
-  }
+  vi.stubEnv('OPENTUTOR_VISUALS', 'off');
+  const disabled = setup(visual, { topicSlug: 'probability-theory' });
+  expect((await disabled.turn()).body.visual).toBeUndefined();
+  expect(disabled.generate.mock.calls[0][0]).not.toContain('"kind":"scene"');
+
+  vi.stubEnv('OPENTUTOR_VISUALS', '');
+  const enabled = setup(visual, { topicSlug: 'archaeoastronomy' });
+  expect((await enabled.turn()).body.visual).toEqual(visual);
+  expect(enabled.generate.mock.calls[0][0]).toContain('"kind":"scene"');
+  expect(enabled.generate.mock.calls[0][0]).toContain('"kind":"dashboard"');
+
   expect(buildLessonPlanPrompt(new Map(), { title: 'Position' }, { sceneVisual: true }).system)
     .not.toContain('"kind":"scene"');
 });

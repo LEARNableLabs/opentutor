@@ -798,10 +798,18 @@ async function requestLessonVisual() {
   setLessonRequestPending(true);
   status.textContent = 'Creating a visual…';
   try {
-    const { svg, image, video, alt } = await streamLesson({ topicSlug: ctx.activeTopicSlug, ...ctx.lessonAt, visual: true });
+    const { svg, image, video, scene, dashboard, alt } = await streamLesson({ topicSlug: ctx.activeTopicSlug, ...ctx.lessonAt, visual: true });
     if (started !== lessonStart) return;
     const container = $('#lesson-generated-visual');
-    if (video) {
+    if (scene) {
+      const { createLessonScene } = await import('../lesson-scene.js');
+      if (started !== lessonStart) return;
+      container.replaceChildren(createLessonScene(scene));
+    } else if (dashboard) {
+      const { createLessonDashboard } = await import('../lesson-dashboard.js');
+      if (started !== lessonStart) return;
+      container.replaceChildren(createLessonDashboard(dashboard));
+    } else if (video) {
       // #54: Keep a text alternative available even when the clip cannot play.
       const player = document.createElement('video');
       player.defaultMuted = player.muted = true;
@@ -1377,6 +1385,13 @@ function appendLessonVisual(container, visual) {
     container.appendChild(slot);
     import('../lesson-scene.js').then(({ createLessonScene }) => {
       if (slot.isConnected) slot.replaceWith(createLessonScene(visual.scene));
+    }).catch(() => slot.remove());
+  } else if (visual.kind === 'dashboard') {
+    // #699: Lazy-load the multi-node interactive dashboard renderer only when present.
+    const slot = document.createComment('lesson dashboard');
+    container.appendChild(slot);
+    import('../lesson-dashboard.js').then(({ createLessonDashboard }) => {
+      if (slot.isConnected) slot.replaceWith(createLessonDashboard(visual.dashboard));
     }).catch(() => slot.remove());
   } else appendLessonVideo(container, visual);
 }

@@ -49,8 +49,8 @@ function plot({ x, y, grid }) {
   return { viewport, objects, px, py, x, height };
 }
 
-function snapshots(scene) {
-  const geometry = (shape) => shape.expression ? { ...shape, evaluate: compileCurve(shape.expression) } : shape;
+function snapshots(scene, paramNames = []) {
+  const geometry = (shape) => shape.expression ? { ...shape, evaluate: compileCurve(shape.expression, paramNames) } : shape;
   const initiallyHidden = new Set(scene.timeline.filter((step) => step.type === 'create').map((step) => step.target));
   const states = new Map(scene.objects.map((object) => [object.id, {
     type: object.type, shape: geometry(object), offset: [0, 0], opacity: Number(!initiallyHidden.has(object.id)),
@@ -73,7 +73,7 @@ function snapshots(scene) {
   });
 }
 
-function curvePath(from, to, p, t, [dx, dy], plot, area) {
+function curvePath(from, to, p, t, [dx, dy], plot, area, params) {
   const bounds = area ? mixPair(from.range, to.range, p) : plot.x.map((value) => value - dx);
   const left = Math.max(bounds[0], plot.x[0] - dx);
   const right = Math.min(bounds[1], plot.x[1] - dx);
@@ -92,9 +92,9 @@ function curvePath(from, to, p, t, [dx, dy], plot, area) {
   }
 
   function sample(x) {
-    const y = p === 1 ? to.evaluate(x, t)
-      : from === to || p === 0 ? from.evaluate(x, t)
-        : mix(from.evaluate(x, t), to.evaluate(x, t), p);
+    const y = p === 1 ? to.evaluate(x, t, params)
+      : from === to || p === 0 ? from.evaluate(x, t, params)
+        : mix(from.evaluate(x, t, params), to.evaluate(x, t, params), p);
     const py = plot.py(y + dy);
     // #287: An area stays visible when its curve leaves the view, so keep
     // those samples at a bounded height. NaN passes through as undefined.
@@ -140,7 +140,7 @@ function curvePath(from, to, p, t, [dx, dy], plot, area) {
   return path;
 }
 
-function draw({ from, to, highlight }, p, t, plot) {
+function draw({ from, to, highlight }, p, t, plot, params) {
   const opacity = mix(from.opacity, to.opacity, p);
   if (opacity === 0) return null;
 
@@ -168,7 +168,7 @@ function draw({ from, to, highlight }, p, t, plot) {
       return svg('polygon', { ...attrs, points: a.points.map((point, i) => project(point, b.points[i]).join(',')).join(' ') });
     case 'curve':
     case 'area':
-      return svg('path', { ...attrs, d: curvePath(a, b, p, t, offset, plot, from.type === 'area') });
+      return svg('path', { ...attrs, d: curvePath(a, b, p, t, offset, plot, from.type === 'area', params) });
     case 'line':
     case 'vector':
     case 'arrow': {
@@ -189,45 +189,151 @@ function draw({ from, to, highlight }, p, t, plot) {
   }
 }
 
+const SPEEDS = [1, 1.5, 0.5];
+
+function formatParamValue(value, step) {
+  const decimals = String(step).includes('.') ? Math.min(3, String(step).split('.')[1].length) : 0;
+  return Number(value).toFixed(decimals);
+}
+
 export function createLessonScene(scene) {
   const card = document.createElement('figure');
   card.className = 'lesson-scene';
   const chart = plot(scene.axes);
   const caption = document.createElement('figcaption');
   caption.setAttribute('aria-live', 'polite');
+
+  const paramDefs = Array.isArray(scene.params) ? scene.params : [];
+  const paramNames = paramDefs.map((p) => p.name);
+  const paramValues = Object.fromEntries(paramDefs.map((p) => [p.name, p.value]));
+  const frames = snapshots(scene, paramNames);
+
+  // #287: Keep Play and Step as the first two buttons in DOM order.
   const controls = document.createElement('div');
   controls.className = 'scene-controls';
   const play = document.createElement('button');
   const step = document.createElement('button');
-  play.type = step.type = 'button';
+  const prev = document.createElement('button');
+  const speedBtn = document.createElement('button');
+  const counter = document.createElement('span');
+  play.type = step.type = prev.type = speedBtn.type = 'button';
   step.textContent = 'Step';
   step.setAttribute('aria-label', 'Next diagram step');
-  controls.append(play, step);
-  card.append(chart.viewport, caption, controls);
+  prev.textContent = 'Back';
+  prev.setAttribute('aria-label', 'Previous diagram step');
+  prev.className = 'scene-btn-secondary';
+  speedBtn.textContent = '1×';
+  speedBtn.setAttribute('aria-label', 'Playback speed');
+  speedBtn.className = 'scene-btn-secondary';
+  counter.className = 'scene-counter';
+  controls.append(play, step, prev, speedBtn, counter);
 
-  const frames = snapshots(scene);
+  // #699: Code-video progress track and clickable step scrubber dots.
+  const timelineWrap = document.createElement('div');
+  timelineWrap.className = 'scene-timeline';
+  const progressTrack = document.createElement('div');
+  progressTrack.className = 'scene-progress-track';
+  const progressFill = document.createElement('div');
+  progressFill.className = 'scene-progress-fill';
+  progressTrack.append(progressFill);
+  const dots = document.createElement('div');
+  dots.className = 'scene-dots';
+  dots.setAttribute('role', 'group');
+  dots.setAttribute('aria-label', 'Animation steps');
+  const dotButtons = frames.map((_, i) => {
+    const dot = document.createElement('button');
+    dot.type = 'button';
+    dot.className = 'scene-dot';
+    dot.setAttribute('aria-label', `Step ${i + 1} of ${frames.length}`);
+    dot.addEventListener('click', () => {
+      pause();
+      index = i;
+      elapsed = STEP_MS;
+      preview = false;
+      render(true);
+      updateControls();
+    });
+    dots.append(dot);
+    return dot;
+  });
+  timelineWrap.append(progressTrack);
+  if (frames.length > 1) timelineWrap.append(dots);
+
+  card.append(chart.viewport, caption, controls, timelineWrap);
+
+  if (paramDefs.length) {
+    const panel = document.createElement('div');
+    panel.className = 'scene-params';
+    panel.setAttribute('role', 'group');
+    panel.setAttribute('aria-label', 'Interactive parameters');
+    for (const def of paramDefs) {
+      const row = document.createElement('label');
+      row.className = 'scene-param';
+      const head = document.createElement('span');
+      head.className = 'scene-param-head';
+      const nameEl = document.createElement('span');
+      nameEl.className = 'scene-param-label';
+      nameEl.textContent = def.label;
+      const valueEl = document.createElement('output');
+      valueEl.className = 'scene-param-value';
+      valueEl.textContent = formatParamValue(def.value, def.step);
+      head.append(nameEl, valueEl);
+
+      const slider = document.createElement('input');
+      slider.type = 'range';
+      slider.className = 'scene-param-slider';
+      slider.setAttribute('min', String(def.min));
+      slider.setAttribute('max', String(def.max));
+      slider.setAttribute('step', String(def.step));
+      slider.setAttribute('value', String(def.value));
+      slider.value = String(def.value);
+      slider.setAttribute('aria-label', def.label);
+      slider.addEventListener('input', () => {
+        const next = Number(slider.value);
+        if (!Number.isFinite(next)) return;
+        paramValues[def.name] = Math.min(def.max, Math.max(def.min, next));
+        valueEl.textContent = formatParamValue(paramValues[def.name], def.step);
+        render(true);
+      });
+      row.append(head, slider);
+      panel.append(row);
+    }
+    card.append(panel);
+  }
+
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let index = 0;
   let elapsed = STEP_MS;
   let preview = true;
+  let speedIndex = 0;
   let request;
   let last;
   let renderedIndex;
   let renderedProgress;
   const atEnd = () => index === frames.length - 1 && elapsed === STEP_MS;
 
-  function render() {
+  function render(force = false) {
     const p = reducedMotion.matches ? 1 : Math.min(elapsed / TRANSITION_MS, 1);
-    if (index === renderedIndex && p === renderedProgress) return;
+    if (!force && index === renderedIndex && p === renderedProgress) return;
     renderedIndex = index;
     renderedProgress = p;
     const t = (index + p) / frames.length;
-    chart.objects.replaceChildren(...frames[index].map((object) => draw(object, p, t, chart)).filter(Boolean));
+    chart.objects.replaceChildren(...frames[index].map((object) => draw(object, p, t, chart, paramValues)).filter(Boolean));
+    const pct = Math.min(100, Math.max(0, Math.round(((index + elapsed / STEP_MS) / frames.length) * 100)));
+    progressFill.style.width = `${pct}%`;
   }
 
   function updateControls() {
     play.textContent = request ? 'Pause' : atEnd() && !preview ? 'Replay' : 'Play';
     step.disabled = atEnd();
+    prev.disabled = index === 0;
+    counter.textContent = `${index + 1} / ${frames.length}`;
+    speedBtn.textContent = `${SPEEDS[speedIndex]}×`;
+    dotButtons.forEach((dot, i) => {
+      if (i === index) dot.setAttribute('aria-current', 'step');
+      else dot.removeAttribute?.('aria-current');
+      dot.className = `scene-dot${i === index ? ' is-active' : i < index ? ' is-past' : ''}`;
+    });
     const text = scene.timeline[index].caption;
     if (caption.textContent !== text) caption.textContent = text;
   }
@@ -241,7 +347,8 @@ export function createLessonScene(scene) {
   function tick(time) {
     // #287: A lesson can be replaced while playing. Stop when its card leaves the page.
     if (!card.isConnected) return pause();
-    elapsed = Math.min(elapsed + (time - (last ?? time)), STEP_MS);
+    const delta = (time - (last ?? time)) * SPEEDS[speedIndex];
+    elapsed = Math.min(elapsed + delta, STEP_MS);
     last = time;
     if (elapsed === STEP_MS && !atEnd()) {
       index++;
@@ -270,6 +377,18 @@ export function createLessonScene(scene) {
     elapsed = STEP_MS;
     preview = false;
     render();
+    updateControls();
+  });
+  prev.addEventListener('click', () => {
+    pause();
+    if (index > 0) index--;
+    elapsed = STEP_MS;
+    preview = false;
+    render(true);
+    updateControls();
+  });
+  speedBtn.addEventListener('click', () => {
+    speedIndex = (speedIndex + 1) % SPEEDS.length;
     updateControls();
   });
   render();
