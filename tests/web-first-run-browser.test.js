@@ -1304,10 +1304,98 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
     await submit('#lesson-input', 'Both cafes cut prices because cutting alone grabs foot traffic.');
     await page.locator('.lesson-memory-card').waitFor();
     expect(await page.locator('.memory-card-badge').textContent()).toBe('Schedule updated');
-    const pills = await page.locator('.memory-retention-item').allTextContents();
+    const pills = await page.locator('.memory-retention-row').allTextContents();
     expect(pills).toEqual(['Nash equilibriumNext in 3 days', 'best responseReview tomorrow', 'dominant strategyDue now']);
     expect(await page.locator('.memory-card-details').evaluate((el) => el.open)).toBe(true);
     expect(await page.locator('.memory-card-body').textContent()).toContain(explainer.paragraph);
+  });
+
+  it('launches targeted concept reviews from the home Memory Deck and calibrates intervals with 1-tap recall buttons (#697)', async () => {
+    const offsetDate = (days) => {
+      const dt = new Date();
+      dt.setDate(dt.getDate() + days);
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
+    };
+    const seenRequests = [];
+    await open({
+      routes: {
+        '/api/progress': () => ({
+          active_topics: ['game-theory'],
+          history: [{ topic: 'game-theory', at: new Date().toISOString() }],
+          streak: 2,
+          lessonsThisWeek: 3,
+          memoryDeck: {
+            total: 4,
+            due: 2,
+            mastered: 1,
+            dueCards: [
+              { topicSlug: 'game-theory', topic: 'Game Theory', concept: 'Pareto efficiency', interval: 3, nextReview: offsetDate(-1), reps: 2, streak: 2 },
+              { topicSlug: 'game-theory', topic: 'Game Theory', concept: 'Nash equilibrium', interval: 1, nextReview: offsetDate(0), reps: 1, streak: 1 },
+            ],
+          },
+          topics: [{ slug: 'game-theory', topic: 'Game Theory', completed: 2, total: 5, percent: 40, scheduledReviews: 2 }],
+        }),
+        '/api/lesson': (request) => {
+          const body = request.postDataJSON();
+          seenRequests.push(body);
+          if (body?.rateRecall) {
+            const { concept, rating } = body.rateRecall;
+            if (rating === 'easy') {
+              return { ok: true, retention: { concept, status: 'learning', interval: 5, nextReview: offsetDate(5), reps: 2, streak: 2, rating } };
+            }
+            return { ok: true, retention: { concept, status: 'relearning', interval: 1, nextReview: offsetDate(1), reps: 2, streak: 0, rating } };
+          }
+          if (body?.answer) {
+            return {
+              lessonId: 'rev-1',
+              step: 1,
+              totalSteps: 1,
+              done: true,
+              lesson: { day: 1, title: 'Review: Pareto efficiency', module: 'Foundations', concepts: ['Pareto efficiency'], review: true },
+              reply: 'Clear transfer — Pareto efficiency asks whether anyone can gain without hurting someone else.',
+              retention: [
+                { concept: 'Pareto efficiency', status: 'learning', interval: 3, nextReview: offsetDate(3), reps: 2, streak: 2, quality: 'easy' },
+              ],
+            };
+          }
+          return {
+            ...question('Two traders can swap goods so both gain. Is the current allocation Pareto efficient?', 0, 1),
+            lessonId: 'rev-1',
+            lesson: { day: 1, title: 'Review: Pareto efficiency', module: 'Foundations', concepts: ['Pareto efficiency'], review: true },
+          };
+        },
+      },
+    });
+
+    await page.locator('#memory-deck .memory-deck-card').first().waitFor();
+    expect(await page.locator('#memory-deck .memory-deck-summary').textContent()).toBe('2 cards due · 1 mastered · 4 total');
+    await page.locator('#memory-deck .memory-deck-card').first().click();
+
+    await shown('#lesson-input');
+    expect(seenRequests[0]).toMatchObject({ topicSlug: 'game-theory', review: true, reviewConcept: 'Pareto efficiency' });
+
+    await submit('#lesson-input', 'No, because both traders can improve without making anyone worse off.');
+    await page.locator('.lesson-memory-card').waitFor();
+    expect(await page.locator('.memory-concept-due').textContent()).toBe('Next in 3 days');
+
+    // Tap Easy -> updates interval badge to 5 days and marks Easy pressed.
+    const easyBtn = page.locator('.memory-rating-btn[data-rating="easy"]');
+    await easyBtn.click();
+    await page.locator('.memory-concept-due', { hasText: 'Next in 5 days' }).waitFor();
+    expect(await easyBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(await page.locator('.memory-card-badge').textContent()).toBe('Schedule calibrated');
+
+    // Switch to Again -> updates interval badge to Revisit tomorrow and flips pressed state.
+    const againBtn = page.locator('.memory-rating-btn[data-rating="again"]');
+    await againBtn.click();
+    await page.locator('.memory-concept-due', { hasText: 'Revisit tomorrow' }).waitFor();
+    expect(await againBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(await easyBtn.getAttribute('aria-pressed')).toBe('false');
+    expect(seenRequests.filter((r) => r.rateRecall)).toEqual([
+      { topicSlug: 'game-theory', rateRecall: { concept: 'Pareto efficiency', rating: 'easy', lessonId: 'rev-1' } },
+      { topicSlug: 'game-theory', rateRecall: { concept: 'Pareto efficiency', rating: 'again', lessonId: 'rev-1' } },
+    ]);
   });
 });
 

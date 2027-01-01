@@ -366,6 +366,72 @@ function dueReviewTopics() {
   return (ctx.progressStats.topics || []).filter(({ scheduledReviews }) => counted(scheduledReviews));
 }
 
+function renderMemoryDeck() {
+  const container = $('#memory-deck');
+  if (!container?.replaceChildren) return;
+  const deck = ctx.progressStats?.memoryDeck;
+  if (homeStatePending() || !deck || !counted(deck.total)) {
+    container.classList.add('hidden');
+    container.replaceChildren();
+    return;
+  }
+  const dueCount = counted(deck.due) ? deck.due : 0;
+  const masteredCount = counted(deck.mastered) ? deck.mastered : 0;
+  const head = document.createElement('div');
+  head.className = 'memory-deck-head';
+  const title = document.createElement('p');
+  title.className = 'memory-deck-title';
+  title.textContent = 'Memory deck';
+  const summary = document.createElement('p');
+  summary.className = 'memory-deck-summary';
+  const parts = dueCount
+    ? [`${plural(dueCount, 'card')} due`, ...(masteredCount ? [`${masteredCount} mastered`] : []), `${deck.total} total`]
+    : ['All caught up', `${plural(deck.total, 'concept')}`, ...(masteredCount ? [`${masteredCount} mastered`] : [])];
+  summary.textContent = parts.join(' · ');
+  head.appendChild(title);
+  head.appendChild(summary);
+
+  const dueCards = Array.isArray(deck.dueCards) ? deck.dueCards : [];
+  if (!dueCards.length) {
+    container.replaceChildren(head);
+    container.classList.remove('hidden');
+    return;
+  }
+  const list = document.createElement('ul');
+  list.className = 'memory-deck-list';
+  for (const card of dueCards) {
+    if (!card?.topicSlug || !card?.concept) continue;
+    const li = document.createElement('li');
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'memory-deck-card';
+    btn.dataset.topicSlug = card.topicSlug;
+    btn.dataset.concept = card.concept;
+    const blocked = ctx.unfinished.has(card.topicSlug);
+    btn.disabled = blocked || Boolean(cancelPendingStart);
+    if (blocked) btn.title = 'Continue your unfinished lesson first.';
+
+    const conceptEl = document.createElement('span');
+    conceptEl.className = 'memory-deck-concept';
+    conceptEl.textContent = card.concept;
+
+    const metaEl = document.createElement('span');
+    metaEl.className = 'memory-deck-meta';
+    const topicLabel = card.topic || formatSlug(card.topicSlug);
+    metaEl.textContent = blocked ? `${topicLabel} · Finish lesson first` : `${topicLabel} · Quick review →`;
+
+    btn.appendChild(conceptEl);
+    btn.appendChild(metaEl);
+    btn.addEventListener('click', () => {
+      startLesson({ reviewTopic: card.topicSlug, reviewConcept: card.concept });
+    });
+    li.appendChild(btn);
+    list.appendChild(li);
+  }
+  container.replaceChildren(head, list);
+  container.classList.remove('hidden');
+}
+
 function showReviewAction() {
   const button = $('#btn-review');
   const topics = dueReviewTopics();
@@ -383,6 +449,7 @@ function showReviewAction() {
     hint.textContent = blockedHint;
     hint.classList.toggle('hidden', homeStatePending() || !blockedHint);
   }
+  renderMemoryDeck();
 }
 
 // #460: the switcher picks the course, and the home shows the next action for that choice.
@@ -415,7 +482,7 @@ function showLessonAction() {
 }
 
 /** Opens a lesson or due review: 'opened' with its question on screen, 'complete' when done, else null. */
-async function startLesson({ reviewTopic } = {}) {
+async function startLesson({ reviewTopic, reviewConcept } = {}) {
   const slug = reviewTopic || $('#active-topic').value;
   if (!slug) return null;
 
@@ -493,7 +560,11 @@ async function startLesson({ reviewTopic } = {}) {
       return current() ? 'opened' : null;
     }
 
-    const data = await streamLesson({ topicSlug: slug, ...(reviewTopic && { review: true }) }, (chunk) => {
+    const data = await streamLesson({
+      topicSlug: slug,
+      ...(reviewTopic && { review: true }),
+      ...(reviewTopic && reviewConcept && { reviewConcept }),
+    }, (chunk) => {
       if (!current()) return;
       $('#lesson-area').classList.remove('hidden');
       appendToBubble($('#lesson-preview'), chunk);
@@ -916,7 +987,7 @@ function applyLessonAnswer(topic, answer, data, draft, pickerAtSend = $('#active
       }
     }
     if (!data.skipped && (data.memoryCard || data.retention?.length)) {
-      appendMemoryCard($('#lesson-prompt'), data);
+      appendMemoryCard($('#lesson-prompt'), data, topic);
     }
     if (Array.isArray(data.nextTopics)) {
       showCourseSuggestions(data.nextTopics, data.reply && data.message, debrief);
@@ -1125,7 +1196,34 @@ function formatReviewInterval(entry) {
   return `Next in ${days} days`;
 }
 
-function appendMemoryCard(container, { memoryCard, retention } = {}) {
+const RECALL_RATING_OPTIONS = [
+  { rating: 'again', label: 'Again' },
+  { rating: 'hard', label: 'Hard' },
+  { rating: 'good', label: 'Good' },
+  { rating: 'easy', label: 'Easy' },
+];
+
+async function submitRecallRating({ topicSlug, concept, rating, lessonId }) {
+  const res = await fetch('/api/lesson', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Time-Zone': Intl.DateTimeFormat().resolvedOptions().timeZone,
+    },
+    body: JSON.stringify({
+      topicSlug,
+      rateRecall: { concept, rating, ...(lessonId && { lessonId }) },
+    }),
+  });
+  let body = null;
+  try { body = await res.json(); } catch {}
+  if (!res.ok || !body?.retention) {
+    throw new Error(body?.error || 'Could not update schedule.');
+  }
+  return body.retention;
+}
+
+function appendMemoryCard(container, { memoryCard, retention, lessonId } = {}, topicSlug = '') {
   const items = Array.isArray(retention) ? retention.filter((entry) => typeof entry?.concept === 'string' && entry.concept.trim()) : [];
   const hasTakeaway = Boolean(memoryCard?.paragraph);
   if (!items.length && !hasTakeaway) return;
@@ -1135,33 +1233,131 @@ function appendMemoryCard(container, { memoryCard, retention } = {}) {
   section.setAttribute('aria-label', 'Memory card');
 
   const hasScheduleUpdate = items.some((entry) => Boolean(entry.quality));
-  const badge = hasScheduleUpdate
+  const badgeText = hasScheduleUpdate
     ? 'Schedule updated'
     : items.length
       ? 'Added to memory deck'
       : memoryCard?.review
         ? 'Review takeaway'
         : 'Lesson takeaway';
-  let html = `<div class="memory-card-head"><span class="lesson-card-eyebrow">Memory card</span><span class="memory-card-badge">${escapeHTML(badge)}</span></div>`;
+
+  const head = document.createElement('div');
+  head.className = 'memory-card-head';
+  const eyebrow = document.createElement('span');
+  eyebrow.className = 'lesson-card-eyebrow';
+  eyebrow.textContent = 'Memory card';
+  const badgeEl = document.createElement('span');
+  badgeEl.className = 'memory-card-badge';
+  badgeEl.textContent = badgeText;
+  head.appendChild(eyebrow);
+  head.appendChild(badgeEl);
+  section.appendChild(head);
 
   if (items.length) {
-    html += `<ul class="memory-retention-list">${items.map((entry) => {
+    const list = document.createElement('ul');
+    list.className = 'memory-retention-list';
+    for (const entry of items) {
+      const li = document.createElement('li');
+      li.className = 'memory-retention-item';
+
+      const row = document.createElement('div');
+      row.className = 'memory-retention-row';
+      const nameEl = document.createElement('span');
+      nameEl.className = 'memory-concept-name';
+      nameEl.textContent = entry.concept;
       const status = RETENTION_STATUSES.has(entry.status) ? entry.status : 'learning';
-      return `<li class="memory-retention-item"><span class="memory-concept-name">${escapeHTML(entry.concept)}</span><span class="memory-concept-due memory-status-${status}">${escapeHTML(formatReviewInterval(entry))}</span></li>`;
-    }).join('')}</ul>`;
+      const dueEl = document.createElement('span');
+      dueEl.className = `memory-concept-due memory-status-${status}`;
+      dueEl.textContent = formatReviewInterval(entry);
+      row.appendChild(nameEl);
+      row.appendChild(dueEl);
+      li.appendChild(row);
+
+      if (topicSlug) {
+        const group = document.createElement('div');
+        group.className = 'memory-rating-group';
+        group.setAttribute('role', 'group');
+        group.setAttribute('aria-label', `Rate recall for ${entry.concept}`);
+
+        const labelEl = document.createElement('span');
+        labelEl.className = 'memory-rating-label';
+        labelEl.textContent = 'How did it feel?';
+        group.appendChild(labelEl);
+
+        const errorEl = document.createElement('p');
+        errorEl.className = 'memory-rating-error hidden';
+        errorEl.setAttribute('role', 'alert');
+
+        const buttons = [];
+        let pending = false;
+        for (const option of RECALL_RATING_OPTIONS) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'memory-rating-btn';
+          btn.dataset.rating = option.rating;
+          btn.setAttribute('aria-pressed', 'false');
+          btn.textContent = option.label;
+          btn.addEventListener('click', async () => {
+            if (pending) return;
+            pending = true;
+            errorEl.textContent = '';
+            errorEl.classList.add('hidden');
+            for (const b of buttons) b.disabled = true;
+            try {
+              const updated = await submitRecallRating({
+                topicSlug,
+                concept: entry.concept,
+                rating: option.rating,
+                lessonId,
+              });
+              const nextStatus = RETENTION_STATUSES.has(updated.status) ? updated.status : 'learning';
+              dueEl.className = `memory-concept-due memory-status-${nextStatus}`;
+              dueEl.textContent = formatReviewInterval(updated);
+              for (const b of buttons) {
+                b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+              }
+              badgeEl.textContent = 'Schedule calibrated';
+              loadProgress().catch(() => {});
+            } catch (err) {
+              errorEl.textContent = err?.message || 'Could not update schedule.';
+              errorEl.classList.remove('hidden');
+            } finally {
+              pending = false;
+              for (const b of buttons) b.disabled = false;
+            }
+          });
+          buttons.push(btn);
+          group.appendChild(btn);
+        }
+        li.appendChild(group);
+        li.appendChild(errorEl);
+      }
+
+      list.appendChild(li);
+    }
+    section.appendChild(list);
   }
 
   if (hasTakeaway) {
+    const details = document.createElement('details');
+    details.className = 'memory-card-details';
+    details.open = true;
+    const summary = document.createElement('summary');
+    summary.textContent = 'Key takeaway';
+    const body = document.createElement('div');
+    body.className = 'memory-card-body';
     const points = Array.isArray(memoryCard.keyPoints) && memoryCard.keyPoints.length
       ? `<ul>${memoryCard.keyPoints.map((point) => `<li>${escapeHTML(point)}</li>`).join('')}</ul>`
       : '';
     const watchOut = memoryCard.watchOut
       ? `<p class="lesson-card-watchout"><strong>Watch out:</strong> ${escapeHTML(memoryCard.watchOut)}</p>`
       : '';
-    html += `<details class="memory-card-details" open><summary>Key takeaway</summary><div class="memory-card-body"><p>${escapeHTML(memoryCard.paragraph)}</p>${points}${watchOut}</div></details>`;
+    body.innerHTML = `<p>${escapeHTML(memoryCard.paragraph)}</p>${points}${watchOut}`;
+    details.appendChild(summary);
+    details.appendChild(body);
+    section.appendChild(details);
   }
 
-  section.innerHTML = html;
   container.appendChild(section);
 }
 
