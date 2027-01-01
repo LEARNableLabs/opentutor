@@ -191,9 +191,15 @@ function draw({ from, to, highlight }, p, t, plot, params) {
 
 const SPEEDS = [1, 1.5, 0.5];
 
+function stepDecimals(step) {
+  const [mantissa, expPart] = String(step).toLowerCase().split('e');
+  const frac = mantissa.includes('.') ? mantissa.split('.')[1].length : 0;
+  const exp = expPart ? Number.parseInt(expPart, 10) : 0;
+  return Math.max(0, Math.min(20, frac - exp));
+}
+
 function formatParamValue(value, step) {
-  const decimals = String(step).includes('.') ? Math.min(3, String(step).split('.')[1].length) : 0;
-  return Number(value).toFixed(decimals);
+  return Number(value).toFixed(stepDecimals(step));
 }
 
 export function createLessonScene(scene) {

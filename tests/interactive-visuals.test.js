@@ -175,6 +175,18 @@ describe('interactive parameterized scenes and multi-node dashboards (#699)', ()
     expect(speed.textContent).toBe('0.5×');
     dot0.handlers.click();
     expect(prev.disabled).toBe(true);
+
+    // Fine-grained and scientific-notation parameter steps keep full display precision.
+    const fineRoot = createLessonScene({
+      axes: { x: [-1, 1], y: [-1, 1], grid: false },
+      params: [
+        { name: 'a', label: 'Fine', min: 0, max: 0.01, step: 0.0001, value: 0.0004 },
+        { name: 'b', label: 'Tiny', min: 0, max: 0.01, step: 1e-7, value: 3e-7 },
+      ],
+      objects: [{ id: 'c', type: 'curve', expression: 'a*x + b' }],
+      timeline: [{ type: 'create', target: 'c', caption: 'Fine steps.' }],
+    });
+    expect(fineRoot.all('output').map((o) => o.textContent)).toEqual(['0.0004', '0.0000003']);
   });
 
   it('validates multi-node dashboards strictly and rejects broken graphs or invalid fields', () => {
