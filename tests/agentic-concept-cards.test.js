@@ -247,11 +247,21 @@ describe('agentic concept cards and explanatory delivery (#693)', () => {
       const easyAgain = adjustConceptSchedule(records, 'demo', 'Nash equilibrium', 'easy', { lessonId: 'l1', now: '2026-06-01' });
       expect(easyAgain).toMatchObject({ interval: 5, nextReview: '2026-06-06', reps: 0, rating: 'easy' });
 
-      // A later real review clears calibration_base and starts a fresh baseline.
-      recordReviewResult(records, 'demo', 'Nash equilibrium', 'easy', '2026-06-06');
+      // A later real review clears calibration_base, invalidates earlier lessonIds, and starts a fresh baseline.
+      recordReviewResult(records, 'demo', 'Nash equilibrium', 'wrong', '2026-06-06');
       expect(records[key].calibration_base).toBeUndefined();
       expect(records[key].reps).toBe(1);
-      // With interval > 1 (simulate post-review interval=8), Good keeps 8, Hard pulls to 5, Easy pushes to 12.
+      expect(records[key].streak).toBe(0);
+      expect(records[key].interval).toBe(1);
+
+      // Clicking Easy on the superseded l1 card must NOT overwrite the newer failed review!
+      const staleClick = adjustConceptSchedule(records, 'demo', 'Nash equilibrium', 'easy', { lessonId: 'l1', now: '2026-06-06' });
+      expect(staleClick).toEqual({ stale: true });
+      expect(records[key].interval).toBe(1);
+      expect(records[key].streak).toBe(0);
+
+      // Once completeLesson stamps the new review's lessonId ('rev2'), calibrating 'rev2' works as expected.
+      records[key].last_lesson_id = 'rev2';
       records[key].interval = 8;
       records[key].streak = 3;
       expect(adjustConceptSchedule(records, 'demo', 'Nash equilibrium', 'good', { lessonId: 'rev2', now: '2026-06-06' })).toMatchObject({ interval: 8 });
@@ -259,7 +269,8 @@ describe('agentic concept cards and explanatory delivery (#693)', () => {
       expect(adjustConceptSchedule(records, 'demo', 'Nash equilibrium', 'easy', { lessonId: 'rev2', now: '2026-06-06' })).toMatchObject({ interval: 12 });
     });
 
-    it('handles rateRecall in lessonTurn with strict validation and atomic persistence (#697)', async () => {
+    it('handles rateRecall in lessonTurn with strict validation, stale-card rejection, and atomic persistence (#697)', async () => {
+      const { recordReviewResult } = await import('../lib/core/spaced-repetition.js');
       store.updateProgress((p) => {
         p.active_topics = ['demo'];
         p.spaced_repetition = registerConcepts({}, 'demo', ['Nash equilibrium'], '2026-06-01');
@@ -283,9 +294,20 @@ describe('agentic concept cards and explanatory delivery (#693)', () => {
       });
       const saved = store.readProgress().spaced_repetition[conceptKey('demo', 'Nash equilibrium')];
       expect(saved.interval).toBe(5);
+
+      // A newer failed review in another tab supersedes l1; re-clicking l1 returns 409 stale and preserves streak 0.
+      store.updateProgress((p) => {
+        recordReviewResult(p.spaced_repetition, 'demo', 'Nash equilibrium', 'wrong', '2026-06-02');
+      });
+      const superseded = await lessonTurn(ctx, { topicSlug: 'demo', rateRecall: { concept: 'Nash equilibrium', rating: 'easy', lessonId: 'l1' } });
+      expect(superseded.status).toBe(409);
+      expect(superseded.body.stale).toBe(true);
+      const preserved = store.readProgress().spaced_repetition[conceptKey('demo', 'Nash equilibrium')];
+      expect(preserved.interval).toBe(1);
+      expect(preserved.streak).toBe(0);
     });
 
-    it('launches a targeted due concept when reviewConcept is passed and exposes active memoryDeck in progressView (#697)', async () => {
+    it('launches a targeted due concept when reviewConcept is passed, rejects stale targets with 409, and exposes active memoryDeck in progressView (#697)', async () => {
       const { progressView } = await import('../lib/core/reporting/progress-stats.js');
       store.writeCurriculum('demo', {
         topic: 'Game Theory',
@@ -321,6 +343,12 @@ describe('agentic concept cards and explanatory delivery (#693)', () => {
 
       const badTarget = await lessonTurn(ctx, { topicSlug: 'demo', review: true, reviewConcept: '   ' });
       expect(badTarget.status).toBe(400);
+
+      // Requesting a concept that is no longer due returns 409 stale without calling the planner or opening another concept.
+      const staleTarget = await lessonTurn(ctx, { topicSlug: 'demo', review: true, reviewConcept: 'Already reviewed concept' });
+      expect(staleTarget.status).toBe(409);
+      expect(staleTarget.body.stale).toBe(true);
+      expect(adapter.generate).not.toHaveBeenCalled();
 
       // Even though Nash equilibrium is more overdue, requesting Pareto efficiency opens Pareto efficiency.
       const opened = await lessonTurn(ctx, { topicSlug: 'demo', review: true, reviewConcept: 'Pareto efficiency' });

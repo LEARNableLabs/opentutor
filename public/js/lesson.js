@@ -1218,7 +1218,9 @@ async function submitRecallRating({ topicSlug, concept, rating, lessonId }) {
   let body = null;
   try { body = await res.json(); } catch {}
   if (!res.ok || !body?.retention) {
-    throw new Error(body?.error || 'Could not update schedule.');
+    const err = new Error(body?.error || 'Could not update schedule.');
+    if (body?.stale) err.stale = true;
+    throw err;
   }
   return body.retention;
 }
@@ -1290,6 +1292,7 @@ function appendMemoryCard(container, { memoryCard, retention, lessonId } = {}, t
 
         const buttons = [];
         let pending = false;
+        let stale = false;
         for (const option of RECALL_RATING_OPTIONS) {
           const btn = document.createElement('button');
           btn.type = 'button';
@@ -1298,7 +1301,7 @@ function appendMemoryCard(container, { memoryCard, retention, lessonId } = {}, t
           btn.setAttribute('aria-pressed', 'false');
           btn.textContent = option.label;
           btn.addEventListener('click', async () => {
-            if (pending) return;
+            if (pending || stale) return;
             pending = true;
             errorEl.textContent = '';
             errorEl.classList.add('hidden');
@@ -1319,11 +1322,15 @@ function appendMemoryCard(container, { memoryCard, retention, lessonId } = {}, t
               badgeEl.textContent = 'Schedule calibrated';
               loadProgress().catch(() => {});
             } catch (err) {
+              if (err?.stale) {
+                stale = true;
+                loadProgress().catch(() => {});
+              }
               errorEl.textContent = err?.message || 'Could not update schedule.';
               errorEl.classList.remove('hidden');
             } finally {
               pending = false;
-              for (const b of buttons) b.disabled = false;
+              if (!stale) for (const b of buttons) b.disabled = false;
             }
           });
           buttons.push(btn);
