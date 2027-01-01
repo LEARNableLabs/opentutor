@@ -1486,10 +1486,18 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
     await page.locator('.lesson-dashboard .dashboard-node[data-node-id="heater"]').waitFor();
     expect(await page.locator('.lesson-dashboard .dashboard-kpi-value').textContent()).toBe('0.0 °C');
 
-    // Click Heater node -> inspector updates to Heater summary.
-    await page.locator('.lesson-dashboard .dashboard-node[data-node-id="heater"]').click();
+    // Keyboard Enter selects Heater and preserves focus on the node instead of dropping to document.body.
+    const heaterNode = page.locator('.lesson-dashboard .dashboard-node[data-node-id="heater"]');
+    await heaterNode.focus();
+    await page.keyboard.press('Enter');
     expect(await page.locator('.lesson-dashboard .dashboard-inspector-name').textContent()).toBe('Heater');
     expect(await page.locator('.lesson-dashboard .dashboard-inspector-summary').textContent()).toContain('Supplies heat');
+    expect(await page.evaluate(() => document.activeElement?.getAttribute('data-node-id'))).toBe('heater');
+
+    // Activating an inspector link chip jumps to the connected node and moves focus cleanly to it.
+    await page.locator('.lesson-dashboard .dashboard-link-chip', { hasText: 'Sensor' }).click();
+    expect(await page.locator('.lesson-dashboard .dashboard-inspector-name').textContent()).toBe('Sensor');
+    expect(await page.evaluate(() => document.activeElement?.getAttribute('data-node-id'))).toBe('sensor');
 
     // Switch scenario tab to Cold draft -> KPI, caption, and node metric update live.
     await page.locator('.lesson-dashboard .dashboard-view-btn[data-view-id="cold"]').click();

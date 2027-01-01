@@ -200,7 +200,60 @@ export function createLessonDashboard(dashboard) {
     }, WALKTHROUGH_MS);
   }
 
+  // Mount interactive node elements once so keyboard focus stays intact across renders.
+  const nodeViews = new Map();
+  for (const node of dashboard.nodes) {
+    const [cx, cy] = coords.get(node.id);
+    const g = svgEl('g', {
+      class: `dashboard-node dashboard-node-${node.role}`,
+      role: 'button',
+      tabindex: '0',
+      'aria-label': node.label,
+      'aria-pressed': 'false',
+      'data-node-id': node.id,
+    });
+    g.append(svgEl('rect', {
+      x: (cx - NODE_W / 2).toFixed(1),
+      y: (cy - NODE_H / 2).toFixed(1),
+      width: NODE_W,
+      height: NODE_H,
+      rx: 12,
+      class: 'dashboard-node-box',
+    }));
+    const labelEl = svgEl('text', {
+      x: cx.toFixed(1),
+      y: (cy + 4).toFixed(1),
+      class: 'dashboard-node-label',
+      'text-anchor': 'middle',
+    });
+    labelEl.textContent = truncate(node.label, 18);
+    const metricEl = svgEl('text', {
+      x: cx.toFixed(1),
+      y: (cy + 14).toFixed(1),
+      class: 'dashboard-node-metric',
+      'text-anchor': 'middle',
+    });
+    g.append(labelEl, metricEl);
+
+    const select = () => {
+      selectedNodeId = node.id;
+      render();
+    };
+    g.addEventListener('click', select);
+    g.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        select();
+      }
+    });
+    nodeLayer.append(g);
+    nodeViews.set(node.id, { g, labelEl, metricEl, cy });
+  }
+
   function renderInspector(currentView) {
+    const hadInspectorFocus = typeof document !== 'undefined'
+      && typeof inspector.contains === 'function'
+      && inspector.contains(document.activeElement);
     const node = nodeById.get(selectedNodeId) || dashboard.nodes[0];
     if (!node) {
       inspector.replaceChildren();
@@ -242,6 +295,7 @@ export function createLessonDashboard(dashboard) {
       chip.addEventListener('click', () => {
         selectedNodeId = target.id;
         render();
+        nodeViews.get(target.id)?.g.focus?.();
       });
       return chip;
     };
@@ -257,6 +311,7 @@ export function createLessonDashboard(dashboard) {
 
     if (linksWrap.children.length) inspector.replaceChildren(head, summary, linksWrap);
     else inspector.replaceChildren(head, summary);
+    if (hadInspectorFocus) nodeViews.get(node.id)?.g.focus?.();
   }
 
   function render() {
@@ -327,65 +382,24 @@ export function createLessonDashboard(dashboard) {
     }
     edgeLayer.replaceChildren(...edgeNodes);
 
-    // Draw nodes
-    const renderedNodes = [];
+    // Update mounted nodes in place so keyboard focus is preserved.
     for (const node of dashboard.nodes) {
-      const [cx, cy] = coords.get(node.id);
+      const view = nodeViews.get(node.id);
+      if (!view) continue;
       const metric = currentView?.metrics?.[node.id] ?? node.metric;
       const isSelected = node.id === selectedNodeId;
       const isActive = activeNodeSet.has(node.id);
       const isDimmed = hasViewFocus && !isActive && !isSelected;
 
-      const g = svgEl('g', {
-        class: `dashboard-node dashboard-node-${node.role}${isSelected ? ' is-selected' : ''}${isActive ? ' is-active' : ''}${isDimmed ? ' is-dimmed' : ''}`,
-        role: 'button',
-        tabindex: '0',
-        'aria-label': metric ? `${node.label}, ${metric}` : node.label,
-        'aria-pressed': isSelected ? 'true' : 'false',
-        'data-node-id': node.id,
-      });
-      g.append(svgEl('rect', {
-        x: (cx - NODE_W / 2).toFixed(1),
-        y: (cy - NODE_H / 2).toFixed(1),
-        width: NODE_W,
-        height: NODE_H,
-        rx: 12,
-        class: 'dashboard-node-box',
-      }));
-      const labelEl = svgEl('text', {
-        x: cx.toFixed(1),
-        y: (metric ? cy - 5 : cy + 4).toFixed(1),
-        class: 'dashboard-node-label',
-        'text-anchor': 'middle',
-      });
-      labelEl.textContent = truncate(node.label, 18);
-      g.append(labelEl);
-
-      if (metric) {
-        const metricEl = svgEl('text', {
-          x: cx.toFixed(1),
-          y: (cy + 14).toFixed(1),
-          class: 'dashboard-node-metric',
-          'text-anchor': 'middle',
-        });
-        metricEl.textContent = truncate(metric, 16);
-        g.append(metricEl);
-      }
-
-      const select = () => {
-        selectedNodeId = node.id;
-        render();
-      };
-      g.addEventListener('click', select);
-      g.addEventListener('keydown', (event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault();
-          select();
-        }
-      });
-      renderedNodes.push(g);
+      view.g.setAttribute(
+        'class',
+        `dashboard-node dashboard-node-${node.role}${isSelected ? ' is-selected' : ''}${isActive ? ' is-active' : ''}${isDimmed ? ' is-dimmed' : ''}`,
+      );
+      view.g.setAttribute('aria-label', metric ? `${node.label}, ${metric}` : node.label);
+      view.g.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+      view.labelEl.setAttribute('y', (metric ? view.cy - 5 : view.cy + 4).toFixed(1));
+      view.metricEl.textContent = metric ? truncate(metric, 16) : '';
     }
-    nodeLayer.replaceChildren(...renderedNodes);
     renderInspector(currentView);
   }
 
