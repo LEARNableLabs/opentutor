@@ -313,14 +313,14 @@ export function createLessonScene(scene) {
   const atEnd = () => index === frames.length - 1 && elapsed === STEP_MS;
 
   function render(force = false) {
+    const pct = Math.min(100, Math.max(0, Math.round(((index + elapsed / STEP_MS) / frames.length) * 100)));
+    progressFill.style.width = `${pct}%`;
     const p = reducedMotion.matches ? 1 : Math.min(elapsed / TRANSITION_MS, 1);
     if (!force && index === renderedIndex && p === renderedProgress) return;
     renderedIndex = index;
     renderedProgress = p;
     const t = (index + p) / frames.length;
     chart.objects.replaceChildren(...frames[index].map((object) => draw(object, p, t, chart, paramValues)).filter(Boolean));
-    const pct = Math.min(100, Math.max(0, Math.round(((index + elapsed / STEP_MS) / frames.length) * 100)));
-    progressFill.style.width = `${pct}%`;
   }
 
   function updateControls() {

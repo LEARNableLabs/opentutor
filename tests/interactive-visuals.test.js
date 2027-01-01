@@ -116,19 +116,27 @@ describe('interactive parameterized scenes and multi-node dashboards (#699)', ()
     })).toBeNull();
   });
 
-  it('updates curve SVG live when dragging a scene slider and supports Back, speed, and scrubber dots without innerHTML', async () => {
+  it('updates curve SVG live when dragging a scene slider and supports Back, speed, progress bar, and scrubber dots without innerHTML', async () => {
+    const rafFrames = new Map();
+    let nextRaf = 0;
     vi.stubGlobal('document', {
       createElement: (tag) => new FakeElement(tag),
       createElementNS: (_, tag) => new FakeElement(tag),
     });
-    vi.stubGlobal('matchMedia', () => ({ matches: true }));
-    vi.stubGlobal('requestAnimationFrame', () => 1);
-    vi.stubGlobal('cancelAnimationFrame', () => {});
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    vi.stubGlobal('requestAnimationFrame', (cb) => { rafFrames.set(++nextRaf, cb); return nextRaf; });
+    vi.stubGlobal('cancelAnimationFrame', (id) => { rafFrames.delete(id); });
+    const runRaf = (time) => {
+      const [id, cb] = rafFrames.entries().next().value;
+      rafFrames.delete(id);
+      cb(time);
+    };
 
     const { createLessonScene } = await import('../public/lesson-scene.js');
     const root = createLessonScene(PARAM_SCENE);
     const buttons = root.all('button');
     const [play, step, prev, speed, dot0, dot1] = buttons;
+    const progressFill = root.all('div').find((d) => d.className === 'scene-progress-fill');
     expect(play.textContent).toBe('Play');
     expect(step.textContent).toBe('Step');
     expect(prev.textContent).toBe('Back');
@@ -141,6 +149,20 @@ describe('interactive parameterized scenes and multi-node dashboards (#699)', ()
     ampSlider.handlers.input();
     expect(curvePath()).not.toBe(before);
     expect(root.all('output')[0].textContent).toBe('3.0');
+
+    // Playback progress continues past 700ms transition and reaches 100% when finished.
+    play.handlers.click();
+    runRaf(0);
+    runRaf(700);
+    const midStep1 = Number.parseInt(progressFill.style.width, 10);
+    runRaf(1800);
+    const lateStep1 = Number.parseInt(progressFill.style.width, 10);
+    expect(lateStep1).toBeGreaterThan(midStep1);
+    runRaf(2400); // enters step 2
+    runRaf(3100); // p reaches 1 on step 2
+    runRaf(4800); // completes step 2
+    expect(play.textContent).toBe('Replay');
+    expect(progressFill.style.width).toBe('100%');
 
     // Step forward via dot1, then step back via Back button, and cycle playback speed.
     dot1.handlers.click();
