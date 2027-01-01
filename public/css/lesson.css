@@ -630,7 +630,7 @@
   min-width: 0;
 }
 
-.lesson-msg.tutor > div:has(.lesson-video, .lesson-image, .lesson-scene, .lesson-explainer) {
+.lesson-msg.tutor > div:has(.lesson-video, .lesson-image, .lesson-scene, .lesson-dashboard, .lesson-explainer) {
   flex: 1;
 }
 
@@ -651,7 +651,7 @@
 .lesson-video,
 .lesson-image,
 .lesson-scene {
-  width: min(100%, 32rem);
+  width: min(100%, 34rem);
   margin: 12px 0 0;
 }
 
@@ -712,7 +712,414 @@
 .scene-highlight { color: var(--error); stroke-width: 4; }
 .scene-label.scene-highlight { fill: var(--error); font-weight: bold; }
 
-.scene-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.scene-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.scene-btn-secondary {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+.scene-counter {
+  margin-left: auto;
+  font-family: var(--sans);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.scene-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.scene-progress-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.scene-progress-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 0.14s linear;
+}
+
+.scene-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.scene-dot {
+  appearance: none;
+  width: 10px;
+  height: 10px;
+  min-width: 10px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--border);
+  cursor: pointer;
+  transition: background-color 0.14s ease, transform 0.14s ease;
+}
+
+.scene-dot.is-past {
+  background: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+
+.scene-dot.is-active {
+  background: var(--accent);
+  transform: scale(1.25);
+}
+
+.scene-params {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px 14px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  font-family: var(--sans);
+}
+
+.scene-param {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.scene-param-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.8rem;
+}
+
+.scene-param-label {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.scene-param-value {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.scene-param-slider {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+/* #699: Interactive multi-node system dashboard. */
+.lesson-dashboard {
+  width: min(100%, 40rem);
+  margin: 12px 0 0;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+  border-radius: 18px;
+  background: var(--surface-2);
+  font-family: var(--sans);
+  color: var(--text);
+  white-space: normal;
+}
+
+.dashboard-head {
+  margin-bottom: 10px;
+}
+
+.dashboard-title {
+  margin: 2px 0 0;
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.3;
+  color: var(--text);
+}
+
+.dashboard-subtitle {
+  margin: 4px 0 0;
+  font-size: 0.84rem;
+  color: var(--text-dim);
+  line-height: 1.4;
+}
+
+.dashboard-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.dashboard-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dashboard-view-btn,
+.dashboard-play-btn,
+.dashboard-link-chip {
+  appearance: none;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.25;
+  padding: 5px 11px;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.dashboard-view-btn:hover,
+.dashboard-play-btn:hover,
+.dashboard-link-chip:hover {
+  border-color: var(--accent);
+}
+
+.dashboard-view-btn[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.dashboard-caption {
+  margin: 0 0 10px;
+  font-size: 0.86rem;
+  color: var(--text);
+  line-height: 1.45;
+}
+
+.dashboard-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.dashboard-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+}
+
+.dashboard-kpi-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-dim);
+}
+
+.dashboard-kpi-value {
+  font-size: 0.92rem;
+  font-weight: 650;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.dashboard-stage {
+  border-radius: 14px;
+  background: var(--bg);
+  border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+  overflow: hidden;
+}
+
+.dashboard-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.dashboard-edge-path {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 2;
+}
+
+.dashboard-edge-arrow {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dashboard-edge.is-active .dashboard-edge-path,
+.dashboard-edge.is-active .dashboard-edge-arrow {
+  stroke: var(--accent);
+  stroke-width: 2.4;
+}
+
+.dashboard-edge-negative.is-active .dashboard-edge-path,
+.dashboard-edge-negative.is-active .dashboard-edge-arrow {
+  stroke: var(--error);
+}
+
+.dashboard-edge-flow {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3;
+  stroke-dasharray: 6 12;
+  stroke-linecap: round;
+  animation: dashboard-flow 1.4s linear infinite;
+}
+
+.dashboard-edge-negative .dashboard-edge-flow {
+  stroke: var(--error);
+}
+
+@keyframes dashboard-flow {
+  to { stroke-dashoffset: -18; }
+}
+
+.dashboard-edge.is-dimmed,
+.dashboard-node.is-dimmed {
+  opacity: 0.42;
+}
+
+.dashboard-edge-label {
+  fill: var(--text-dim);
+  font: 11px var(--sans);
+  font-weight: 500;
+}
+
+.dashboard-node {
+  cursor: pointer;
+  outline: none;
+}
+
+.dashboard-node-box {
+  fill: var(--surface-2);
+  stroke: var(--border);
+  stroke-width: 1.5;
+  transition: stroke 0.14s ease, fill 0.14s ease;
+}
+
+.dashboard-node.is-active .dashboard-node-box {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.dashboard-node.is-selected .dashboard-node-box,
+.dashboard-node:focus-visible .dashboard-node-box {
+  fill: color-mix(in srgb, var(--accent) 14%, var(--bg));
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+
+.dashboard-node-label {
+  fill: var(--text);
+  font: 600 12.5px var(--sans);
+}
+
+.dashboard-node-metric {
+  fill: var(--text-dim);
+  font: 500 11px var(--sans);
+}
+
+.dashboard-inspector {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--bg);
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+}
+
+.dashboard-inspector-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dashboard-inspector-name {
+  font-size: 0.92rem;
+  color: var(--text);
+}
+
+.dashboard-role-badge {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-dim);
+}
+
+.dashboard-inspector-metric {
+  margin-left: auto;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.dashboard-inspector-summary {
+  margin: 6px 0 0;
+  font-size: 0.86rem;
+  line-height: 1.48;
+  color: var(--text);
+}
+
+.dashboard-inspector-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-edge-flow {
+    animation: none;
+  }
+  .scene-progress-fill {
+    transition: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .scene-dot {
+    width: 14px;
+    height: 14px;
+  }
+  .dashboard-view-btn,
+  .dashboard-play-btn,
+  .dashboard-link-chip {
+    min-block-size: 44px;
+    padding: 8px 14px;
+    font-size: 0.84rem;
+  }
+}
 /* #303: a reply wears the same mark while it streams in (the lesson) or is on its way (the chat). */
 .tutor-avatar,
 #lesson-preview::before,
