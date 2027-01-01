@@ -131,7 +131,7 @@ it('continues a topic past six turns on a bounded window of its history, and rej
 
 it('closes the reply that uses the last of the allowance, however the turns split across topics (#632)', async () => {
   const ask = 'What would you try next?';
-  const turn = (topic, history) => call({ ip: '198.51.100.70', body: { answer: 'An answer.', topic, ...(history && { history }) } });
+  const turn = (topic, history) => call({ ip: '198.51.100.70', body: { answer: 'An answer.', topic, ...(history && { history }) } }, { perIp: 6 });
   const pair = [{ role: 'user', content: 'An answer.' }, { role: 'assistant', content: ask }];
   host.generate.mockResolvedValue({ text: ask });
   // Two turns each in three topics: each topic's history is at most one pair.
@@ -148,9 +148,9 @@ it('closes the reply that uses the last of the allowance, however the turns spli
   // Control: six turns in one topic close on the sixth too, and a lower cap closes on its last slot.
   host.generate.mockClear();
   const single = [];
-  for (let i = 0; i < DEMO_PER_IP; i++) {
+  for (let i = 0; i < 6; i++) {
     const history = Array.from({ length: i }, () => pair).flat();
-    single.push((await call({ ip: '198.51.100.71', body: { answer: 'An answer.', ...(i && { history }) } })).body.final);
+    single.push((await call({ ip: '198.51.100.71', body: { answer: 'An answer.', ...(i && { history }) } }, { perIp: 6 })).body.final);
   }
   expect(single).toEqual([false, false, false, false, false, true]);
   const capped = [];
@@ -158,8 +158,8 @@ it('closes the reply that uses the last of the allowance, however the turns spli
   expect(capped).toEqual([false, true]);
 });
 
-// #639: the allowance follows the model that actually answers the demo.
-it('gives each visitor 100 replies, and the day 5000, when the demo model is DeepSeek; 6 and 300 otherwise', () => {
+// #639, #695: the allowance follows the model that actually answers the demo.
+it('gives each visitor 100 replies, and the day 5000, when the demo model is DeepSeek; 60 and 3000 otherwise', () => {
   const deepseek = { name: 'openrouter', cheapModel: 'deepseek/deepseek-v4.1-flash-1017', strongModel: 'anthropic/claude-sonnet-5', extraBody: {} };
   const claude = { name: 'claude-sdk', cheapModel: 'claude-haiku-4-5-20251001', strongModel: 'claude-sonnet-4-20250514' };
   const cli = { name: 'cli-claude', models: { strong: 'deepseek-v4', cheap: 'sonnet' } };
@@ -175,7 +175,7 @@ it('gives each visitor 100 replies, and the day 5000, when the demo model is Dee
   expect(demoLimits('DeepSeek-V4')).toEqual({ perIp: 100, perDay: 5000 });
   for (const model of ['claude-haiku-4-5-20251001', 'sonnet', '', undefined])
     expect(demoLimits(model)).toEqual({ perIp: DEMO_PER_IP, perDay: DEMO_PER_DAY });
-  expect([DEMO_PER_IP, DEMO_PER_DAY]).toEqual([6, 300]);
+  expect([DEMO_PER_IP, DEMO_PER_DAY]).toEqual([60, 3000]);
 });
 
 it('takes the per-visitor and daily caps from the environment, ignoring values that are not whole numbers', () => {
@@ -189,7 +189,7 @@ it('takes the per-visitor and daily caps from the environment, ignoring values t
     vi.stubEnv('OPENTUTOR_DEMO_PER_VISITOR', bad);
     vi.stubEnv('OPENTUTOR_DEMO_PER_DAY', bad);
     expect(demoLimits('deepseek')).toEqual({ perIp: 100, perDay: 5000 });
-    expect(demoLimits('gpt-4o-mini')).toEqual({ perIp: 6, perDay: 300 });
+    expect(demoLimits('gpt-4o-mini')).toEqual({ perIp: 60, perDay: 3000 });
   }
 });
 
@@ -232,18 +232,26 @@ it('serves a DeepSeek demo 100 replies per visitor, reports what is left, and cl
   expect(dayFull.body).toEqual({ error: expect.any(String), signup: true, limit: 2, perDay: 103 });
 });
 
-it('keeps the short allowance for a model that is not DeepSeek', async () => {
+it('serves 60 replies per visitor for non-DeepSeek models (#695)', async () => {
   host.cheapModel = 'claude-haiku-4-5-20251001';
-  for (let i = 0; i < DEMO_PER_IP; i++) expect((await call({ ip: '198.51.100.90' })).body.limit).toBe(6);
-  expect((await call({ ip: '198.51.100.90' })).body).toMatchObject({ limit: 6, perDay: 300, remaining: 0 });
+  for (let i = 0; i < DEMO_PER_IP; i++) expect((await call({ ip: '198.51.100.90' })).body.limit).toBe(60);
+  expect((await call({ ip: '198.51.100.90' })).body).toMatchObject({ limit: 60, perDay: 3000, remaining: 0 });
 });
 
-it('gives one address 3 replies a day, then offers signup without calling the model', async () => {
+it('accepts newly added demo topics from the expanded pool (#695)', async () => {
+  for (const topic of ['auction-theory', 'sleep-science', 'viking-navigation', 'typography']) {
+    const res = await call({ ip: '198.51.100.95', body: { answer: 'My guess.', topic } });
+    expect(res.statusCode).toBe(200);
+    expect(res.body.topic).toBe(topic);
+  }
+});
+
+it('gives one address its daily allowance, then offers signup without calling the model', async () => {
   for (let i = 0; i < DEMO_PER_IP; i++) expect((await call()).statusCode).toBe(200);
-  const fourth = await call();
-  expect(fourth.statusCode).toBe(429);
-  expect(fourth.body).toMatchObject({ signup: true });
-  expect(fourth.body.error).toEqual(expect.any(String));
+  const over = await call();
+  expect(over.statusCode).toBe(429);
+  expect(over.body).toMatchObject({ signup: true });
+  expect(over.body.error).toEqual(expect.any(String));
   expect(host.generate).toHaveBeenCalledTimes(DEMO_PER_IP);
   expect((await call({ ip: '198.51.100.9' })).statusCode).toBe(200);
 });
@@ -262,9 +270,9 @@ it('holds both caps when requests arrive at the same time', async () => {
   const many = await Promise.all(Array.from({ length: 12 }, (_, i) => call({ ip: `198.51.100.${i}` }, { perDay: 5 })));
   expect(many.filter((r) => r.statusCode === 200)).toHaveLength(5);
   expect(many.filter((r) => r.statusCode !== 200).every((r) => r.statusCode === 429)).toBe(true);
-  const same = await Promise.all(Array.from({ length: 10 }, () => call()));
-  expect(same.filter((r) => r.statusCode === 200)).toHaveLength(DEMO_PER_IP);
-  expect(host.generate).toHaveBeenCalledTimes(5 + DEMO_PER_IP);
+  const same = await Promise.all(Array.from({ length: 10 }, () => call({}, { perIp: 6 })));
+  expect(same.filter((r) => r.statusCode === 200)).toHaveLength(6);
+  expect(host.generate).toHaveBeenCalledTimes(5 + 6);
 });
 
 it('counts the first forwarded address, else x-real-ip, else the socket, and stores none of them', async () => {

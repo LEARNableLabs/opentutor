@@ -1534,6 +1534,13 @@
   box-shadow: 0 2px 8px rgb(0 0 0 / 3%);
 }
 
+/* #695: Give Tutor prose outside lessons a warmer, slightly larger editorial voice. */
+.chat-msg.assistant > div:not(.chat-report-actions) {
+  font-family: var(--serif);
+  font-size: clamp(1.1rem, 1.04rem + 0.2vw, 1.18rem);
+  line-height: 1.54;
+}
+
 .chat-msg.assistant > .chat-report-actions {
   flex-basis: 100%;
   padding-left: 35px;

@@ -8,10 +8,10 @@ import { sameOrigin } from '../../lib/core/accounts.js';
 import { adapterFor, claimSlot } from '../../lib/core/llm-access.js';
 import { buildDemoPrompt, DEMO_TOPICS } from '../../lib/core/prompts.js';
 
-// #639: a DeepSeek demo model costs about a tenth of a cent a reply, so a visitor gets a
-// real lesson's worth of replies; any other model keeps the short taste.
-export const DEMO_PER_IP = 6;
-export const DEMO_PER_DAY = 300;
+// #639, #695: let visitors hold a real 60-to-100 round conversation on the intro chat,
+// bounded per visitor and per day before any model call is spent.
+export const DEMO_PER_IP = 60;
+export const DEMO_PER_DAY = 3000;
 export const DEMO_PER_IP_DEEPSEEK = 100;
 export const DEMO_PER_DAY_DEEPSEEK = 5000;
 export const DEMO_MAX_CHARS = 300;

@@ -374,22 +374,26 @@ const demoForm = document.querySelector('#demo-form'),
   demoNext = document.querySelector('#demo-next'),
   demoSignup = document.querySelector('#demo-signup'),
   demoTopicTitle = document.querySelector('#demo-topic-title'),
+  demoIntroText = document.querySelector('#demo-intro-text'),
   demoQuestionText = document.querySelector('#demo-question-text'),
   demoTopicPills = document.querySelector('#demo-topic-pills'),
   demoReset = document.querySelector('#demo-reset'),
   DEMO_DRAFT = 'opentutor-demo-exchange',
   DEMO_USED = 'opentutor-demo-used',
   DEMO_LAST_TOPIC = 'opentutor-demo-last-topic',
-  // #639: the server sends the visitor's allowance with every answer. Until it has, a count
-  // stored by an older page is read against the old fixed allowance.
-  DEMO_LEGACY_LIMIT = 6,
+  // #639, #695: the server sends the visitor's allowance with every answer. Until it has, a count
+  // stored without a limit is read against the default 60-round allowance.
+  DEMO_LEGACY_LIMIT = 60,
   // The server reads only the last exchanges of a topic's thread, so the page sends no more.
-  DEMO_HISTORY_PAIRS = 8;
+  DEMO_HISTORY_PAIRS = 8,
+  DEMO_PILL_COUNT = 14;
 
 const DEMO_CARDS = {
   'game-theory': {
     catalogSlug: 'game-theory',
     courseLabel: 'Game Theory',
+    pillLabel: 'Game Theory',
+    intro: 'Most arguments end in a stalemate; I prefer starting in one. Tell me how you’d outsmart the neighbour below — I’ll push back.',
     title: 'Game theory · Why is cooperation sometimes so hard?',
     question: 'Two neighbours share a garden. Both benefit when it’s cared for, but each would rather let the other do the work. What would you try?',
     chips: ['Take turns each week', 'Split the garden in half', 'Fine whoever skips'],
@@ -402,6 +406,8 @@ const DEMO_CARDS = {
   'bread-chemistry': {
     catalogSlug: 'bread-chemistry',
     courseLabel: 'Bread Chemistry',
+    pillLabel: 'Bread Chemistry',
+    intro: 'Sourdough is just flour, water, and a tiny civilisation of microbes with strong opinions. Take a stab at what changes overnight.',
     title: 'Bread chemistry · Cold fermentation',
     question: 'Same dough, two bakers: one rises 3 hours on the counter, the other overnight in the fridge. What changes in flavor and crumb?',
     chips: ['More sour flavor overnight', 'Airier, stronger crust', 'Not much difference'],
@@ -414,6 +420,8 @@ const DEMO_CARDS = {
   bayesian: {
     catalogSlug: 'probability-theory',
     courseLabel: 'Probability Theory',
+    pillLabel: 'Bayesian Thinking',
+    intro: 'Human intuition is famously terrible at rare events — which makes them delicious to argue about. Hazard a guess below.',
     title: 'Bayesian thinking · Base rates',
     question: 'A test is 99% accurate (1% false positives), for a condition that affects 1 in 1,000 people. You test positive — roughly how likely is it real?',
     chips: ['Around 99%', 'About 50/50', 'Under 10%'],
@@ -426,6 +434,8 @@ const DEMO_CARDS = {
   acoustics: {
     catalogSlug: 'acoustics-and-the-physics-of-music',
     courseLabel: 'Acoustics and the Physics of Music',
+    pillLabel: 'Acoustics',
+    intro: 'Same pitch, completely different instrument — physics is showing off again. Tell me what your ear is secretly measuring.',
     title: 'Acoustics · Timbre & overtones',
     question: 'A violin and a flute play the exact same note (440 Hz). What physical difference lets your ear tell them apart in half a second?',
     chips: ['Different overtones', 'Different volume', 'Different air speed'],
@@ -433,6 +443,286 @@ const DEMO_CARDS = {
     sample: {
       answer: '“Different overtones”',
       reply: 'Right on the money — both share the 440 Hz fundamental, but their overtone recipes differ. Why do you think a bowed string excites stronger high overtones than a smooth air column?',
+    },
+  },
+  'auction-theory': {
+    catalogSlug: 'auction-theory',
+    courseLabel: 'Auction Theory',
+    pillLabel: 'Auction Theory',
+    intro: 'Everyone insists they’d never overpay at an auction, right up until the bidding starts. Let’s see how you survive this one.',
+    title: 'Auction theory · The winner’s curse',
+    question: 'Twenty people bid in secret on a jar of coins worth an unknown amount. The highest bidder wins — why is winning often bad news?',
+    chips: ['Winner guessed highest', 'The jar is rigged', 'Fees eat the profit'],
+    placeholder: 'Why might winning sting?',
+    sample: {
+      answer: '“Winner guessed highest”',
+      reply: 'Precisely — winning selects for whoever overestimated the jar the most. Knowing that beforehand, how should you adjust your own bid?',
+    },
+  },
+  'behavioral-economics': {
+    catalogSlug: 'behavioral-economics',
+    courseLabel: 'Behavioral Economics',
+    pillLabel: 'Behavioral Economics',
+    intro: 'Economists spent a century assuming humans were tiny spreadsheets; humans disagreed enthusiastically. Take a look at this coin flip.',
+    title: 'Behavioral economics · Loss aversion',
+    question: 'Most people reject a 50/50 coin flip that wins $120 or loses $100, even though the math favors playing. What’s driving that refusal?',
+    chips: ['Losses hurt more than gains', 'People distrust coins', '$20 isn’t worth the risk'],
+    placeholder: 'Why turn down a winning bet?',
+    sample: {
+      answer: '“Losses hurt more than gains”',
+      reply: 'Roughly twice as much, in lab after lab. What if I offered you the same bet repeated 100 times in a row — would you play then?',
+    },
+  },
+  'sleep-science': {
+    catalogSlug: 'sleep-science',
+    courseLabel: 'Sleep Science',
+    pillLabel: 'Sleep Science',
+    intro: 'We spend a third of our lives unconscious and still treat sleep like an optional hobby. Let’s talk about what your afternoon coffee is hiding.',
+    title: 'Sleep science · Why caffeine stops working',
+    question: 'Coffee wakes you up, yet drinking it at 4 p.m. can still wreck your sleep at midnight — and when it wears off, you crash harder. What is caffeine actually doing in the brain?',
+    chips: ['Blocking sleep signals', 'Creating extra energy', 'Speeding up heart rate'],
+    placeholder: 'What is caffeine really doing?',
+    sample: {
+      answer: '“Blocking sleep signals”',
+      reply: 'Exactly — it parks in adenosine’s receptors like a squatter while sleep pressure keeps piling up outside. So why does the crash feel steeper when it finally leaves?',
+    },
+  },
+  'fermi-paradox': {
+    catalogSlug: 'fermi-paradox',
+    courseLabel: 'Fermi Paradox',
+    pillLabel: 'Fermi Paradox',
+    intro: 'Billions of stars, billions of years, and not even a cosmic spam email. Pick your favorite theory for the silence below.',
+    title: 'Fermi paradox · The Great Silence',
+    question: 'Our galaxy has hundreds of billions of stars, many billions of years older than our Sun. Why haven’t we heard from anyone yet?',
+    chips: ['Intelligent life is rare', 'Space is simply too vast', 'They’re staying quiet'],
+    placeholder: 'Where is everybody?',
+    sample: {
+      answer: '“Intelligent life is rare”',
+      reply: 'That’s the Great Filter idea — some step between chemistry and starships is brutally unlikely. Would you rather that filter lie behind us or ahead of us?',
+    },
+  },
+  'cognitive-psychology': {
+    catalogSlug: 'cognitive-psychology',
+    courseLabel: 'Cognitive Psychology',
+    pillLabel: 'Cognitive Psychology',
+    intro: 'Your brain is a wonderful storyteller, especially when convincing you that you’ve already learned something. Let’s catch it in the act.',
+    title: 'Cognitive psychology · Why re-reading fools you',
+    question: 'You highlight a chapter twice and it feels effortless, yet a week later your mind goes blank. Why does familiarity feel so much like mastery?',
+    chips: ['Recognition feels like recall', 'Highlighting distracts you', 'Memory fades in a week'],
+    placeholder: 'Why does re-reading feel so convincing?',
+    sample: {
+      answer: '“Recognition feels like recall”',
+      reply: 'Spot on — smooth reading cues fluency, not retrieval strength. What tiny change to your study routine would force real retrieval instead?',
+    },
+  },
+  'goodharts-law': {
+    catalogSlug: 'goodharts-law',
+    courseLabel: 'Goodhart’s Law',
+    pillLabel: 'Goodhart’s Law',
+    intro: 'Pick a tidy metric, attach a bonus to it, and watch human ingenuity immediately bend it into a pretzel. Predict what breaks below.',
+    title: 'Goodhart’s law · When metrics backfire',
+    question: 'A call center starts rewarding agents purely for ending calls in under two minutes. What happens to customer satisfaction the very next week?',
+    chips: ['Agents hang up early', 'Problems get solved faster', 'Callers stop calling'],
+    placeholder: 'What happens next week?',
+    sample: {
+      answer: '“Agents hang up early”',
+      reply: 'Or transfer tough callers so the clock resets — once a measure becomes a target, it stops being a good measure. How would you pair metrics so gaming gets harder?',
+    },
+  },
+  'history-of-cryptography': {
+    catalogSlug: 'history-of-cryptography',
+    courseLabel: 'History of Cryptography',
+    pillLabel: 'Cryptography',
+    intro: 'Keeping a secret when the postman reads every postcard sounds impossible — yet your browser does it before breakfast. How would you pull it off?',
+    title: 'Cryptography · Secrets in plain sight',
+    question: 'You want to send a locked box to someone across the ocean, without ever mailing them a key. How can two strangers share a secret over an open channel?',
+    chips: ['Use two padlocks in turns', 'Hide the key in code', 'It’s impossible without meeting'],
+    placeholder: 'How do you pass a secret without sharing a key?',
+    sample: {
+      answer: '“Use two padlocks in turns”',
+      reply: 'Lovely intuition — you lock it, they add their lock, you remove yours, and they unlock theirs. What makes that trick hard if someone intercepts the box mid-voyage?',
+    },
+  },
+  'cheese-science': {
+    catalogSlug: 'cheese-science',
+    courseLabel: 'Cheese Science',
+    pillLabel: 'Cheese Science',
+    intro: 'Cheese is milk’s boldest career pivot — mostly water one hour, sliceable dinner-party centerpiece the next. What triggers the turn?',
+    title: 'Cheese science · From milk to cheddar',
+    question: 'Milk is mostly water, yet cheese is sliceable, nutty, and keeps for months. What single structural shift turns liquid milk into curds?',
+    chips: ['Proteins link into a net', 'Fat freezes solid', 'Water simply evaporates'],
+    placeholder: 'What turns liquid milk solid?',
+    sample: {
+      answer: '“Proteins link into a net”',
+      reply: 'Yes — casein micelles lose their repulsive charge and knit into a gel that traps fat while expelling whey. What two kitchen tools trigger that collapse?',
+    },
+  },
+  'information-theory': {
+    catalogSlug: 'information-theory',
+    courseLabel: 'Information Theory',
+    pillLabel: 'Information Theory',
+    intro: 'Claude Shannon turned "how surprised should I be?" into an exact unit of physics. Try your hand at his favorite parlor game below.',
+    title: 'Information theory · What a bit really measures',
+    question: 'You’re guessing a secret number from 1 to 1,000 using only yes/no questions. Roughly how many questions do you need in the worst case?',
+    chips: ['About 10 questions', 'About 50 questions', 'About 500 questions'],
+    placeholder: 'How many yes/no questions?',
+    sample: {
+      answer: '“About 10 questions”',
+      reply: 'Ten is right — each answer halves the remaining possibilities, and 2¹⁰ is 1,024. Why does asking "Is it 7?" waste almost an entire bit of information?',
+    },
+  },
+  'evolutionary-biology': {
+    catalogSlug: 'evolutionary-biology',
+    courseLabel: 'Evolutionary Biology',
+    pillLabel: 'Evolutionary Biology',
+    intro: 'Evolution is supposed to be ruthless, yet it greenlit a six-foot iridescent billboard on a bird that can barely fly. Defend the peacock below.',
+    title: 'Evolutionary biology · Why peacocks keep giant tails',
+    question: 'A peacock’s tail makes it heavier, louder, and easier for predators to catch. How could natural selection possibly keep it around?',
+    chips: ['Signals health to mates', 'Scares off predators', 'Helps them glide'],
+    placeholder: 'Why didn’t evolution delete that tail?',
+    sample: {
+      answer: '“Signals health to mates”',
+      reply: 'Right — only a thriving bird can afford such an absurd handicap, which makes the signal hard to fake. What happens if a cheap fake version of the signal evolves?',
+    },
+  },
+  'science-of-coffee': {
+    catalogSlug: 'science-of-coffee',
+    courseLabel: 'Science of Coffee',
+    pillLabel: 'Science of Coffee',
+    intro: 'A great espresso walks a razor’s edge between battery acid and burnt toast — all in twenty-five seconds. Diagnose the two shots below.',
+    title: 'Science of coffee · Sour vs. bitter espresso',
+    question: 'Two shots use the exact same beans, but one tastes sharply sour and the other harshly bitter. What changed during the 25 seconds water passed through the grounds?',
+    chips: ['Grind size & extraction', 'Water mineral type', 'Cup temperature'],
+    placeholder: 'What flipped sour into bitter?',
+    sample: {
+      answer: '“Grind size & extraction”',
+      reply: 'Exactly — fruit acids dissolve early and bitter compounds dissolve late, so flow speed decides where you stop. If your shot tastes sour, would you grind finer or coarser?',
+    },
+  },
+  'optical-illusions': {
+    catalogSlug: 'optical-illusions',
+    courseLabel: 'Optical Illusions',
+    pillLabel: 'Optical Illusions',
+    intro: 'Your eyes don’t take photographs; your brain edits the lighting in real time and forgets to tell you. Let’s catch an illusion red-handed.',
+    title: 'Optical illusions · The brain’s shortcuts',
+    question: 'Two squares on a checkerboard are the exact same shade of gray, yet one looks white and the other charcoal. Why does your visual system insist on lying to you?',
+    chips: ['It corrects for shadows', 'Your rods get tired', 'Edges blur together'],
+    placeholder: 'Why does identical gray look different?',
+    sample: {
+      answer: '“It corrects for shadows”',
+      reply: 'Your brain assumes an object in shadow must be lighter than the raw light bouncing off it. Why is that "lie" actually useful when you walk outdoors?',
+    },
+  },
+  'history-of-timekeeping': {
+    catalogSlug: 'history-of-timekeeping',
+    courseLabel: 'History of Timekeeping',
+    pillLabel: 'Timekeeping',
+    intro: 'For centuries, the hardest problem in ocean navigation wasn’t a telescope or a compass — it was keeping a clock from getting seasick.',
+    title: 'Timekeeping · Solving longitude at sea',
+    question: 'Sailors could always find their latitude from the stars, yet getting lost east-to-west sank entire fleets. Why did knowing the exact time solve navigation?',
+    chips: ['Earth turns 15° per hour', 'Tides follow a strict clock', 'Stars vanish at midnight'],
+    placeholder: 'How does a clock tell you where you are?',
+    sample: {
+      answer: '“Earth turns 15° per hour”',
+      reply: 'Exactly — compare local noon to home port’s clock and every hour of difference is 15 degrees of longitude. Why did pendulum clocks fail miserably on wooden ships?',
+    },
+  },
+  linguistics: {
+    catalogSlug: 'linguistics',
+    courseLabel: 'Linguistics',
+    pillLabel: 'Linguistics',
+    intro: 'Nobody ever voted to turn Latin into French, yet somehow here we are arguing over silent letters. What quietly nudges words apart?',
+    title: 'Linguistics · Why languages drift apart',
+    question: 'Latin split into French, Spanish, Italian, and Romanian without anyone holding a committee meeting. What quietly pushes a spoken language to change every generation?',
+    chips: ['Shortcuts & isolation', 'Grammar textbooks', 'Weather and climate'],
+    placeholder: 'What makes a language drift?',
+    sample: {
+      answer: '“Shortcuts & isolation”',
+      reply: 'Mouths take tiny efficiency shortcuts, kids treat them as the new rule, and separate towns drift in different directions. What slows that drift down today?',
+    },
+  },
+  thermodynamics: {
+    catalogSlug: 'thermodynamics',
+    courseLabel: 'Thermodynamics',
+    pillLabel: 'Thermodynamics',
+    intro: 'Physics laws work forward and backward on paper — except when your coffee goes cold. Let’s figure out who enforces the one-way sign.',
+    title: 'Thermodynamics · Why coffee never un-cools',
+    question: 'A hot mug cools to room temperature, yet a lukewarm mug never spontaneously heats back up while chilling the room. Energy is conserved either way — so what forbids the reverse?',
+    chips: ['Far more spread-out states', 'Heat only flows downward', 'Air destroys heat energy'],
+    placeholder: 'Why is cooling a one-way street?',
+    sample: {
+      answer: '“Far more spread-out states”',
+      reply: 'It’s pure statistics — there are astronomically more ways for energy to spread across the room than pile back into your mug. Could it happen in principle if you waited long enough?',
+    },
+  },
+  'urban-planning': {
+    catalogSlug: 'urban-planning',
+    courseLabel: 'Urban Planning',
+    pillLabel: 'Urban Planning',
+    intro: 'Adding highway lanes to cure traffic is a bit like loosening your belt to cure appetite. Tell me where the extra cars came from.',
+    title: 'Urban planning · Why wider highways still jam',
+    question: 'A city widens a congested highway from four lanes to eight, and three years later rush hour is just as slow. Where did all the extra cars come from?',
+    chips: ['New trips & shifted routes', 'Population doubled fast', 'Poorly timed stoplights'],
+    placeholder: 'Where did the extra traffic come from?',
+    sample: {
+      answer: '“New trips & shifted routes”',
+      reply: 'That’s induced demand — cheaper, faster driving pulls people off trains, side streets, and off-peak hours until congestion refills the road. What actually reduces peak congestion?',
+    },
+  },
+  'color-theory': {
+    catalogSlug: 'color-theory',
+    courseLabel: 'Color Theory',
+    pillLabel: 'Color Theory',
+    intro: 'Your phone screen and your kindergarten paintbox tell completely opposite stories about mixing colors — and both are right. Why?',
+    title: 'Color theory · Why screens and paint disagree',
+    question: 'Mix red, green, and blue light on a screen and you get white; mix paints on paper and you get muddy brown. Why do light and pigment obey opposite rules?',
+    chips: ['Light adds, paint absorbs', 'Screens are brighter', 'Paint contains water'],
+    placeholder: 'Why do light and paint mix differently?',
+    sample: {
+      answer: '“Light adds, paint absorbs”',
+      reply: 'Exactly — screens add wavelengths directly to your eye, while each pigment swallows more of the spectrum before light bounces back. So why do printers use cyan, magenta, and yellow?',
+    },
+  },
+  'mathematics-of-voting': {
+    catalogSlug: 'mathematics-of-voting',
+    courseLabel: 'Mathematics of Voting',
+    pillLabel: 'Voting Math',
+    intro: 'Democracy seems simple until three candidates walk into a ballot box and the math starts misbehaving. Have a crack at this spoiler puzzle.',
+    title: 'Voting theory · When the third candidate flips the race',
+    question: 'A third-place candidate with no chance of winning enters an election — and causes the front-runner to lose. How can a loser change who wins?',
+    chips: ['Splits similar voters', 'Changes turnout rules', 'Forces a tie-breaker'],
+    placeholder: 'How does a third-place candidate flip the winner?',
+    sample: {
+      answer: '“Splits similar voters”',
+      reply: 'Right — in plurality voting, a similar newcomer siphons votes from the front-runner while leaving their rival untouched. How would ranking your choices change that?',
+    },
+  },
+  typography: {
+    catalogSlug: 'typography',
+    courseLabel: 'Typography',
+    pillLabel: 'Typography',
+    intro: 'Type designers spend their lives quietly cheating geometry so your eyes don’t complain. Spot the optical trick hiding in plain sight.',
+    title: 'Typography · Why letters cheat geometry',
+    question: 'Look closely at a capital “O” next to an “H” in a good font: the “O” actually dips slightly below the baseline. Why would a mathematically aligned “O” look wrong?',
+    chips: ['Curves touch at one point', 'Circles are naturally smaller', 'Ink spreads on curves'],
+    placeholder: 'Why does a true-height “O” look too short?',
+    sample: {
+      answer: '“Curves touch at one point”',
+      reply: 'Spot on — a flat bar sits across the whole line while a curve only kisses it, so designers add overshoot to make them feel equal. Where else in a letter would you expect that trick?',
+    },
+  },
+  'viking-navigation': {
+    catalogSlug: 'viking-navigation',
+    courseLabel: 'Viking Navigation',
+    pillLabel: 'Viking Navigation',
+    intro: 'Crossing the North Atlantic under solid gray clouds with no compass sounds reckless — unless you brought a clever piece of crystal.',
+    title: 'Viking navigation · Finding the sun through clouds',
+    question: 'Norse sailors crossed the overcast North Atlantic without magnetic compasses. How could you find the sun’s direction when the sky is completely grey?',
+    chips: ['Polarized skylight crystals', 'Following cold currents', 'Listening for waves'],
+    placeholder: 'How do you spot a hidden sun?',
+    sample: {
+      answer: '“Polarized skylight crystals”',
+      reply: 'Iceland spar splits polarized skylight into two beams that match brightness when rotated toward the sun’s arc. How would you turn that sun bearing into east or west?',
     },
   },
 };
@@ -548,14 +838,22 @@ const demoSample = document.querySelector('#demo-sample'),
   demoChips = document.querySelector('#demo-chips');
 const canContinueDemo = (exchange) => {
   const turns = exchangeTurns(exchange);
-  // #632: a closed exchange (the server's final reply, or a capped follow-up) stays closed.
-  if (!turns.length || exchange.closed) return false;
-  return Boolean(turns.at(-1).reply?.includes('?'));
+  // #632, #695: stay open across multi-round chats (even after declarative replies)
+  // until the server marks the exchange closed (final reply or rate cap).
+  return turns.length > 0 && !exchange.closed;
 };
 demoSample.hidden = true;
 
 let savedExchange = readSavedExchange();
 const demoTopicKeys = Object.keys(DEMO_CARDS);
+function pickRandomDemoTopics(activeSlug, count = DEMO_PILL_COUNT) {
+  const rest = demoTopicKeys.filter((k) => k !== activeSlug);
+  for (let i = rest.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [rest[i], rest[j]] = [rest[j], rest[i]];
+  }
+  return [activeSlug, ...rest.slice(0, Math.max(0, count - 1))];
+}
 function pickRandomDemoTopic(exclude) {
   const pool = demoTopicKeys.filter((k) => k !== exclude);
   const chosen = pool[Math.floor(Math.random() * pool.length)] || 'game-theory';
@@ -567,6 +865,40 @@ try { lastShownTopic = sessionStorage.getItem(DEMO_LAST_TOPIC); } catch { /* ign
 let activeDemoTopic = savedExchange?.topic && Object.hasOwn(DEMO_CARDS, savedExchange.topic)
   ? savedExchange.topic
   : (canAnimate ? pickRandomDemoTopic(lastShownTopic) : 'game-theory');
+let visibleDemoTopics = pickRandomDemoTopics(activeDemoTopic);
+
+function renderDemoTopicPills() {
+  if (!demoTopicPills?.replaceChildren) return;
+  if (!visibleDemoTopics.includes(activeDemoTopic)) {
+    visibleDemoTopics = [activeDemoTopic, ...visibleDemoTopics.slice(0, DEMO_PILL_COUNT - 1)];
+  }
+  const exhausted = demoUsed();
+  const buttons = visibleDemoTopics.map((slug) => {
+    const card = DEMO_CARDS[slug];
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `topic-pill${slug === activeDemoTopic ? ' active' : ''}`;
+    btn.dataset.demoTopic = slug;
+    btn.textContent = card?.pillLabel || card?.courseLabel || slug;
+    btn.disabled = exhausted;
+    btn.addEventListener('click', () => {
+      if (slug === activeDemoTopic || demoUsed()) return;
+      switchDemoTopic(slug);
+    });
+    return btn;
+  });
+  const shuffleBtn = document.createElement('button');
+  shuffleBtn.type = 'button';
+  shuffleBtn.className = 'topic-pill topic-pill-shuffle';
+  shuffleBtn.textContent = '↻ More topics';
+  shuffleBtn.disabled = exhausted;
+  shuffleBtn.addEventListener('click', () => {
+    if (demoUsed()) return;
+    visibleDemoTopics = pickRandomDemoTopics(activeDemoTopic);
+    renderDemoTopicPills();
+  });
+  demoTopicPills.replaceChildren(...buttons, shuffleBtn);
+}
 
 function renderDemoChips(chips) {
   if (!demoChips?.replaceChildren) return;
@@ -590,6 +922,7 @@ function applyDemoCard(slug, { animate = false } = {}) {
   const card = DEMO_CARDS[slug] || DEMO_CARDS['game-theory'];
   activeDemoTopic = slug;
   if (demoTopicTitle) demoTopicTitle.textContent = card.title;
+  if (demoIntroText && card.intro) demoIntroText.textContent = card.intro;
   finishStreamsNow();
   if (animate && canAnimate) {
     streamText(demoQuestionText, card.question, { delayMs: 120, wordMs: 55 });
@@ -598,9 +931,7 @@ function applyDemoCard(slug, { animate = false } = {}) {
   }
   demoAnswer.placeholder = card.placeholder;
   renderDemoChips(card.chips);
-  for (const pill of demoTopicPills?.querySelectorAll?.('.topic-pill') ?? []) {
-    pill.classList?.toggle('active', pill.dataset.demoTopic === slug);
-  }
+  renderDemoTopicPills();
   if (!demoUsed() || savedExchange || slug !== 'game-theory') {
     demoSignup.href = signedIn
       ? `${learnLink(card.catalogSlug)}&demo=1`
@@ -630,13 +961,13 @@ if (savedExchange) {
 const awaitingFollowUp = !demoUsed() && canContinueDemo(savedExchange);
 demoNext.hidden = !(savedExchange || demoUsed());
 demoForm.hidden = awaitingFollowUp ? false : !demoNext.hidden;
-if (awaitingFollowUp) demoAnswer.placeholder = 'Answer the follow-up…';
+if (awaitingFollowUp) demoAnswer.placeholder = 'Keep going — reply or ask a question…';
 if (demoChips) demoChips.hidden = Boolean(savedExchange || demoUsed());
 
 function syncDemoLimitControls() {
   const exhausted = demoUsed();
   if (demoReset) demoReset.hidden = exhausted;
-  for (const pill of demoTopicPills?.querySelectorAll?.('.topic-pill') ?? []) {
+  for (const pill of demoTopicPills?.querySelectorAll?.('.topic-pill') ?? demoTopicPills?.children ?? []) {
     pill.disabled = exhausted;
   }
 }
@@ -658,15 +989,6 @@ function switchDemoTopic(nextTopic) {
   if (demoChips) demoChips.hidden = false;
   applyDemoCard(nextTopic, { animate: true });
   syncDemoLimitControls();
-}
-
-for (const pill of demoTopicPills?.querySelectorAll?.('.topic-pill') ?? []) {
-  pill.addEventListener('click', () => {
-    const nextTopic = pill.dataset.demoTopic;
-    if (nextTopic === activeDemoTopic) return;
-    if (demoUsed()) return;
-    switchDemoTopic(nextTopic);
-  });
 }
 
 demoReset?.addEventListener('click', () => {
@@ -768,7 +1090,7 @@ demoForm.addEventListener('submit', async (event) => {
     demoThread.after(demoSample); // after the explanation, before the signup step
     demoSample.hidden = false;
   } else if (!serverFinal && !demoUsed() && canContinueDemo(savedExchange)) {
-    demoAnswer.placeholder = 'Answer the follow-up…';
+    demoAnswer.placeholder = 'Keep going — reply or ask a question…';
     demoForm.hidden = false;
   }
   syncDemoLimitControls();

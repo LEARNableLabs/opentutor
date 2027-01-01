@@ -279,13 +279,13 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
 
   it('closes the demo on the last allowed reply across topics and keeps it closed after a reload (#632)', async () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    // The sixth reply still asks a question and is not marked final, as a server before the
-    // fix sent it: the browser's own count must keep the exhausted demo closed, reload included.
+    // The sixth reply still asks a question and is not marked final: the server's reported
+    // remaining: 0 keeps the exhausted demo closed, reload included.
     let calls = 0;
     const last = 'Good reasoning. So of those 11 positives, how many are real?';
     const demo = () => {
       calls++;
-      return { reply: calls === 6 ? last : `Question ${calls}: what next?`, final: false };
+      return { reply: calls === 6 ? last : `Question ${calls}: what next?`, final: false, limit: 6, remaining: Math.max(0, 6 - calls) };
     };
     await open({ path: '/', routes: { '/api/demo': demo } });
     const form = page.locator('#demo-form');
@@ -296,8 +296,14 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
       await expect.poll(() => calls).toBe(before + 1);
       await page.getByRole('log', { name: 'Demo conversation' }).getByText(/Question|Good reasoning/).last().waitFor();
     };
-    for (const topic of ['game-theory', 'bread-chemistry', 'bayesian']) {
-      if (topic !== 'game-theory') await page.locator(`.topic-pill[data-demo-topic="${topic}"]`).click();
+    const topicPills = page.locator('.topic-pill[data-demo-topic]');
+    const chosenSlugs = [
+      await topicPills.nth(0).getAttribute('data-demo-topic'),
+      await topicPills.nth(1).getAttribute('data-demo-topic'),
+      await topicPills.nth(2).getAttribute('data-demo-topic'),
+    ];
+    for (const [idx, topic] of chosenSlugs.entries()) {
+      if (idx > 0) await page.locator(`.topic-pill[data-demo-topic="${topic}"]`).click();
       await send(`First in ${topic}`);
       await send(`Second in ${topic}`);
     }
@@ -311,8 +317,47 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
     expect(await form.isHidden()).toBe(true);
     expect(await page.locator('#demo-next').isVisible()).toBe(true);
     expect(await page.locator('#demo-reset').isHidden()).toBe(true);
-    expect(await page.locator('.topic-pill[data-demo-topic="acoustics"]').isDisabled()).toBe(true);
+    expect(await page.locator('.topic-pill[data-demo-topic]').nth(3).isDisabled()).toBe(true);
     expect(calls).toBe(6);
+  });
+
+  it('renders 14 random course pills, card-matched witty intro, editorial serif tutor font, and multi-round declarative demo chat (#695)', async () => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    let remaining = 60;
+    await open({
+      path: '/',
+      routes: {
+        '/api/demo': () => ({
+          reply: 'Sharp instinct — notice how visibility changes every neighbour’s incentive.',
+          final: false,
+          limit: 60,
+          remaining: --remaining,
+        }),
+      },
+    });
+
+    const pills = page.locator('#demo-topic-pills .topic-pill[data-demo-topic]');
+    expect(await pills.count()).toBe(14);
+    const initialIntro = await page.locator('#demo-intro-text').textContent();
+    await pills.nth(1).click();
+    const switchedIntro = await page.locator('#demo-intro-text').textContent();
+    expect(switchedIntro).not.toBe(initialIntro);
+
+    // Editorial serif typography is applied to #demo-intro-text and tutor demo bubbles.
+    const fonts = await page.evaluate(() => ({
+      introFont: getComputedStyle(document.getElementById('demo-intro-text')).fontFamily,
+      tutorBubbleFont: getComputedStyle(document.getElementById('demo-question-text')).fontFamily,
+      introSize: parseFloat(getComputedStyle(document.getElementById('demo-intro-text')).fontSize),
+    }));
+    expect(fonts.introFont).toMatch(/Garamond|Georgia|serif/i);
+    expect(fonts.tutorBubbleFont).toMatch(/Garamond|Georgia|serif/i);
+    expect(fonts.introSize).toBeGreaterThanOrEqual(18);
+
+    // Declarative tutor reply without '?' keeps #demo-form open for continued rounds.
+    await page.getByRole('textbox', { name: 'Your answer' }).fill('Make turns visible on a shared board.');
+    await page.locator('#demo-form button[type="submit"]').click();
+    await page.getByText('Sharp instinct — notice how visibility changes', { exact: false }).waitFor();
+    expect(await page.locator('#demo-form').isVisible()).toBe(true);
   });
 
   const catalog = Array.from({ length: 55 }, (_, index) => ({
