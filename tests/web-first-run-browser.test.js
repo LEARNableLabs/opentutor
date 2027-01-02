@@ -1505,6 +1505,57 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
     expect(await page.locator('.lesson-dashboard .dashboard-caption').textContent()).toContain('ramps heater power');
     expect(await page.locator('.lesson-dashboard .dashboard-node[data-node-id="heater"] .dashboard-node-metric').textContent()).toBe('92%');
   });
+
+  it('closes Tutor, Courses, and Account menus when clicking outside the window, without closing on inside drags (#701)', async () => {
+    await open();
+    await page.setViewportSize({ width: 1024, height: 800 });
+
+    const clickOutside = async (selector) => {
+      const box = await page.locator(selector).boundingBox();
+      expect(box).not.toBeNull();
+      // Click on the left backdrop for centered modals, or the top backdrop for full-width bottom sheets (#view-chat).
+      const x = box.x >= 16 ? Math.floor(box.x / 2) : Math.floor(box.x + box.width / 2);
+      const y = box.x >= 16 ? Math.floor(box.y + box.height / 2) : Math.floor(box.y / 2);
+      await page.mouse.click(x, y);
+    };
+
+    // Courses modal: dragging from inside to outside keeps it open; clicking outside closes it.
+    await page.click('#btn-topics');
+    await page.waitForFunction(() => document.querySelector('#view-topics')?.open === true);
+    const topicsBox = await page.locator('#view-topics').boundingBox();
+    await page.mouse.move(topicsBox.x + 40, topicsBox.y + 40);
+    await page.mouse.down();
+    await page.mouse.move(Math.max(4, topicsBox.x / 2), topicsBox.y + 40);
+    await page.mouse.up();
+    expect(await page.locator('#view-topics').evaluate((el) => el.open)).toBe(true);
+    await clickOutside('#view-topics');
+    await page.waitForFunction(() => document.querySelector('#view-topics')?.open === false);
+
+    // Account modal: clicking outside closes it.
+    await page.click('#btn-account');
+    await page.waitForFunction(() => document.querySelector('#view-account')?.open === true);
+    await clickOutside('#view-account');
+    await page.waitForFunction(() => document.querySelector('#view-account')?.open === false);
+
+    // Tutor modal (< 1150px): clicking outside closes it.
+    await page.click('#btn-ask');
+    await page.waitForFunction(() => document.querySelector('#view-chat')?.open === true);
+    await clickOutside('#view-chat');
+    await page.waitForFunction(() => document.querySelector('#view-chat')?.open === false);
+
+    // Wide desktop (>= 1150px): non-modal Tutor closes when clicking empty background outside it,
+    // while keeping interactive lesson controls usable.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await start();
+    await page.click('#btn-ask');
+    await page.waitForFunction(() => document.querySelector('#view-chat')?.open === true && !document.querySelector('#view-chat')?.matches(':modal'));
+    await page.click('#lesson-input');
+    expect(await page.locator('#view-chat').evaluate((el) => el.open)).toBe(true);
+    // Click empty background area on the left main stage outside #view-chat and outside interactive controls.
+    const mainBox = await page.locator('main').boundingBox();
+    await page.mouse.click(mainBox.x + 12, mainBox.y + mainBox.height - 20);
+    await page.waitForFunction(() => document.querySelector('#view-chat')?.open === false);
+  });
 });
 
 
