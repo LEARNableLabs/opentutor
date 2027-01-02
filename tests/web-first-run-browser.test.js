@@ -1556,6 +1556,72 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
     await page.mouse.click(mainBox.x + 12, mainBox.y + mainBox.height - 20);
     await page.waitForFunction(() => document.querySelector('#view-chat')?.open === false);
   });
+
+  it('plays, scrubs, and resets an inline chat mini-video and supports Show me interactive scenes (#705)', async () => {
+    const waveScene = {
+      axes: { x: [-4, 4], y: [-3.5, 3.5], grid: true },
+      params: [
+        { name: 'a', label: 'Amplitude', min: 0.5, max: 3, step: 0.5, value: 1 },
+        { name: 'k', label: 'Frequency', min: 0.5, max: 2, step: 0.5, value: 1 },
+      ],
+      objects: [
+        { id: 'wave', type: 'curve', expression: 'a*sin(k*x + t*6.28)' },
+        { id: 'ref', type: 'curve', expression: 'sin(x)' },
+        { id: 'peak', type: 'point', at: [1.57, 1] },
+      ],
+      timeline: [
+        { type: 'create', target: 'wave', caption: 'Watch how the active wave compares to the baseline sine.' },
+        { type: 'move', target: 'peak', by: [1, 0], caption: 'The crest shifts right as phase advances.' },
+        { type: 'highlight', target: 'wave', caption: 'Drag amplitude and frequency to test your intuition.' },
+      ],
+    };
+    await open({
+      routes: {
+        '/api/lesson': (request) => {
+          const body = request.postDataJSON();
+          if (body.visual) return { scene: waveScene, alt: waveScene.timeline[0].caption };
+          return { ...question('How does doubling frequency change the wave?', 0, 3), visual: { kind: 'scene', scene: waveScene } };
+        },
+      },
+    });
+    await start();
+
+    const sceneCard = await shown('#lesson-prompt .lesson-msg.tutor .lesson-scene');
+    expect(await sceneCard.locator('.scene-badge').textContent()).toBe('Mini video · Interactive');
+    expect(await sceneCard.locator('.scene-timecode').textContent()).toBe('0:00 / 0:07');
+    expect(await sceneCard.getAttribute('data-playing')).toBe('false');
+
+    // Click the stage to start playing, then pause.
+    await sceneCard.locator('.scene-stage').click();
+    expect(await sceneCard.getAttribute('data-playing')).toBe('true');
+    await sceneCard.locator('.scene-stage').click();
+    expect(await sceneCard.getAttribute('data-playing')).toBe('false');
+
+    // Click near the end of the progress track to scrub to the final step.
+    const trackBox = await sceneCard.locator('.scene-progress-track').boundingBox();
+    await page.mouse.click(trackBox.x + trackBox.width * 0.9, trackBox.y + trackBox.height / 2);
+    expect(await sceneCard.locator('figcaption').textContent()).toContain('Drag amplitude and frequency');
+
+    // Drag slider -> curve changes and Reset restores exact original path.
+    const wavePath = sceneCard.locator('path.scene-curve').first();
+    const originalD = await wavePath.getAttribute('d');
+    const resetBtn = sceneCard.locator('.scene-params-reset');
+    expect(await resetBtn.isDisabled()).toBe(true);
+    const slider = sceneCard.locator('.scene-param-slider').first();
+    await slider.fill('2.5');
+    await slider.dispatchEvent('input');
+    expect(await resetBtn.isDisabled()).toBe(false);
+    expect(await wavePath.getAttribute('d')).not.toBe(originalD);
+    await resetBtn.click();
+    expect(await resetBtn.isDisabled()).toBe(true);
+    expect(await wavePath.getAttribute('d')).toBe(originalD);
+
+    // Clicking "Show me" renders an interactive scene right in #lesson-generated-visual.
+    await page.click('#lesson-more-summary');
+    await page.getByRole('button', { name: 'Show me', exact: true }).click();
+    const onDemand = await shown('#lesson-generated-visual .lesson-scene');
+    expect(await onDemand.locator('.scene-badge').textContent()).toBe('Mini video · Interactive');
+  });
 });
 
 

@@ -293,4 +293,75 @@ describe('interactive parameterized scenes and multi-node dashboards (#699)', ()
     const tgStep = await tg.turn({ answer: 'A sensor checks the room.' });
     expect(tgStep.body.visual).toBeUndefined();
   });
+
+  it('supports stage click-to-play, live timecode, multi-tone curves, track scrubbing, and slider reset (#705)', async () => {
+    const rafFrames = new Map();
+    let nextRaf = 0;
+    vi.stubGlobal('document', {
+      createElement: (tag) => new FakeElement(tag),
+      createElementNS: (_, tag) => new FakeElement(tag),
+    });
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    vi.stubGlobal('requestAnimationFrame', (cb) => { rafFrames.set(++nextRaf, cb); return nextRaf; });
+    vi.stubGlobal('cancelAnimationFrame', (id) => { rafFrames.delete(id); });
+
+    const { createLessonScene } = await import('../public/lesson-scene.js');
+    const root = createLessonScene(PARAM_SCENE);
+    const stage = root.all('div').find((d) => d.className === 'scene-stage');
+    const track = root.all('div').find((d) => d.className === 'scene-progress-track');
+    const timecode = root.all('span').find((s) => s.className === 'scene-timecode');
+    const resetBtn = root.all('button').find((b) => b.className === 'scene-params-reset');
+    const [ampSlider] = root.all('input');
+
+    // Multi-tone classes distinguish separate objects.
+    expect(root.all('path').some((p) => p.attrs.class?.includes('scene-tone-0'))).toBe(true);
+    expect(root.all('circle').some((c) => c.attrs.class?.includes('scene-tone-1'))).toBe(true);
+    expect(timecode.textContent).toBe('0:00 / 0:05');
+    expect(root.attrs['data-playing']).toBe('false');
+
+    // Clicking the stage toggles play/pause.
+    stage.handlers.click();
+    expect(root.attrs['data-playing']).toBe('true');
+    stage.handlers.click();
+    expect(root.attrs['data-playing']).toBe('false');
+
+    // Clicking the progress track seeks directly to step 2.
+    track.getBoundingClientRect = () => ({ left: 0, width: 200 });
+    track.handlers.click({ clientX: 160 });
+    expect(root.all('figcaption')[0].textContent).toBe(PARAM_SCENE.timeline[1].caption);
+
+    // Dragging a slider enables Reset, and Reset restores original value and SVG path.
+    const curvePath = () => root.all('path').find((p) => p.attrs.class?.includes('scene-curve')).attrs.d;
+    const defaultPath = curvePath();
+    expect(resetBtn.disabled).toBe(true);
+    ampSlider.value = '2.5';
+    ampSlider.handlers.input();
+    expect(resetBtn.disabled).toBe(false);
+    expect(curvePath()).not.toBe(defaultPath);
+    resetBtn.handlers.click();
+    expect(resetBtn.disabled).toBe(true);
+    expect(ampSlider.value).toBe('1');
+    expect(curvePath()).toBe(defaultPath);
+  });
+
+  it('generates validated interactive scenes, dashboards, or fallback SVGs on demand (#705)', async () => {
+    const { generateLessonVisual } = await import('../lib/media/index.js');
+    const adapter = { generate: vi.fn() };
+
+    adapter.generate.mockResolvedValueOnce({ text: '```json\n' + JSON.stringify({ kind: 'scene', scene: PARAM_SCENE }) + '\n```' });
+    const sceneRes = await generateLessonVisual({ concept: 'Waves', context: 'Sine wave' }, adapter, { timeout: 5000, interactive: true, dashboard: true });
+    expect(sceneRes).toEqual({ scene: PARAM_SCENE, alt: PARAM_SCENE.timeline[0].caption });
+
+    adapter.generate.mockResolvedValueOnce({ text: JSON.stringify({ kind: 'dashboard', dashboard: FEEDBACK_DASHBOARD }) });
+    const dashRes = await generateLessonVisual({ concept: 'Feedback', context: 'Thermostat' }, adapter, { timeout: 5000, interactive: true, dashboard: true });
+    expect(dashRes).toEqual({ dashboard: FEEDBACK_DASHBOARD, alt: FEEDBACK_DASHBOARD.subtitle });
+
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg"><desc>Two waves interfere.</desc><circle cx="10" cy="10" r="4"/></svg>';
+    adapter.generate.mockResolvedValueOnce({ text: svg });
+    const svgRes = await generateLessonVisual({ concept: 'Waves', context: 'Interference' }, adapter, { timeout: 5000, interactive: true, dashboard: true });
+    expect(svgRes).toEqual({ svg, alt: 'Two waves interfere.' });
+
+    adapter.generate.mockResolvedValueOnce({ text: '{"kind":"scene","scene":{"axes":{"x":[1,0],"y":[0,1],"grid":true}}}' });
+    expect(await generateLessonVisual({ concept: 'Bad', context: 'Invalid' }, adapter, { timeout: 5000, interactive: true, dashboard: true })).toBeNull();
+  });
 });

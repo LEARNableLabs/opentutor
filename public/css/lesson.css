@@ -655,6 +655,18 @@
   margin: 12px 0 0;
 }
 
+#lesson-generated-visual:has(.lesson-dashboard) {
+  width: min(100%, 40rem);
+}
+
+.lesson-scene {
+  border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+  border-radius: 18px;
+  background: var(--surface-2);
+  overflow: hidden;
+  white-space: normal;
+}
+
 .lesson-video-poster,
 .lesson-video-player {
   display: block;
@@ -671,9 +683,17 @@
 }
 
 .lesson-video figcaption,
-.lesson-image figcaption,
-.lesson-scene figcaption {
+.lesson-image figcaption {
   margin-top: 6px;
+}
+
+.lesson-scene figcaption {
+  margin: 0;
+  padding: 10px 14px 4px;
+  font-family: var(--sans);
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: var(--text);
 }
 
 .lesson-image img,
@@ -686,15 +706,103 @@
 
 .lesson-image small { display: block; }
 
+.scene-stage {
+  position: relative;
+  cursor: pointer;
+  background: var(--surface);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+}
+
 .lesson-scene svg[aria-hidden] {
   display: block;
   width: 100%;
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border: 0;
+  border-radius: 0;
 }
 
-/* #287: Use lesson theme tokens so diagrams stay legible when the theme changes. */
+.scene-stage-bar {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.scene-badge,
+.scene-timecode {
+  font-family: var(--sans);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  padding: 4px 8px;
+  border-radius: 999px;
+  color: var(--text);
+  background: color-mix(in srgb, var(--surface-2) 86%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+  backdrop-filter: blur(6px);
+}
+
+.scene-timecode {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-dim);
+}
+
+.scene-play-overlay {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 52px;
+  height: 52px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--surface-2) 88%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+  box-shadow: 0 8px 24px color-mix(in srgb, #000 14%, transparent);
+  color: var(--accent);
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.scene-stage:hover .scene-play-overlay {
+  transform: translate(-50%, -50%) scale(1.06);
+  border-color: var(--accent);
+}
+
+.scene-play-svg {
+  width: 24px;
+  height: 24px;
+  background: transparent;
+}
+
+.lesson-scene .scene-play-svg[aria-hidden] {
+  width: 24px;
+  height: 24px;
+  background: transparent;
+}
+
+.scene-play-icon {
+  fill: currentColor;
+}
+
+.lesson-scene[data-playing='true'] .scene-play-overlay {
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.86);
+}
+
+.lesson-scene[data-export='true'] .scene-play-overlay,
+.lesson-scene[data-export='true'] .scene-stage-bar {
+  display: none;
+}
+
+/* #287, #705: Theme-safe multi-tone palette so multi-curve scenes stay distinct and readable. */
 .scene-background { fill: var(--surface-2); }
 .scene-grid { stroke: var(--border); }
 .scene-axis { stroke: var(--field); }
@@ -706,6 +814,10 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+.scene-tone-0 { color: var(--accent); }
+.scene-tone-1 { color: light-dark(#b85d19, #f29d5e); }
+.scene-tone-2 { color: light-dark(#3b5cb8, #7ca3ff); }
+.scene-tone-3 { color: light-dark(#7a45a8, #c598f0); }
 .scene-point { fill: currentColor; }
 .scene-label { fill: var(--text); stroke: none; font: 16px var(--sans); }
 .scene-polygon, .scene-area { fill: currentColor; fill-opacity: 0.18; }
@@ -716,8 +828,45 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 10px;
+  gap: 6px;
+  margin: 0;
+  padding: 6px 14px 4px;
+}
+
+.scene-controls button {
+  appearance: none;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 0.78rem;
+  font-weight: 550;
+  line-height: 1.25;
+  padding: 5px 12px;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.scene-controls button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.scene-controls button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+
+.scene-controls button:first-child {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.scene-controls button:first-child:hover:not(:disabled) {
+  background: var(--accent-dim);
+  border-color: var(--accent-dim);
 }
 
 .scene-btn-secondary {
@@ -738,16 +887,18 @@
 .scene-timeline {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin-top: 8px;
+  gap: 8px;
+  margin: 0;
+  padding: 6px 14px 12px;
 }
 
 .scene-progress-track {
   width: 100%;
-  height: 4px;
+  height: 6px;
   border-radius: 999px;
-  background: var(--surface-2);
+  background: var(--surface);
   overflow: hidden;
+  cursor: pointer;
 }
 
 .scene-progress-fill {
@@ -788,14 +939,53 @@
 }
 
 .scene-params {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 14px 14px;
+  border-top: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+  background: var(--surface);
+  font-family: var(--sans);
+}
+
+.scene-params-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.scene-params-title {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-dim);
+}
+
+.scene-params-reset {
+  appearance: none;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 10px;
+  cursor: pointer;
+}
+
+.scene-params-reset:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.scene-params-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 10px 14px;
-  margin-top: 12px;
-  padding: 10px 12px;
-  border-radius: 14px;
-  background: var(--surface-2);
-  font-family: var(--sans);
 }
 
 .scene-param {

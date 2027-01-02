@@ -578,7 +578,7 @@ async function startLesson({ reviewTopic, reviewConcept } = {}) {
       showCourseSuggestions(data.nextTopics);
       loadProgress().catch(() => {});
     } else {
-      $('#lesson-meta').textContent = `${data.lesson.module} — Day ${data.lesson.day}: ${data.lesson.title}`;
+      $('#lesson-meta').textContent = `${data.lesson.module ? `${data.lesson.module} — ` : ''}Day ${data.lesson.day}: ${data.lesson.title}`;
       ctx.activeTeacher = data.teacher?.name ? { slug, ...data.teacher } : null;
       updateThreadHeader();
       // #159: a reload resumes at the last tutor message; reviews and mastery gates carry context (#149, #620).
@@ -879,7 +879,7 @@ async function checkInterruptedAnswer() {
     const data = await streamLesson({ topicSlug: topic, ...question, recover: true, ...(submitted && { answer: submittedAnswer }) });
     if (started !== lessonStart) return;
     if (data.lesson && (data.matched || data.recovery === 'ready' || data.recovery === 'pending')) {
-      $('#lesson-meta').textContent = `${data.lesson.module} — Day ${data.lesson.day}: ${data.lesson.title}`;
+      $('#lesson-meta').textContent = `${data.lesson.module ? `${data.lesson.module} — ` : ''}Day ${data.lesson.day}: ${data.lesson.title}`;
     }
     if ((data.recovery === 'ready' || data.recovery === 'pending') && !$('#lesson-prompt').children.length) {
       restoreEarlierTurns(data);
