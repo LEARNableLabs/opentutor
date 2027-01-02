@@ -2195,6 +2195,11 @@ body.landing-page .chat-focus-close:hover {
     width: 44px;
     height: 44px;
   }
+  body.landing-page .demo-stage.is-focused .topic-pill {
+    min-block-size: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
 }
 @keyframes demo-focus-rise {
   from {

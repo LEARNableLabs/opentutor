@@ -1638,16 +1638,34 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
     expect(await isFocused()).toBe(false);
     expect(await page.locator('#demo-focus-close').isHidden()).toBe(true);
 
-    // 1. Clicking into the writing bar opens Focus Mode effortlessly while keeping cursor focus.
+    // 1. Clicking into the writing bar opens Focus Mode effortlessly while keeping cursor focus,
+    // makes background regions inert, and wraps Tab/Shift+Tab inside the dialog.
     await page.locator('#demo-answer').click();
     expect(await isFocused()).toBe(true);
     expect(await page.locator('#demo-focus-close').isVisible()).toBe(true);
     expect(await page.evaluate(() => document.activeElement?.id)).toBe('demo-answer');
+    expect(await page.evaluate(() => document.querySelector('.site-header')?.inert)).toBe(true);
 
-    // Escape exits Focus Mode cleanly.
+    // Shift+Tab from the first dialog control wraps to the last focusable inside #demo-stage.
+    await page.locator('#demo-reset').focus();
+    await page.keyboard.press('Shift+Tab');
+    expect(await page.evaluate(() => document.getElementById('demo-stage')?.contains(document.activeElement))).toBe(true);
+    expect(await page.evaluate(() => document.activeElement?.classList.contains('topic-pill-shuffle'))).toBe(true);
+    await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe('demo-reset');
+
+    // Escape exits Focus Mode cleanly, restores background inert state, and restores focus to #demo-answer without re-opening.
     await page.keyboard.press('Escape');
     expect(await isFocused()).toBe(false);
     expect(await page.locator('#demo-focus-close').isHidden()).toBe(true);
+    expect(await page.evaluate(() => document.querySelector('.site-header')?.inert)).toBe(false);
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe('demo-answer');
+
+    // Clicking #demo-answer again while already focused re-opens Focus Mode effortlessly.
+    await page.locator('#demo-answer').click();
+    expect(await isFocused()).toBe(true);
+    await page.keyboard.press('Escape');
+    expect(await isFocused()).toBe(false);
 
     // 2. Clicking a course pill opens Focus Mode and switches to that topic.
     const secondPill = page.locator('#demo-topic-pills .topic-pill[data-demo-topic]').nth(1);
@@ -1667,7 +1685,7 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
     await page.mouse.click(Math.max(8, stageBox.x / 2), stageBox.y + 80);
     expect(await isFocused()).toBe(false);
 
-    // 3. Clicking the conversation box opens Focus Mode; close button exits it.
+    // 3. Clicking the conversation box opens Focus Mode; close button exits it and restores focus.
     await page.locator('#demo-question').click();
     expect(await isFocused()).toBe(true);
     await page.locator('#demo-focus-close').click();

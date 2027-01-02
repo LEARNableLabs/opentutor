@@ -733,10 +733,11 @@ function finishStreamsNow() {
   for (const stop of activeStreams) stop();
   activeStreams = [];
 }
-function streamText(el, fullText, { delayMs = 0, wordMs = 60 } = {}) {
+function streamText(el, fullText, { delayMs = 0, wordMs = 60, onUpdate } = {}) {
   if (!el) return;
   if (!canAnimate) {
     el.textContent = fullText;
+    onUpdate?.();
     return;
   }
   const words = fullText.split(' ');
@@ -746,12 +747,14 @@ function streamText(el, fullText, { delayMs = 0, wordMs = 60 } = {}) {
   const finish = () => {
     clearTimeout(timer);
     el.textContent = fullText;
+    onUpdate?.();
   };
   activeStreams.push(finish);
   const step = () => {
     idx++;
     const word = words[idx - 1] || '';
     el.textContent = words.slice(0, idx).join(' ');
+    onUpdate?.();
     if (idx < words.length) {
       const pause = /[.?!:]$/.test(word) ? wordMs * 2.4 : /[,;—]$/.test(word) ? wordMs * 1.6 : wordMs;
       timer = setTimeout(step, Math.round(pause));
@@ -845,6 +848,16 @@ const demoSample = document.querySelector('#demo-sample'),
 
 let demoFocusOpen = false;
 let backdropPointerDown = false;
+let suppressFocusOpen = false;
+let demoStickToBottom = true;
+let focusReturnTarget = null;
+let focusReturnTopic = null;
+let inertSnapshot = [];
+
+function isNearBottom(el) {
+  if (!el || typeof el.scrollHeight !== 'number' || typeof el.clientHeight !== 'number') return true;
+  return el.scrollHeight - (el.scrollTop || 0) - el.clientHeight <= 48;
+}
 
 function scrollDemoToBottom() {
   if (!demoChatBody) return;
@@ -853,13 +866,45 @@ function scrollDemoToBottom() {
   }
 }
 
-function openDemoFocus({ focusInput = false } = {}) {
+demoChatBody?.addEventListener('scroll', () => {
+  if (demoFocusOpen) demoStickToBottom = isNearBottom(demoChatBody);
+});
+
+function setBackgroundInert(inert) {
+  if (inert) {
+    if (inertSnapshot.length) return;
+    const regions = [
+      document.querySelector?.('.site-header'),
+      ...(document.querySelectorAll?.('main > :not(.hero), .hero > :not(#demo-stage):not(#demo-focus-backdrop):not(#demo-placeholder), footer') ?? []),
+    ].filter(Boolean);
+    inertSnapshot = regions.map((el) => {
+      const prev = Boolean(el.inert);
+      el.inert = true;
+      return [el, prev];
+    });
+  } else {
+    for (const [el, prev] of inertSnapshot) el.inert = prev;
+    inertSnapshot = [];
+  }
+}
+
+function focusableInDemoStage() {
+  const candidates = demoStage?.querySelectorAll?.('button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])') ?? [];
+  return [...candidates].filter((el) => !el.hidden && !el.closest?.('[hidden]'));
+}
+
+function openDemoFocus({ focusInput = false, trigger = null } = {}) {
   if (!demoStage) return;
   if (!demoFocusOpen) {
+    const active = typeof document !== 'undefined' ? document.activeElement : null;
+    const entry = trigger || (active && active !== document.body ? active : null);
+    focusReturnTarget = entry;
+    focusReturnTopic = entry?.dataset?.demoTopic || null;
     if (demoPlaceholder && typeof demoStage.offsetHeight === 'number' && demoStage.offsetHeight > 0) {
       demoPlaceholder.style.height = `${demoStage.offsetHeight}px`;
     }
     demoFocusOpen = true;
+    demoStickToBottom = true;
     demoStage.classList?.add('is-focused');
     demoStage.setAttribute?.('role', 'dialog');
     demoStage.setAttribute?.('aria-modal', 'true');
@@ -867,12 +912,39 @@ function openDemoFocus({ focusInput = false } = {}) {
     demoFocusBackdrop?.classList?.add('is-open');
     document.body?.classList?.add('demo-focus-open');
     if (demoFocusClose) demoFocusClose.hidden = false;
+    setBackgroundInert(true);
   }
-  scrollDemoToBottom();
-  if (focusInput && !demoForm.hidden) demoAnswer.focus?.();
+  if (demoStickToBottom) scrollDemoToBottom();
+  if (focusInput && !demoForm.hidden) {
+    demoAnswer.focus?.();
+  } else if (typeof document !== 'undefined' && typeof demoStage.contains === 'function' && !demoStage.contains(document.activeElement)) {
+    const fallback = (demoFocusClose && !demoFocusClose.hidden ? demoFocusClose : null) || focusableInDemoStage()[0];
+    fallback?.focus?.();
+  }
 }
 
-function closeDemoFocus() {
+function restoreDemoEntryFocus() {
+  let target = focusReturnTarget;
+  if (focusReturnTopic && (!target || target.isConnected === false)) {
+    target = demoTopicPills?.querySelector?.(`.topic-pill[data-demo-topic="${focusReturnTopic}"]`) ?? null;
+  }
+  const usable = (el) => Boolean(el && el.isConnected !== false && !el.disabled && !el.hidden && !el.closest?.('[hidden]'));
+  const destination = usable(target) ? target
+    : usable(demoAnswer) ? demoAnswer
+      : usable(demoReset) ? demoReset
+        : focusableInDemoStage().find((el) => el !== demoFocusClose) ?? null;
+  focusReturnTarget = null;
+  focusReturnTopic = null;
+  if (!destination?.focus) return;
+  suppressFocusOpen = true;
+  try {
+    destination.focus();
+  } finally {
+    suppressFocusOpen = false;
+  }
+}
+
+function closeDemoFocus({ restoreFocus = true } = {}) {
   if (!demoFocusOpen || !demoStage) return;
   demoFocusOpen = false;
   demoStage.classList?.remove('is-focused');
@@ -883,23 +955,46 @@ function closeDemoFocus() {
   document.body?.classList?.remove('demo-focus-open');
   if (demoFocusClose) demoFocusClose.hidden = true;
   if (demoPlaceholder?.style) demoPlaceholder.style.height = '';
-  if (typeof document !== 'undefined' && document.activeElement === demoAnswer) {
-    demoAnswer.blur?.();
+  setBackgroundInert(false);
+  if (restoreFocus) {
+    restoreDemoEntryFocus();
+  } else {
+    focusReturnTarget = null;
+    focusReturnTopic = null;
+    if (typeof document !== 'undefined' && document.activeElement === demoAnswer) demoAnswer.blur?.();
   }
 }
 
-demoFocusClose?.addEventListener('click', closeDemoFocus);
+demoFocusClose?.addEventListener('click', () => closeDemoFocus({ restoreFocus: true }));
 demoFocusBackdrop?.addEventListener('pointerdown', (event) => {
   backdropPointerDown = event.target === demoFocusBackdrop;
 });
 demoFocusBackdrop?.addEventListener('click', (event) => {
-  if (backdropPointerDown && event.target === demoFocusBackdrop) closeDemoFocus();
+  if (backdropPointerDown && event.target === demoFocusBackdrop) closeDemoFocus({ restoreFocus: false });
   backdropPointerDown = false;
 });
 document.addEventListener?.('keydown', (event) => {
-  if (event.key === 'Escape' && demoFocusOpen) {
+  if (!demoFocusOpen) return;
+  if (event.key === 'Escape') {
     event.preventDefault();
-    closeDemoFocus();
+    closeDemoFocus({ restoreFocus: true });
+    return;
+  }
+  if (event.key === 'Tab') {
+    const focusables = focusableInDemoStage();
+    if (!focusables.length) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    const active = document.activeElement;
+    if (event.shiftKey) {
+      if (active === first || !demoStage.contains?.(active)) {
+        event.preventDefault();
+        last.focus?.();
+      }
+    } else if (active === last || !demoStage.contains?.(active)) {
+      event.preventDefault();
+      first.focus?.();
+    }
   }
 });
 
@@ -960,7 +1055,7 @@ function renderDemoTopicPills() {
     btn.addEventListener('click', () => {
       if (demoUsed()) return;
       if (slug !== activeDemoTopic) switchDemoTopic(slug);
-      openDemoFocus({ focusInput: !demoForm.hidden });
+      openDemoFocus({ focusInput: !demoForm.hidden, trigger: btn });
     });
     return btn;
   });
@@ -986,7 +1081,7 @@ function renderDemoChips(chips) {
     btn.textContent = text;
     btn.addEventListener('click', () => {
       finishStreamsNow();
-      openDemoFocus();
+      openDemoFocus({ trigger: btn });
       demoAnswer.value = text;
       if (typeof demoForm.requestSubmit === 'function') demoForm.requestSubmit();
       else demoForm.dispatchEvent?.(new Event('submit', { cancelable: true }));
@@ -1019,11 +1114,15 @@ function applyDemoCard(slug, { animate = false } = {}) {
 
 demoAnswer?.addEventListener('focus', () => {
   finishStreamsNow();
-  openDemoFocus();
+  if (!suppressFocusOpen) openDemoFocus({ trigger: demoAnswer });
+});
+demoAnswer?.addEventListener('click', () => {
+  finishStreamsNow();
+  openDemoFocus({ trigger: demoAnswer });
 });
 demoAnswer?.addEventListener('input', () => {
   finishStreamsNow();
-  openDemoFocus();
+  openDemoFocus({ trigger: demoAnswer });
 });
 
 if (savedExchange) {
@@ -1085,6 +1184,7 @@ demoForm.addEventListener('submit', async (event) => {
   finishStreamsNow();
   const answer = demoAnswer.value.trim();
   if (!answer) return;
+  demoStickToBottom = true;
   openDemoFocus();
   const reqSeq = ++demoRequestSeq;
   const reqTopic = activeDemoTopic;
@@ -1095,7 +1195,7 @@ demoForm.addEventListener('submit', async (event) => {
   appendGuestAnswer(answer);
   demoAnswer.value = '';
   const reply = tutorSays('Waiting for Tutor’s reply…');
-  scrollDemoToBottom();
+  if (demoStickToBottom) scrollDemoToBottom();
   // #469: focus the live reply while the request runs.
   reply.tabIndex = -1;
   reply.focus();
@@ -1162,7 +1262,10 @@ demoForm.addEventListener('submit', async (event) => {
     /* unreachable or not JSON: keep the generic message */
   }
   if (reqSeq !== demoRequestSeq) return;
-  if (live) streamText(reply, text, { delayMs: 0, wordMs: 55 });
+  const followStream = () => {
+    if (demoFocusOpen && demoStickToBottom) scrollDemoToBottom();
+  };
+  if (live) streamText(reply, text, { delayMs: 0, wordMs: 55, onUpdate: followStream });
   else reply.textContent = text;
   // #463, #555, #588, #594: when a live turn fails or hits its cap on any topic,
   // reveal a topic-matched recorded example exchange so visitors never hit a dead end.
@@ -1181,7 +1284,7 @@ demoForm.addEventListener('submit', async (event) => {
   }
   syncDemoLimitControls();
   demoNext.hidden = false;
-  scrollDemoToBottom();
+  followStream();
 });
 
 // Minimal, calm scroll-reveal transitions for below-the-fold sections (no flash on visible content,
