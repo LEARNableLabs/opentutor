@@ -648,6 +648,185 @@
 .lesson-explainer > ul { margin: 8px 0 0; }
 .lesson-explainer figure.md-quote blockquote { margin: 0 0 4px; }
 
+/* #709: Interactive step-by-step Worked Example inside Concept Cards. */
+.lesson-worked-example {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--border));
+  border-radius: 14px;
+  background: var(--surface-2);
+  font-family: var(--sans);
+}
+
+.worked-example-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.worked-example-eyebrow {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+}
+
+.worked-example-counter {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.worked-example-title {
+  margin: 4px 0 8px;
+  font-size: 0.94rem;
+  font-weight: 650;
+  line-height: 1.35;
+  color: var(--text);
+}
+
+.worked-example-progress {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--surface);
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+
+.worked-example-progress-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.worked-example-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.worked-example-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
+}
+
+.worked-example-step[hidden] {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .worked-example-progress-fill {
+    transition: width 0.2s ease;
+  }
+  .worked-example-step.is-revealed {
+    animation: worked-step-in 0.2s ease;
+  }
+  @keyframes worked-step-in {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+
+.worked-example-step-num {
+  flex: none;
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: 999px;
+  padding: 2px 7px;
+  margin-top: 2px;
+}
+
+.worked-example-step-content {
+  min-width: 0;
+  flex: 1;
+}
+
+.worked-example-step-label {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: var(--text);
+  margin-bottom: 2px;
+}
+
+.worked-example-step-body {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.48;
+  color: var(--text-dim);
+}
+
+.worked-example-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.worked-example-next,
+.worked-example-toggle {
+  appearance: none;
+  border-radius: 999px;
+  font-family: var(--sans);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.25;
+  padding: 6px 13px;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.worked-example-next[hidden] {
+  display: none;
+}
+
+.worked-example-next {
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  color: var(--on-accent);
+}
+
+.worked-example-next:hover {
+  background: var(--accent-dim);
+  border-color: var(--accent-dim);
+}
+
+.worked-example-toggle {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+.worked-example-toggle:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+@media (pointer: coarse) {
+  .worked-example-next,
+  .worked-example-toggle {
+    min-block-size: 44px;
+    padding-inline: 16px;
+  }
+}
+
 .lesson-video,
 .lesson-image,
 .lesson-scene {

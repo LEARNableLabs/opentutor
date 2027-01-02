@@ -34,14 +34,46 @@ describe('agentic concept cards and explanatory delivery (#693)', () => {
     expect(explainerHasPrompt(EXPLAINER)).toBe(false);
   });
 
+  it('validates optional workedExample steps without dropping valid cards when workedExample is malformed or asks a question (#709)', async () => {
+    const workedExample = {
+      title: 'Checking a 2×2 café pricing game',
+      steps: [
+        { label: 'Setup', body: 'Both cafés price at $4 and earn $200 each; undercutting alone earns $260.' },
+        { label: 'Unilateral switch', body: 'If Café A cuts to $3 while Café B stays at $4, A gains $60.' },
+        { label: 'Conclusion', body: '($4, $4) is unstable, so both end up at $3 where neither gains by moving alone.' },
+      ],
+    };
+    const kept = await keepVerifiedExplainer({ ...EXPLAINER, workedExample });
+    expect(kept).toEqual({ ...EXPLAINER, workedExample });
+    expect(explainerHasPrompt({ ...EXPLAINER, workedExample })).toBe(false);
+
+    // A step containing a question is stripped without dropping the Concept Card.
+    const withQuestion = {
+      ...workedExample,
+      steps: [workedExample.steps[0], { label: 'Check', body: 'Would Café A switch to $3?' }],
+    };
+    const stripped = await keepVerifiedExplainer({ ...EXPLAINER, workedExample: withQuestion });
+    expect(stripped).toEqual(EXPLAINER);
+    expect(stripped.workedExample).toBeUndefined();
+    expect(explainerHasPrompt({ ...EXPLAINER, workedExample: withQuestion })).toBe(true);
+
+    // Fewer than 2 steps or control characters are also stripped cleanly.
+    const tooShort = await keepVerifiedExplainer({ ...EXPLAINER, workedExample: { title: 'Short', steps: [workedExample.steps[0]] } });
+    expect(tooShort.workedExample).toBeUndefined();
+    const withControl = await keepVerifiedExplainer({ ...EXPLAINER, workedExample: { ...workedExample, title: 'Line1\nLine2' } });
+    expect(withControl.workedExample).toBeUndefined();
+  });
+
   it('asks for concept-card explainers in web planner and transfer reviews, and adds explanatory depth on web Socratic turns', () => {
     const planPrompt = buildLessonPlanPrompt(new Map(), { lesson: 1, title: 'Nash', concepts: ['Nash equilibrium'] }, { web: true }).system;
     expect(planPrompt).toContain('"watchOut"');
+    expect(planPrompt).toContain('"workedExample"');
     expect(planPrompt).toContain('Back-of-card worked explanation');
 
     const reviewPrompt = buildTransferReviewPrompt('Nash equilibrium', { course: 'Game Theory' }).system;
     expect(reviewPrompt).toContain('"explainer"');
     expect(reviewPrompt).toContain('"watchOut"');
+    expect(reviewPrompt).toContain('"workedExample"');
     expect(reviewPrompt).toContain('"diagnosticOptions"');
 
     const socraticNoCard = buildSocraticResponsePrompt({ goal: 'g' }, 'my answer', 'followUp', '', { markdown: true }).system;

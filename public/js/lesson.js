@@ -1154,7 +1154,102 @@ function appendLessonMsg(classes, text, container, { visual, glossary, explainer
   fitBubbles([div]);
 }
 
-function appendLessonExplainer(container, { paragraph, keyPoints, watchOut, quote }, visual, sources, linkResources) {
+function createWorkedExample(workedExample) {
+  const steps = Array.isArray(workedExample?.steps) ? workedExample.steps : [];
+  if (!workedExample?.title || steps.length < 2) return null;
+
+  const box = document.createElement('div');
+  box.className = 'lesson-worked-example';
+  box.setAttribute('role', 'region');
+  box.setAttribute('aria-label', `Worked example: ${workedExample.title}`);
+
+  const head = document.createElement('div');
+  head.className = 'worked-example-head';
+  const eyebrow = document.createElement('span');
+  eyebrow.className = 'worked-example-eyebrow';
+  eyebrow.textContent = 'Worked example';
+  const counter = document.createElement('span');
+  counter.className = 'worked-example-counter';
+  head.append(eyebrow, counter);
+
+  const title = document.createElement('p');
+  title.className = 'worked-example-title';
+  title.textContent = workedExample.title;
+
+  const progress = document.createElement('div');
+  progress.className = 'worked-example-progress';
+  progress.setAttribute('aria-hidden', 'true');
+  const progressFill = document.createElement('div');
+  progressFill.className = 'worked-example-progress-fill';
+  progress.append(progressFill);
+
+  const list = document.createElement('ol');
+  list.className = 'worked-example-steps';
+  list.setAttribute('aria-live', 'polite');
+
+  const items = steps.map((step, i) => {
+    const li = document.createElement('li');
+    li.className = 'worked-example-step';
+    const num = document.createElement('span');
+    num.className = 'worked-example-step-num';
+    num.setAttribute('aria-hidden', 'true');
+    num.textContent = String(i + 1).padStart(2, '0');
+    const content = document.createElement('div');
+    content.className = 'worked-example-step-content';
+    const label = document.createElement('span');
+    label.className = 'worked-example-step-label';
+    label.textContent = step.label;
+    const body = document.createElement('p');
+    body.className = 'worked-example-step-body';
+    body.textContent = step.body;
+    content.append(label, body);
+    li.append(num, content);
+    list.append(li);
+    return li;
+  });
+
+  const actions = document.createElement('div');
+  actions.className = 'worked-example-actions';
+  const nextBtn = document.createElement('button');
+  nextBtn.type = 'button';
+  nextBtn.className = 'worked-example-next';
+  const toggleBtn = document.createElement('button');
+  toggleBtn.type = 'button';
+  toggleBtn.className = 'worked-example-toggle';
+  actions.append(nextBtn, toggleBtn);
+
+  let revealed = 1;
+  const sync = () => {
+    const allShown = revealed >= items.length;
+    items.forEach((li, i) => {
+      li.hidden = i >= revealed;
+      li.className = `worked-example-step${i < revealed ? ' is-revealed' : ''}`;
+    });
+    counter.textContent = `${revealed} / ${items.length}`;
+    progressFill.style.width = `${Math.round((revealed / items.length) * 100)}%`;
+    nextBtn.hidden = allShown;
+    nextBtn.textContent = `Reveal step ${revealed + 1}`;
+    toggleBtn.textContent = allShown ? 'Reset' : 'Show all';
+  };
+
+  nextBtn.addEventListener('click', () => {
+    if (revealed >= items.length) return;
+    const wasFocused = document.activeElement === nextBtn;
+    revealed++;
+    sync();
+    if (wasFocused && nextBtn.hidden) toggleBtn.focus();
+  });
+  toggleBtn.addEventListener('click', () => {
+    revealed = revealed >= items.length ? 1 : items.length;
+    sync();
+  });
+
+  sync();
+  box.append(head, title, progress, list, actions);
+  return box;
+}
+
+function appendLessonExplainer(container, { paragraph, keyPoints, watchOut, workedExample, quote }, visual, sources, linkResources) {
   const card = document.createElement('section');
   card.className = 'lesson-explainer';
   const points = Array.isArray(keyPoints) && keyPoints.length
@@ -1168,6 +1263,8 @@ function appendLessonExplainer(container, { paragraph, keyPoints, watchOut, quot
     const { title, url } = quote.source;
     card.innerHTML += `<figure class="md-quote"><blockquote>${escapeHTML(quote.text)}</blockquote><figcaption><cite><a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer">${escapeHTML(title)}</a></cite></figcaption></figure>`;
   }
+  const exampleEl = createWorkedExample(workedExample);
+  if (exampleEl) card.appendChild(exampleEl);
   if (visual) appendLessonVisual(card, visual);
   if (sources) {
     const footer = document.createElement('footer');
