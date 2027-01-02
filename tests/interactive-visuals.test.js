@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { compileCurve } from '../public/lessons/scene-expression.js';
 import { validateLessonScene } from '../lib/core/lesson-scene.js';
 import { validateLessonDashboard } from '../lib/core/lesson-dashboard.js';
+import { validateLessonSandbox } from '../lib/core/lesson-sandbox.js';
 import { lessonTurn } from '../lib/core/lesson-turn.js';
 
 const PARAM_SCENE = {
@@ -364,4 +365,98 @@ describe('interactive parameterized scenes and multi-node dashboards (#699)', ()
     adapter.generate.mockResolvedValueOnce({ text: '{"kind":"scene","scene":{"axes":{"x":[1,0],"y":[0,1],"grid":true}}}' });
     expect(await generateLessonVisual({ concept: 'Bad', context: 'Invalid' }, adapter, { timeout: 5000, interactive: true, dashboard: true })).toBeNull();
   });
+
+  it('validates lesson sandboxes strictly and rejects unsafe formulas, reserved names, or out-of-range presets (#715)', () => {
+    const valid = {
+      title: 'Compound growth',
+      subtitle: 'See how rate and time interact.',
+      inputs: [
+        { name: 'principal', label: 'Principal', min: 100, max: 1000, step: 100, value: 500, unit: '$' },
+        { name: 'rate', label: 'Rate', min: 1, max: 15, step: 1, value: 8, unit: '%' },
+        { name: 'years', label: 'Years', min: 1, max: 30, step: 1, value: 10, unit: 'yrs' },
+      ],
+      outputs: [
+        { label: 'Compound', expression: 'principal * (1 + rate / 100) ^ years', unit: '$', precision: 0, highlight: true },
+        { label: 'Simple', expression: 'principal * (1 + rate / 100 * years)', unit: '$', precision: 0 },
+      ],
+      presets: [
+        { label: 'Conservative', values: { rate: 4, years: 10 } },
+      ],
+      extraUntrusted: '<script>alert(1)</script>',
+    };
+
+    const cleaned = validateLessonSandbox(valid);
+    expect(cleaned).not.toBeNull();
+    expect(cleaned.extraUntrusted).toBeUndefined();
+    expect(cleaned.outputs[0].highlight).toBe(true);
+
+    // Rejects reserved names (x, t, sin), undeclared vars, division by zero at default, out-of-range presets, and JS injection.
+    const badCases = [
+      (c) => { c.inputs[0].name = 'x'; },
+      (c) => { c.inputs[0].name = 'sin'; },
+      (c) => { c.outputs[0].expression = 'principal + x'; },
+      (c) => { c.outputs[0].expression = 'window.alert(1)'; },
+      (c) => { c.outputs[0].expression = '1 / (rate - 8)'; },
+      (c) => { c.inputs[0].value = 5000; },
+      (c) => { c.presets[0].values = { rate: 99 }; },
+      (c) => { c.presets[0].values = { unknown: 1 }; },
+      (c) => { c.outputs[0].precision = 8; },
+    ];
+    for (const mutate of badCases) {
+      const copy = structuredClone(valid);
+      mutate(copy);
+      expect(validateLessonSandbox(copy)).toBeNull();
+    }
+  });
+
+  it('delivers and generates validated interactive sandboxes on web via lessonTurn and Show me, and omits them on Telegram (#715)', async () => {
+    const sandbox = {
+      title: 'Ohm’s Law',
+      subtitle: 'Adjust voltage and resistance to see live current.',
+      inputs: [
+        { name: 'volts', label: 'Voltage', min: 1, max: 24, step: 1, value: 12, unit: 'V' },
+        { name: 'ohms', label: 'Resistance', min: 1, max: 20, step: 1, value: 4, unit: 'Ω' },
+      ],
+      outputs: [
+        { label: 'Current', expression: 'volts / ohms', unit: 'A', precision: 2, highlight: true },
+        { label: 'Power', expression: '(volts ^ 2) / ohms', unit: 'W', precision: 1 },
+      ],
+      presets: [{ label: 'High resistance', values: { volts: 12, ohms: 12 } }],
+    };
+
+    const { generateLessonVisual } = await import('../lib/media/index.js');
+    const showAdapter = { generate: vi.fn().mockResolvedValueOnce({ text: JSON.stringify({ kind: 'sandbox', sandbox }) }) };
+    const showRes = await generateLessonVisual({ concept: 'Ohms law', context: 'V = IR' }, showAdapter, { timeout: 5000, interactive: true, dashboard: true, sandbox: true });
+    expect(showRes).toEqual({ sandbox, alt: sandbox.subtitle });
+
+    const explainer = {
+      paragraph: 'Current rises with voltage and drops as resistance increases.',
+      keyPoints: ['I = V / R.', 'Power scales with V squared over R.', 'Doubling resistance halves current.'],
+    };
+    const runTurn = async (surface) => {
+      let saved;
+      const generate = vi.fn()
+        .mockResolvedValueOnce({ text: JSON.stringify({ diagnostic: 'What happens to current if resistance doubles?', explainer, visual: { kind: 'sandbox', sandbox } }) })
+        .mockResolvedValue({ text: '<assessment>{"score":0.9}</assessment>Right — current drops in half.' });
+      const state = {
+        readKV: (key) => (key === 'web_lesson:circuits' ? JSON.parse(saved ?? 'null') : null),
+        compareAndSetLesson: (_key, version, next) => {
+          if (JSON.parse(saved ?? 'null')?.turnVersion !== version) return false;
+          saved = JSON.stringify(next);
+          return true;
+        },
+        getNextLesson: () => ({ lesson: 1, title: 'Ohm’s Law' }),
+        readCurriculum: () => null,
+        readDomainFile: () => null,
+        readUser: () => '',
+      };
+      const turn = (payload) => lessonTurn({ state, skills: new Map(), getAdapter: () => ({ generate }) }, { topicSlug: 'circuits', ...payload }, { surface });
+      await turn();
+      return turn({ answer: 'Current gets cut in half.' });
+    };
+
+    expect((await runTurn('web')).body.visual).toEqual({ kind: 'sandbox', sandbox });
+    expect((await runTurn('telegram')).body.visual).toBeUndefined();
+  });
 });
+

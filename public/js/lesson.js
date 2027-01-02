@@ -883,7 +883,7 @@ async function requestLessonVisual() {
   setLessonRequestPending(true);
   status.textContent = 'Creating a visual…';
   try {
-    const { svg, image, video, scene, dashboard, alt } = await streamLesson({ topicSlug: ctx.activeTopicSlug, ...ctx.lessonAt, visual: true });
+    const { svg, image, video, scene, dashboard, sandbox, alt } = await streamLesson({ topicSlug: ctx.activeTopicSlug, ...ctx.lessonAt, visual: true });
     if (started !== lessonStart) return;
     const container = $('#lesson-generated-visual');
     if (scene) {
@@ -894,6 +894,10 @@ async function requestLessonVisual() {
       const { createLessonDashboard } = await import('../lesson-dashboard.js');
       if (started !== lessonStart) return;
       container.replaceChildren(createLessonDashboard(dashboard));
+    } else if (sandbox) {
+      const { createLessonSandbox } = await import('../lesson-sandbox.js');
+      if (started !== lessonStart) return;
+      container.replaceChildren(createLessonSandbox(sandbox));
     } else if (video) {
       // #54: Keep a text alternative available even when the clip cannot play.
       const player = document.createElement('video');
@@ -1574,6 +1578,13 @@ function appendLessonVisual(container, visual) {
     container.appendChild(slot);
     import('../lesson-dashboard.js').then(({ createLessonDashboard }) => {
       if (slot.isConnected) slot.replaceWith(createLessonDashboard(visual.dashboard));
+    }).catch(() => slot.remove());
+  } else if (visual.kind === 'sandbox') {
+    // #715: Lazy-load the inline interactive formula/simulation sandbox only when present.
+    const slot = document.createComment('lesson sandbox');
+    container.appendChild(slot);
+    import('../lesson-sandbox.js').then(({ createLessonSandbox }) => {
+      if (slot.isConnected) slot.replaceWith(createLessonSandbox(visual.sandbox));
     }).catch(() => slot.remove());
   } else appendLessonVideo(container, visual);
 }
