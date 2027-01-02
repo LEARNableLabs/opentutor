@@ -84,69 +84,74 @@
             Most arguments end in a stalemate; I prefer starting in one. Tell me how you’d outsmart the neighbour below — I’ll push back.
           </p>
         </div>
-        <div id="demo" class="lesson-preview" aria-label="Example of an OpenTutor lesson">
-          <div class="chat-bar">
-            <div class="chat-bar-left">
-              <span class="chat-bar-avatar" aria-hidden="true">✦</span>
-              <div class="chat-bar-titles">
-                <p id="demo-topic-title" class="preview-top">Game theory · Why is cooperation sometimes so hard?</p>
-                <span class="chat-bar-meta"><span class="live-dot" aria-hidden="true"></span>Interactive preview · No sign-in</span>
+        <div id="demo-focus-backdrop" class="demo-focus-backdrop" aria-hidden="true"></div>
+        <div id="demo-stage" class="demo-stage">
+          <div id="demo" class="lesson-preview" aria-label="Example of an OpenTutor lesson">
+            <div class="chat-bar">
+              <div class="chat-bar-left">
+                <span class="chat-bar-avatar" aria-hidden="true">✦</span>
+                <div class="chat-bar-titles">
+                  <p id="demo-topic-title" class="preview-top">Game theory · Why is cooperation sometimes so hard?</p>
+                  <span class="chat-bar-meta"><span class="live-dot" aria-hidden="true"></span>Interactive preview · No sign-in</span>
+                </div>
+              </div>
+              <div class="chat-bar-right">
+                <button id="demo-reset" class="chat-reset-btn" type="button">New topic</button>
+                <button id="demo-focus-close" class="chat-focus-close" type="button" aria-label="Exit focus mode" title="Exit focus mode (Esc)" hidden>✕</button>
               </div>
             </div>
-            <div class="chat-bar-right">
-              <button id="demo-reset" class="chat-reset-btn" type="button">New topic</button>
-            </div>
-          </div>
-          <div class="chat-body">
-            <div class="conversation" id="demo-question">
-              <span class="tutor-dot" aria-hidden="true">✦</span>
-              <p id="demo-question-text">
-                Two neighbours share a garden. Both benefit when it’s cared for, but each would rather
-                let the other do the work. What would you try?
-              </p>
-            </div>
-            <div id="demo-chips" class="quick-replies" hidden>
-              <button type="button" class="reply-chip">Take turns each week</button>
-              <button type="button" class="reply-chip">Split the garden in half</button>
-              <button type="button" class="reply-chip">Fine whoever skips</button>
-            </div>
-            <div id="demo-sample">
-              <p class="sample-label">
-                Example exchange: written to show how Tutor answers, not a live reply.
-              </p>
-              <div class="sample-answer" id="demo-sample-answer">“What if they took turns?”</div>
-              <div class="conversation">
+            <div class="chat-body" id="demo-chat-body">
+              <div class="conversation" id="demo-question">
                 <span class="tutor-dot" aria-hidden="true">✦</span>
-                <p id="demo-sample-reply">
-                  Good starting point. What makes you trust that your neighbour will take their turn?
+                <p id="demo-question-text">
+                  Two neighbours share a garden. Both benefit when it’s cared for, but each would rather
+                  let the other do the work. What would you try?
                 </p>
               </div>
+              <div id="demo-chips" class="quick-replies" hidden>
+                <button type="button" class="reply-chip">Take turns each week</button>
+                <button type="button" class="reply-chip">Split the garden in half</button>
+                <button type="button" class="reply-chip">Fine whoever skips</button>
+              </div>
+              <div id="demo-sample">
+                <p class="sample-label">
+                  Example exchange: written to show how Tutor answers, not a live reply.
+                </p>
+                <div class="sample-answer" id="demo-sample-answer">“What if they took turns?”</div>
+                <div class="conversation">
+                  <span class="tutor-dot" aria-hidden="true">✦</span>
+                  <p id="demo-sample-reply">
+                    Good starting point. What makes you trust that your neighbour will take their turn?
+                  </p>
+                </div>
+              </div>
+              <div id="demo-thread" role="log" aria-label="Demo conversation" aria-live="polite"></div>
             </div>
-            <div id="demo-thread" role="log" aria-label="Demo conversation" aria-live="polite"></div>
+            <form id="demo-form" class="demo-form" hidden>
+              <input
+                id="demo-answer"
+                maxlength="300"
+                placeholder="What would you try?"
+                aria-label="Your answer"
+                autocomplete="off"
+                required
+              /><button class="button small" type="submit">Send</button>
+            </form>
+            <p id="demo-next" class="demo-next" hidden>
+              Want to keep going?
+              <a id="demo-signup" class="text-link" href="/login.html?mode=signup&amp;topic=game-theory&amp;demo=1"
+                >Create a free account to continue this lesson</a
+              >
+            </p>
           </div>
-          <form id="demo-form" class="demo-form" hidden>
-            <input
-              id="demo-answer"
-              maxlength="300"
-              placeholder="What would you try?"
-              aria-label="Your answer"
-              autocomplete="off"
-              required
-            /><button class="button small" type="submit">Send</button>
-          </form>
-          <p id="demo-next" class="demo-next" hidden>
-            Want to keep going?
-            <a id="demo-signup" class="text-link" href="/login.html?mode=signup&amp;topic=game-theory&amp;demo=1"
-              >Create a free account to continue this lesson</a
-            >
-          </p>
+          <div id="demo-topic-pills" class="demo-topic-pills" role="group" aria-label="Try another demo topic">
+            <button type="button" class="topic-pill active" data-demo-topic="game-theory">Game Theory</button>
+            <button type="button" class="topic-pill" data-demo-topic="bread-chemistry">Bread Chemistry</button>
+            <button type="button" class="topic-pill" data-demo-topic="bayesian">Bayesian Thinking</button>
+            <button type="button" class="topic-pill" data-demo-topic="acoustics">Acoustics</button>
+          </div>
         </div>
-        <div id="demo-topic-pills" class="demo-topic-pills" role="group" aria-label="Try another demo topic">
-          <button type="button" class="topic-pill active" data-demo-topic="game-theory">Game Theory</button>
-          <button type="button" class="topic-pill" data-demo-topic="bread-chemistry">Bread Chemistry</button>
-          <button type="button" class="topic-pill" data-demo-topic="bayesian">Bayesian Thinking</button>
-          <button type="button" class="topic-pill" data-demo-topic="acoustics">Acoustics</button>
-        </div>
+        <div id="demo-placeholder" class="demo-placeholder" aria-hidden="true"></div>
       </section>
       <section id="how-it-works" class="how-section">
         <div class="section-heading">

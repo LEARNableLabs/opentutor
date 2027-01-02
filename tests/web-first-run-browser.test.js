@@ -269,6 +269,7 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
     await reply.waitFor();
     expect.soft(await reply.evaluate((el) => el === document.activeElement)).toBe(true);
     expect(await log.getAttribute('aria-live')).toBe('polite');
+    await page.keyboard.press('Escape');
     const more = page.getByRole('button', { name: 'Show more' });
     const firstHidden = await page.locator('#catalog-list > details').count();
     await more.click();
@@ -1621,6 +1622,56 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
     await page.getByRole('button', { name: 'Show me', exact: true }).click();
     const onDemand = await shown('#lesson-generated-visual .lesson-scene');
     expect(await onDemand.locator('.scene-badge').textContent()).toBe('Mini video · Interactive');
+  });
+
+  it('transitions the landing intro chat effortlessly into Focus Mode on input, box, or pill click and exits via Esc, close, or backdrop (#707)', async () => {
+    await page.setViewportSize({ width: 1280, height: 860 });
+    await open({
+      path: '/',
+      routes: {
+        '/api/demo': { reply: 'Smart move — how would you spot a free-rider?', final: false, limit: 60, remaining: 59 },
+      },
+    });
+    const isFocused = () => page.evaluate(() => document.getElementById('demo-stage')?.classList.contains('is-focused'));
+
+    // Starts calm on the landing page with Focus Mode off.
+    expect(await isFocused()).toBe(false);
+    expect(await page.locator('#demo-focus-close').isHidden()).toBe(true);
+
+    // 1. Clicking into the writing bar opens Focus Mode effortlessly while keeping cursor focus.
+    await page.locator('#demo-answer').click();
+    expect(await isFocused()).toBe(true);
+    expect(await page.locator('#demo-focus-close').isVisible()).toBe(true);
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe('demo-answer');
+
+    // Escape exits Focus Mode cleanly.
+    await page.keyboard.press('Escape');
+    expect(await isFocused()).toBe(false);
+    expect(await page.locator('#demo-focus-close').isHidden()).toBe(true);
+
+    // 2. Clicking a course pill opens Focus Mode and switches to that topic.
+    const secondPill = page.locator('#demo-topic-pills .topic-pill[data-demo-topic]').nth(1);
+    const beforeTitle = await page.locator('#demo-topic-title').textContent();
+    await secondPill.click();
+    expect(await isFocused()).toBe(true);
+    expect(await page.locator('#demo-topic-title').textContent()).not.toBe(beforeTitle);
+
+    // Dragging from inside the focus window onto the backdrop keeps it open; clicking backdrop closes it.
+    const stageBox = await page.locator('#demo-stage').boundingBox();
+    expect(stageBox).not.toBeNull();
+    await page.mouse.move(stageBox.x + 60, stageBox.y + 80);
+    await page.mouse.down();
+    await page.mouse.move(Math.max(8, stageBox.x / 2), stageBox.y + 80);
+    await page.mouse.up();
+    expect(await isFocused()).toBe(true);
+    await page.mouse.click(Math.max(8, stageBox.x / 2), stageBox.y + 80);
+    expect(await isFocused()).toBe(false);
+
+    // 3. Clicking the conversation box opens Focus Mode; close button exits it.
+    await page.locator('#demo-question').click();
+    expect(await isFocused()).toBe(true);
+    await page.locator('#demo-focus-close').click();
+    expect(await isFocused()).toBe(false);
   });
 });
 

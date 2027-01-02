@@ -835,7 +835,83 @@ function appendGuestAnswer(text) {
   demoThread.append(mine);
 }
 const demoSample = document.querySelector('#demo-sample'),
-  demoChips = document.querySelector('#demo-chips');
+  demoChips = document.querySelector('#demo-chips'),
+  demoStage = document.querySelector('#demo-stage'),
+  demoPlaceholder = document.querySelector('#demo-placeholder'),
+  demoFocusBackdrop = document.querySelector('#demo-focus-backdrop'),
+  demoFocusClose = document.querySelector('#demo-focus-close'),
+  demoChatBody = document.querySelector('#demo-chat-body'),
+  demoQuestion = document.querySelector('#demo-question');
+
+let demoFocusOpen = false;
+let backdropPointerDown = false;
+
+function scrollDemoToBottom() {
+  if (!demoChatBody) return;
+  if (typeof demoChatBody.scrollHeight === 'number') {
+    demoChatBody.scrollTop = demoChatBody.scrollHeight;
+  }
+}
+
+function openDemoFocus({ focusInput = false } = {}) {
+  if (!demoStage) return;
+  if (!demoFocusOpen) {
+    if (demoPlaceholder && typeof demoStage.offsetHeight === 'number' && demoStage.offsetHeight > 0) {
+      demoPlaceholder.style.height = `${demoStage.offsetHeight}px`;
+    }
+    demoFocusOpen = true;
+    demoStage.classList?.add('is-focused');
+    demoStage.setAttribute?.('role', 'dialog');
+    demoStage.setAttribute?.('aria-modal', 'true');
+    demoStage.setAttribute?.('aria-label', 'OpenTutor conversation');
+    demoFocusBackdrop?.classList?.add('is-open');
+    document.body?.classList?.add('demo-focus-open');
+    if (demoFocusClose) demoFocusClose.hidden = false;
+  }
+  scrollDemoToBottom();
+  if (focusInput && !demoForm.hidden) demoAnswer.focus?.();
+}
+
+function closeDemoFocus() {
+  if (!demoFocusOpen || !demoStage) return;
+  demoFocusOpen = false;
+  demoStage.classList?.remove('is-focused');
+  demoStage.removeAttribute?.('role');
+  demoStage.removeAttribute?.('aria-modal');
+  demoStage.removeAttribute?.('aria-label');
+  demoFocusBackdrop?.classList?.remove('is-open');
+  document.body?.classList?.remove('demo-focus-open');
+  if (demoFocusClose) demoFocusClose.hidden = true;
+  if (demoPlaceholder?.style) demoPlaceholder.style.height = '';
+  if (typeof document !== 'undefined' && document.activeElement === demoAnswer) {
+    demoAnswer.blur?.();
+  }
+}
+
+demoFocusClose?.addEventListener('click', closeDemoFocus);
+demoFocusBackdrop?.addEventListener('pointerdown', (event) => {
+  backdropPointerDown = event.target === demoFocusBackdrop;
+});
+demoFocusBackdrop?.addEventListener('click', (event) => {
+  if (backdropPointerDown && event.target === demoFocusBackdrop) closeDemoFocus();
+  backdropPointerDown = false;
+});
+document.addEventListener?.('keydown', (event) => {
+  if (event.key === 'Escape' && demoFocusOpen) {
+    event.preventDefault();
+    closeDemoFocus();
+  }
+});
+
+const openFromConversationClick = (event) => {
+  if (demoFocusOpen) return;
+  if (event?.target?.closest?.('a, button, input')) return;
+  if (typeof window?.getSelection === 'function' && window.getSelection()?.toString()) return;
+  openDemoFocus({ focusInput: !demoForm.hidden });
+};
+demoQuestion?.addEventListener('click', openFromConversationClick);
+demoThread?.addEventListener('click', openFromConversationClick);
+
 const canContinueDemo = (exchange) => {
   const turns = exchangeTurns(exchange);
   // #632, #695: stay open across multi-round chats (even after declarative replies)
@@ -882,8 +958,9 @@ function renderDemoTopicPills() {
     btn.textContent = card?.pillLabel || card?.courseLabel || slug;
     btn.disabled = exhausted;
     btn.addEventListener('click', () => {
-      if (slug === activeDemoTopic || demoUsed()) return;
-      switchDemoTopic(slug);
+      if (demoUsed()) return;
+      if (slug !== activeDemoTopic) switchDemoTopic(slug);
+      openDemoFocus({ focusInput: !demoForm.hidden });
     });
     return btn;
   });
@@ -909,6 +986,7 @@ function renderDemoChips(chips) {
     btn.textContent = text;
     btn.addEventListener('click', () => {
       finishStreamsNow();
+      openDemoFocus();
       demoAnswer.value = text;
       if (typeof demoForm.requestSubmit === 'function') demoForm.requestSubmit();
       else demoForm.dispatchEvent?.(new Event('submit', { cancelable: true }));
@@ -939,8 +1017,14 @@ function applyDemoCard(slug, { animate = false } = {}) {
   }
 }
 
-demoAnswer?.addEventListener('focus', finishStreamsNow);
-demoAnswer?.addEventListener('input', finishStreamsNow);
+demoAnswer?.addEventListener('focus', () => {
+  finishStreamsNow();
+  openDemoFocus();
+});
+demoAnswer?.addEventListener('input', () => {
+  finishStreamsNow();
+  openDemoFocus();
+});
 
 if (savedExchange) {
   applyDemoCard(activeDemoTopic, { animate: false });
@@ -1001,6 +1085,7 @@ demoForm.addEventListener('submit', async (event) => {
   finishStreamsNow();
   const answer = demoAnswer.value.trim();
   if (!answer) return;
+  openDemoFocus();
   const reqSeq = ++demoRequestSeq;
   const reqTopic = activeDemoTopic;
   const reqCard = DEMO_CARDS[reqTopic] || DEMO_CARDS['game-theory'];
@@ -1010,6 +1095,7 @@ demoForm.addEventListener('submit', async (event) => {
   appendGuestAnswer(answer);
   demoAnswer.value = '';
   const reply = tutorSays('Waiting for Tutor’s reply…');
+  scrollDemoToBottom();
   // #469: focus the live reply while the request runs.
   reply.tabIndex = -1;
   reply.focus();
@@ -1095,6 +1181,7 @@ demoForm.addEventListener('submit', async (event) => {
   }
   syncDemoLimitControls();
   demoNext.hidden = false;
+  scrollDemoToBottom();
 });
 
 // Minimal, calm scroll-reveal transitions for below-the-fold sections (no flash on visible content,
