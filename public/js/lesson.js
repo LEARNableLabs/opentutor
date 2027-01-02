@@ -480,12 +480,19 @@ function syncLessonFocus() {
 
 function exitLessonToHome() {
   if (cancelPendingStart) cancelPendingStart();
+  // #713: Invalidate any in-flight answer, hint, visual, or recovery callbacks
+  // so a late response never re-opens the lesson over Home, while keeping the saved draft intact.
+  lessonStart++;
+  answerRequest?.abort('exit home');
   const slug = ctx.activeTopicSlug;
   const wasActive = ctx.lessonActive;
   ctx.lessonVoice?.stop?.();
   ctx.lessonActivity?.pause?.();
   ctx.lessonActive = false;
   if (wasActive && slug) ctx.unfinished.add(slug);
+  setLessonRequestPending(false);
+  clearLessonPreview();
+  showAnswerRecovery(null);
   $('#lesson-loading')?.classList.add('hidden');
   $('#lesson-area')?.classList.add('hidden');
   $('#empty-state')?.classList.remove('hidden');
