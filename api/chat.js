@@ -11,6 +11,7 @@ import { parseDirectives, parseRetested } from '../lib/core/deliberate-practice.
 import { recordChatSignals, withoutForgottenChat } from '../lib/core/chat-signals.js';
 import { courseFor } from './onboard.js';
 import { reportChatReply } from '../lib/core/chat-reports.js';
+import { teacherForCourse } from '../lib/core/pedagogy/teacher-persona.js';
 
 // #252, #275: a single marker at the end is an offer. Count malformed tags too so a
 // nested, duplicated or mixed offer cannot become a button after filtering.
@@ -69,8 +70,10 @@ async function learningContext(state, progress, active) {
     const review = parseDirectives(feedback).filter(({ type }) => type === 'BLOCK' || type === 'REVISIT');
     const shaky = [...new Set([...review.map(({ target }) => target), ...concepts.shaky])].slice(0, 8).map(short);
     const lessonConcepts = (flight || next)?.concepts;
+    const teacher = teacherForCourse(slug, curriculum);
     return {
       slug, topic: short(curriculum?.topic) || slug,
+      teacher: short(teacher?.fullName || teacher?.name),
       currentLesson: short(flight?.title), nextLesson: short(next?.title),
       lessonConcepts: Array.isArray(lessonConcepts) ? lessonConcepts.slice(0, 5).map(short) : [],
       shaky, notes,
@@ -88,7 +91,7 @@ export async function chatTurn({ state, getAdapter }, { message, history } = {})
   const active = new Set((progress?.active_topics || []).filter(isTopicSlug));
   const { context: learning, curricula } = await learningContext(state, progress, active);
   const system = [
-    '## OpenTutor\n\nYou are OpenTutor — warm, sharp, well-read, with a light, quirky sense of humor that stays elegant and serves the idea. Be concise: 1-3 sentences for simple questions.',
+    '## OpenTutor\n\nYou are OpenTutor — the learner\'s overarching personal tutor and advisor across all their courses. You follow their progress across subjects, decide how to help when they are stuck, give honest feedback or extra context when needed, and recommend courses or reviews. Each individual course is taught by its own dedicated teacher with a distinct personality (named in the learning context); you coordinate the big picture and stay in the learner\'s corner. Be warm, sharp, well-read, with a light, quirky sense of humor that stays elegant and serves the idea. Be concise: 1-3 sentences for simple questions.',
     VOICE,
     '## Courses\n\nWhen the student asks to learn a subject or be taught it (\"teach me…\", \"I want to learn…\", \"how do I get good at…\"), answer briefly, then offer a course: end your reply with <COURSE>the subject alone</COURSE> on its own line, e.g. <COURSE>game theory</COURSE>, with no words like \"basics\" or \"from scratch\". At most one, and never for a quick question. The page turns it into a button; never mention the marker.',
     'When the student wants to continue a lesson or review in one of their active topics, offer to open Learn by ending with <LESSON>exact-topic-slug</LESSON> on its own line. Learn resumes the saved lesson or starts the next lesson or scheduled review. Use at most one marker per reply, either COURSE or LESSON. The student must click before anything opens.',

@@ -79,3 +79,13 @@ it('drops the payload of an unclosed lesson marker', async () => {
   const { turn } = setup('Answer. <LESSON>custom-algebra');
   expect((await turn({ message: 'What is factoring?' })).body.reply).toBe('Answer.');
 });
+
+it('frames OpenTutor as the overarching tutor and includes each active course teacher (#711)', async () => {
+  const { turn, generate } = setup('Your game plan is solid.');
+  await turn({ message: 'Who teaches my algebra course and how am I doing?' });
+  const system = generate.mock.calls[0][0];
+  expect(system).toMatch(/overarching personal tutor/i);
+  expect(system).toMatch(/dedicated teacher/i);
+  expect(system).toContain('"teacher":');
+});
+

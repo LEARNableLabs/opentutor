@@ -436,6 +436,17 @@
   padding: 6px 24px 8px;
 }
 
+#onboarding-data-note {
+  padding: 0 24px;
+  margin: 0 0 6px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+#onboarding-data-note a {
+  color: var(--accent);
+}
+
 #onboarding-input-area {
   padding: 14px 24px;
   border-top: 1px solid var(--border);
@@ -509,6 +520,10 @@
     padding: 6px 18px 8px;
   }
 
+  #onboarding-data-note {
+    padding: 0 18px;
+  }
+
   #onboarding-input-area {
     padding: 12px 18px;
   }
@@ -522,12 +537,21 @@
    and Send together; the chat gives the companion's room to the messages. */
 @media (max-height: 500px) {
   #onboarding-modal h2 {
-    padding-block: 10px 4px;
-    font-size: 22px;
+    padding-block: 8px 2px;
+    font-size: 20px;
   }
 
   #onboarding-chat {
-    min-height: 96px;
+    min-height: 92px;
+    padding-block: 4px;
+  }
+
+  #onboarding-input-area {
+    padding-block: 8px;
+  }
+
+  #btn-onboard-browse {
+    margin-bottom: 10px;
   }
 
   #view-chat {

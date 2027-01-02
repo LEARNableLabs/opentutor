@@ -248,11 +248,13 @@ function updateThreadHeader() {
   if (subEl) {
     const completed = info?.completed || 0;
     const total = info?.total || 0;
-    const teacherPart = ctx.activeTeacher?.slug === slug && ctx.activeTeacher?.name ? `with ${ctx.activeTeacher.name}` : '';
+    const teacher = ctx.activeTeacher?.slug === slug && ctx.activeTeacher?.name ? ctx.activeTeacher : null;
+    const teacherPart = teacher ? `with ${teacher.fullName || teacher.name}` : '';
     const progressPart = total
       ? `${completed}/${total} lessons${ctx.unfinished.has(slug) ? ' · in progress' : ''}`
       : (ctx.unfinished.has(slug) ? 'in progress' : '');
     subEl.textContent = [teacherPart, progressPart].filter(Boolean).join(' · ');
+    subEl.title = teacher?.style ? `${teacher.fullName || teacher.name} — ${teacher.style}` : '';
   }
   header.classList.remove('hidden');
 }
