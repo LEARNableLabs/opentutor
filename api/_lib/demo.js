@@ -88,6 +88,7 @@ export function demoHandler({ getStore = getState, host = getAdapter, perIp: fix
     res.setHeader('Cache-Control', 'private, no-store');
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
     if (!sameOrigin(req)) return res.status(403).json({ error: 'Please try the demo on OpenTutor.' });
+    let stage = 'validate';
     try {
       const answer = typeof req.body?.answer === 'string' ? req.body.answer.trim() : '';
       if (!answer || answer.length > DEMO_MAX_CHARS)
@@ -96,9 +97,11 @@ export function demoHandler({ getStore = getState, host = getAdapter, perIp: fix
       if (!Object.hasOwn(DEMO_TOPICS, topic)) return res.status(400).json({ error: 'Unknown demo topic.' });
       const history = parseDemoHistory(req.body?.history);
       if (history === false) return res.status(400).json({ error: 'Invalid demo follow-up context.' });
+      stage = 'store';
       const store = await getStore();
       const day = new Date().toISOString().slice(0, 10); // UTC
       const today = `demo:day:${day}:`;
+      stage = 'adapter';
       const adapter = await adapterFor({ state: store, use: 'demo', host });
       const limits = demoLimits(demoModel(adapter));
       const perIp = fixedPerIp ?? limits.perIp;
@@ -107,6 +110,7 @@ export function demoHandler({ getStore = getState, host = getAdapter, perIp: fix
       const busy = (visitorDone) =>
         res.status(429).json({ error: BUSY, signup: true, limit: perIp, perDay, ...(visitorDone && { remaining: 0 }) });
       // A full day turns visitors away before they claim anything; the claims enforce both caps.
+      stage = 'quota';
       if ((await store.listKV(today)).length >= perDay) return busy();
       const ipPrefix = `demo:ip:${day}:${visitor(req, day)}:`;
       const ipSlot = await claimSlot(store, ipPrefix, perIp);
@@ -122,13 +126,16 @@ export function demoHandler({ getStore = getState, host = getAdapter, perIp: fix
       const { system, model } = buildDemoPrompt({ topic, final: isFinalTurn });
       const recent = history ? history.slice(-DEMO_HISTORY_WINDOW * 2) : [];
       const messages = [...recent, { role: 'user', content: answer }];
+      stage = 'model';
       const { text } = await adapter.generate(system, messages, { model, maxTokens: 256, timeout: 30_000 });
       const reply = String(text || '').trim().slice(0, REPLY_MAX_CHARS);
-      if (!reply) throw new Error('empty reply');
+      if (!reply) throw Object.assign(new Error('empty reply'), { code: 'EMPTY_REPLY' });
       return res.status(200).json({ reply, topic, final: isFinalTurn, limit: perIp, remaining: Math.max(0, perIp - used) });
-    } catch {
-      // #355: provider error text can echo the guest's answer.
-      console.error('[demo] Could not generate a reply');
+    } catch (err) {
+      const status = Number.isInteger(err?.status) ? err.status : undefined;
+      const code = typeof err?.code === 'string' && /^[A-Z0-9_-]{1,40}$/i.test(err.code) ? err.code : undefined;
+      // #355, #703: provider error text can echo the guest's answer; log only stage and safe metadata.
+      console.error('[demo] Could not generate a reply', { stage, ...(status !== undefined && { status }), ...(code && { code }) });
       return res.status(503).json({ error: 'The tutor is unavailable right now. Please try again later.' });
     }
   };

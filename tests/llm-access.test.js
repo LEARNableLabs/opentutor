@@ -374,6 +374,29 @@ it('pays for a trial account\'s greeting from the day\'s shared calls, and from 
   expect(host.generate).toHaveBeenCalledTimes(1);
 });
 
+// #604, #703: scheduled transfer review planning is registered in PURPOSES and uses the shared daily pool.
+it('allows review-plan for owner, trial daily pool (without spending a lesson), and connected-key accounts (#703)', async () => {
+  vi.stubEnv('OPENTUTOR_TRIAL_CALLS_PER_DAY', '1');
+  const ownerAdapter = await adapterFor({ state: store, use: 'review-plan', host: () => host });
+  await ownerAdapter.generate('plan review', []);
+  expect(host.generate).toHaveBeenCalledTimes(1);
+
+  const state = account();
+  expect(await outcome((await adapterFor({ state, use: 'review-plan', host: () => host })).generate('plan review', []))).toBe('allowed');
+  expect(await trialLessonsLeft(state)).toBe(TRIAL_LESSONS);
+  expect(state.listKV('openrouter-trial:')).toEqual([]);
+  expect(await outcome((await adapterFor({ state: other(), use: 'review-plan', host: () => host })).generate('plan review', []))).toBe('daily_limit');
+  expect(host.generate).toHaveBeenCalledTimes(2);
+
+  await saveKey(state, 'sk-or-review');
+  const fetch = vi.fn(async () => new Response(JSON.stringify({ choices: [{ message: { content: '{"diagnostic":"Apply it."}' } }] })));
+  vi.stubGlobal('fetch', fetch);
+  const studentAdapter = await adapterFor({ state, use: 'review-plan', host: () => host });
+  expect((await studentAdapter.generate('plan review', [])).text).toContain('Apply it.');
+  expect(fetch.mock.calls[0][1].headers.Authorization).toBe('Bearer sk-or-review');
+  expect(host.generate).toHaveBeenCalledTimes(2);
+});
+
 it.each([
   ['anthropic', 'claude-sdk', { content: [{ type: 'text', text: 'reply' }], usage: { input_tokens: 3, output_tokens: 1 } }],
   ['openai', 'openai', { choices: [{ message: { content: 'reply' } }], usage: { prompt_tokens: 3, completion_tokens: 1 } }],
