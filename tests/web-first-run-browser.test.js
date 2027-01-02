@@ -1691,6 +1691,64 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
     await page.locator('#demo-focus-close').click();
     expect(await isFocused()).toBe(false);
   });
+
+  it('steps through interactive Worked Examples inside Concept Cards safely and transfers focus at the final step (#709)', async () => {
+    const workedExample = {
+      title: 'Checking a 2×2 café pricing game',
+      steps: [
+        { label: 'Setup', body: 'Both cafés price at $4 and earn $200 each; undercutting alone earns $260.' },
+        { label: 'Unilateral switch', body: 'If Café A cuts to $3 while Café B stays at $4, A gains $60.' },
+        { label: 'Conclusion', body: '<b>($4, $4)</b> is unstable — both end up at $3.' },
+      ],
+    };
+    await open({
+      routes: {
+        '/api/lesson': () => ({
+          ...question('Why can mutual restraint collapse?', 1, 3),
+          explainer: {
+            paragraph: 'A Nash equilibrium holds when no player improves by moving alone.',
+            keyPoints: ['Each player treats others as fixed.', 'Stability differs from joint optimum.', 'Check unilateral switches one by one.'],
+            watchOut: 'Stable does not mean best for both players.',
+            quote: { text: 'Equilibrium requires no profitable deviation.', source: { title: 'Nash equilibrium', url: 'https://en.wikipedia.org/wiki/Nash_equilibrium' } },
+            workedExample,
+          },
+        }),
+      },
+    });
+    await start();
+
+    const card = await shown('#lesson-prompt .lesson-worked-example');
+    expect(await card.locator('.worked-example-counter').textContent()).toBe('1 / 3');
+    expect(await card.locator('.worked-example-step:not([hidden])').count()).toBe(1);
+
+    const nextBtn = card.locator('.worked-example-next');
+    const toggleBtn = card.locator('.worked-example-toggle');
+    expect(await nextBtn.textContent()).toBe('Reveal step 2');
+    expect(await toggleBtn.textContent()).toBe('Show all');
+
+    await nextBtn.click();
+    expect(await card.locator('.worked-example-counter').textContent()).toBe('2 / 3');
+    expect(await card.locator('.worked-example-step:not([hidden])').count()).toBe(2);
+    expect(await nextBtn.textContent()).toBe('Reveal step 3');
+
+    // Final reveal hides Next, transfers focus to Reset, and renders markup as plain text.
+    await nextBtn.focus();
+    await nextBtn.click();
+    expect(await card.locator('.worked-example-counter').textContent()).toBe('3 / 3');
+    expect(await nextBtn.isHidden()).toBe(true);
+    expect(await toggleBtn.textContent()).toBe('Reset');
+    expect(await page.evaluate(() => document.activeElement?.className)).toBe('worked-example-toggle');
+    expect(await card.locator('.worked-example-step-body').nth(2).textContent()).toContain('<b>($4, $4)</b>');
+    expect(await card.locator('b').count()).toBe(0);
+
+    // Reset collapses back to step 1, and Show all expands all 3 steps at once.
+    await toggleBtn.click();
+    expect(await card.locator('.worked-example-counter').textContent()).toBe('1 / 3');
+    expect(await card.locator('.worked-example-step:not([hidden])').count()).toBe(1);
+    await toggleBtn.click();
+    expect(await card.locator('.worked-example-counter').textContent()).toBe('3 / 3');
+    expect(await card.locator('.worked-example-step:not([hidden])').count()).toBe(3);
+  });
 });
 
 
