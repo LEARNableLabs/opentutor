@@ -53,6 +53,7 @@ async function withScenePage(browser, input, motion, run) {
     await page.evaluate(async ({ sceneData, player }) => {
       const { createLessonScene } = await import(player);
       const figure = createLessonScene(sceneData);
+      figure.setAttribute('data-export', 'true');
       document.body.style.padding = '16px';
       document.body.append(figure);
       figure.querySelector('.scene-controls').style.display = 'none';
