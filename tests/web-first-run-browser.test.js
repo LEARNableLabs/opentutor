@@ -1864,7 +1864,79 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
       pending.resolve(question('Late second question?', 1, 3, { done: false }));
     }
   });
+
+  it('renders an inline interactive sandbox with live formula recalculation, presets, Reset focus transfer, and Show me support (#715)', async () => {
+    const compoundSandbox = {
+      title: 'Compound growth explorer',
+      subtitle: 'Slide rate or years to see how compounding pulls ahead of simple interest.',
+      inputs: [
+        { name: 'principal', label: 'Starting amount', min: 100, max: 1000, step: 100, value: 1000, unit: '$' },
+        { name: 'rate', label: 'Annual return', min: 1, max: 15, step: 1, value: 10, unit: '%' },
+        { name: 'years', label: 'Time horizon', min: 1, max: 30, step: 1, value: 10, unit: 'yrs' },
+      ],
+      outputs: [
+        { label: 'Compound value', expression: 'principal * (1 + rate / 100) ^ years', unit: '$', precision: 0, highlight: true },
+        { label: 'Simple interest', expression: 'principal * (1 + (rate / 100) * years)', unit: '$', precision: 0 },
+      ],
+      presets: [
+        { label: 'Short run', values: { rate: 5, years: 5 } },
+        { label: 'Long run', values: { rate: 10, years: 20 } },
+      ],
+    };
+
+    await open({
+      routes: {
+        '/api/lesson': (req) => {
+          const body = req.postDataJSON();
+          if (body?.visual) return { sandbox: compoundSandbox, alt: 'Compound growth explorer' };
+          return question('Why does doubling the horizon more than double compound gains?', 0, 3, {
+            done: false,
+            visual: { kind: 'sandbox', sandbox: compoundSandbox },
+          });
+        },
+      },
+    });
+    await start();
+
+    const card = await shown('#lesson-prompt .lesson-sandbox');
+    const values = card.locator('.sandbox-output-value');
+    expect(await values.nth(0).textContent()).toBe('$2,594');
+    expect(await values.nth(1).textContent()).toBe('$2,000');
+
+    // Clicking a preset updates all sliders, recomputes outputs, marks aria-pressed, and enables Reset.
+    const longRun = card.locator('.sandbox-preset-btn', { hasText: 'Long run' });
+    await longRun.click();
+    expect(await longRun.getAttribute('aria-pressed')).toBe('true');
+    expect(await values.nth(0).textContent()).toBe('$6,727');
+    expect(await values.nth(1).textContent()).toBe('$3,000');
+    const resetBtn = card.locator('.sandbox-reset-btn');
+    expect(await resetBtn.isDisabled()).toBe(false);
+
+    // Dragging a slider updates live outputs and clears preset match.
+    await card.locator('input[name="rate"]').fill('12');
+    await card.locator('input[name="rate"]').dispatchEvent('input');
+    expect(await longRun.getAttribute('aria-pressed')).toBe('false');
+    expect(await values.nth(0).textContent()).toBe('$9,646');
+
+    // Activating Reset restores defaults and moves focus off the now-disabled Reset button to the first slider.
+    await resetBtn.focus();
+    await resetBtn.click();
+    expect(await resetBtn.isDisabled()).toBe(true);
+    expect(await values.nth(0).textContent()).toBe('$2,594');
+    expect(await page.evaluate(() => document.activeElement?.getAttribute('name'))).toBe('principal');
+
+    // Formula disclosure shows expressions cleanly as plain text.
+    await card.locator('.sandbox-formulas summary').click();
+    expect(await card.locator('.sandbox-formula-list').textContent()).toContain('principal * (1 + rate / 100) ^ years');
+
+    // On-demand Show me also mounts a sandbox inside #lesson-generated-visual.
+    await page.click('#lesson-more-summary');
+    await page.getByRole('button', { name: 'Show me', exact: true }).click();
+    await shown('#lesson-generated-visual .lesson-sandbox');
+    expect(await page.locator('#lesson-generated-visual .sandbox-output-value').first().textContent()).toBe('$2,594');
+  });
 });
+
 
 
 
