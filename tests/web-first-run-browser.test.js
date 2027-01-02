@@ -1791,7 +1791,82 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
     expect(await sub.textContent()).toContain('with Elena Vance');
     expect(await sub.getAttribute('title')).toContain('crisp strategist');
   });
+
+  it('enters calm Focus Mode on lesson start, supports Zen toggle with Esc, and returns Home via one tap (#713)', async () => {
+    await page.setViewportSize({ width: 1200, height: 800 });
+    try {
+      await open({
+        routes: {
+          '/api/lesson': () => question('Focus question?', 0, 3, { done: false }),
+        },
+      });
+      await startButton().waitFor();
+      expect(await page.locator('#app').evaluate((el) => el.classList.contains('lesson-focus'))).toBe(false);
+      expect(await page.locator('#btn-lesson-home').isVisible()).toBe(false);
+
+      await start();
+      expect(await page.locator('#app').evaluate((el) => el.classList.contains('lesson-focus'))).toBe(true);
+      expect(await page.locator('#btn-lesson-home').isVisible()).toBe(true);
+      expect(await page.locator('#btn-lesson-focus').isVisible()).toBe(true);
+      expect(await page.locator('#btn-lesson-focus').getAttribute('aria-pressed')).toBe('false');
+
+      // Toggle Zen focus on, then exit cleanly with Escape.
+      await page.click('#btn-lesson-focus');
+      expect(await page.locator('#app').evaluate((el) => el.classList.contains('focus-zen'))).toBe(true);
+      expect(await page.locator('#btn-lesson-focus').getAttribute('aria-pressed')).toBe('true');
+      expect(await page.locator('#btn-lesson-focus').textContent()).toBe('Exit focus');
+      await page.keyboard.press('Escape');
+      expect(await page.locator('#app').evaluate((el) => el.classList.contains('focus-zen'))).toBe(false);
+      expect(await page.locator('#btn-lesson-focus').getAttribute('aria-pressed')).toBe('false');
+
+      // One-tap Home return preserves unfinished state and updates welcome CTA to Continue.
+      await page.click('#btn-lesson-home');
+      expect(await page.locator('#app').evaluate((el) => el.classList.contains('lesson-focus'))).toBe(false);
+      expect(await page.locator('#lesson-area').isVisible()).toBe(false);
+      expect(await page.locator('#empty-state').isVisible()).toBe(true);
+      expect(await page.locator('#welcome-courses li[data-slug="game-theory"] button').textContent()).toBe('▶ Continue');
+      expect(await page.locator('#btn-lesson-home').isVisible()).toBe(false);
+
+      // Re-entering seamlessly restores Focus Mode.
+      await page.locator('#welcome-courses li[data-slug="game-theory"] button').click();
+      await shown('#lesson-input');
+      expect(await page.locator('#app').evaluate((el) => el.classList.contains('lesson-focus'))).toBe(true);
+    } finally {
+      await page.setViewportSize({ width: 390, height: 844 });
+    }
+  });
+
+  it('keeps Home visible when returning Home mid-answer and ignores the late reply (#713)', async () => {
+    const pending = Promise.withResolvers();
+    try {
+      await open({
+        routes: {
+          '/api/lesson': (req) => {
+            const body = req.postDataJSON();
+            if (body?.answer) return pending.promise;
+            return question('First focus question?', 0, 3, { done: false });
+          },
+        },
+      });
+      await start();
+      await submit('#lesson-input', 'My pending answer');
+      await page.click('#btn-lesson-home');
+      expect(await page.locator('#empty-state').isVisible()).toBe(true);
+      expect(await page.locator('#lesson-area').isVisible()).toBe(false);
+
+      // Even after the late answer response resolves, Home stays visible and lesson stays hidden.
+      pending.resolve(question('Late second question?', 1, 3, { done: false }));
+      await page.waitForTimeout(150);
+      expect(await page.locator('#empty-state').isVisible()).toBe(true);
+      expect(await page.locator('#lesson-area').isVisible()).toBe(false);
+      expect(await page.locator('#app').evaluate((el) => el.classList.contains('lesson-focus'))).toBe(false);
+    } finally {
+      pending.resolve(question('Late second question?', 1, 3, { done: false }));
+    }
+  });
 });
+
+
 
 
 

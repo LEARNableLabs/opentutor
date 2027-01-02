@@ -45,10 +45,14 @@
           <div id="thread-header" class="thread-header hidden">
             <div class="thread-header-copy">
               <button id="btn-mobile-threads" class="nav-btn mobile-threads-btn" type="button" aria-haspopup="dialog" aria-controls="view-threads" aria-expanded="false" aria-label="Switch threads">☰</button>
+              <button id="btn-lesson-home" class="nav-btn lesson-home-btn hidden" type="button" aria-label="Back to home">← Home</button>
               <span id="thread-title" class="thread-title"></span>
               <span id="thread-subtitle" class="thread-subtitle dim"></span>
             </div>
-            <button id="btn-thread-tutor" class="nav-btn thread-tutor-pill" type="button">✦ Tutor</button>
+            <div class="thread-header-actions">
+              <button id="btn-lesson-focus" class="nav-btn thread-focus-pill hidden" type="button" aria-pressed="false" title="Toggle distraction-free focus">Focus</button>
+              <button id="btn-thread-tutor" class="nav-btn thread-tutor-pill" type="button">✦ Tutor</button>
+            </div>
           </div>
           <section id="demo-recap" aria-labelledby="demo-recap-title" hidden>
             <h2 id="demo-recap-title" tabindex="-1">Your Game Theory demo</h2>

@@ -101,7 +101,7 @@ nav,
 .thread-header-copy {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: 4px 10px;
   min-width: 0;
 }
@@ -115,15 +115,76 @@ nav,
   font: 500 0.8rem / 1.3 var(--mono);
 }
 
+.thread-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.lesson-home-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-block-size: 32px;
+  padding: 4px 11px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: 500 0.82rem / 1.2 var(--sans);
+  white-space: nowrap;
+}
+
+.lesson-home-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.thread-focus-pill {
+  display: none;
+  align-items: center;
+  min-block-size: 32px;
+  padding: 4px 11px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-dim);
+  font: 500 0.82rem / 1.2 var(--sans);
+  white-space: nowrap;
+}
+
+.thread-focus-pill:hover,
+.thread-focus-pill[aria-pressed='true'] {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
 .thread-tutor-pill {
   display: none;
   flex-shrink: 0;
   font-size: 0.84rem;
 }
 
+@media (min-width: 960px) {
+  .thread-focus-pill {
+    display: inline-flex;
+  }
+}
+
 @media (min-width: 1024px) {
   .thread-tutor-pill {
     display: inline-flex;
+  }
+}
+
+@media (pointer: coarse) {
+  .lesson-home-btn,
+  .thread-focus-pill {
+    min-height: 44px;
+    padding-inline: 14px;
   }
 }
 
@@ -705,4 +766,48 @@ html:has(.learner-panel:modal) {
     border-left: 1px solid var(--border);
     box-shadow: -8px 0 28px rgb(0 0 0 / 8%);
   }
+
+  /* #713: Calm in-app Focus Mode — gently dim sidebar during active lessons, restore on hover/focus. */
+  #app.lesson-focus .learner-header {
+    opacity: 0.58;
+  }
+
+  #app.lesson-focus .learner-header:hover,
+  #app.lesson-focus .learner-header:focus-within {
+    opacity: 1;
+  }
+
+  #app.lesson-focus .thread-header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: 10px 0;
+    margin-top: -10px;
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+    backdrop-filter: blur(8px);
+  }
+
+  #app.lesson-focus.focus-zen {
+    grid-template-columns: 0 minmax(0, 1fr);
+  }
+
+  #app.lesson-focus.focus-zen .learner-header {
+    visibility: hidden;
+    opacity: 0;
+    padding: 0;
+    border-right: none;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  #app.lesson-focus.focus-zen main {
+    max-width: 760px;
+  }
 }
+
+@media (prefers-reduced-motion: no-preference) and (min-width: 960px) {
+  #app .learner-header {
+    transition: opacity 0.2s ease;
+  }
+}
+
