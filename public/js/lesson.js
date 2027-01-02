@@ -454,6 +454,78 @@ function showReviewAction() {
   renderMemoryDeck();
 }
 
+function setZenFocus(on) {
+  const appEl = $('#app');
+  const btn = $('#btn-lesson-focus');
+  if (!appEl) return;
+  const next = Boolean(on && appEl.classList.contains('lesson-focus'));
+  appEl.classList.toggle('focus-zen', next);
+  if (btn) {
+    btn.setAttribute('aria-pressed', String(next));
+    btn.textContent = next ? 'Exit focus' : 'Focus';
+  }
+}
+
+function syncLessonFocus() {
+  const appEl = $('#app');
+  const inLessonView = Boolean(
+    ($('#lesson-area') && !$('#lesson-area').classList.contains('hidden'))
+    || ($('#lesson-loading') && !$('#lesson-loading').classList.contains('hidden')),
+  );
+  appEl?.classList.toggle('lesson-focus', inLessonView);
+  if (!inLessonView) setZenFocus(false);
+  $('#btn-lesson-home')?.classList.toggle('hidden', !inLessonView);
+  $('#btn-lesson-focus')?.classList.toggle('hidden', !inLessonView);
+}
+
+function exitLessonToHome() {
+  if (cancelPendingStart) cancelPendingStart();
+  const slug = ctx.activeTopicSlug;
+  const wasActive = ctx.lessonActive;
+  ctx.lessonVoice?.stop?.();
+  ctx.lessonActivity?.pause?.();
+  ctx.lessonActive = false;
+  if (wasActive && slug) ctx.unfinished.add(slug);
+  $('#lesson-loading')?.classList.add('hidden');
+  $('#lesson-area')?.classList.add('hidden');
+  $('#empty-state')?.classList.remove('hidden');
+  setZenFocus(false);
+  if (wasActive && slug) {
+    const items = $('#welcome-courses')?.children;
+    if (items) {
+      for (const li of items) {
+        if (li.dataset?.slug === slug) {
+          const cardBtn = li.querySelector?.('button');
+          if (cardBtn) cardBtn.textContent = '▶ Continue';
+          break;
+        }
+      }
+    }
+  }
+  showLessonAction();
+  const focusTarget = (!$('#welcome')?.classList.contains('hidden') && $('#welcome-courses .primary'))
+    || (!$('#btn-next')?.classList.contains('hidden') && $('#btn-next'))
+    || $('#btn-topics');
+  focusTarget?.focus?.({ preventScroll: true });
+}
+
+$('#btn-lesson-home')?.addEventListener('click', exitLessonToHome);
+$('#btn-lesson-focus')?.addEventListener('click', () => {
+  const appEl = $('#app');
+  if (!appEl?.classList.contains('lesson-focus')) return;
+  setZenFocus(!appEl.classList.contains('focus-zen'));
+});
+document.addEventListener?.('keydown', (event) => {
+  if (event.key !== 'Escape' || event.defaultPrevented) return;
+  const appEl = $('#app');
+  if (!appEl?.classList.contains('focus-zen')) return;
+  if (ctx.openPanel || $('#view-threads')?.open || $('#lesson-more')?.open) return;
+  if ($('#onboarding-overlay') && !$('#onboarding-overlay').classList.contains('hidden')) return;
+  event.preventDefault();
+  setZenFocus(false);
+  if (document.activeElement !== $('#lesson-input')) $('#btn-lesson-focus')?.focus?.({ preventScroll: true });
+});
+
 // #460: the switcher picks the course, and the home shows the next action for that choice.
 function showLessonAction() {
   const picked = $('#active-topic').value;
@@ -481,6 +553,7 @@ function showLessonAction() {
   ctx.showChatContext();
   renderSidebarCourses();
   showReviewAction();
+  syncLessonFocus();
 }
 
 /** Opens a lesson or due review: 'opened' with its question on screen, 'complete' when done, else null. */
@@ -503,6 +576,7 @@ async function startLesson({ reviewTopic, reviewConcept } = {}) {
     $('#lesson-area').classList.add('hidden');
     $('#empty-state').classList.remove('hidden');
     showReviewAction();
+    syncLessonFocus();
   };
   ctx.activeTopicSlug = slug;
   ctx.lessonActive = false;
@@ -545,6 +619,7 @@ async function startLesson({ reviewTopic, reviewConcept } = {}) {
   $('#empty-state').classList.add('hidden');
   const demoRecap = $('#demo-recap');
   if (demoRecap) demoRecap.hidden = true;
+  syncLessonFocus();
 
   try {
     const drafts = lessonDrafts();
@@ -678,6 +753,7 @@ function showLessonPrompt(text, options) {
   ctx.lessonQuestion = text || '';
   $('#lesson-generated-visual').replaceChildren();
   $('#lesson-area').classList.remove('hidden');
+  syncLessonFocus();
   const prompt = $('#lesson-prompt');
   // #469: on the closing turn, announce the completion message alongside the feedback.
   prompt.setAttribute('aria-atomic', String(Boolean(options?.done)));

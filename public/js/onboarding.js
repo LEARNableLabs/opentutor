@@ -71,6 +71,7 @@ async function showGreeting() {
 
 function welcomeCourse({ slug, topic, completed, total, next, inFlight }, lead) {
   const item = document.createElement('li');
+  item.dataset.slug = slug;
   const pct = Number.isFinite(completed) && Number.isFinite(total) && total > 0
     ? Math.max(0, Math.min(100, Math.round((completed / total) * 100)))
     : null;
