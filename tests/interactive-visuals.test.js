@@ -476,7 +476,49 @@ describe('interactive parameterized scenes and multi-node dashboards (#699)', ()
     });
     const readouts = root.all('span').filter((el) => el.className === 'sandbox-control-value').map((el) => el.textContent);
     expect(readouts).toEqual(['1.05', '0.000005']);
+
+    // #715: Sub-1e-9 inputs still distinguish distinct presets and enable Reset cleanly.
+    const tinyRoot = createLessonSandbox({
+      title: 'Nano scale',
+      inputs: [
+        { name: 'prior', label: 'Prior', min: 0, max: 1e-9, step: 1e-10, value: 1e-10 },
+      ],
+      outputs: [
+        { label: 'Scaled', expression: 'prior * 1e10', precision: 0 },
+      ],
+      presets: [
+        { label: 'Low', values: { prior: 1e-10 } },
+        { label: 'High', values: { prior: 9e-10 } },
+      ],
+    });
+    const [lowBtn, highBtn] = tinyRoot.all('button').filter((b) => b.className === 'sandbox-preset-btn');
+    const resetBtn = tinyRoot.all('button').find((b) => b.className === 'sandbox-reset-btn');
+    expect(lowBtn.attrs['aria-pressed']).toBe('true');
+    expect(highBtn.attrs['aria-pressed']).toBe('false');
+    expect(resetBtn.disabled).toBe(true);
+    highBtn.handlers.click();
+    expect(lowBtn.attrs['aria-pressed']).toBe('false');
+    expect(highBtn.attrs['aria-pressed']).toBe('true');
+    expect(resetBtn.disabled).toBe(false);
+
+    // #715: Identifiers containing digits + 'e' (e.g. dose1e3) validate, and off-step values snap to step grid.
+    const snapped = validateLessonSandbox({
+      title: 'Dose response',
+      inputs: [
+        { name: 'dose1e3', label: 'Dose', min: 0, max: 10, step: 2, value: 3 },
+      ],
+      outputs: [
+        { label: 'Effect', expression: 'dose1e3 * 2', precision: 0 },
+      ],
+      presets: [
+        { label: 'Mid', values: { dose1e3: 5 } },
+      ],
+    });
+    expect(snapped).not.toBeNull();
+    expect(snapped.inputs[0].value).toBe(4);
+    expect(snapped.presets[0].values.dose1e3).toBe(6);
   });
 });
+
 
 

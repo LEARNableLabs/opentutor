@@ -14,7 +14,7 @@ function decimalPlaces(num) {
 
 function formatNumber(value, precision = 2, maxPrecision = precision) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
-  const normalized = Math.abs(value) < 1e-12 ? 0 : Number(value.toPrecision(12));
+  const normalized = Math.abs(value) < 1e-15 ? 0 : Number(value.toPrecision(12));
   const minDigits = Math.max(0, Math.min(10, precision));
   const maxDigits = Math.max(minDigits, Math.min(10, maxPrecision));
   if (normalized !== 0 && Math.abs(normalized) < 10 ** (-maxDigits)) {
@@ -216,8 +216,17 @@ export function createLessonSandbox(sandbox) {
   formulas.append(summary, list);
   figure.append(formulas);
 
+  const inputByName = new Map(inputSpecs.map((spec) => [spec.name, spec]));
+
+  function sameInputValue(a, b, spec) {
+    const stepTol = spec && Number.isFinite(spec.step) ? spec.step * 1e-6 : 0;
+    const magTol = Math.max(Math.abs(a), Math.abs(b)) * 1e-12;
+    const tol = Math.max(stepTol, magTol, Number.MIN_VALUE);
+    return Math.abs(a - b) <= tol;
+  }
+
   function isDefault() {
-    return inputSpecs.every((spec) => Math.abs(values[spec.name] - defaults[spec.name]) <= 1e-9);
+    return inputSpecs.every((spec) => sameInputValue(values[spec.name], defaults[spec.name], spec));
   }
 
   function syncAll() {
@@ -253,7 +262,7 @@ export function createLessonSandbox(sandbox) {
     for (const { btn, preset } of presetButtons) {
       const entries = Object.entries(preset.values || {});
       const matched = entries.length > 0
-        && entries.every(([k, v]) => Object.hasOwn(values, k) && Math.abs(values[k] - v) <= 1e-6);
+        && entries.every(([k, v]) => Object.hasOwn(values, k) && sameInputValue(values[k], v, inputByName.get(k)));
       btn.setAttribute('aria-pressed', String(matched));
     }
 
