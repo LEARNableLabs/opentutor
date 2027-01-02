@@ -85,14 +85,70 @@ function closeTool({ returnToLesson = false } = {}) {
   else if (panelFromLocation()) window.history.replaceState(null, '', window.location.pathname + window.location.search);
 }
 
+function isOutsideDialog(dialog, event) {
+  if (typeof dialog?.getBoundingClientRect !== 'function') return event.target === dialog;
+  const rect = dialog.getBoundingClientRect();
+  if (!rect || (rect.width === 0 && rect.height === 0)) return false;
+  return event.clientX < rect.left || event.clientX > rect.right
+    || event.clientY < rect.top || event.clientY > rect.bottom;
+}
+
+// #701: Close modal panels when a primary click starts and ends on the backdrop
+// so selecting text inside and dragging outside never dismisses the menu.
+function dismissOnBackdropClick(dialog, onClose) {
+  if (!dialog?.addEventListener) return;
+  let startedOutside = false;
+  dialog.addEventListener('pointerdown', (event) => {
+    startedOutside = event.button === 0 && event.target === dialog && isOutsideDialog(dialog, event);
+  });
+  dialog.addEventListener('click', (event) => {
+    const wasOutside = startedOutside;
+    startedOutside = false;
+    if (!wasOutside || !dialog.open || event.target !== dialog || !isOutsideDialog(dialog, event)) return;
+    onClose();
+  });
+}
+
+ctx.dismissOnBackdropClick = dismissOnBackdropClick;
+
 for (const [name, selector] of Object.entries(panelButtons)) {
+  const dialog = $(`#view-${name}`);
   $(selector).addEventListener('click', () => openTool(name, $(selector)));
   $(`#close-${name}`).addEventListener('click', closeTool);
-  $(`#view-${name}`).addEventListener('cancel', (event) => {
+  dialog.addEventListener('cancel', (event) => {
     event.preventDefault();
     closeTool();
   });
+  dismissOnBackdropClick(dialog, closeTool);
 }
+
+// #701: On wide viewports #view-chat opens side-by-side via show() (non-modal),
+// so clicking empty page background outside #view-chat closes it while clicking
+// interactive lesson controls keeps side-by-side help open.
+const INTERACTIVE_OUTSIDE = 'button, a, input, textarea, select, summary, label, [role="button"], [contenteditable="true"]';
+let nonModalOutsideDown = false;
+document.addEventListener?.('pointerdown', (event) => {
+  if (ctx.openPanel !== 'chat' || !wideChat?.matches || event.button !== 0) {
+    nonModalOutsideDown = false;
+    return;
+  }
+  const chatDialog = $('#view-chat');
+  if (!chatDialog?.open || chatDialog.matches?.(':modal') || chatDialog.contains?.(event.target)) {
+    nonModalOutsideDown = false;
+    return;
+  }
+  nonModalOutsideDown = !event.target?.closest?.(INTERACTIVE_OUTSIDE);
+});
+document.addEventListener?.('click', (event) => {
+  const shouldClose = nonModalOutsideDown;
+  nonModalOutsideDown = false;
+  if (!shouldClose || ctx.openPanel !== 'chat' || !wideChat?.matches) return;
+  const chatDialog = $('#view-chat');
+  if (!chatDialog?.open || chatDialog.matches?.(':modal') || chatDialog.contains?.(event.target)) return;
+  if (event.target?.closest?.(INTERACTIVE_OUTSIDE)) return;
+  closeTool();
+});
+
 function restorePanel() {
   const name = panelFromLocation();
   if (name === ctx.openPanel) return;
@@ -158,6 +214,7 @@ $('#view-threads')?.addEventListener('cancel', (event) => {
   event.preventDefault();
   closeThreadsDrawer({ restoreFocus: true });
 });
+dismissOnBackdropClick($('#view-threads'), () => closeThreadsDrawer({ restoreFocus: true }));
 $('#btn-drawer-tutor')?.addEventListener('click', () => {
   closeThreadsDrawer();
   openTool('chat', $('#btn-mobile-threads'));

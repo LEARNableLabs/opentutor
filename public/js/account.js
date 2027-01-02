@@ -55,6 +55,9 @@ deleteCancel.addEventListener('click', () => deleteDialog.close());
 deleteDialog.addEventListener('cancel', (event) => {
   if (deleteInput.disabled) event.preventDefault();
 });
+ctx.dismissOnBackdropClick?.(deleteDialog, () => {
+  if (!deleteInput.disabled) deleteDialog.close();
+});
 deleteInput.addEventListener('input', () => { deleteSubmit.disabled = deleteInput.value !== 'DELETE'; });
 $('#delete-account-form').addEventListener('submit', async (event) => {
   event.preventDefault();
