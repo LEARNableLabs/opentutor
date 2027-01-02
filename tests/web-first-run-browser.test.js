@@ -193,7 +193,9 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
       const log = page.getByRole('log', { name: 'Onboarding conversation' });
       expect(await log.textContent()).toContain('Which course?');
       // #517: both speakers need to be distinguishable in the live log.
-      expect(await log.ariaSnapshot()).toContain('Tutor: Hi, Aisha! What brings you here? You: School Tutor: Which course?');
+      expect(await log.ariaSnapshot()).toContain(
+        "Tutor: Hi, Aisha! I'm OpenTutor — your overall tutor across subjects, while each course has its own teacher. What brings you here? You: School Tutor: Which course?",
+      );
     } finally {
       pending.resolve({ reply: 'Which course?' });
     }
@@ -1749,6 +1751,47 @@ describe.skipIf(!executablePath)('first-run learner experience at 390 px (#464)'
     expect(await card.locator('.worked-example-counter').textContent()).toBe('3 / 3');
     expect(await card.locator('.worked-example-step:not([hidden])').count()).toBe(3);
   });
+
+  it('harmonizes landing metadata typography to sans-serif and clarifies Tutor vs. Course Teachers (#711)', async () => {
+    await open({
+      path: '/',
+      routes: {
+        '/api/catalog': [{ ...course, category: 'Strategy', level: 'Beginner', lessons: 12, preview: [] }],
+      },
+    });
+    await shown('#catalog-list .catalog-meta');
+    const fonts = await page.evaluate(() => {
+      const read = (sel) => {
+        const el = document.querySelector(sel);
+        return el ? getComputedStyle(el).fontFamily : null;
+      };
+      return {
+        heading: read('.hero h1'),
+        chatMeta: read('.chat-bar-meta'),
+        stepNum: read('.step-num'),
+        catalogMeta: read('#catalog-list .catalog-meta'),
+      };
+    });
+    expect(fonts.heading).toMatch(/Garamond|Georgia|serif/i);
+    for (const uiFont of [fonts.chatMeta, fonts.stepNum, fonts.catalogMeta]) {
+      expect(typeof uiFont).toBe('string');
+      expect(uiFont).not.toMatch(/mono|courier|menlo|consolas/i);
+    }
+
+    await open({
+      routes: {
+        '/api/lesson': question('Pick your move.', 0, 3, {
+          done: false,
+          teacher: { name: 'Elena', fullName: 'Elena Vance', role: 'Game Theory teacher', style: 'crisp strategist who turns abstract ideas into concrete decisions' },
+        }),
+      },
+    });
+    await start();
+    const sub = await shown('#thread-subtitle');
+    expect(await sub.textContent()).toContain('with Elena Vance');
+    expect(await sub.getAttribute('title')).toContain('crisp strategist');
+  });
 });
+
 
 

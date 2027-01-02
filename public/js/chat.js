@@ -38,7 +38,7 @@ function chatContextLabel() {
     return `Just finished ${courseName}${titlePart}${teacherPart} — ask questions, tell Tutor how it went, or adjust what's next.`;
   }
   const slug = (ctx.lessonActive && ctx.activeTopicSlug) || $('#active-topic').value;
-  if (!slug) return '';
+  if (!slug) return 'Your overall tutor — I track your progress across courses, give feedback, and pair each subject with its own teacher.';
   const step = ctx.lessonActive && Number.isInteger(ctx.lessonAt.step)
     ? $('#lesson-progress').textContent || `Step ${ctx.lessonAt.step + 1}` : '';
   const lesson = step && $('#lesson-meta').textContent;

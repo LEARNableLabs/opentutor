@@ -1229,8 +1229,9 @@ body.landing-page .hero h1 em {
   }
 }
 body.landing-page .hero-tagline {
-  font-family: var(--mono);
-  font-size: 0.72rem;
+  font-family: var(--sans);
+  font-size: 0.74rem;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.1em;
   color: var(--accent);
@@ -1318,10 +1319,11 @@ body.landing-page .preview-top {
   margin: 0;
 }
 body.landing-page .chat-bar-meta {
-  font-family: var(--mono);
-  font-size: 0.68rem;
+  font-family: var(--sans);
+  font-size: 0.7rem;
+  font-weight: 500;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   color: var(--text-faint);
   flex: none;
 }
@@ -1460,8 +1462,10 @@ body.landing-page .steps article {
 }
 body.landing-page .step-num {
   display: block;
-  font-family: var(--mono);
-  font-size: 0.7rem;
+  font-family: var(--sans);
+  font-size: 0.74rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   color: var(--accent);
   letter-spacing: 0.06em;
   margin-bottom: 6px;
@@ -1649,8 +1653,9 @@ body.landing-page .catalog-card .catalog-meta {
   justify-content: space-between;
   align-items: center;
   gap: 8px;
-  font-family: var(--mono);
-  font-size: 0.68rem;
+  font-family: var(--sans);
+  font-size: 0.7rem;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }

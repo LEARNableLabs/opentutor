@@ -116,15 +116,17 @@ function setOnboarding(open) {
 function showOnboarding(name) {
   setOnboarding(true);
   if (name) {
-    // #464: the verified account already supplied the name. Start with the learner's goal.
+    // #464: the verified account already supplied the name. Start with a concise intro and the learner's goal.
     ctx.studentName = name;
+    const intro = "I'm OpenTutor — your overall tutor across subjects, while each course has its own teacher.";
     const question = 'What brings you here?';
+    const opening = `Hi, ${name}! ${intro} ${question}`;
     const options = ['School', 'Work', 'Pure curiosity'];
-    appendOnboardMsg('assistant', `Hi, ${name}! ${question}`, { plain: true }).id = 'onboarding-opening';
-    onboardingHistory = [{ role: 'assistant', content: `${question}\n<OPTIONS>${options.join(' | ')}</OPTIONS>` }];
+    appendOnboardMsg('assistant', opening, { plain: true }).id = 'onboarding-opening';
+    onboardingHistory = [{ role: 'assistant', content: `${opening}\n<OPTIONS>${options.join(' | ')}</OPTIONS>` }];
     showOnboardOptions(options);
   } else {
-    appendOnboardMsg('assistant', "Hi! I'm OpenTutor 👋 What's your name?").id = 'onboarding-opening';
+    appendOnboardMsg('assistant', "Hi! I'm OpenTutor 👋 I'm your overall tutor across subjects, and each course has its own teacher. What's your name?").id = 'onboarding-opening';
   }
   const input = $('#onboarding-input');
   // #469: a log revealed with its first entry may not announce that entry on open.
