@@ -702,7 +702,6 @@
   width: 0%;
   border-radius: 999px;
   background: var(--accent);
-  transition: width 0.2s ease;
 }
 
 .worked-example-steps {
@@ -729,6 +728,9 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .worked-example-progress-fill {
+    transition: width 0.2s ease;
+  }
   .worked-example-step.is-revealed {
     animation: worked-step-in 0.2s ease;
   }
