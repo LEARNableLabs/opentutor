@@ -458,5 +458,25 @@ describe('interactive parameterized scenes and multi-node dashboards (#699)', ()
     expect((await runTurn('web')).body.visual).toEqual({ kind: 'sandbox', sandbox });
     expect((await runTurn('telegram')).body.visual).toBeUndefined();
   });
+
+  it('preserves fractional-origin and scientific-notation precision in sandbox slider readouts (#715)', async () => {
+    vi.stubGlobal('document', {
+      createElement: (tag) => new FakeElement(tag),
+    });
+    const { createLessonSandbox } = await import('../public/lesson-sandbox.js');
+    const root = createLessonSandbox({
+      title: 'Rare event probability',
+      inputs: [
+        { name: 'offset', label: 'Offset', min: 0.05, max: 5.05, step: 1, value: 1.05 },
+        { name: 'prior', label: 'Prior', min: 0, max: 0.0001, step: 0.000001, value: 0.000005 },
+      ],
+      outputs: [
+        { label: 'Scaled', expression: 'offset * prior * 1000000', precision: 2 },
+      ],
+    });
+    const readouts = root.all('span').filter((el) => el.className === 'sandbox-control-value').map((el) => el.textContent);
+    expect(readouts).toEqual(['1.05', '0.000005']);
+  });
 });
+
 

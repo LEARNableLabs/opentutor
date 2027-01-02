@@ -3,34 +3,45 @@
 
 import { compileCurve } from './lessons/scene-expression.js';
 
-function formatNumber(value, precision = 2) {
+function decimalPlaces(num) {
+  if (!Number.isFinite(num) || Number.isInteger(num)) return 0;
+  const clean = Number(num.toPrecision(12));
+  const [mantissa, expPart] = clean.toString().toLowerCase().split('e');
+  const frac = mantissa.includes('.') ? mantissa.split('.')[1].length : 0;
+  const exp = expPart ? Number.parseInt(expPart, 10) : 0;
+  return Math.max(0, Math.min(10, frac - exp));
+}
+
+function formatNumber(value, precision = 2, maxPrecision = precision) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
-  const normalized = Math.abs(value) < 1e-12 ? 0 : value;
+  const normalized = Math.abs(value) < 1e-12 ? 0 : Number(value.toPrecision(12));
+  const minDigits = Math.max(0, Math.min(10, precision));
+  const maxDigits = Math.max(minDigits, Math.min(10, maxPrecision));
+  if (normalized !== 0 && Math.abs(normalized) < 10 ** (-maxDigits)) {
+    return normalized.toExponential(2);
+  }
   try {
     return normalized.toLocaleString('en-US', {
-      minimumFractionDigits: precision,
-      maximumFractionDigits: precision,
+      minimumFractionDigits: minDigits,
+      maximumFractionDigits: maxDigits,
     });
   } catch {
-    return normalized.toFixed(precision);
+    return normalized.toFixed(maxDigits);
   }
 }
 
-function formatWithUnit(value, unit, precision = 2) {
-  const num = formatNumber(value, precision);
+function formatWithUnit(value, unit, precision = 2, maxPrecision = precision) {
+  const num = formatNumber(value, precision, maxPrecision);
   if (num === '—' || !unit) return num;
   if (unit === '$' || unit === '€' || unit === '£') {
-    return value < 0 ? `-${unit}${formatNumber(Math.abs(value), precision)}` : `${unit}${num}`;
+    return value < 0 ? `-${unit}${formatNumber(Math.abs(value), precision, maxPrecision)}` : `${unit}${num}`;
   }
   if (unit === '%' || unit === '°' || unit === '°C' || unit === '°F') return `${num}${unit}`;
   return `${num} ${unit}`;
 }
 
-function inputPrecision(step) {
-  if (!Number.isFinite(step) || Number.isInteger(step)) return 0;
-  const text = String(step);
-  const dot = text.indexOf('.');
-  return dot === -1 ? 0 : Math.min(4, text.length - dot - 1);
+function inputPrecision(spec) {
+  return Math.max(decimalPlaces(spec.step), decimalPlaces(spec.min), decimalPlaces(spec.value));
 }
 
 export function createLessonSandbox(sandbox) {
@@ -66,19 +77,19 @@ export function createLessonSandbox(sandbox) {
   const badge = document.createElement('span');
   badge.className = 'sandbox-badge';
   badge.textContent = 'Interactive sandbox';
-  badgeRow.appendChild(badge);
-  titleWrap.appendChild(badgeRow);
+  badgeRow.append(badge);
+  titleWrap.append(badgeRow);
 
   const titleEl = document.createElement('figcaption');
   titleEl.className = 'sandbox-title';
   titleEl.textContent = sandbox.title || 'Explore the numbers';
-  titleWrap.appendChild(titleEl);
+  titleWrap.append(titleEl);
 
   if (sandbox.subtitle) {
     const subEl = document.createElement('p');
     subEl.className = 'sandbox-subtitle';
     subEl.textContent = sandbox.subtitle;
-    titleWrap.appendChild(subEl);
+    titleWrap.append(subEl);
   }
 
   const resetBtn = document.createElement('button');
@@ -88,7 +99,7 @@ export function createLessonSandbox(sandbox) {
   resetBtn.disabled = true;
 
   header.append(titleWrap, resetBtn);
-  figure.appendChild(header);
+  figure.append(header);
 
   // ── Presets ──────────────────────────────────────────────
   const presetButtons = [];
@@ -110,9 +121,9 @@ export function createLessonSandbox(sandbox) {
         syncAll();
       });
       presetButtons.push({ btn, preset });
-      presetsBar.appendChild(btn);
+      presetsBar.append(btn);
     }
-    figure.appendChild(presetsBar);
+    figure.append(presetsBar);
   }
 
   // ── Live outputs ─────────────────────────────────────────
@@ -137,13 +148,13 @@ export function createLessonSandbox(sandbox) {
     track.setAttribute('aria-hidden', 'true');
     const fill = document.createElement('span');
     fill.className = 'sandbox-bar-fill';
-    track.appendChild(fill);
+    track.append(fill);
 
     tile.append(lbl, val, track);
-    outputsGrid.appendChild(tile);
+    outputsGrid.append(tile);
     return { spec, fn, tile, val, fill };
   });
-  figure.appendChild(outputsGrid);
+  figure.append(outputsGrid);
 
   // ── Controls (sliders) ───────────────────────────────────
   const controls = document.createElement('div');
@@ -172,7 +183,7 @@ export function createLessonSandbox(sandbox) {
     slider.value = String(spec.value);
     slider.setAttribute('aria-label', spec.label);
 
-    const prec = inputPrecision(spec.step);
+    const prec = inputPrecision(spec);
     slider.addEventListener('input', () => {
       const next = Number(slider.value);
       if (!Number.isFinite(next)) return;
@@ -181,10 +192,10 @@ export function createLessonSandbox(sandbox) {
     });
 
     row.append(top, slider);
-    controls.appendChild(row);
+    controls.append(row);
     return { spec, slider, readout, prec };
   });
-  figure.appendChild(controls);
+  figure.append(controls);
 
   // ── Formula disclosure ───────────────────────────────────
   const formulas = document.createElement('details');
@@ -200,10 +211,10 @@ export function createLessonSandbox(sandbox) {
     const code = document.createElement('code');
     code.textContent = spec.expression;
     li.append(name, code);
-    list.appendChild(li);
+    list.append(li);
   }
   formulas.append(summary, list);
-  figure.appendChild(formulas);
+  figure.append(formulas);
 
   function isDefault() {
     return inputSpecs.every((spec) => Math.abs(values[spec.name] - defaults[spec.name]) <= 1e-9);
@@ -213,7 +224,8 @@ export function createLessonSandbox(sandbox) {
     for (const { spec, slider, readout, prec } of sliderRows) {
       const current = values[spec.name];
       if (Number(slider.value) !== current) slider.value = String(current);
-      readout.textContent = formatWithUnit(current, spec.unit, prec);
+      const maxPrec = Math.max(prec, decimalPlaces(current));
+      readout.textContent = formatWithUnit(current, spec.unit, prec, maxPrec);
     }
 
     const results = outputCards.map(({ fn }) => {
@@ -231,7 +243,7 @@ export function createLessonSandbox(sandbox) {
     outputCards.forEach(({ spec, tile, val, fill }, idx) => {
       const num = results[idx];
       val.textContent = formatWithUnit(num, spec.unit, spec.precision ?? 2);
-      tile.classList.toggle('is-negative', Number.isFinite(num) && num < 0);
+      tile.classList?.toggle('is-negative', Number.isFinite(num) && num < 0);
       const pct = !Number.isFinite(num) || maxAbs === 0
         ? 0
         : Math.max(4, Math.min(100, Math.round((Math.abs(num) / maxAbs) * 100)));
